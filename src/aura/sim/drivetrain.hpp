@@ -45,7 +45,10 @@ struct DrivetrainState {
 
 // Interpolated engine torque [Nm] at (rpm, throttle 0..1). Zero above max rpm.
 // drivenAxleOmega: driven (rear) axle - may carry tire slip (wheelspin).
-// roadAxleOmega:   free-rolling axle - tracks true road speed; used for the
+// roadAxleOmega:   ROAD-speed-referenced omega (u / wheelRadius). Wheel
+//                  omegas both carry slip (driven spins on launch, free
+//                  front oscillates under drive) and must not drive gear
+//                  decisions; used for the
 //                  redline check so wheelspin can never force a false upshift.
 // ... reverse: when `reverse` is set the gearbox drops to a single reverse
 // ratio (no auto-shifting); torque and engine braking flip sign accordingly.

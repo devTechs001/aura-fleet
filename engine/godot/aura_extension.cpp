@@ -1,12 +1,11 @@
-// Presentation-gate spike B: Godot 4.6 GDExtension shim around SimLoopBridge.
-// Thin by design: properties/methods mirror the pure-double bridge API into
-// godot-cpp types. All logic lives in the engine-agnostic bridge (tested
-// headless by the normal suite).
+// Phase-6 vertical slice: Godot 4.6 GDExtension shim around SimLoopBridge v2
+// (playable job loop + interactive cockpit + dashboard/audio/FFB signals).
+// Thin by design: all logic lives in the engine-agnostic bridge (headless-
+// tested); this class only adapts types and registers with ClassDB.
 #include <godot_cpp/classes/node.hpp>
 #include <godot_cpp/classes/project_settings.hpp>
-#include <godot_cpp/godot.hpp>
-#include <godot_cpp/classes/ref.hpp>
 #include <godot_cpp/core/class_db.hpp>
+#include <godot_cpp/godot.hpp>
 #include <godot_cpp/variant/utility_functions.hpp>
 #include <godot_cpp/variant/variant.hpp>
 
@@ -21,102 +20,269 @@ private:
     aura::engine::SimLoopBridge bridge_;
     String worldPath = "res://data/worlds/four_biome_loop.json";
     String vehicleDefPath = "res://data/vehicles/rigid_truck.json";
-    int agentCount = 5;
+    int agentCount = 4; // AI traffic; the player spawns on top when loaded
     bool loaded = false;
+
+    bool validIndex(int i) const {
+        return i >= 0 && i < bridge_.agentCount();
+    }
 
 protected:
     static void _bind_methods() {
+        // lifecycle
+        ClassDB::bind_method(D_METHOD("set_world_path", "path"),
+                             &AuraSimLoop::setWorldPath);
+        ClassDB::bind_method(D_METHOD("set_vehicle_def_path", "path"),
+                             &AuraSimLoop::setVehicleDefPath);
         ClassDB::bind_method(D_METHOD("load_world"), &AuraSimLoop::loadWorld);
+        // world geometry (top-down rendering)
+        ClassDB::bind_method(D_METHOD("get_lane_count"),
+                             &AuraSimLoop::getLaneCount);
+        ClassDB::bind_method(D_METHOD("get_lane_poly", "lane"),
+                             &AuraSimLoop::getLanePoly);
+        ClassDB::bind_method(D_METHOD("get_zone_count"),
+                             &AuraSimLoop::getZoneCount);
+        ClassDB::bind_method(D_METHOD("get_zone_type", "zone"),
+                             &AuraSimLoop::getZoneType);
+        ClassDB::bind_method(D_METHOD("get_zone_poly", "zone"),
+                             &AuraSimLoop::getZonePoly);
         ClassDB::bind_method(D_METHOD("step_seconds", "dt"),
                              &AuraSimLoop::stepSeconds);
-        ClassDB::bind_method(D_METHOD("get_sim_time"),
-                             &AuraSimLoop::getSimTime);
+        // player
+        ClassDB::bind_method(
+            D_METHOD("set_player_inputs", "throttle", "brake", "steer"),
+            &AuraSimLoop::setPlayerInputs);
+        ClassDB::bind_method(D_METHOD("get_player_speed"),
+                             &AuraSimLoop::getPlayerSpeed);
+        ClassDB::bind_method(D_METHOD("get_player_position"),
+                             &AuraSimLoop::getPlayerPosition);
+        ClassDB::bind_method(D_METHOD("get_player_yaw"),
+                             &AuraSimLoop::getPlayerYaw);
+        // interactive cockpit (real mechanics)
+        ClassDB::bind_method(
+            D_METHOD("cockpit_door", "side", "open"), &AuraSimLoop::cockpitDoor);
+        ClassDB::bind_method(
+            D_METHOD("cockpit_window", "side", "open"),
+            &AuraSimLoop::cockpitWindow);
+        ClassDB::bind_method(D_METHOD("cockpit_wiper", "level"),
+                             &AuraSimLoop::cockpitWiper);
+        ClassDB::bind_method(D_METHOD("cockpit_wiper_auto"),
+                             &AuraSimLoop::cockpitWiperAuto);
+        ClassDB::bind_method(D_METHOD("cockpit_toggle_lights"),
+                             &AuraSimLoop::cockpitToggleLights);
+        ClassDB::bind_method(D_METHOD("cockpit_toggle_handbrake"),
+                             &AuraSimLoop::cockpitToggleHandbrake);
+        ClassDB::bind_method(D_METHOD("get_cockpit_door", "side"),
+                             &AuraSimLoop::getCockpitDoor);
+        ClassDB::bind_method(D_METHOD("get_cockpit_window", "side"),
+                             &AuraSimLoop::getCockpitWindow);
+        ClassDB::bind_method(D_METHOD("get_cockpit_wiper"),
+                             &AuraSimLoop::getCockpitWiper);
+        // dashboard
+        ClassDB::bind_method(D_METHOD("get_dash_speed"),
+                             &AuraSimLoop::getDashSpeed);
+        ClassDB::bind_method(D_METHOD("get_dash_rpm"), &AuraSimLoop::getDashRpm);
+        ClassDB::bind_method(D_METHOD("get_dash_gear"),
+                             &AuraSimLoop::getDashGear);
+        ClassDB::bind_method(D_METHOD("get_dash_fuel"),
+                             &AuraSimLoop::getDashFuel);
+        ClassDB::bind_method(D_METHOD("get_dash_door_ajar"),
+                             &AuraSimLoop::getDashDoorAjar);
+        ClassDB::bind_method(D_METHOD("get_dash_lights"),
+                             &AuraSimLoop::getDashLights);
+        ClassDB::bind_method(D_METHOD("get_dash_handbrake"),
+                             &AuraSimLoop::getDashHandbrake);
+        ClassDB::bind_method(D_METHOD("get_dash_blown_front"),
+                             &AuraSimLoop::getDashBlownFront);
+        ClassDB::bind_method(D_METHOD("get_dash_blown_rear"),
+                             &AuraSimLoop::getDashBlownRear);
+        ClassDB::bind_method(D_METHOD("get_dash_engine_warning"),
+                             &AuraSimLoop::getDashEngineWarning);
+        // audio + FFB
+        ClassDB::bind_method(D_METHOD("get_audio_firing_hz"),
+                             &AuraSimLoop::getAudioFiringHz);
+        ClassDB::bind_method(D_METHOD("get_audio_load"),
+                             &AuraSimLoop::getAudioLoad);
+        ClassDB::bind_method(D_METHOD("get_audio_skid"),
+                             &AuraSimLoop::getAudioSkid);
+        ClassDB::bind_method(D_METHOD("get_audio_wind"),
+                             &AuraSimLoop::getAudioWind);
+        ClassDB::bind_method(D_METHOD("get_audio_wiper_hz"),
+                             &AuraSimLoop::getAudioWiperHz);
+        ClassDB::bind_method(D_METHOD("get_ffb_torque"),
+                             &AuraSimLoop::getFfbTorque);
+        // job
+        ClassDB::bind_method(D_METHOD("get_job_phase"),
+                             &AuraSimLoop::getJobPhase);
+        ClassDB::bind_method(D_METHOD("get_job_cargo_kg"),
+                             &AuraSimLoop::getJobCargoKg);
+        ClassDB::bind_method(D_METHOD("get_job_money"),
+                             &AuraSimLoop::getJobMoney);
+        ClassDB::bind_method(D_METHOD("get_job_fuel"),
+                             &AuraSimLoop::getJobFuel);
+        ClassDB::bind_method(D_METHOD("get_job_events"),
+                             &AuraSimLoop::getJobEvents);
+        // AI traffic
         ClassDB::bind_method(D_METHOD("get_agent_count"),
                              &AuraSimLoop::getAgentCount);
+        ClassDB::bind_method(D_METHOD("get_agent_position", "index"),
+                             &AuraSimLoop::getAgentPosition);
         ClassDB::bind_method(D_METHOD("get_agent_speed", "index"),
                              &AuraSimLoop::getAgentSpeed);
         ClassDB::bind_method(D_METHOD("get_agent_distance", "index"),
                              &AuraSimLoop::getAgentDistance);
-        ClassDB::bind_method(D_METHOD("get_agent_position", "index"),
-                             &AuraSimLoop::getAgentPosition);
-        ClassDB::bind_method(D_METHOD("get_agent_red_violations", "index"),
-                             &AuraSimLoop::getAgentRedViolations);
         ClassDB::bind_method(D_METHOD("get_state_hash"),
                              &AuraSimLoop::getStateHash);
-        ClassDB::bind_method(D_METHOD("set_world_path", "path"),
-                             &AuraSimLoop::setWorldPath);
-        ClassDB::bind_method(D_METHOD("get_world_path"),
-                             &AuraSimLoop::getWorldPath);
-        ClassDB::bind_method(D_METHOD("set_vehicle_def_path", "path"),
-                             &AuraSimLoop::setVehicleDefPath);
-        ClassDB::bind_method(D_METHOD("get_vehicle_def_path"),
-                             &AuraSimLoop::getVehicleDefPath);
-        ClassDB::bind_method(D_METHOD("set_agent_count", "count"),
-                             &AuraSimLoop::setAgentCount);
-        ClassDB::bind_method(D_METHOD("get_agent_count"),
-                             &AuraSimLoop::getAgentCountProp);
-        ADD_PROPERTY(PropertyInfo(Variant::STRING, "world_path"),
-                     "set_world_path", "get_world_path");
-        ADD_PROPERTY(PropertyInfo(Variant::STRING, "vehicle_def_path"),
-                     "set_vehicle_def_path", "get_vehicle_def_path");
-        ADD_PROPERTY(PropertyInfo(Variant::INT, "agent_count"),
-                     "set_agent_count", "get_agent_count");
     }
 
 public:
     bool loadWorld() {
-        String globalWorld = ProjectSettings::get_singleton()->globalize_path(
+        const String gWorld = ProjectSettings::get_singleton()->globalize_path(
             worldPath);
-        String globalDef = ProjectSettings::get_singleton()->globalize_path(
+        const String gDef = ProjectSettings::get_singleton()->globalize_path(
             vehicleDefPath);
         std::string err;
-        loaded = bridge_.loadWorld(
-            globalWorld.utf8().get_data(), globalDef.utf8().get_data(),
-            agentCount, err);
+        loaded = bridge_.loadWorld(gWorld.utf8().get_data(),
+                                   gDef.utf8().get_data(), agentCount, true,
+                                   err);
         if (!loaded) {
             UtilityFunctions::push_error("AuraSimLoop: ", err.c_str());
         }
         return loaded;
     }
 
+    void setWorldPath(const String& path) { worldPath = path; }
+    void setVehicleDefPath(const String& path) { vehicleDefPath = path; }
+
     void stepSeconds(double dt) {
         if (loaded) bridge_.stepFrame(dt);
     }
 
-    double getSimTime() const { return bridge_.simTime(); }
-    int getAgentCount() const { return bridge_.agentCount(); }
-    double getAgentSpeed(int index) const {
-        return index >= 0 && index < bridge_.agentCount()
-                   ? bridge_.agentSpeed(index)
-                   : 0.0;
-    }
-    double getAgentDistance(int index) const {
-        return index >= 0 && index < bridge_.agentCount()
-                   ? bridge_.agentDistance(index)
-                   : 0.0;
-    }
-    Vector2 getAgentPosition(int index) const {
-        double x = 0, y = 0, yaw = 0;
-        if (index >= 0 && index < bridge_.agentCount()) {
-            bridge_.agentPose(index, x, y, yaw);
+    // --- world geometry -----------------------------------------------------
+    int getLaneCount() const { return bridge_.laneCount(); }
+    PackedVector2Array getLanePoly(int lane) const {
+        const std::vector<double> p = bridge_.lanePoly(lane);
+        PackedVector2Array arr;
+        arr.resize(p.size() / 2);
+        for (std::size_t i = 0; i + 1 < p.size(); i += 2) {
+            arr.set(i / 2, Vector2(p[i], p[i + 1]));
         }
+        return arr;
+    }
+    int getZoneCount() const { return bridge_.zoneCount(); }
+    int getZoneType(int zone) const { return bridge_.zoneType(zone); }
+    PackedVector2Array getZonePoly(int zone) const {
+        const std::vector<double> p = bridge_.zonePoly(zone);
+        PackedVector2Array arr;
+        arr.resize(p.size() / 2);
+        for (std::size_t i = 0; i + 1 < p.size(); i += 2) {
+            arr.set(i / 2, Vector2(p[i], p[i + 1]));
+        }
+        return arr;
+    }
+
+    // --- player -------------------------------------------------------------
+    void setPlayerInputs(double throttle, double brake, double steer) {
+        bridge_.setPlayerInputs(throttle, brake, steer);
+    }
+    double getPlayerSpeed() const {
+        return bridge_.hasPlayer() ? bridge_.playerSpeed() : 0.0;
+    }
+    Vector2 getPlayerPosition() const {
+        double x = 0, y = 0, yaw = 0;
+        if (bridge_.hasPlayer()) bridge_.playerPose(x, y, yaw);
         return Vector2(x, y);
     }
-    int getAgentRedViolations(int index) const {
-        return index >= 0 && index < bridge_.agentCount()
-                   ? bridge_.agentRedViolations(index)
-                   : 0;
+    double getPlayerYaw() const {
+        double x = 0, y = 0, yaw = 0;
+        if (bridge_.hasPlayer()) bridge_.playerPose(x, y, yaw);
+        return yaw;
+    }
+
+    // --- interactive cockpit --------------------------------------------------
+    void cockpitDoor(int side, double open) {
+        if (side == 0) bridge_.setCockpitTargets(open, -1.0, -1.0, -1.0, -1,
+                                                 false, false, false);
+        else bridge_.setCockpitTargets(-1.0, open, -1.0, -1.0, -1, false,
+                                       false, false);
+    }
+    void cockpitWindow(int side, double open) {
+        if (side == 0) bridge_.setCockpitTargets(-1.0, -1.0, open, -1.0, -1,
+                                                 false, false, false);
+        else bridge_.setCockpitTargets(-1.0, -1.0, -1.0, open, -1, false,
+                                       false, false);
+    }
+    void cockpitWiper(int level) {
+        bridge_.setCockpitTargets(-1.0, -1.0, -1.0, -1.0, level, false, false,
+                                  false);
+    }
+    void cockpitWiperAuto() {
+        bridge_.setCockpitTargets(-1.0, -1.0, -1.0, -1.0, -1, true, false,
+                                  false);
+    }
+    void cockpitToggleLights() {
+        bridge_.setCockpitTargets(-1.0, -1.0, -1.0, -1.0, -1, false, true,
+                                  false);
+    }
+    void cockpitToggleHandbrake() {
+        bridge_.setCockpitTargets(-1.0, -1.0, -1.0, -1.0, -1, false, false,
+                                  true);
+    }
+    double getCockpitDoor(int side) const {
+        return side == 0 ? bridge_.cockpit().doorLeft
+                         : bridge_.cockpit().doorRight;
+    }
+    double getCockpitWindow(int side) const {
+        return side == 0 ? bridge_.cockpit().windowLeft
+                         : bridge_.cockpit().windowRight;
+    }
+    int getCockpitWiper() const { return bridge_.cockpit().wiper; }
+
+    // --- dashboard --------------------------------------------------------------
+    double getDashSpeed() const { return bridge_.dashboard().speedKmh; }
+    double getDashRpm() const { return bridge_.dashboard().rpm; }
+    int getDashGear() const { return bridge_.dashboard().gear; }
+    double getDashFuel() const { return bridge_.dashboard().fuelFrac; }
+    bool getDashDoorAjar() const { return bridge_.dashboard().doorAjar; }
+    bool getDashLights() const { return bridge_.dashboard().lightsOn; }
+    bool getDashHandbrake() const { return bridge_.dashboard().handbrakeOn; }
+    bool getDashBlownFront() const { return bridge_.dashboard().blownFront; }
+    bool getDashBlownRear() const { return bridge_.dashboard().blownRear; }
+    bool getDashEngineWarning() const {
+        return bridge_.dashboard().engineWarning;
+    }
+
+    // --- audio + FFB --------------------------------------------------------------
+    double getAudioFiringHz() const { return bridge_.audioMix().engine.firingHz; }
+    double getAudioLoad() const { return bridge_.audioMix().engine.load; }
+    double getAudioSkid() const { return bridge_.audioMix().skidGain; }
+    double getAudioWind() const { return bridge_.audioMix().windGain; }
+    double getAudioWiperHz() const { return bridge_.audioMix().wiperHz; }
+    double getFfbTorque() const { return bridge_.ffbTorque(); }
+
+    // --- job ------------------------------------------------------------------------
+    int getJobPhase() const { return bridge_.jobPhase(); }
+    double getJobCargoKg() const { return bridge_.jobCargoKg(); }
+    double getJobMoney() const { return bridge_.jobMoneyEur(); }
+    double getJobFuel() const { return bridge_.jobFuelFrac(); }
+    int getJobEvents() const { return bridge_.jobEvents(); }
+
+    // --- AI traffic -------------------------------------------------------------------
+    int getAgentCount() const { return bridge_.agentCount(); }
+    Vector2 getAgentPosition(int index) const {
+        double x = 0, y = 0, yaw = 0;
+        if (validIndex(index)) bridge_.agentPose(index, x, y, yaw);
+        return Vector2(x, y);
+    }
+    double getAgentSpeed(int index) const {
+        return validIndex(index) ? bridge_.agentSpeed(index) : 0.0;
+    }
+    double getAgentDistance(int index) const {
+        return validIndex(index) ? bridge_.agentDistance(index) : 0.0;
     }
     std::int64_t getStateHash() const {
         return static_cast<std::int64_t>(bridge_.stateHash());
     }
-
-    void setWorldPath(const String& p) { worldPath = p; }
-    String getWorldPath() const { return worldPath; }
-    void setVehicleDefPath(const String& p) { vehicleDefPath = p; }
-    String getVehicleDefPath() const { return vehicleDefPath; }
-    void setAgentCount(int n) { agentCount = n; }
-    int getAgentCountProp() const { return agentCount; }
 };
 
 } // namespace godot
@@ -125,8 +291,8 @@ extern "C" GDExtensionBool GDE_EXPORT aura_extension_init(
     GDExtensionInterfaceGetProcAddress p_get_proc_address,
     const GDExtensionClassLibraryPtr p_library,
     GDExtensionInitialization* r_initialization) {
-    godot::GDExtensionBinding::InitObject init_obj(p_get_proc_address, p_library,
-                                            r_initialization);
+    godot::GDExtensionBinding::InitObject init_obj(
+        p_get_proc_address, p_library, r_initialization);
     init_obj.register_initializer(
         [](const godot::ModuleInitializationLevel p_level) {
             if (p_level == godot::MODULE_INITIALIZATION_LEVEL_SCENE) {

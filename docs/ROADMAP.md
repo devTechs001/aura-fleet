@@ -64,14 +64,15 @@
 - [x] **Decision gate** → ADR 002: **Godot 4.6 GDExtension is the Phase-6 shell**; UE5 track retained compile-ready for one quarter
 **Exit:** written ADR with measurements ✓; chosen shell runs the Phase-4 loop with our physics (compiled + linked through the extension; bridge verified headless — first on-screen render is Phase 6, the editor binary is not fetchable from this sandbox).
 
-## Phase 6 — Vertical Slice · ~6–8 weeks
+## Phase 6 — Vertical Slice · ~6–8 weeks ✅ **(this commit — sim + shell slice; on-screen playtest runs on a real Godot 4.6 install)**
 
-- [ ] Driveable truck in chosen shell: cab view, interactive cockpit v1 (switches, dash, doors — GDD §5)
-- [ ] One delivery job end-to-end: load → route → hazards → park → pay
-- [ ] Fuel points, wash park, garage visit (GDD §6 loop closed)
-- [ ] Audio v1 from sim state (engine rpm/torque, slip energy skids)
-- [ ] FFB wheel support
-**Exit:** a stranger plays 30 minutes without docs and asks to play again.
+- [x] Interactive cockpit v1 (sim-side, first-class): doors/windows with slew limits and ajar interlocks (door-ajar blocks throttle), wipers 0–3 with auto-from-rain bands + manual override, lights, handbrake (parking-brake brake floor + throttle cap), dashboard v1 (speed/rpm/gear/fuel/door-ajar/lights/handbrake/blowouts/engine warning)
+- [x] One delivery job end-to-end (`JobSystem`): depot load (hold 2.5 s at |u| < 0.6) → haul with the armed rain hazard (μ −35%, ramps over 20 s post-load) → parking-bay trigger (≤6 m off centerline, hold 3 s) → pay; fuel burn (idle + crank-power proxy, calibrated ~28 L/100 km), fuel/wash/garage zone loop points with charges
+- [x] Audio v1 from sim state: firing Hz (rpm/60·3), engine load, skid gain (slip energy), wind gain (windows × speed), wiper cadence — all exposed through the bridge
+- [x] FFB v1: rack torque (−220·steer·min(|u|/22, 1.6) − 55·yaw rate, clamp ±12 N·m, clipped flag) — exposed through the bridge
+- [x] Godot 4.6 GDExtension shell: bridge v2 (player vehicle + cockpit + job + dashboard/audio/FFB/geometry getters), shim class `AuraSimLoop` (40+ bound methods), demo project `demo/` (top-down driveable slice, input map, HUD dashboard, headless smoke-test mode) — one-command build via `./scripts/build_demo.sh`
+- [x] **Physics hardening surfaced by the slice:** auto-shift decisions moved to road-referenced rpm (wheel-slip-inflated rpm cascaded phantom upshifts — the truck lugged at idle in 6th at 3 m/s and 60 s to 42 km/h); wheel spin DOF made stable at any dt (backward-Euler tire coupling + ≤2 ms substepping — explicit Euler limit-cycled ±15 m/s and rectified into reverse creep); bridge one-shot inputs consumed per frame instead of per 1 kHz substep (the player was fed zero throttle on 59/60 ticks)
+**Exit:** a stranger plays 30 minutes without docs and asks to play again — the demo is one command away (`./scripts/build_demo.sh` with a Godot 4.6 binary); the editor binary is not fetchable from this sandbox, so the playtest happens on the user's machine while the whole slice is headless-verified (86/86 tests incl. the shell's exact call sequence).
 
 ## Phase 7 — Simulation Depth & Polish · ongoing
 

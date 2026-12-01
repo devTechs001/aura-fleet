@@ -295,11 +295,53 @@ and traffic layers:
   every agent completes a lap, zero red-light violations, mean cross-track
   0.38 m, no collisions, wet/dry braking 16.0 → 21.7 m.
 
-## 13. Testing Strategy
+## 13. Vertical Slice Shell & Cockpit (Phase 6)
+
+The Phase-6 slice keeps the layer contract: **all new mechanics are
+engine-agnostic and headless-tested**, the engine only adapts.
+
+* **Cockpit** (`world::cockpit`): `CockpitCommands` targets latch until
+  replaced (−1 = keep; the shell is edge-driven), toggles are edge-consumed
+  via `clearToggles()`; `stepCockpit` slews doors (0.35/s) and windows
+  (0.50/s) with ajar threshold 0.05, auto-wiper bands from rain01 (manual
+  level overrides), lights, handbrake; `applyCockpitToInputs` enforces the
+  interlocks (door-ajar zeroes throttle; handbrake floors brake at 0.35 and
+  caps throttle at 0.15); `computeDashboard` derives the gauge cluster.
+* **Job system** (`world::job_system`): zones from world JSON
+  (depot/fuel/wash/garage/parking, lane + arclength window); `zoneProbe`
+  triggers at ≤6 m off centerline with |u| < 0.6; load (2.5 s hold, cargo
+  mass added to the vehicle) → haul → park (3 s hold) → pay; fuel burn =
+  idle + crank-power proxy; the rain hazard arms on the load event and ramps
+  to 0.65 over 20 s (braking math does the rest — nothing scripted).
+* **Audio/FFB models** (`world::audio_model`, `world::ffb_model`): pure
+  functions of sim + cockpit state (firing Hz, load, skid/wind gains, wiper
+  cadence; rack torque ±12 N·m with clipped flag).
+* **Bridge v2** (`engine/godot/aura_bridge`): player vehicle + cockpit +
+  job state exposed next to the AI fleet; stepFrame() substeps at 1 kHz and
+  consumes one-shot player inputs **per frame** (per-substep clearing fed
+  59/60 ticks zero throttle); cockpit targets latch across frames, toggles
+  are per-frame edges; state hash includes player + job state.
+* **GDExtension shim** (`engine/godot/aura_extension.cpp`): thin `AuraSimLoop`
+  Node (ClassDB, ~40 methods) — lifecycle, player inputs, cockpit commands,
+  dashboard/audio/FFB/job getters, lane/zone polylines for rendering.
+* **Demo project** (`demo/`): Godot 4.6 project — top-down driveable slice,
+  input map (WASD/arrows, Q/E doors, R/T windows, V wipers, L lights, Space
+  handbrake), HUD dashboard, zone-colored world, `AURA_SMOKETEST=1` headless
+  auto-drive that asserts the job loop and exits with a status code.
+  `./scripts/build_demo.sh` builds + stages the extension (GODOT_BIN runs it).
+
+**Drivetrain/wheel hardening (surfaced by the slice):** auto-shift decisions
+are road-referenced (`u / wheelRadius`) — wheel omegas carry tire slip
+(±15 m/s limit cycle at launch) and used to cascade phantom upshifts that
+lugged the engine in 6th at 3 m/s; the wheel spin DOF is substepped at
+≤2 ms with backward-Euler tire coupling, stable at any frame dt; benchmark
+shift: 0–50 km/h 11.9 → **9.9 s**, 80→0 stop 35.7 → **35.0 m**.
+
+## 14. Testing Strategy
 
 1. **Unit** (`tests/`): math invariants, curve peaks, thermal blow-out, ABS lock prevention, shift hysteresis, ECS lifecycle, event dispatch, replay round-trips, JSON loader validation, Jolt raycasts/slope/patch-μ, grade load shift, hill-mode downshift, articulation stability / jackknife / reverse instability, 6-DOF chassis (settle / brake / step-steer / tilt-table rollover band, 6×2/8×4 settle
   + launch, split-μ diff lock, wall-crash damage / low-speed tap / rear crash /
-  engine + brake derates) (71 tests, < 6 s).
+  engine + brake derates) (86 tests, < 6 s).
 2. **Scenario bounds** (`aura_sim_cli`): physical plausibility windows (e.g. braking distance 22–60 m, grade climb/descent bounds) — run in CI.
 3. **Determinism** (`aura_sim_cli determinism`, `replay-check`): bit-identical replay, per-vehicle hash match — run in CI.
 4. **Data validation** (`aura_sim_cli vehicles`): every JSON definition parses and validates — run in CI.

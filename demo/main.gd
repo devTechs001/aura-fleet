@@ -1,0 +1,208 @@
+extends Node2D
+# AuraFleet Phase-6 vertical slice.
+# Top-down driveable truck, interactive cockpit (doors/windows/wipers/lights/
+# handbrake), one delivery job: load -> haul (weather hazard) -> park -> pay.
+# ALL simulation runs in the GDExtension (headless-tested C++); this script
+# only feeds inputs and paints state.
+
+const ZONE_COLORS := [
+	Color(0.25, 0.85, 0.35), # Depot (green)
+	Color(0.95, 0.85, 0.20), # Fuel (yellow)
+	Color(0.30, 0.65, 0.90), # Wash (blue)
+	Color(0.95, 0.55, 0.15), # Garage (orange)
+	Color(0.75, 0.35, 0.90), # Parking (purple)
+]
+const ZONE_NAMES := ["DEPOT", "FUEL", "WASH", "GARAGE", "PARKING"]
+const PHASE_TEXT := [
+	"Stop in the GREEN depot zone to load cargo",
+	"Loading...",
+	"HAUL: stop in the PURPLE bay to deliver",
+	"Delivering...",
+	"Delivered - cash earned! Keep driving",
+]
+const TRUCK_LEN := 9.0
+const TRUCK_W := 2.5
+
+var sim: AuraSimLoop
+var loaded := false
+var lane_polys: Array = []
+var zone_polys: Array = []
+var zone_types: Array = []
+var cam: Camera2D
+var hud := {}
+var steer := 0.0
+# Headless smoke-test mode (AURA_SMOKETEST=1): auto-drive, print, quit.
+var smoke := false
+var smoke_t := 0.0
+var smoke_phase := 0
+
+func _ready() -> void:
+	smoke = OS.get_environment("AURA_SMOKETEST") != ""
+	sim = AuraSimLoop.new()
+	add_child(sim)
+	loaded = sim.load_world()
+	if not loaded:
+		push_error("AuraSim: world failed to load - check demo/data and the extension build")
+		set_process(false)
+		return
+	for lane in sim.get_lane_count():
+		lane_polys.append(sim.get_lane_poly(lane))
+	for z in sim.get_zone_count():
+		zone_polys.append(sim.get_zone_poly(z))
+		zone_types.append(sim.get_zone_type(z))
+	cam = Camera2D.new()
+	cam.zoom = Vector2(2.2, 2.2)
+	add_child(cam)
+	cam.make_current()
+	_build_hud()
+	if smoke:
+		sim.cockpit_toggle_handbrake() # release the parking brake
+
+func _process(dt: float) -> void:
+	if not loaded:
+		return
+	var th := 0.0
+	var br := 0.0
+	if Input.is_action_pressed("throttle"):
+		th = 1.0
+	if Input.is_action_pressed("brake"):
+		br = 1.0
+	var steer_target := 0.0
+	if Input.is_action_pressed("steer_left"):
+		steer_target += 1.0
+	if Input.is_action_pressed("steer_right"):
+		steer_target -= 1.0
+	steer = move_toward(steer, steer_target, 1.2 * dt)
+	if smoke:
+		# Spawn is inside the depot: wait for the loading hold, then haul.
+		th = 0.8 if sim.get_job_phase() >= 2 else 0.0
+	sim.set_player_inputs(th, br, steer)
+	# Interactive cockpit (edge-triggered actions).
+	if Input.is_action_just_pressed("door_left"):
+		sim.cockpit_door(0, 0.0 if sim.get_cockpit_door(0) > 0.5 else 1.0)
+	if Input.is_action_just_pressed("door_right"):
+		sim.cockpit_door(1, 0.0 if sim.get_cockpit_door(1) > 0.5 else 1.0)
+	if Input.is_action_just_pressed("window_left"):
+		sim.cockpit_window(0, 0.0 if sim.get_cockpit_window(0) > 0.5 else 1.0)
+	if Input.is_action_just_pressed("window_right"):
+		sim.cockpit_window(1, 0.0 if sim.get_cockpit_window(1) > 0.5 else 1.0)
+	if Input.is_action_just_pressed("wiper"):
+		sim.cockpit_wiper((sim.get_cockpit_wiper() + 1) % 4)
+	if Input.is_action_just_pressed("lights"):
+		sim.cockpit_toggle_lights()
+	if Input.is_action_just_pressed("handbrake"):
+		sim.cockpit_toggle_handbrake()
+	sim.step_seconds(dt)
+	var p := sim.get_player_position()
+	cam.position = Vector2(p.x, -p.y)
+	_update_hud()
+	queue_redraw()
+	if smoke:
+		_smoke_tick(dt)
+
+func _draw() -> void:
+	if not loaded:
+		return
+	# Road centerlines.
+	var road := Color(0.24, 0.26, 0.30)
+	for poly_v in lane_polys:
+		draw_polyline(poly_v, road, 7.0)
+	# Service zones, drawn wider on top.
+	for i in zone_polys.size():
+		var zt: int = zone_types[i]
+		if zt >= 0 and zt < ZONE_COLORS.size() and zone_polys[i].size() >= 2:
+			draw_polyline(zone_polys[i], ZONE_COLORS[zt], 13.0)
+	# AI traffic.
+	for i in sim.get_agent_count():
+		var ap := sim.get_agent_position(i)
+		draw_circle(Vector2(ap.x, -ap.y), 4.0, Color(0.62, 0.68, 0.78))
+	# Player truck: a rotated rectangle with a cab block.
+	var pp := sim.get_player_position()
+	var yaw := sim.get_player_yaw()
+	var pos := Vector2(pp.x, -pp.y)
+	var fwd := Vector2(cos(yaw), -sin(yaw))
+	var right := Vector2(sin(yaw), cos(yaw))
+	var hl := TRUCK_LEN * 0.5
+	var hw := TRUCK_W * 0.5
+	var corners := PackedVector2Array([
+		pos + fwd * hl + right * hw, pos + fwd * hl - right * hw,
+		pos - fwd * hl - right * hw, pos - fwd * hl + right * hw,
+	])
+	draw_colored_polygon(corners, Color(0.93, 0.66, 0.23))
+	var cab := PackedVector2Array([
+		pos + fwd * hl + right * hw, pos + fwd * hl - right * hw,
+		pos + fwd * (hl - 2.2) - right * hw, pos + fwd * (hl - 2.2) + right * hw,
+	])
+	draw_colored_polygon(cab, Color(0.35, 0.58, 0.85))
+	# Wipers working? Draw the swept arc when it is raining and they run.
+	if sim.get_audio_wiper_hz() > 0.0:
+		draw_arc(pos + fwd * (hl - 1.0), TRUCK_W * 1.6,
+				-0.6 + yaw, 0.6 + yaw, 12, Color(1, 1, 1, 0.25), 2.0)
+
+func _build_hud() -> void:
+	var layer := CanvasLayer.new()
+	add_child(layer)
+	var box := VBoxContainer.new()
+	box.position = Vector2(16, 12)
+	box.add_theme_constant_override("separation", 4)
+	layer.add_child(box)
+	for key in ["speed", "fuel", "job", "warn", "help"]:
+		var l := Label.new()
+		l.text = ""
+		if key == "help":
+			l.add_theme_font_size_override("font_size", 13)
+			l.modulate = Color(0.85, 0.88, 0.95, 0.85)
+		elif key == "job":
+			l.add_theme_font_size_override("font_size", 18)
+			l.modulate = Color(1.0, 0.9, 0.4)
+		elif key == "warn":
+			l.add_theme_font_size_override("font_size", 14)
+			l.modulate = Color(1.0, 0.45, 0.35)
+		else:
+			l.add_theme_font_size_override("font_size", 22)
+		box.add_child(l)
+		hud[key] = l
+
+func _update_hud() -> void:
+	var gear := sim.get_dash_gear()
+	var gear_txt := "R" if gear < 0 else ("N" if gear == 0 else str(gear))
+	hud["speed"].text = "%5.1f km/h   Gear %s   %4d rpm" % [
+		sim.get_dash_speed(), gear_txt, int(sim.get_dash_rpm())]
+	var tanks := int(round(sim.get_dash_fuel() * 10.0))
+	var bar := ""
+	for i in 10:
+		bar += "#" if i < tanks else "."
+	hud["fuel"].text = "Fuel [%s] %3d%%   EUR %.2f" % [
+		bar, int(round(sim.get_dash_fuel() * 100.0)), sim.get_job_money()]
+	var phase := sim.get_job_phase()
+	hud["job"].text = PHASE_TEXT[clampi(phase, 0, PHASE_TEXT.size() - 1)]
+	var warn := ""
+	if sim.get_dash_handbrake():
+		warn += "  (P) HANDBRAKE"
+	if sim.get_dash_door_ajar():
+		warn += "  DOOR AJAR"
+	if sim.get_dash_blown_front() or sim.get_dash_blown_rear():
+		warn += "  TIRE BLOWN"
+	if sim.get_dash_engine_warning():
+		warn += "  ENGINE"
+	if sim.get_dash_lights():
+		warn += "  | lights on"
+	hud["warn"].text = warn.strip_edges()
+	var wmode := "auto" if sim.get_cockpit_wiper() > 0 else "off"
+	hud["help"].text = ("W/S drive  A/D steer  SPACE handbrake\n" +
+		"Q/E doors  R/T windows  V wipers(%s)  L lights\n" +
+		"Zones: GREEN load  PURPLE deliver  YELLOW fuel  BLUE wash  ORANGE garage") % wmode
+
+func _smoke_tick(dt: float) -> void:
+	smoke_t += dt
+	var phase := sim.get_job_phase()
+	if phase != smoke_phase:
+		smoke_phase = phase
+		print("SMOKE phase -> ", phase, "  speed=", sim.get_dash_speed(),
+				"  money=", sim.get_job_money())
+	if smoke_t >= 10.0:
+		var ok := sim.get_dash_speed() > 2.0 and sim.get_job_phase() >= 2
+		print("SMOKE DONE ok=", ok, " speed=", sim.get_dash_speed(),
+				" phase=", sim.get_job_phase(), " fuel=",
+				sim.get_job_fuel())
+		get_tree().quit(0 if ok else 1)

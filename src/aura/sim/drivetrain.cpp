@@ -79,15 +79,18 @@ void stepDrivetrain(const DrivetrainParams& p, DrivetrainState& st,
     if (st.decisionGuard > 0.0) st.decisionGuard -= dt;
 
     // Auto-shift policy: rpm thresholds + hysteresis gap + post-shift guard.
-    // The guard matters because tire slip inflates wheel rpm before an
-    // upshift; without it the free-rolling rpm right after a shift dips back
-    // under the downshift threshold and the gearbox flaps. At the redline the
-    // guard is bypassed (forced upshift, like a real AMT hitting the governor)
-    // - but the redline is judged on the ROAD speed, not the slipping wheel.
+    // Decisions are judged on the ROAD speed (roadRpm), never the driven
+    // wheel: launch/brake slip inflates wheel omega (a 4 ms full-torque step
+    // spins the 15 kg*m^2 wheel to a 4400 rpm "reading") and slip-driven
+    // upshifts cascade - the gearbox hits 6th at 3 m/s and the truck lugs at
+    // idle. Road-referenced decisions are what a real AMT does (road-speed
+    // gear selection); st.rpm stays wheel-derived for telemetry/audio.
+    // The guard still prevents flapping, and at the redline it is bypassed
+    // (forced upshift, like a real AMT hitting the governor).
     const bool atRedline = roadRpm > p.maxRpm - 50.0;
     if (st.gear >= 1 && (st.decisionGuard <= 0.0 || atRedline)) {
         const int top = static_cast<int>(p.gearRatios.size());
-        if ((st.rpm > p.shiftUpRpm || atRedline) && st.gear < top && thr > 0.05) {
+        if ((roadRpm > p.shiftUpRpm || atRedline) && st.gear < top && thr > 0.05) {
             ++st.gear;
             ++st.shifts;
             st.shifting = true;
@@ -95,7 +98,7 @@ void stepDrivetrain(const DrivetrainParams& p, DrivetrainState& st,
             st.wheelTorque = 0.0;
             return;
         }
-        if (st.rpm < p.shiftDownRpm && st.gear > 1) {
+        if (roadRpm < p.shiftDownRpm && st.gear > 1) {
             --st.gear;
             ++st.shifts;
             st.shifting = true;
