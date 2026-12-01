@@ -44,6 +44,14 @@ struct TireOutput {
 // Pure Pacejka curve, odd-symmetric in slip.
 double pacejka(double slip, double B, double C, double D, double E);
 
+// Sliding correction: a wheel at |kappa| beyond ~0.6 is sliding (kinetic
+// friction), so its lateral force decays toward ~15% - the friction force
+// aligns with the velocity vector instead of the tire plane. Without this,
+// Kamm-ellipse combined slip overestimates the lateral grip of a LOCKED
+// wheel and jackknife/articulation dynamics never emerge. Unaffected regimes
+// (ABS/TC-regulated slip ~0.1, normal rolling) are untouched.
+double slidingLateralFactor(double kappa);
+
 double effectiveLoadFactor(double Fz, double Fz0, double loadSensitivity);
 
 TireOutput evalTire(const TireParams& params, const TireInput& in);

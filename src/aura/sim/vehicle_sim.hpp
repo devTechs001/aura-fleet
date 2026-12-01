@@ -23,6 +23,7 @@ struct VehicleInputs {
     double brake{0};    // 0..1
     double steer{0};    // -1..1 (right positive)
     double retarder{0}; // 0..1 hydraulic retarder level (driven-axle drag)
+    bool reverse{false}; // request reverse gear (drivetrain handles engagement)
     bool enableAbs{true};
     bool enableTc{true};
 };

@@ -28,7 +28,7 @@ double engineTorque(const DrivetrainParams& p, double rpm, double throttle) {
 
 void stepDrivetrain(const DrivetrainParams& p, DrivetrainState& st,
                     double drivenAxleOmega, double roadAxleOmega,
-                    double throttle, double slopeAngle, double dt) {
+                    double throttle, double slopeAngle, bool reverse, double dt) {
     const double thr = std::clamp(throttle, 0.0, 1.0);
 
     if (st.gear == 0) { // neutral: engine idles, no torque path
@@ -36,6 +36,30 @@ void stepDrivetrain(const DrivetrainParams& p, DrivetrainState& st,
         st.wheelTorque = 0.0;
         return;
     }
+
+    // Reverse mode: single tall ratio, no auto-shifting. The state keeps
+    // gear = -1 for the duration so telemetry/UI can display "R".
+    if (reverse) {
+        if (st.gear != -1) {
+            st.gear = -1;
+            ++st.shifts;
+        }
+        const double ratio = p.reverseRatio;
+        const double wheelRpm = std::fabs(drivenAxleOmega) * ratio * p.finalDrive * 60.0 / core::kTwoPi;
+        st.rpm = std::clamp(wheelRpm, p.idleRpm, p.maxRpm); // governor limits too
+        const double T = engineTorque(p, st.rpm, thr);
+        const double eb = p.engineBrakeNm * (st.rpm / p.maxRpm) * (1.0 - thr);
+        const double ramp = std::clamp(std::fabs(drivenAxleOmega) / 0.5, 0.0, 1.0);
+        // Reverse gear flips the DRIVE torque direction at the axle; engine
+        // braking always OPPOSES wheel rotation (+eb * sign(omega)), exactly
+        // like the forward gears. (Getting this sign backwards makes engine
+        // brake accelerate a backing wheel without bound once rpm passes the
+        // governor - the wheel-spin loop then explodes.)
+        st.wheelTorque = -(T + eb * core::signOf(drivenAxleOmega) * ramp) *
+                         ratio * p.finalDrive * p.efficiency;
+        return;
+    }
+    if (st.gear < 0) st.gear = 1; // leaving reverse re-engages 1st
 
     const double ratio = st.gear >= 1 ? p.gearRatios[static_cast<std::size_t>(st.gear - 1)]
                                       : p.reverseRatio;

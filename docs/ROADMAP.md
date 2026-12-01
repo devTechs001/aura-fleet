@@ -42,11 +42,11 @@
 
 - [ ] **Dynamic 6-DOF chassis body on Jolt** (deferred from Phase 2): chassis state moves into a Jolt rigid body; AuraSim tire forces applied at wheel contact points
 - [ ] Per-wheel tires, kinematic suspension (camber/toe), anti-roll bars
-- [ ] Tractor-trailer articulation via fifth-wheel constraint; jackknife + rollover behavior
-- [ ] 8×4 / 6×2 axle configurations, differential lock, reverse gear
-- [ ] GDD roster v1 as data: 3-axle sleeper cab, rigid truck, coach, midibus
+- [x] Tractor-trailer articulation via fifth-wheel constraint; **jackknife emerges** at the grip limit (limit-cornering spin, edge-counted events; brake-induced jackknife awaits the longitudinal hitch force — see ARCHITECTURE §8 v1 approximations). Rollover needs the 6-DOF chassis above.
+- [ ] 8×4 / 6×2 axle configurations, differential lock (**reverse gear done**: engagement, governed launches incl. TC slip-direction handling, engine-brake sign fix; `aura_sim_cli combo` demonstrates the full tour)
+- [x] GDD roster v1 as data: 3-axle sleeper cab (`sleeper_tractor.json`), rigid truck, coach, midibus — all four validate through the loader
 - [ ] Damage model v1: crash impulses → component damage → handling effects
-**Exit:** jackknife emerges under harsh braking out of line; rollover threshold matches published truck data ±15%.
+**Exit (partial, articulation slice):** articulation tracks kinematics ±20% in moderate corners, off-tracking positive and steer-scaled, jackknife emerges under grip-limit steer, reverse instability grows ~3× per doubling of reversed distance. 57/57 tests green.
 
 ## Phase 4 — World Data & Traffic (L3) · ~3 weeks
 

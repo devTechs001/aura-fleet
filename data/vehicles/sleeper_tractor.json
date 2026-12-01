@@ -1,0 +1,106 @@
+{
+  "name": "Sleeper Tractor 6x4",
+  "class": "truck",
+  "description": "GDD roster '3-axle sleeper-cab tractor' (Scania R-class style, ~370 kW). Fifth-wheel tractor for the combo scenario. v1 modeling note: the 6x4 tandem drive is merged into one rear axle line (per-axle tires); the fifth wheel sits over the rear axle line (hitchCh = cgToRearAxleM) and the semitrailer is provided by sim::defaultSemitrailer().",
+  "chassis": {
+    "massKg": 8800.0,
+    "yawInertiaKgM2": 60000.0,
+    "cgToFrontAxleM": 2.6,
+    "cgToRearAxleM": 1.6,
+    "cgHeightM": 1.15,
+    "trackWidthM": 2.5
+  },
+  "wheels": {
+    "radiusM": 0.52,
+    "inertiaKgM2": 12.0,
+    "brakeTorqueFrontNm": 40000.0,
+    "brakeTorqueRearNm": 38000.0
+  },
+  "resistances": {
+    "dragAreaCdA": 8.5,
+    "rollingResistance": 0.006
+  },
+  "steering": {
+    "maxAngleDeg": 42.971835,
+    "rateDegPerS": 114.591559
+  },
+  "surface": {
+    "mu": 0.85
+  },
+  "safety": {
+    "absSlipTarget": 0.10,
+    "absSlipBand": 0.06,
+    "tcSlipTarget": 0.12,
+    "tcSlipBand": 0.06
+  },
+  "tires": {
+    "front": {
+      "stiffnessFactorBx": 12.0,
+      "shapeFactorCx": 1.65,
+      "curvatureFactorEx": -0.6,
+      "peakMuLongitudinal": 1.0,
+      "stiffnessFactorBy": 16.0,
+      "shapeFactorCy": 1.35,
+      "curvatureFactorEy": -0.6,
+      "peakMuLateral": 0.85,
+      "nominalLoadN": 60000.0,
+      "loadSensitivity": 0.30
+    },
+    "rear": {
+      "stiffnessFactorBx": 12.0,
+      "shapeFactorCx": 1.65,
+      "curvatureFactorEx": -0.6,
+      "peakMuLongitudinal": 1.0,
+      "stiffnessFactorBy": 16.0,
+      "shapeFactorCy": 1.35,
+      "curvatureFactorEy": -0.6,
+      "peakMuLateral": 0.85,
+      "nominalLoadN": 190000.0,
+      "loadSensitivity": 0.30
+    }
+  },
+  "thermal": {
+    "front": {
+      "ambientC": 25.0,
+      "optimalC": 85.0,
+      "windowC": 45.0,
+      "heatEfficiency": 0.10,
+      "thermalMassJPerK": 110000.0,
+      "coolingWPerK": 260.0,
+      "basePressureKPa": 850.0,
+      "baseTempC": 25.0,
+      "blowoutPressureKPa": 1450.0,
+      "blowoutTempC": 230.0,
+      "muMinAfterBlow": 0.35
+    },
+    "rear": {
+      "ambientC": 25.0,
+      "optimalC": 85.0,
+      "windowC": 45.0,
+      "heatEfficiency": 0.10,
+      "thermalMassJPerK": 120000.0,
+      "coolingWPerK": 260.0,
+      "basePressureKPa": 850.0,
+      "baseTempC": 25.0,
+      "blowoutPressureKPa": 1450.0,
+      "blowoutTempC": 230.0,
+      "muMinAfterBlow": 0.35
+    }
+  },
+  "drivetrain": {
+    "idleRpm": 600.0,
+    "maxRpm": 2300.0,
+    "shiftUpRpm": 1850.0,
+    "shiftDownRpm": 1150.0,
+    "shiftTimeS": 0.5,
+    "engineBrakeNm": 1100.0,
+    "reverseRatio": 14.0,
+    "finalDrive": 3.42,
+    "efficiency": 0.92,
+    "gearRatios": [14.9, 11.0, 8.2, 6.15, 4.65, 3.5, 2.68, 2.08, 1.63, 1.28, 1.0, 0.79],
+    "torqueCurve": [
+      [600, 1350], [850, 1950], [1050, 2400], [1250, 2550], [1400, 2550],
+      [1600, 2250], [1900, 1950], [2100, 1700], [2300, 1100]
+    ]
+  }
+}

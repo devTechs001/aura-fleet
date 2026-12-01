@@ -40,7 +40,7 @@ void stepVehicle(const VehicleParams& p, VehicleState& s,
 
     // --- 2. drivetrain (rear axle driven; front axle = road speed ref) ---
     stepDrivetrain(p.drivetrain, s.drivetrain, s.omega[1], s.omega[0],
-                   in.throttle, s.slopeAngle, dt);
+                   in.throttle, s.slopeAngle, in.reverse, dt);
     double driveTorque = s.drivetrain.wheelTorque;
 
     // --- 3. patch kinematics (slips from current state) ------------------
@@ -157,12 +157,17 @@ void stepVehicle(const VehicleParams& p, VehicleState& s,
         }
     }
     {
-        const bool driving = in.enableTc && in.throttle > 0.02 && driveTorque > 0.0;
-        s.tc.scale = updateTc(s.tc, std::fabs(kappa[1]), p.tcSlipTarget,
+        // TC also guards reverse launches: wheel torque is negative when the
+        // reverse gear is engaged, so the slip is oriented to the drive
+        // direction (in reverse, wheelspin means kappa < -band) and the sign
+        // is reapplied after capping.
+        const double tqSignRev = driveTorque >= 0.0 ? 1.0 : -1.0;
+        const bool driving = in.enableTc && in.throttle > 0.02 && std::fabs(driveTorque) > 0.0;
+        s.tc.scale = updateTc(s.tc, kappa[1] * tqSignRev, p.tcSlipTarget,
                               p.tcSlipBand, dt, driving);
         if (driving) {
             const double capT = 1.10 * s.lastFxMax[1] * R;
-            driveTorque = std::min(driveTorque, capT) * s.tc.scale;
+            driveTorque = tqSignRev * std::min(std::fabs(driveTorque), capT) * s.tc.scale;
         }
     }
 

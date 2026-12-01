@@ -142,7 +142,7 @@ AURA_TEST(drivetrain_hill_mode_downshifts_while_coasting_downhill) {
     // Coasting down the grade must climb down toward the braking band.
     int guard = 0;
     for (int i = 0; i < 5000 && ds.gear > 7; ++i) { // 10 s budget
-        sim::stepDrivetrain(dp, ds, omega, omega, 0.0, slope, 0.002);
+        sim::stepDrivetrain(dp, ds, omega, omega, 0.0, slope, false, 0.002);
         if (!ds.shifting) ++guard;
     }
     EXPECT_TRUE(ds.gear <= 8); // left the tall gear
@@ -150,7 +150,7 @@ AURA_TEST(drivetrain_hill_mode_downshifts_while_coasting_downhill) {
     sim::DrivetrainState ds2;
     ds2.gear = 9;
     for (int i = 0; i < 2500; ++i) {
-        sim::stepDrivetrain(dp, ds2, omega, omega, 0.8, slope, 0.002);
+        sim::stepDrivetrain(dp, ds2, omega, omega, 0.8, slope, false, 0.002);
     }
     EXPECT_TRUE(ds2.gear >= 9); // upshifts or holds, never hill-downshifts
 }

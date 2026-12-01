@@ -47,6 +47,8 @@ struct DrivetrainState {
 // drivenAxleOmega: driven (rear) axle - may carry tire slip (wheelspin).
 // roadAxleOmega:   free-rolling axle - tracks true road speed; used for the
 //                  redline check so wheelspin can never force a false upshift.
+// ... reverse: when `reverse` is set the gearbox drops to a single reverse
+// ratio (no auto-shifting); torque and engine braking flip sign accordingly.
 // slopeAngle:      terrain slope [rad] (>0 climbing) - drives the hill-descent
 //                  gear selection (coasting downhill downshifts into the
 //                  braking band like a real AMT's engine-brake management).
@@ -55,6 +57,6 @@ double engineTorque(const DrivetrainParams& p, double rpm, double throttle);
 
 void stepDrivetrain(const DrivetrainParams& p, DrivetrainState& st,
                     double drivenAxleOmega, double roadAxleOmega,
-                    double throttle, double slopeAngle, double dt);
+                    double throttle, double slopeAngle, bool reverse, double dt);
 
 } // namespace aura::sim

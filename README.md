@@ -9,7 +9,7 @@
 | [Architecture](docs/ARCHITECTURE.md) | layers, determinism policy, data flow |
 | [Roadmap](docs/ROADMAP.md) | Phase 0 (done) → Early Access |
 
-## What works today (Phases 0–2)
+## What works today (Phases 0–3)
 
 A **headless, deterministic vehicle simulation** in plain C++ (no engine, no GPU):
 
@@ -21,8 +21,12 @@ A **headless, deterministic vehicle simulation** in plain C++ (no engine, no GPU
   per-patch surface μ; grade physics (slope gravity, static load shift)
 - AMT **engine-brake hill mode** (downshifts into the braking band on descents)
   + overspeed protection — no runaway on 6% grades
+- **Tractor-trailer articulation**: fifth-wheel constraint with emergent
+  off-tracking, jackknife at the grip limit, and the reverse instability
+  (`aura_sim_cli combo` runs the full cruise/corner/reverse tour)
+- **Reverse gear** with governed launches (TC is slip-direction aware)
 - **Data-driven fleet**: vehicles are validated JSON files (`data/vehicles/`) —
-  rigid truck, coach, and a Journey-class midibus (pure data, no C++ changes)
+  rigid truck, coach, a Journey-class midibus, and the 3-axle sleeper tractor
 - **ECS-lite runtime**: scene files spawn vehicle entities, scripted driver
   schedules drive them, a deferred event bus reports blow-outs
 - **Replay as data**: input schedules record to JSON and replay bit-identically
@@ -33,6 +37,8 @@ A **headless, deterministic vehicle simulation** in plain C++ (no engine, no GPU
 Benchmarks (19 t rigid truck, dry): 0–50 km/h **11.9 s**, 0–100 km/h **35.5 s**,
 80→0 km/h stop **35.7 m**, top speed **138 km/h**; climbs 6% at ≥ **58 km/h**,
 descends at **57.6 km/h** on engine brake / **45.6 km/h** with retarder.
+A 19 t tractor + 26 t semitrailer corners within 20% of the kinematic articulation
+and jacks out past the grip limit.
 
 ![Tire curves](docs/assets/tire_curves.png)
 
@@ -81,7 +87,7 @@ src/aura/sim/jolt_* Jolt terrain world + grade scenario (Jolt PRIVATE)
 src/aura/rt/        ECS-lite, events, replay schedules, vehicle-def
                     loader, scene assembly, paths
 apps/aura_sim_cli/  headless scenario runner
-tests/              49 unit tests (physics + determinism + data + Jolt)
+tests/              57 unit tests (physics + articulation + determinism + data + Jolt)
 tools/              Python tuning/plotting
 data/               vehicle definitions, scenes (JSON, schema-validated)
 third_party/        vendored nlohmann/json v3.11.3, Jolt Physics v5.7.0
