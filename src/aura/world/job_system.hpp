@@ -18,7 +18,9 @@
 
 #include "aura/sim/vehicle_sim.hpp"
 #include "aura/world/cockpit.hpp"
+#include "aura/world/engine_bay.hpp"
 #include "aura/world/road_network.hpp"
+#include "aura/world/vehicle_body.hpp"
 #include "aura/world/weather.hpp"
 
 namespace aura::world {
@@ -82,22 +84,31 @@ public:
     }
 
     // One step for the player vehicle: applies cockpit interlocks, steps the
-    // physics, burns fuel, triggers zones, advances the job state machine.
+    // physics (with engine-bay derate + body drag), burns fuel, triggers
+    // zones (fuel/wash/garage mechanic session), advances the job machine.
     void step(const RoadNetwork& net, Weather& weather,
               sim::VehicleParams& paramsInOut, sim::VehicleState& st,
               const CockpitState& cockpit, const CockpitView& cockpitView,
+              BodyState& body, EngineBayState& bay,
               const sim::VehicleInputs& rawInputs, double dt);
 
     ZoneTrigger zoneProbe(const RoadNetwork& net, const sim::VehicleState& st,
                           const Zone& z) const;
 
-    // Dashboard fill-in from the job side (fuel + warning lamps).
-    void decorateDashboard(Dashboard& d) const;
+    // Dashboard fill-in from the job side (fuel + warning lamps + the
+    // active garage mechanic session).
+    void decorateDashboard(Dashboard& d, const EngineBayState& bay,
+                           const BodyState& body) const;
 
     const JobState& state() const { return job_; }
     JobState& mutableState() { return job_; } // tests/shell bookkeeping
     const JobConfig& config() const { return cfg_; }
     const std::vector<Zone>& zones() const { return zones_; }
+    // Active mechanic session (−1 = idle), its progress and the money spent
+    // during the current garage visit.
+    int sessionPart() const { return sessionPart_; }
+    double sessionProgress() const { return sessionProgress_; }
+    double sessionSpentEur() const { return sessionSpent_; }
 
 private:
     std::vector<Zone> zones_;
@@ -105,6 +116,14 @@ private:
     JobConfig cfg_;
     bool rainRamped_{false};
     double t_{0.0};
+    // garage mechanic session
+    int sessionPart_{-1};
+    double sessionProgress_{0.0};
+    double sessionSpent_{0.0};
+    // param mutation bases (derate/drag scale from these each step)
+    bool basesCaptured_{false};
+    std::vector<std::pair<double, double>> baseTorqueCurve_;
+    double baseCdA_{0.0};
 };
 
 } // namespace aura::world

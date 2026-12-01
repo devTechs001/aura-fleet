@@ -15,7 +15,9 @@
 #include "aura/sim/vehicle_sim.hpp"
 #include "aura/world/audio_model.hpp"
 #include "aura/world/cockpit.hpp"
+#include "aura/world/engine_bay.hpp"
 #include "aura/world/ffb_model.hpp"
+#include "aura/world/vehicle_body.hpp"
 #include "aura/world/job_system.hpp"
 #include "aura/world/road_network.hpp"
 #include "aura/world/traffic_ai.hpp"
@@ -73,6 +75,28 @@ public:
     const world::CockpitState& cockpit() const;
     const world::Dashboard& dashboard() const;
 
+    // --- vehicle body (Phase 7): parts, dirt, paint --------------------------
+    // Same protocol as the cockpit: targets latch (−1 = keep), toggles are
+    // per-frame edges consumed by stepFrame().
+    void setBodyTargets(double hood, double boot, double fuelFlap,
+                        double batteryCover, bool toggleHood, bool toggleBoot,
+                        bool toggleFuelFlap, bool toggleBatteryCover);
+    const world::BodyState& body() const;
+    double bodyPart(int part) const;      // 0..1 open fraction
+    double bodyDirt() const;              // 0 clean .. 1 filthy
+    int paintR() const;
+    int paintG() const;
+    int paintB() const;
+    double paintMetallic() const;
+    double paintRoughness() const;
+
+    // --- engine bay (Phase 7): conditions, derate, mechanic session ---------
+    double bayCondition(int part) const;  // 1 = new, 0 = failed
+    double bayDerate() const;
+    int garageSessionPart() const;
+    double garageSessionProgress() const;
+    double garageSessionSpentEur() const;
+
     // --- audio + FFB ----------------------------------------------------------
     world::AudioMix audioMix() const;
     double ffbTorque() const;
@@ -110,6 +134,9 @@ private:
     world::CockpitState cockpit_;
     world::CockpitCommands cockpitCmds_;
     world::CockpitView cockpitView_;
+    world::BodyState body_;
+    world::BodyCommands bodyCmds_;
+    world::EngineBayState bay_;
     world::Dashboard dash_;
     world::JobSystem job_;
     world::JobConfig jobCfg_;

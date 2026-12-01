@@ -249,7 +249,8 @@ AURA_TEST(job_loop_load_drive_park_gets_paid) {
             else if (err < -0.2) ai.brake = std::clamp(-err * 0.40, 0.0, 1.0);
             navAgent.s += std::max(st.u, 0.0) * dt;
 
-            job.step(net, weather, p, st, cockpit, view, ai, dt);
+            world::BodyState body{}; world::EngineBayState bay{};
+            job.step(net, weather, p, st, cockpit, view, body, bay, ai, dt);
             (void)cc;
             if (job.state().phase == world::JobPhase::ToDestination &&
                 rainAtMid < 0.0 && weather.rain01 > 0.3) {
@@ -310,7 +311,8 @@ AURA_TEST(job_fuel_zone_refuels_and_charges) {
         clock.advance(1.0 / 60.0);
         clock.tick([&](double dt) {
             sim::VehicleInputs in; // idling in the pump bay
-            job.step(net, weather, p, st, cockpit, view, in, dt);
+            world::BodyState body{}; world::EngineBayState bay{};
+            job.step(net, weather, p, st, cockpit, view, body, bay, in, dt);
         });
     }
     // Tank filled at ~9 L/s for 30 s: substantially more than we started with.

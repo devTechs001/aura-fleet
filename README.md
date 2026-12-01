@@ -33,6 +33,11 @@ A **headless, deterministic vehicle simulation** in plain C++ (no engine, no GPU
 - **One delivery job end-to-end**: depot load (hold) → haul with the armed
   rain hazard → parking-bay trigger → pay; fuel burn, refuel/wash/garage
   zone loop points with charges
+- **Real body work (Phase 7)**: openable hood/boot/fuel flap/battery cover
+  with a data-driven paint system; body dirt (dust dry, mud in rain) cleaned
+  by the wash; **engine bay with six wear-sensitive parts** — clogged
+  filter/tired belt derate the engine; garage visits run real mechanic
+  sessions (hood open, worst part first, priced, timed)
 - **Godot 4.6 GDExtension vertical slice**: bridge v2 exposes the player
   truck, cockpit, job, dashboard, audio v1 (rpm/skid/wind/wiper) and FFB v1
   (±12 N·m rack torque); demo project in `demo/` (top-down driveable slice,

@@ -7,6 +7,7 @@
 #     -DGODOTCPP_API_VERSION=4.6 -DGODOTCPP_PRECISION=single
 #   cmake --build build/godot-cpp -j 4
 set -euo pipefail
+mkdir -p build/godot
 cd "$(dirname "$0")"
 
 # Our static libs must be current (stale-build guard).

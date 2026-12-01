@@ -27,9 +27,16 @@ via `./scripts/build_demo.sh`).
 | R / T | Left / right window |
 | V | Wiper level (off → 1 → 2 → 3 → off; auto engages with rain) |
 | L | Lights |
+| H / B / F / G | Hood / boot / fuel flap / battery cover (open & close) |
 
 ## Goal
 
 GREEN zone: load. PURPLE zone: stop to deliver (hold for 3 s). YELLOW: refuel.
-BLUE: wash. ORANGE: garage repairs. Money accumulates on delivery; fuel burns
-faster under load.
+BLUE: wash — also cleans the mud off the body. ORANGE: garage — drive in,
+**open the hood (H)** and the mechanic repairs the worst engine-bay parts one
+by one (priced, real durations; watch the progress in the HUD). Rain muds the
+body; dirt and an open hood add real aerodynamic drag.
+
+The engine bay wears with distance, rpm and dust: a clogged filter or a tired
+belt derates the engine (SERVICE DUE lamp). Open the hood to inspect the
+bay (worst part shown in the HUD).

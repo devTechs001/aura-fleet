@@ -1,9 +1,11 @@
 extends Node2D
-# AuraFleet Phase-6 vertical slice.
+# AuraFleet Phase-7 slice 1: real body work on the Phase-6 vertical slice.
 # Top-down driveable truck, interactive cockpit (doors/windows/wipers/lights/
-# handbrake), one delivery job: load -> haul (weather hazard) -> park -> pay.
-# ALL simulation runs in the GDExtension (headless-tested C++); this script
-# only feeds inputs and paints state.
+# handbrake), OPENABLE body parts (hood / boot / fuel flap / battery cover),
+# body dirt (rain muds it, the wash cleans it), engine bay with wear and
+# GARAGE MECHANIC SESSIONS (hood open, worst part first, priced), paint from
+# the vehicle JSON. ALL simulation runs in the GDExtension; this script only
+# feeds inputs and paints state.
 
 const ZONE_COLORS := [
 	Color(0.25, 0.85, 0.35), # Depot (green)
@@ -35,6 +37,7 @@ var steer := 0.0
 var smoke := false
 var smoke_t := 0.0
 var smoke_phase := 0
+var paint := Color(0.93, 0.66, 0.23)
 
 func _ready() -> void:
 	smoke = OS.get_environment("AURA_SMOKETEST") != ""
@@ -50,6 +53,7 @@ func _ready() -> void:
 	for z in sim.get_zone_count():
 		zone_polys.append(sim.get_zone_poly(z))
 		zone_types.append(sim.get_zone_type(z))
+	paint = sim.get_paint_color()
 	cam = Camera2D.new()
 	cam.zoom = Vector2(2.2, 2.2)
 	add_child(cam)
@@ -92,6 +96,15 @@ func _process(dt: float) -> void:
 		sim.cockpit_toggle_lights()
 	if Input.is_action_just_pressed("handbrake"):
 		sim.cockpit_toggle_handbrake()
+	# Real body work (Phase 7): H hood, B boot, F fuel flap, G battery cover.
+	if Input.is_action_just_pressed("hood"):
+		sim.body_toggle(0)
+	if Input.is_action_just_pressed("boot"):
+		sim.body_toggle(1)
+	if Input.is_action_just_pressed("fuel_flap"):
+		sim.body_toggle(2)
+	if Input.is_action_just_pressed("battery_cover"):
+		sim.body_toggle(3)
 	sim.step_seconds(dt)
 	var p := sim.get_player_position()
 	cam.position = Vector2(p.x, -p.y)
@@ -116,7 +129,8 @@ func _draw() -> void:
 	for i in sim.get_agent_count():
 		var ap := sim.get_agent_position(i)
 		draw_circle(Vector2(ap.x, -ap.y), 4.0, Color(0.62, 0.68, 0.78))
-	# Player truck: a rotated rectangle with a cab block.
+	# Player truck: a rotated rectangle with a cab block, painted in the
+	# vehicle's data-driven color, dulled by body dirt (mud/dust film).
 	var pp := sim.get_player_position()
 	var yaw := sim.get_player_yaw()
 	var pos := Vector2(pp.x, -pp.y)
@@ -128,7 +142,9 @@ func _draw() -> void:
 		pos + fwd * hl + right * hw, pos + fwd * hl - right * hw,
 		pos - fwd * hl - right * hw, pos - fwd * hl + right * hw,
 	])
-	draw_colored_polygon(corners, Color(0.93, 0.66, 0.23))
+	var body_paint := paint.lerp(Color(0.45, 0.38, 0.28),
+			sim.get_body_dirt() * 0.7)
+	draw_colored_polygon(corners, body_paint)
 	var cab := PackedVector2Array([
 		pos + fwd * hl + right * hw, pos + fwd * hl - right * hw,
 		pos + fwd * (hl - 2.2) - right * hw, pos + fwd * (hl - 2.2) + right * hw,
@@ -185,13 +201,40 @@ func _update_hud() -> void:
 		warn += "  TIRE BLOWN"
 	if sim.get_dash_engine_warning():
 		warn += "  ENGINE"
+	if sim.get_dash_hood_open():
+		warn += "  HOOD OPEN"
+	if sim.get_dash_service_due():
+		warn += "  SERVICE DUE"
 	if sim.get_dash_lights():
 		warn += "  | lights on"
 	hud["warn"].text = warn.strip_edges()
 	var wmode := "auto" if sim.get_cockpit_wiper() > 0 else "off"
 	hud["help"].text = ("W/S drive  A/D steer  SPACE handbrake\n" +
 		"Q/E doors  R/T windows  V wipers(%s)  L lights\n" +
+		"H hood  B boot  F fuel flap  G battery cover\n" +
 		"Zones: GREEN load  PURPLE deliver  YELLOW fuel  BLUE wash  ORANGE garage") % wmode
+	# Engine bay readout while the hood is up; mechanic session progress.
+	var gp := sim.get_garage_part()
+	if gp >= 0:
+		hud["fuel"].text += "\n  MECHANIC: %s %3d%%" % [
+			garage_part_name(gp), int(round(sim.get_garage_progress() * 100.0))]
+	elif sim.get_dash_hood_open():
+		var worst := -1
+		var worst_v := 1.1
+		for i in 6:
+			var cv: float = sim.get_bay_condition(i)
+			if cv < worst_v:
+				worst_v = cv
+				worst = i
+		hud["fuel"].text += "\n  Bay worst: %s %3d%%" % [
+			bay_part_name(worst), int(round(worst_v * 100.0))]
+
+func bay_part_name(i: int) -> String:
+	return ["Oil change", "Coolant top-up", "Brake fluid", "Air filter",
+			"Drive belt", "Battery"][clampi(i, 0, 5)]
+
+func garage_part_name(i: int) -> String:
+	return bay_part_name(i)
 
 func _smoke_tick(dt: float) -> void:
 	smoke_t += dt

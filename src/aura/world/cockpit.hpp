@@ -78,6 +78,10 @@ struct Dashboard {
     bool blownFront{false};
     bool blownRear{false};
     bool engineWarning{false}; // job system sets on low fuel
+    bool serviceDue{false};    // engine bay below service threshold
+    bool hoodOpen{false};      // body part state (dashboard + shell)
+    int garagePart{-1};        // active mechanic session part (−1 = idle)
+    double garageProgress{0.0};
 };
 
 Dashboard computeDashboard(const sim::VehicleState& st,
