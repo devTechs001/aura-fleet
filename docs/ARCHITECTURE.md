@@ -257,7 +257,45 @@ Because tests assert **physical bounds** (stopping distances, slip targets, grip
 * Every new physics behavior ships with (a) a unit test with physical bounds, (b) a CLI scenario demonstrating it, (c) a telemetry column if observable.
 * Commits: imperative mood, reference roadmap phase (`roadmap: P2 …`).
 
-## 12. Testing Strategy
+## 12. Road Network & Traffic AI (Phase 4)
+
+`aura_world` (engine-agnostic, links only `aura_core`) carries the world data
+and traffic layers:
+
+* **Road network** (`world::RoadNetwork`): directed lane graph authored as
+  data (`data/worlds/*.json`, schema-validated). Each lane = polyline
+  resampled to ~4 m stations with cumulative arclength, width, speed limit,
+  surface mu, biome tag, signalized stop lines and `next` edges. Closed
+  circuits auto-close; open lanes chain per segment so biomes/speed limits
+  stay explicit. Pure geometry services: `sampleLane` (point + heading at
+  arclength), `projectToLane` (nearest point + signed cross-track, left
+  positive).
+* **Traffic lights** (`TrafficLightGroup`): fixed cycles with offsets
+  (group B = half cycle → alternating phases). Phase queried from sim time —
+  deterministic.
+* **Traffic AI** (`world::stepTrafficAgent`): pure-pursuit steering toward
+  the lane centerline (speed-scaled lookahead) + speed target =
+  min(lane limit, car-following constraint, red/amber stop constraint),
+  comfort-decel sqrt gap profiles with emergency-brake cover. Lane chaining
+  via `next` edges (projection-based transition detection). Surface mu
+  reaches the physics through `VehicleState::muAxle` — wet braking distances
+  grow through the tire model, never hard-coded. Agents run the proven
+  planar `stepVehicle` at the full 1 kHz rate; progress integrates between
+  10 Hz projections to bound cost.
+* **Weather** (`world::Weather`): rain 0..1 → mu multiplier (−35% at full
+  rain) + AI speed factor.
+* **ECS bridge** (`rt::trafficSystem`): builds agent views from
+  `CVehicleState`/`CTrafficAgent`, lets the AI drive, mirrors transforms.
+* Boundary (honest v1): terrain streaming/visual tiles and biome rendering
+  belong to the engine phase; the headless world is road-graph + biome
+  behavior. The "editor" is the JSON format + validation; interactive
+  editing comes with the engine.
+* Exit demo: `aura_sim_cli traffic` — 5.1 km four-biome loop
+  (highway/city/village/forest), 5 AI vehicles, one signalized junction:
+  every agent completes a lap, zero red-light violations, mean cross-track
+  0.38 m, no collisions, wet/dry braking 16.0 → 21.7 m.
+
+## 13. Testing Strategy
 
 1. **Unit** (`tests/`): math invariants, curve peaks, thermal blow-out, ABS lock prevention, shift hysteresis, ECS lifecycle, event dispatch, replay round-trips, JSON loader validation, Jolt raycasts/slope/patch-μ, grade load shift, hill-mode downshift, articulation stability / jackknife / reverse instability, 6-DOF chassis (settle / brake / step-steer / tilt-table rollover band, 6×2/8×4 settle
   + launch, split-μ diff lock, wall-crash damage / low-speed tap / rear crash /

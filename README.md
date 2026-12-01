@@ -25,6 +25,11 @@ A **headless, deterministic vehicle simulation** in plain C++ (no engine, no GPU
   suspension, ARBs, per-wheel Pacejka tires with thermal/blow-outs; tilt-table
   rollover threshold matches published laden-truck data (0.45–0.55 g band)
   (`aura_sim_cli chassis6` runs the settle/brake/steer/tilt tour)
+- **Road network + traffic AI**: data-driven lane graphs (biomes, speed
+  limits, mu, signalized junctions), pure-pursuit lane followers with
+  car-following gap profiles and light obedience; rain shifts braking
+  distances through the tire model (`aura_sim_cli traffic` runs the 5.1 km
+  four-biome loop)
 - **Damage model v1**: crash impulses → component damage (engine, cooling,
   steering, suspension, brakes, structure) → handling effects (torque derate,
   steering pull, sag, weak brakes); `aura_sim_cli crash` demos a wall impact
@@ -95,10 +100,11 @@ Options: `--surface MU`, `--no-abs`, `--no-tc`, `--csv FILE`, `--csv-prefix P`,
 src/aura/core/      math, fixed-step clock, arena, log, hash, test fwk
 src/aura/sim/       tire model, thermal, drivetrain, ABS/TC, vehicle sim
 src/aura/sim/jolt_* Jolt world (terrain + dynamic bodies) + grade scenario
+src/aura/world/     road network, traffic lights, traffic AI, weather
 src/aura/rt/        ECS-lite, events, replay schedules, vehicle-def
                     loader, scene assembly, paths
 apps/aura_sim_cli/  headless scenario runner
-tests/              71 unit tests (physics + articulation + 6-DOF chassis +
+tests/              77 unit tests (physics + articulation + 6-DOF chassis +
                     determinism + data + Jolt)
 tools/              Python tuning/plotting
 data/               vehicle definitions, scenes (JSON, schema-validated)

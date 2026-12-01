@@ -39,11 +39,22 @@ target_compile_options(aura_sim PRIVATE
 # AuraRT: runtime services (L1) - ECS-lite, events, replay, data-driven
 # vehicle definitions, scene assembly. Third-party includes are SYSTEM so
 # vendored headers cannot produce warnings for our code.
+add_library(aura_world
+    src/aura/world/road_network.cpp
+    src/aura/world/traffic_ai.cpp
+)
+target_include_directories(aura_world PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_include_directories(aura_world SYSTEM PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/third_party)
+target_link_libraries(aura_world PUBLIC aura_core)
+target_compile_options(aura_world PRIVATE
+    $<$<NOT:$<CXX_COMPILER_ID:MSVC>>:-Wall -Wextra -Wpedantic>)
+
 add_library(aura_rt
     src/aura/rt/paths.cpp
     src/aura/rt/replay.cpp
     src/aura/rt/vehicle_defs.cpp
     src/aura/rt/scene.cpp
+    src/aura/rt/traffic_system.cpp
     src/aura/rt/ecs.hpp
     src/aura/rt/events.hpp
 )
@@ -51,7 +62,7 @@ target_include_directories(aura_rt PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
 target_include_directories(aura_rt SYSTEM PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/third_party)
 target_compile_definitions(aura_rt PRIVATE
     AURA_BUILD_DATA_DIR="${CMAKE_SOURCE_DIR}/data")
-target_link_libraries(aura_rt PUBLIC aura_sim)
+target_link_libraries(aura_rt PUBLIC aura_sim aura_world)
 target_compile_options(aura_rt PRIVATE
     $<$<NOT:$<CXX_COMPILER_ID:MSVC>>:-Wall -Wextra -Wpedantic>)
 
@@ -90,9 +101,10 @@ add_executable(aura_tests
     tests/combo_tests.cpp
     tests/rt_tests.cpp
     tests/chassis_6dof_tests.cpp
+    tests/traffic_tests.cpp
     tests/jolt_tests.cpp
 )
-target_link_libraries(aura_tests PRIVATE aura_sim aura_rt aura_jolt aura_core)
+target_link_libraries(aura_tests PRIVATE aura_sim aura_rt aura_jolt aura_core aura_world)
 target_compile_options(aura_tests PRIVATE
     $<$<NOT:$<CXX_COMPILER_ID:MSVC>>:-Wall -Wextra -Wpedantic>)
 
