@@ -161,6 +161,7 @@ struct GameServer {
     WorldCache wc;
     std::string html3d;
     std::string html2d;
+    std::string threeJs;
     std::string vehicleName{"coach"};
     double manualTh{0.0}, manualBr{0.0}, manualSt{0.0};
     double manualTimer{0.0};
@@ -446,6 +447,9 @@ void handle(int fd, const std::string& req) {
     } else if (route.rfind("/2d", 0) == 0) {
         payload = g.html2d;
         type = "text/html; charset=utf-8";
+    } else if (route.rfind("/three.js", 0) == 0) {
+        payload = g.threeJs;
+        type = "application/javascript";
     } else if (route.rfind("/input", 0) == 0) {
         auto grab = [&](const char* key, double& v) {
             const std::string k = std::string("\"") + key + "\":";
@@ -547,6 +551,9 @@ int main() {
     g.html2d = readFileOr("tools/web_preview.html",
                           "<html><body>tools/web_preview.html missing"
                           "</body></html>");
+    g.threeJs = readFileOr("tools/web/three.min.js", "");
+    if (g.threeJs.empty())
+        std::fprintf(stderr, "WARNING: tools/web/three.min.js missing\n");
     g.load();
     // Fixed-timestep sim thread: the game runs at real time regardless of
     // the client's poll rate.

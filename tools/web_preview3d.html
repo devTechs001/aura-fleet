@@ -115,7 +115,10 @@
 <div id="honewrap"><button id="horn" style="font-size:16px">📢 HORN</button></div>
 <div id="eventsbig"></div>
 
-<script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
+<script src="/three.js"></script>
+<script>window.THREE || document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"><\\/script>');</script>
+<div id="err" style="position:fixed;top:60px;left:50%;transform:translateX(-50%);
+    color:#ff8a8a;font-size:12px;z-index:99;max-width:70vw"></div>
 <script>
 "use strict";
 // ============================== AUDIO ENGINE (WebAudio synth) ==============
@@ -637,7 +640,7 @@ function update(stateNew, dt) {
   if (!cockpit) {
     const desired = busPos.clone().addScaledVector(fwd, -16)
         .add(new THREE.Vector3(0, 7.5 + state.cam.fov * 0.05, 0));
-    if (!chasePos) chasePos = desired.clone();
+    if (!chasePos) chasePos = desired.clone(); // spawn AT the vehicle
     chasePos.lerp(desired, Math.min(1, dt * 3.5));
     camera.position.copy(chasePos);
     camera.lookAt(busPos.clone().addScaledVector(fwd, 8).add(new THREE.Vector3(0, 2.2, 0)));
@@ -809,7 +812,11 @@ setInterval(() => {
 }, 100);
 
 // ============================== BOOT =======================================
-init3d();
+try {
+  init3d();
+} catch (e) {
+  document.getElementById('err').textContent = 'init failed: ' + e.message;
+}
 fetch('/world').then(r => r.json()).then(w => {
   world = w;
   buildWorld(w);
@@ -820,8 +827,12 @@ let prev = performance.now();
 function frame(now) {
   const dt = Math.min(0.1, (now - prev) / 1000);
   prev = now;
-  if (world && state) update(state, dt);
-  renderer.render(scene, camera);
+  try {
+    if (world && state) update(state, dt);
+    renderer.render(scene, camera);
+  } catch (e) {
+    document.getElementById('err').textContent = 'render error: ' + e.message;
+  }
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
