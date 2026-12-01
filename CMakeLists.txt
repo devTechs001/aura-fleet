@@ -48,6 +48,7 @@ add_library(aura_world
     src/aura/world/traffic_ai.cpp
     src/aura/world/cockpit.cpp
     src/aura/world/career.cpp
+    src/aura/world/pedestrians.cpp
     src/aura/world/job_system.cpp
     src/aura/world/vehicle_body.cpp
     src/aura/world/engine_bay.cpp
@@ -136,6 +137,7 @@ add_executable(aura_tests
     tests/building_tests.cpp
     tests/terrain_tests.cpp
     tests/career_tests.cpp
+    tests/pedestrian_tests.cpp
     tests/jolt_tests.cpp
 )
 target_link_libraries(aura_tests PRIVATE aura_sim aura_rt aura_jolt aura_core aura_world)

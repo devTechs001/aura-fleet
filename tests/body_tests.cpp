@@ -211,7 +211,7 @@ AURA_TEST(bridge_body_bay_and_paint_exposed) {
     // Toggle the hood via the shell protocol (edge-consumed).
     br.setBodyTargets(-1.0, -1.0, -1.0, -1.0, true, false, false, false);
     for (int f = 0; f < 60 * 6; ++f) {
-        br.setPlayerInputs(0.0, 0.0, 0.0);
+        br.setPlayerInputsRaw(0.0, 0.0, 0.0);
         br.stepFrame(1.0 / 60.0);
     }
     EXPECT_NEAR(br.bodyPart(static_cast<int>(world::BodyPart::Hood)), 1.0,

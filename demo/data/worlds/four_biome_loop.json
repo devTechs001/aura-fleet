@@ -1156,6 +1156,26 @@
         "y": -430.0,
         "r": 8.0
       }
+    ],
+    "terminals": [
+      {
+        "lane": 4,
+        "s0": 350.0,
+        "s1": 470.0,
+        "name": "Village terminal"
+      },
+      {
+        "lane": 2,
+        "s0": 420.0,
+        "s1": 540.0,
+        "name": "City terminal"
+      },
+      {
+        "lane": 8,
+        "s0": 120.0,
+        "s1": 240.0,
+        "name": "East city stop"
+      }
     ]
   }
 }

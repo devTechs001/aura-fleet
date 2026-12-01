@@ -103,7 +103,7 @@ AURA_TEST(bridge_clock_runs_darkness_and_streetlights) {
     // = 400 s. The truck is parked IN the depot, so loading completes and
     // the rain hazard arms (0.65) - visibility reflects night + rain.
     for (int f = 0; f < 60 * 400; ++f) {
-        br.setPlayerInputs(0.0, 0.0, 0.0);
+        br.setPlayerInputsRaw(0.0, 0.0, 0.0);
         br.stepFrame(1.0 / 60.0);
     }
     EXPECT_NEAR(br.timeOfDayHours(), 0.0, 0.2);
@@ -127,7 +127,7 @@ AURA_TEST(bridge_clock_runs_darkness_and_streetlights) {
     EXPECT_TRUE(cockpit.lightsOnEffective);
     // Back to day: 8 game hours from 0:00 to 8:00 = 200 s real.
     for (int f = 0; f < 60 * 200; ++f) {
-        br.setPlayerInputs(0.0, 0.0, 0.0);
+        br.setPlayerInputsRaw(0.0, 0.0, 0.0);
         br.stepFrame(1.0 / 60.0);
     }
     EXPECT_NEAR(br.darkness01(), 0.0, 0.05);

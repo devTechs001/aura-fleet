@@ -5,6 +5,7 @@
 #include "aura/core/fixed_step.hpp"
 #include "aura/core/hash.hpp"
 #include "aura/rt/vehicle_defs.hpp"
+#include "aura/world/pedestrians.hpp"
 
 namespace aura::engine {
 namespace {
@@ -101,6 +102,14 @@ bool SimLoopBridge::loadWorld(const std::string& worldJsonPath,
         error = envErr;
         return false;
     }
+    // Pedestrians + terminals (Phase 9 prep): optional world section.
+    std::string termErr;
+    if (!world::loadTerminals(worldJsonPath, terminals_, termErr)) {
+        error = termErr;
+        return false;
+    }
+    world::generatePedestrians(net_, terminals_, world::PedConfig{},
+                               peds_);
     treeHits_ = 0;
     buildingHits_ = 0;
     waterContact_ = false;
@@ -108,6 +117,8 @@ bool SimLoopBridge::loadWorld(const std::string& worldJsonPath,
     // persists across vehicle switches).
     prevJobMoney_ = 0.0;
     prevJobComplete_ = false;
+    smTh_ = smBr_ = smSt_ = 0.0;
+    rawTh_ = rawBr_ = rawSt_ = 0.0;
     mudEntries_ = 0;
     fordCrossings_ = 0;
     mudContact_ = false;
@@ -149,6 +160,9 @@ void SimLoopBridge::stepFrame(double frameDt) {
             surface_ = world::effectiveSurface(lane, weather_.rain01);
         }
     }
+    // Pedestrians walk at frame rate (cheap, cosmetic gait).
+    world::stepPedestrians(peds_, terminals_, net_, t_ + frameDt,
+                           frameDt);
     core::FixedStepClock clock(1000.0);
     for (double f = 0.0; f < frameDt; f += 1.0 / 60.0) {
         clock.advance(1.0 / 60.0);
@@ -178,6 +192,23 @@ void SimLoopBridge::stepFrame(double frameDt) {
             }
             // Player: cockpit -> body -> interlocked inputs -> job/physics.
             if (withPlayer_) {
+                // Controls smoothing (Phase 8.1): rate-limited pedals,
+                // speed-scaled steering (slower lock at speed), return to
+                // center on release. Raw targets persist across substeps.
+                const double uAbs = std::fabs(player_.u);
+                const double dTh = rawTh_ - smTh_;
+                smTh_ += std::clamp(dTh, -4.5 * dt, 2.6 * dt);
+                const double dBr = rawBr_ - smBr_;
+                smBr_ += std::clamp(dBr, -6.0 * dt, 4.0 * dt);
+                const double steerRate =
+                    1.6 * (1.0 - 0.62 * std::min(1.0, uAbs / 22.0));
+                const double dSt = rawSt_ - smSt_;
+                smSt_ += std::clamp(dSt, -steerRate * dt, steerRate * dt);
+                if (std::fabs(rawSt_) < 0.01 && std::fabs(smSt_) < 0.02)
+                    smSt_ = 0.0; // kill the dither around center
+                playerInputs_.throttle = smTh_;
+                playerInputs_.brake = smBr_;
+                playerInputs_.steer = smSt_;
                 cockpitView_ = world::stepCockpit(cockpit_, cockpitCmds_,
                                                   weather_, dt);
                 cockpitCmds_.clearToggles(); // targets latch, toggles are edges
@@ -509,11 +540,28 @@ int SimLoopBridge::agentRedViolations(int i) const {
     return agents_[static_cast<std::size_t>(i)].agent.redViolations;
 }
 
+void SimLoopBridge::setPlayerInputsRaw(double throttle, double brake,
+                                       double steer) {
+    // Bypass the ramp: pin the smoothed state (rate deltas become 0).
+    rawTh_ = std::clamp(throttle, 0.0, 1.0);
+    rawBr_ = std::clamp(brake, 0.0, 1.0);
+    rawSt_ = std::clamp(steer, -1.0, 1.0);
+    smTh_ = rawTh_;
+    smBr_ = rawBr_;
+    smSt_ = rawSt_;
+    setPlayerInputs(rawTh_, rawBr_, rawSt_);
+}
+
 void SimLoopBridge::setPlayerInputs(double throttle, double brake,
                                     double steer) {
-    playerInputs_.throttle = std::clamp(throttle, 0.0, 1.0);
-    playerInputs_.brake = std::clamp(brake, 0.0, 1.0);
-    playerInputs_.steer = std::clamp(steer, -1.0, 1.0);
+    // Raw targets PERSIST across the frame's substeps (the shell refreshes
+    // them every frame); the smoothed state chases them at fixed rates.
+    rawTh_ = std::clamp(throttle, 0.0, 1.0);
+    rawBr_ = std::clamp(brake, 0.0, 1.0);
+    rawSt_ = std::clamp(steer, -1.0, 1.0);
+    playerInputs_.throttle = rawTh_;
+    playerInputs_.brake = rawBr_;
+    playerInputs_.steer = rawSt_;
     playerInputs_.enableAbs = true;
     playerInputs_.enableTc = true;
 }
@@ -987,6 +1035,43 @@ std::uint64_t SimLoopBridge::stateHash() const {
         vals.push_back(static_cast<double>(job_.state().phase));
     }
     return core::hashDoubles(vals);
+}
+
+// --- pedestrians + terminals (Phase 9 prep) ---------------------------------
+void SimLoopBridge::pedPose(int i, double& x, double& y,
+                            double& yaw) const {
+    if (i < 0 || i >= static_cast<int>(peds_.size())) return;
+    const world::Pedestrian& p = peds_[static_cast<std::size_t>(i)];
+    x = p.x;
+    y = p.y;
+    yaw = p.yaw;
+}
+
+double SimLoopBridge::pedPhase(int i) const {
+    if (i < 0 || i >= static_cast<int>(peds_.size())) return 0.0;
+    return peds_[static_cast<std::size_t>(i)].phase;
+}
+
+void SimLoopBridge::terminalPose(int i, double& x, double& y) const {
+    if (i < 0 || i >= static_cast<int>(terminals_.size())) return;
+    const world::Terminal& t =
+        terminals_[static_cast<std::size_t>(i)];
+    const world::LaneSample smp =
+        net_.sampleLane(t.lane, 0.5 * (t.s0 + t.s1));
+    x = smp.x;
+    y = smp.y;
+}
+
+double SimLoopBridge::terminalRadius(int i) const {
+    if (i < 0 || i >= static_cast<int>(terminals_.size())) return 0.0;
+    const world::Terminal& t =
+        terminals_[static_cast<std::size_t>(i)];
+    return 0.5 * (t.s1 - t.s0);
+}
+
+const char* SimLoopBridge::terminalName(int i) const {
+    if (i < 0 || i >= static_cast<int>(terminals_.size())) return "";
+    return terminals_[static_cast<std::size_t>(i)].name.c_str();
 }
 
 // --- career & fleet economy (Phase 8) ---------------------------------------

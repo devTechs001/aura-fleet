@@ -262,6 +262,31 @@ first (headless-tested), shell rendering second. Research:
   ownership; 3D client: career panel on [P] (board, drivers, fleet,
   liveries, ledger) + HUD wallet/day line; top-down demo draws the
   career line.
+- [x] **8.1 Driving feel + wheel realism**: every raw input now passes a
+  **smoothing layer** in the bridge (rate-limited pedals: throttle 2.6/s
+  up 4.5/s down, brake 4/6; **steering rate falls with speed** 1.6 -> 0.6
+  full-scale/s by 22 m/s — no more full-lock flicks at highway pace;
+  return-to-center on release; dither kill near center). Raw targets
+  persist across the frame substeps; tests get `setPlayerInputsRaw`
+  (exact trajectories, 9 test files use it) and the smoothing contract is
+  headless-tested. **Autopilot rewritten**: wrap-aware aim point (closed
+  lanes wrap the seam — no more s=1000->0 snap; open connectors clamp),
+  in-segment interpolation, gain 1.15 — probe: steering rate max 0.012/
+  frame, lane hold +-1.5 m worst-case at corners, no heading snap. **The
+  wheels were spinning BACKWARDS** (sign) off clutch-slip omega: they now
+  roll ground-truth omega = u/r (`wRoll`), correct sign, front steer in
+  RADIANS at the physical max angle with its own smoothing (`stSt`).
+- [ ] **Phase 9 (scope): humans — pedestrians, passengers, bus terminals**
+  (PREP SHIPPED in this slice): `terminals` world JSON (3 on the loop:
+  village / city / east-city stop), `world/pedestrians` module —
+  deterministic generation (8 per terminal on the sidewalk line: lane
+  edge + 2.5 m, j01 jitter, no RNG), patrol + deterministic pause
+  schedule + gait phase, sidewalk pinned (headless-tested: window
+  bounds, lateral offset, determinism, bridge API); 3D client renders
+  bus shelters at terminals + walking humans (torso/head/legs, leg
+  swing, walk bob). NEXT: boarding AI (passengers queue at stops, board
+  the player's bus through doors, fare = career income), pedestrian
+  crossing hazard + traffic yield.
 **Exit:** a stranger notices the body, the bay and the world: dirt is earned
 and washed off, garage visits feel like real workmanship, and time/weather/
 surface change how the truck looks, sounds and handles.

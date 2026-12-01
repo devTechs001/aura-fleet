@@ -16,6 +16,7 @@
 #include "aura/world/audio_model.hpp"
 #include "aura/world/camera_rig.hpp"
 #include "aura/world/career.hpp"
+#include "aura/world/pedestrians.hpp"
 #include "aura/world/vehicle_rig.hpp"
 #include "aura/rt/vehicle_defs.hpp"
 #include "aura/world/cockpit.hpp"
@@ -70,6 +71,9 @@ public:
 
     // --- player -------------------------------------------------------------
     void setPlayerInputs(double throttle, double brake, double steer);
+    // Test/shell escape hatch: set controls WITHOUT the smoothing ramp
+    // (exact trajectories for collision/audio tests).
+    void setPlayerInputsRaw(double throttle, double brake, double steer);
     double playerSpeed() const;
     double playerDistance() const;
     void playerPose(double& x, double& y, double& yaw) const;
@@ -77,6 +81,16 @@ public:
     // angular velocity (wheel spin/roll animation).
     double playerSteerAngle() const { return player_.steerAngle; }
     double playerWheelOmega() const { return player_.omega[1]; }
+    // Ground-truth rolling rate (rad/s): wheels roll with the GROUND,
+    // not the clutch — launch no longer spins the tyres on the spot.
+    double playerRollOmega() const {
+        const double r = playerParams_.wheelRadius;
+        return r > 0.05 ? player_.u / r : 0.0;
+    }
+    // Smoothed control state (tests + HUD).
+    double smoothedThrottle() const { return smTh_; }
+    double smoothedBrake() const { return smBr_; }
+    double smoothedSteer() const { return smSt_; }
 
     // --- interactive cockpit (real mechanics) --------------------------------
     // Targets are applied at the next step; -1 = keep current.
@@ -343,6 +357,13 @@ private:
     double prevJobMoney_{0.0};
     bool prevJobComplete_{false};
 
+    // Controls smoothing (Phase 8.1): rate-limited pedals + steering.
+    // Raw inputs arrive one-shot per frame; the smoothed state persists.
+    double smTh_{0.0}, smBr_{0.0}, smSt_{0.0};
+    double rawTh_{0.0}, rawBr_{0.0}, rawSt_{0.0}; // per-frame targets
+    std::vector<world::Pedestrian> peds_;
+    std::vector<world::Terminal> terminals_;
+
 public:
     SimLoopBridge() {
         // Starter fleet: a truck + a coach, each with its base livery.
@@ -388,6 +409,18 @@ public:
     bool careerBuyLivery(const std::string& key, double price) {
         return career_.buyLivery(key, price, t_);
     }
+    // Pedestrians + terminals (Phase 9 prep).
+    int pedCount() const {
+        return static_cast<int>(peds_.size());
+    }
+    void pedPose(int i, double& x, double& y, double& yaw) const;
+    double pedPhase(int i) const;
+    int terminalCount() const {
+        return static_cast<int>(terminals_.size());
+    }
+    void terminalPose(int i, double& x, double& y) const;
+    double terminalRadius(int i) const;
+    const char* terminalName(int i) const;
     // Ledger (newest first).
     int ledgerCount() const {
         return static_cast<int>(career_.ledger().size());

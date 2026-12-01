@@ -193,7 +193,7 @@ AURA_TEST(bridge_rail_contains_the_truck_and_counts_grazes) {
         // While on the span: shove the truck at the left rail.
         if (br.onBridge()) steer = 1.0;
         navS += std::max(br.playerSpeed(), 0.0) / 60.0;
-        br.setPlayerInputs(f < 60 * 4 ? 0.0 : 1.0, 0.0, steer);
+        br.setPlayerInputsRaw(f < 60 * 4 ? 0.0 : 1.0, 0.0, steer);
         br.stepFrame(1.0 / 60.0);
         if (br.onBridge()) {
             sawBridge = true;

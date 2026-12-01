@@ -134,7 +134,7 @@ AURA_TEST(bridge_events_fire_and_clear) {
         if (f >= 60 * 22 && f < 60 * 26) {
             bk = 1.0;
         }
-        br.setPlayerInputs(th, bk, 0.0);
+        br.setPlayerInputsRaw(th, bk, 0.0);
         br.stepFrame(1.0 / 60.0);
         for (int e = 0; e < br.audioEventCount(); ++e) {
             const std::string n = br.audioEventName(e);

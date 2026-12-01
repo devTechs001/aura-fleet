@@ -77,7 +77,7 @@ AURA_TEST(bridge_drives_into_mud_and_counts_entry) {
         while (err > M_PI) err -= 2.0 * M_PI;
         while (err < -M_PI) err += 2.0 * M_PI;
         const double steer = std::clamp(2.0 * err, -0.5, 0.5);
-        br.setPlayerInputs(f < 60 * 3 ? 0.0 : 1.0, 0.0, steer);
+        br.setPlayerInputsRaw(f < 60 * 3 ? 0.0 : 1.0, 0.0, steer);
         br.stepFrame(frameDt);
         for (int e = 0; e < br.audioEventCount(); ++e) {
             if (std::string(br.audioEventName(e)) == "mud_splash")

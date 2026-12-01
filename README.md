@@ -71,6 +71,9 @@ A **headless, deterministic vehicle simulation** in plain C++ (no engine, no GPU
   FOV widening, g-sway, look-ahead, brake dive, roughness shake) and the
   physical sounds — pneumatic brake-release hiss, jake-brake rasp, air
   door hiss, gear shifts, blowouts
+- **Driving feel (8.1)**: rate-limited pedals + speed-scaled steering,
+  smooth autopilot lane keeping, wheels that roll the right way at the
+  right speed — pedestrians at three bus terminals (Phase 9 prep)
 - **Career & fleet economy (Phase 8)**: wallet + ledger, contract board,
   hireable drivers (wages vs haulage income), buy trucks & liveries —
   press **P** in the 3D client for the career panel

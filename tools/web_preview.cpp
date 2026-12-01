@@ -126,13 +126,37 @@ struct Autopilot {
                 best = i;
             }
         }
-        const double look = std::clamp(6.0 + 0.9 * u, 8.0, 45.0);
-        const std::size_t ahead = std::min(
-            laneCache.size() - 1, best + static_cast<std::size_t>(look / 5.0));
-        const double aimHeading = std::atan2(laneCache[ahead][1] - py,
-                                             laneCache[ahead][0] - px);
+        // Aim point: walk look/5 segments forward from the nearest point.
+        // Closed-loop lanes WRAP (no seam snap at s = 1000 -> 0); open
+        // connectors clamp to the last point. Interpolate inside the
+        // segment so the aim slides smoothly at corner geometry.
+        const double look = std::clamp(8.0 + 0.8 * u, 10.0, 40.0);
+        const bool closed =
+            std::hypot(laneCache.front()[0] - laneCache.back()[0],
+                       laneCache.front()[1] - laneCache.back()[1]) < 2.0;
+        const std::size_t n = laneCache.size();
+        double stepsF = look / 5.0;
+        std::size_t seg = best;
+        while (stepsF >= 1.0) {
+            if (seg + 1 < n) {
+                seg = seg + 1;
+            } else if (closed) {
+                seg = 0;
+            } else {
+                break; // open lane: clamp at the end
+            }
+            stepsF -= 1.0;
+        }
+        const std::size_t nxt =
+            (seg + 1 < n) ? seg + 1 : (closed ? 0 : seg);
+        const double frac = std::clamp(stepsF, 0.0, 1.0);
+        const double aimX = laneCache[seg][0] +
+                            frac * (laneCache[nxt][0] - laneCache[seg][0]);
+        const double aimY = laneCache[seg][1] +
+                            frac * (laneCache[nxt][1] - laneCache[seg][1]);
+        const double aimHeading = std::atan2(aimY - py, aimX - px);
         const double err = wrapAngle(aimHeading - yaw);
-        steer = std::clamp(1.6 * err, -1.0, 1.0);
+        steer = std::clamp(1.15 * err, -1.0, 1.0); // sim smooths the rate
         const int target = (br.jobPhase() >= 2 && br.jobPhase() <= 3)
                                ? wc.parkingZone
                                : wc.depotZone;
@@ -324,6 +348,14 @@ struct GameServer {
             }
             o << "]}";
         }
+        o << "],\"terminals\":[";
+        for (int i = 0; i < bridge.terminalCount(); ++i) {
+            double tx = 0.0, ty = 0.0;
+            bridge.terminalPose(i, tx, ty);
+            if (i) o << ",";
+            o << "[" << tx << "," << ty << "," << bridge.terminalRadius(i)
+              << "]";
+        }
         o << "],\"mudpits\":[";
         for (int m = 0; m < bridge.mudCount(); ++m) {
             double mx2 = 0.0, my2 = 0.0;
@@ -387,6 +419,8 @@ struct GameServer {
           << ",\"dirt\":" << bridge.bodyDirt()
           << ",\"steer\":" << bridge.playerSteerAngle()
           << ",\"wSpin\":" << bridge.playerWheelOmega()
+          << ",\"wRoll\":" << bridge.playerRollOmega()
+          << ",\"stSt\":" << bridge.smoothedSteer()
           << "},\"input\":{\"th\":" << lastTh << ",\"br\":" << lastBr
           << ",\"st\":" << lastSt << "},\"doors\":{\"dl\":" << c.doorLeft
           << ",\"dr\":" << c.doorRight << ",\"wl\":" << c.windowLeft
@@ -511,6 +545,14 @@ struct GameServer {
             bridge.agentPose(i, ax, ay, ayaw);
             if (i) o << ",";
             o << "[" << ax << "," << ay << "," << ayaw << "]";
+        }
+        o << "],\"peds\":[";
+        for (int i = 0; i < bridge.pedCount(); ++i) {
+            double px3 = 0.0, py3 = 0.0, pyaw = 0.0;
+            bridge.pedPose(i, px3, py3, pyaw);
+            if (i) o << ",";
+            o << "[" << px3 << "," << py3 << "," << pyaw << ","
+              << bridge.pedPhase(i) << "]";
         }
         o << "],\"rig\":{\"len\":" << bridge.shellLength()
           << ",\"wid\":" << bridge.shellWidth() << ",\"hgt\":"
