@@ -43,7 +43,10 @@ struct CockpitState {
     double windowRight{0.0};
     int wiper{0};            // 0 off, 1 intermittent, 2 slow, 3 fast
     bool wiperAutoMode{true};
-    bool lightsOn{false};
+    bool lightsOn{false};       // manual switch
+    bool lightsAuto{true};      // auto-headlights enabled (default)
+    bool lightsOnEffective{false}; // manual OR auto (darkness) - the real
+                                   // lamp state, fed to the dashboard
     bool handbrake{true};    // parked at spawn: handbrake pulled
 };
 

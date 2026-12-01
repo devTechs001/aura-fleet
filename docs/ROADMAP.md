@@ -119,10 +119,20 @@ first (headless-tested), shell rendering second. Research:
   lateral extent); off-lane ground is **Grass** (measured field Crr 0.12,
   μ 0.55 — off-road is punishing); demo draws grass/rivers/trees; shell
   water rendering (SSR / gd_planar_reflections) noted for the 3D slice
-- [ ] **7.5 Day/night + lighting**: time-of-day model (sun elevation/azimuth,
-  ambient/dawn/dusk color bands, headlight auto-on, streetlight windows at
-  junctions, visibility factor into weather); wet-road night sheen (shell:
-  low-roughness + SSR)
+- [x] **7.5 Day/night + road lights**: deterministic time-of-day model
+  (`world::daylight` — 600 s real per 24 h cycle, sinusoidal sun arc, dawn/
+  day/dusk/night color bands lerped smoothly); **darkness** flows into the
+  Weather struct → **auto headlights** (cockpit `lightsAuto` default on,
+  manual switch still overrides, effective lamp state on the dashboard),
+  **AI night speed trade** (−10% target speed at full darkness), and
+  **visibility** (rain + night, floor 0.2 — HUD/shell fog input);
+  **streetlights** generated deterministically on city (sett) lanes in a
+  45 m alternating grid (31 on the loop), ON below darkness 0.35; the
+  demo renders the clock (DAY/DUSK/NIGHT), a sky-tinted darkness overlay,
+  a headlight cone and streetlight glows; wet-road sheen (shell: low-
+  roughness + SSR) belongs to the 3D slice. *Fixed a latent out-of-bounds:
+  lane ids skip (10, 11) but sampleLane indexes the vector — environment
+  lookups now iterate by index.*
 - [ ] **7.6 Audio flavours v2**: layered, physics-driven sound spec (firing
   harmonics, load, turbo whine, gear whine, intake, road noise per surface,
   event one-shots — doors/wipers/air brakes) + per-vehicle flavour profile

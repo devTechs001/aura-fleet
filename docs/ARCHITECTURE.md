@@ -396,11 +396,29 @@ shift: 0–50 km/h 11.9 → **9.9 s**, 80→0 stop 35.7 → **35.0 m**.
 * 3D rendering (SSR water, tree billboards/meshes) belongs to the shell
   slice; the sim exposes poses, kinds, flow polylines and contact state.
 
-## 17. Testing Strategy
+## 17. Day/Night & Lighting State (Phase 7.5)
+
+* **Clock** (`world::daylight`): `TimeOfDay` hours advance deterministically
+  (dayLengthS config, default 600 s real = 24 h); `sunArc` is a sinusoidal
+  daylight half (peak 12:00); `darkness01` ramps through the dawn/dusk
+  bands (full dark below arc −0.35); `skyColors` lerps night/dawn/day/dusk
+  RGB bands for the shell lighting rig; `computeSky` couples rain into
+  visibility (1 − 0.30·rain − 0.45·dark, floor 0.2).
+* **Physics-adjacent plumbing**: darkness rides the Weather struct (the
+  bridge writes it per frame) → cockpit **auto headlights**
+  (`lightsAuto` default, effective lamp state = manual OR auto, dashboard
+  reports it), AI **night speed trade** (−10% target), shell fog/visibility.
+* **Streetlights**: deterministic 45 m alternating grid on sett lanes,
+  generated in `loadEnvironment`; ON = darkness > 0.35 (shell queries).
+* **Latent-bug fix**: world lane ids skip (10, 11) but `sampleLane` indexes
+  the lane vector — environment lookups iterate by index; documented so
+  future consumers never pass JSON ids ≥ lane count.
+
+## 18. Testing Strategy
 
 1. **Unit** (`tests/`): math invariants, curve peaks, thermal blow-out, ABS lock prevention, shift hysteresis, ECS lifecycle, event dispatch, replay round-trips, JSON loader validation, Jolt raycasts/slope/patch-μ, grade load shift, hill-mode downshift, articulation stability / jackknife / reverse instability, 6-DOF chassis (settle / brake / step-steer / tilt-table rollover band, 6×2/8×4 settle
   + launch, split-μ diff lock, wall-crash damage / low-speed tap / rear crash /
-  engine + brake derates) (108 tests, < 6 s).
+  engine + brake derates) (114 tests, < 6 s).
 2. **Scenario bounds** (`aura_sim_cli`): physical plausibility windows (e.g. braking distance 22–60 m, grade climb/descent bounds) — run in CI.
 3. **Determinism** (`aura_sim_cli determinism`, `replay-check`): bit-identical replay, per-vehicle hash match — run in CI.
 4. **Data validation** (`aura_sim_cli vehicles`): every JSON definition parses and validates — run in CI.

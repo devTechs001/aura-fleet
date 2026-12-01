@@ -43,9 +43,16 @@ struct RiverPath {
     std::vector<double> px, py;     // flow polyline
 };
 
+struct Streetlight {
+    double x{0.0}, y{0.0};
+    int lane{-1};
+    double s{0.0}; // arclength on the lane (for shell grouping)
+};
+
 struct EnvironmentWorld {
     std::vector<TreeObstacle> trees;
     std::vector<RiverPath> rivers;
+    std::vector<Streetlight> streetlights; // on sett/city lanes, 45 m grid
 };
 
 // Parse "environment" (forests + explicit trees + rivers) from a world JSON

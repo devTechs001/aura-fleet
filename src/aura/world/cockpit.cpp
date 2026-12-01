@@ -1,5 +1,7 @@
 #include "aura/world/cockpit.hpp"
 
+#include "aura/world/daylight.hpp"
+
 #include <algorithm>
 
 #include "aura/world/weather.hpp"
@@ -54,6 +56,11 @@ CockpitView stepCockpit(CockpitState& c, const CockpitCommands& cmds,
         c.wiper = r <= 0.02 ? 0 : (r < 0.35 ? 1 : (r < 0.7 ? 2 : 3));
     }
     if (cmds.toggleLights) c.lightsOn = !c.lightsOn;
+    // Auto headlights (Phase 7.5): as dusk settles, the lamps come on unless
+    // the driver manually switched them on already. Effective state drives
+    // the dashboard + shell light meshes.
+    c.lightsOnEffective = c.lightsOn ||
+                          (c.lightsAuto && weather.darkness01 > kHeadlightAuto);
     if (cmds.toggleHandbrake) c.handbrake = !c.handbrake;
 
     CockpitView view;
@@ -85,7 +92,7 @@ Dashboard computeDashboard(const sim::VehicleState& st, const CockpitState& c,
     d.rpm = std::min(st.drivetrain.rpm, 2600.0);
     d.gear = st.drivetrain.gear;
     d.doorAjar = view.anyDoorAjar();
-    d.lightsOn = c.lightsOn;
+    d.lightsOn = c.lightsOnEffective || c.lightsOn;
     d.handbrakeOn = c.handbrake;
     d.wiper = c.wiper;
     d.blownFront = st.thermal[0].blown;

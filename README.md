@@ -59,6 +59,10 @@ A **headless, deterministic vehicle simulation** in plain C++ (no engine, no GPU
   that stop the truck), rivers that flood the contact patch while bridges
   carry the lane over them, and punishing off-road grass (field rolling
   resistance) — all placed from world JSON, no RNG
+- **Day/night (Phase 7.5)**: deterministic clock (10-min days) with sun
+  arc, dawn/dusk/day/night sky bands, auto headlights, AI night speed
+  trade, rain+dark visibility coupling, and streetlight grids on city
+  lanes
 - **Damage model v1**: crash impulses → component damage (engine, cooling,
   steering, suspension, brakes, structure) → handling effects (torque derate,
   steering pull, sag, weak brakes); `aura_sim_cli crash` demos a wall impact

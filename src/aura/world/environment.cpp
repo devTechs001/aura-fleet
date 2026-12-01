@@ -62,6 +62,27 @@ bool loadEnvironment(const std::filesystem::path& path,
     }
     out.trees.clear();
     out.rivers.clear();
+    out.streetlights.clear();
+    // Streetlights: deterministic 45 m grid on paved city lanes (sett),
+    // alternating sides — placed regardless of the optional section.
+    // NOTE: sampleLane indexes the lane VECTOR; JSON ids may skip (10, 11),
+    // so iterate by index, never by lane.id.
+    for (std::size_t li = 0; li < net.lanes.size(); ++li) {
+        const Lane& lane = net.lanes[li];
+        if (lane.surface != SurfaceType::Sett) continue;
+        bool side = true;
+        for (double s = 30.0; s < lane.length; s += 45.0) {
+            const LaneSample sm = net.sampleLane(static_cast<int>(li), s);
+            const double off = side ? 5.5 : -5.5;
+            Streetlight sl;
+            sl.lane = static_cast<int>(li); // vector index (ids may skip)
+            sl.s = s;
+            sl.x = sm.x - std::sin(sm.heading) * off;
+            sl.y = sm.y + std::cos(sm.heading) * off;
+            out.streetlights.push_back(sl);
+            side = !side;
+        }
+    }
     if (!j.contains("environment")) return true; // optional section
 
     const json& env = j.at("environment");
