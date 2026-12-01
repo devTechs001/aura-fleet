@@ -28,7 +28,7 @@ double engineTorque(const DrivetrainParams& p, double rpm, double throttle) {
 
 void stepDrivetrain(const DrivetrainParams& p, DrivetrainState& st,
                     double drivenAxleOmega, double roadAxleOmega,
-                    double throttle, double dt) {
+                    double throttle, double slopeAngle, double dt) {
     const double thr = std::clamp(throttle, 0.0, 1.0);
 
     if (st.gear == 0) { // neutral: engine idles, no torque path
@@ -78,6 +78,28 @@ void stepDrivetrain(const DrivetrainParams& p, DrivetrainState& st,
             st.shiftTimer = p.shiftTime;
             st.wheelTorque = 0.0;
             return;
+        }
+        // Engine-brake hill mode: coasting downhill, downshift toward the
+        // lowest gear whose rpm stays under the braking-band ceiling (0.95 *
+        // maxRpm). Tall gears have almost no engine braking, so without this
+        // a loaded truck would run away down the grade; a real AMT does the
+        // same (hill descent / engine brake management).
+        const bool coasting = thr < 0.05;
+        const bool descending = slopeAngle < -0.005; // steeper than -0.5%
+        if (coasting && descending && st.gear > 1 && st.gear <= top) {
+            const double ratioNow = p.gearRatios[static_cast<std::size_t>(st.gear - 1)];
+            const double ratioNext = p.gearRatios[static_cast<std::size_t>(st.gear - 2)];
+            const double rpmNext = roadRpm * ratioNext / ratioNow;
+            const bool overspeedNet = roadRpm > p.maxRpm * 1.02; // safety net
+            if (rpmNext <= p.maxRpm * 0.95 || overspeedNet) {
+                --st.gear;
+                ++st.shifts;
+                st.shifting = true;
+                st.shiftTimer = p.shiftTime;
+                st.decisionGuard = p.shiftDecisionGuard;
+                st.wheelTorque = 0.0;
+                return;
+            }
         }
     }
 

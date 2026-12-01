@@ -40,7 +40,7 @@ void stepVehicle(const VehicleParams& p, VehicleState& s,
 
     // --- 2. drivetrain (rear axle driven; front axle = road speed ref) ---
     stepDrivetrain(p.drivetrain, s.drivetrain, s.omega[1], s.omega[0],
-                   in.throttle, dt);
+                   in.throttle, s.slopeAngle, dt);
     double driveTorque = s.drivetrain.wheelTorque;
 
     // --- 3. patch kinematics (slips from current state) ------------------
@@ -63,11 +63,15 @@ void stepVehicle(const VehicleParams& p, VehicleState& s,
         s.lastAlpha[i] = alpha[i];
     }
 
-    // --- 4. vertical axle loads (quasi-static transfer) ------------------
+    // --- 4. vertical axle loads (quasi-static transfer + slope shift) ----
+    // On a grade the gravity vector tilts in the body frame: climbing moves
+    // static load rearward, descending moves it forward.
+    const double sinS = std::sin(s.slopeAngle);
+    const double cosS = std::cos(s.slopeAngle);
     const double dFz = p.mass * s.ax * p.hcg / L; // + accel -> rear
     double Fz[2] = {
-        std::max(kMinLoad, p.mass * kG * p.b / L - dFz),
-        std::max(kMinLoad, p.mass * kG * p.a / L + dFz)};
+        std::max(kMinLoad, p.mass * kG * (p.b * cosS - p.hcg * sinS) / L - dFz),
+        std::max(kMinLoad, p.mass * kG * (p.a * cosS + p.hcg * sinS) / L + dFz)};
     for (int i = 0; i < 2; ++i) s.lastFz[i] = Fz[i];
 
     // Lateral load share per side: ay>0 (turning right) loads the LEFT side.
@@ -93,7 +97,8 @@ void stepVehicle(const VehicleParams& p, VehicleState& s,
 
     // --- 6. tire forces per axle (side-split when blown) ------------------
     auto evalAxle = [&](int i) {
-        const double muBase = p.muSurface * tempFactor[i] * pressFactor[i];
+        const double muRoad = s.muAxle[i] > 0.0 ? s.muAxle[i] : p.muSurface;
+        const double muBase = muRoad * tempFactor[i] * pressFactor[i];
         TireInput ti;
         ti.kappa = kappa[i];
         ti.slipAngle = alpha[i];
@@ -176,7 +181,9 @@ void stepVehicle(const VehicleParams& p, VehicleState& s,
         Frr = p.rollResist * (Fz[0] + Fz[1]) * core::signOf(u);
     }
 
-    const double FxTotal = FxFb + FxR - Fdrag - Frr;
+    // Gravity projected along the strip: climbing decelerates, descending
+    // accelerates (slope set by the world adapter from Jolt raycasts).
+    const double FxTotal = FxFb + FxR - Fdrag - Frr - p.mass * kG * sinS;
     const double FyTotal = FyFb + FyR;
     const double Mz = p.a * (FyF * cosD + FxF * sinD) - p.b * FyR +
                       s.asymMoment[0] + s.asymMoment[1];
@@ -197,12 +204,19 @@ void stepVehicle(const VehicleParams& p, VehicleState& s,
     s.y += (s.u * sy + s.v * cy) * dt;
 
     // --- 9. wheel spin DOF (per axle) ------------------------------------
+    // The retarder drags the driven wheels directly (no ABS modulation, like
+    // a real hydraulic retarder); it fades out at standstill with the ramp.
     const double Iw = 2.0 * p.wheelInertia; // merged wheel pair
+    const double retTorque = in.retarder * p.drivetrain.retarderMaxNm *
+                             std::clamp(std::fabs(s.omega[1]) / 0.5, 0.0, 1.0);
     s.omega[0] += (-brakeTorque[0] - FxF * R) / Iw * dt;
-    s.omega[1] += (driveTorque - brakeTorque[1] - FxR * R) / Iw * dt;
+    s.omega[1] += (driveTorque - brakeTorque[1] - FxR * R -
+                   retTorque * core::signOf(s.omega[1])) / Iw * dt;
 
     // --- 10. standstill hold (static friction clamp) ---------------------
-    if (std::fabs(s.u) < 0.08 && in.brake > 0.25 &&
+    // Brake OR retarder can hold the vehicle; on a grade the clamp only
+    // engages when something is actually holding it (real trucks roll else).
+    if (std::fabs(s.u) < 0.08 && (in.brake > 0.25 || in.retarder > 0.9) &&
         std::fabs(s.omega[0]) < 0.6 && std::fabs(s.omega[1]) < 0.6) {
         s.u = 0.0;
         s.v = 0.0;

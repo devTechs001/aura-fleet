@@ -18,27 +18,32 @@
 
 **Effort reference:** ~1 focused week for 1 engineer.
 
-## Phase 1 — Runtime Services (L1) · ~1–2 weeks
+## Phase 1 — Runtime Services (L1) ✅ **(this commit)**
 
-- [ ] ECS-lite (entity handles, sparse-set storage, system scheduler on the fixed clock)
-- [ ] Event bus + replay recorder (input schedules as data)
-- [ ] Data-driven vehicle definitions (JSON/glTF-sidecar → `VehicleParams` loader, schema-validated)
-- [ ] Config/asset path resolution; scene assembly from data
-**Exit:** two vehicles (truck + coach) instantiated purely from data files; replay of a scripted session is bit-identical.
+- [x] ECS-lite (generational entity handles, sparse-set storage, `each<T>()` iteration)
+- [x] Deferred event bus + input recorder / replay schedules (JSON round-trip)
+- [x] Data-driven vehicle definitions (schema-validated JSON → `VehicleParams`): rigid truck + coach mirror the C++ presets exactly; **Journey-class midibus added as a data-only roster entry** (no C++ changes)
+- [x] Config/asset path resolution (`AURA_DATA_DIR` → build-time root → `./data`); scene assembly from JSON (`data/scenes/`) spawning entities, systems, CSV telemetry
 
-## Phase 2 — Jolt Integration · ~2 weeks
+**Exit criteria met:** vehicles instantiated purely from data files (`aura_sim_cli drive`); scripted session recorded → serialized → reloaded → replayed **bit-identically** (`aura_sim_cli replay-check`, hashes match per vehicle). 41/41 tests green.
 
-- [ ] Vendor Jolt (git submodule, GitHub-fetchable), deterministic-mode build preset
-- [ ] Chassis → 6-DOF Jolt rigid body; keep AuraSim tire forces, write them into the body
-- [ ] Heightfield ground query; wheel raycasts
-- [ ] Headless terrain strip scenario (grades, kerbs, potholes)
-**Exit:** truck climbs a 6% grade and descends with engine brake + retarder; test bounds on gradeability.
+## Phase 2 — Jolt Integration ✅ **(this commit)**
+
+- [x] Vendor **Jolt 5.7.0** (`third_party/Jolt/`, static minimal build: FMADD off for determinism, no renderer/profiler/object-stream)
+- [x] Jolt world services (`sim::jolt`): static terrain strips built from rotated-box patches, deterministic downward raycasts, per-patch surface μ via body user-data
+- [x] Terrain-coupled vehicle: raycast slope + per-axle μ feed AuraSim (slope-projected gravity, grade-aware **static load shift** — climbing unloads the front axle)
+- [x] Drivetrain additions: **hydraulic retarder** (GDD heavy-truck feature) + AMT **engine-brake hill mode** (coasting downhill downshifts into the braking band) + overspeed protection downshift
+- [x] Headless `grade` scenario (flat → 6% climb → plateau → 6% descent → runout) with exit bounds enforced in CI
+- Deferred to Phase 3 (planned, roadmap wording updated): dynamic 6-DOF chassis body — Phase 2 keeps the proven planar integrator as the dynamics authority and uses Jolt as the *world/geometry authority*
+
+**Exit criteria met:** truck climbs 6% (min **58 km/h** under full power, no bog-down); descends at **57.6 km/h** terminal on engine brake alone, **45.6 km/h** with the retarder (−12 km/h); no runaway (peak 64.4 km/h). 49/49 tests green.
 
 ## Phase 3 — Heavy Vehicle Fidelity · ~3–4 weeks
 
+- [ ] **Dynamic 6-DOF chassis body on Jolt** (deferred from Phase 2): chassis state moves into a Jolt rigid body; AuraSim tire forces applied at wheel contact points
 - [ ] Per-wheel tires, kinematic suspension (camber/toe), anti-roll bars
 - [ ] Tractor-trailer articulation via fifth-wheel constraint; jackknife + rollover behavior
-- [ ] 8×4 / 6×2 axle configurations, retarder, differential lock, reverse gear
+- [ ] 8×4 / 6×2 axle configurations, differential lock, reverse gear
 - [ ] GDD roster v1 as data: 3-axle sleeper cab, rigid truck, coach, midibus
 - [ ] Damage model v1: crash impulses → component damage → handling effects
 **Exit:** jackknife emerges under harsh braking out of line; rollover threshold matches published truck data ±15%.

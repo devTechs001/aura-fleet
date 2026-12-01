@@ -139,12 +139,12 @@ AURA_TEST(drivetrain_autoshift_with_hysteresis) {
     ds.gear = 1;
     // omega chosen so gear-1 rpm ~ 2000 (> shiftUpRpm): omega*ratio*final*60/2pi
     const double omega = 2000.0 * core::kTwoPi / (60.0 * dp.gearRatios[0] * dp.finalDrive);
-    sim::stepDrivetrain(dp, ds, omega, omega, 0.8, 0.002);
+    sim::stepDrivetrain(dp, ds, omega, omega, 0.8, 0.0, 0.002);
     EXPECT_TRUE(ds.shifting);
     EXPECT_NEAR(ds.gear, 2, 1e-9);
     EXPECT_NEAR(ds.wheelTorque, 0.0, 1e-12); // clutch open during shift
     // complete the shift, torque resumes on the new ratio
-    for (int i = 0; i < 300; ++i) sim::stepDrivetrain(dp, ds, omega, omega, 0.8, 0.002);
+    for (int i = 0; i < 300; ++i) sim::stepDrivetrain(dp, ds, omega, omega, 0.8, 0.0, 0.002);
     EXPECT_FALSE(ds.shifting);
     EXPECT_TRUE(ds.wheelTorque > 0.0);
 }
@@ -154,7 +154,7 @@ AURA_TEST(drivetrain_engine_braking_decelerates) {
     sim::DrivetrainState ds;
     ds.gear = 3;
     const double omega = 1500.0 * core::kTwoPi / (60.0 * dp.gearRatios[2] * dp.finalDrive);
-    sim::stepDrivetrain(dp, ds, omega, omega, 0.0, 0.002); // closed throttle, rolling
+    sim::stepDrivetrain(dp, ds, omega, omega, 0.0, 0.0, 0.002); // closed throttle, rolling
     EXPECT_TRUE(ds.wheelTorque < 0.0);
 }
 

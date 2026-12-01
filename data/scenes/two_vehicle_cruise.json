@@ -1,0 +1,24 @@
+{
+  "name": "two_vehicle_cruise",
+  "description": "Phase-1 exit demo: rigid truck + coach spawned purely from data files, driven by scripted input schedules. Used by 'aura_sim_cli drive' and 'replay-check'.",
+  "durationS": 20.0,
+  "vehicles": [
+    { "name": "Rigid 01", "def": "../vehicles/rigid_truck.json", "x": 0.0, "y": 0.0, "yawDeg": 0.0 },
+    { "name": "Coach 01", "def": "../vehicles/coach.json", "x": 6.0, "y": 4.0, "yawDeg": 0.0 }
+  ],
+  "drivers": {
+    "Rigid 01": {
+      "segments": [
+        { "t1": 12.0, "throttle": 1.0 },
+        { "t1": 16.0, "throttle": 0.4 },
+        { "t1": 20.0, "throttle": 0.4, "steer": 0.1 }
+      ]
+    },
+    "Coach 01": {
+      "segments": [
+        { "t1": 14.0, "throttle": 1.0 },
+        { "t1": 20.0, "throttle": 0.3 }
+      ]
+    }
+  }
+}

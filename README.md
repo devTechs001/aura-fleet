@@ -9,18 +9,30 @@
 | [Architecture](docs/ARCHITECTURE.md) | layers, determinism policy, data flow |
 | [Roadmap](docs/ROADMAP.md) | Phase 0 (done) → Early Access |
 
-## What works today (Phase 0)
+## What works today (Phases 0–2)
 
 A **headless, deterministic vehicle simulation** in plain C++ (no engine, no GPU):
 
 - Pacejka Magic-Formula tires with load sensitivity + Kamm combined slip
 - Tire **thermal + pressure model with blow-outs** (drag-asymmetry pull, grip collapse)
-- Torque-curve diesel, anti-flap auto gearbox, engine braking
+- Torque-curve diesel, anti-flap auto gearbox, engine braking, **hydraulic retarder**
 - **ABS / traction control** you can toggle, built on feed-forward grip caps
+- **Jolt 5.7 terrain integration**: real ground geometry, raycast slope +
+  per-patch surface μ; grade physics (slope gravity, static load shift)
+- AMT **engine-brake hill mode** (downshifts into the braking band on descents)
+  + overspeed protection — no runaway on 6% grades
+- **Data-driven fleet**: vehicles are validated JSON files (`data/vehicles/`) —
+  rigid truck, coach, and a Journey-class midibus (pure data, no C++ changes)
+- **ECS-lite runtime**: scene files spawn vehicle entities, scripted driver
+  schedules drive them, a deferred event bus reports blow-outs
+- **Replay as data**: input schedules record to JSON and replay bit-identically
+  (`replay-check` verifies state hashes per vehicle — enforced in CI)
 - Scenario CLI with physical-bounds tests and **bit-identical replay verification**
 - Python tuning tools that plot CSVs emitted by the C++ core
 
-Benchmarks (19 t rigid truck, dry): 0–50 km/h **11.9 s**, 0–100 km/h **35.5 s**, 80→0 km/h stop **35.7 m**, top speed **138 km/h**.
+Benchmarks (19 t rigid truck, dry): 0–50 km/h **11.9 s**, 0–100 km/h **35.5 s**,
+80→0 km/h stop **35.7 m**, top speed **138 km/h**; climbs 6% at ≥ **58 km/h**,
+descends at **57.6 km/h** on engine brake / **45.6 km/h** with retarder.
 
 ![Tire curves](docs/assets/tire_curves.png)
 
@@ -46,23 +58,34 @@ Scenarios:
 ./build/aura_sim_cli determinism    # bit-identical replay check
 ./build/aura_sim_cli tire-curve --csv tire.csv
 
+./build/aura_sim_cli vehicles       # validate data/vehicles/*.json
+./build/aura_sim_cli drive --scene data/scenes/two_vehicle_cruise.json
+./build/aura_sim_cli replay-check --scene data/scenes/two_vehicle_cruise.json
+./build/aura_sim_cli grade          # 6% climb + descent, engine brake vs retarder
+
 # telemetry → plots (needs Python + matplotlib)
 ./build/aura_sim_cli brake --csv run.csv
 python3 tools/plot_run.py run.csv brake.png
 python3 tools/tire_curves.py tire.csv tire_curves.png
 ```
 
-Options: `--surface MU`, `--no-abs`, `--no-tc`, `--csv FILE`, `--quiet`.
+Options: `--surface MU`, `--no-abs`, `--no-tc`, `--csv FILE`, `--csv-prefix P`,
+`--seconds T`, `--replay-dir DIR`, `--quiet`.
 
 ## Layout
 
 ```
-src/aura/core/    math, fixed-step clock, arena, log, hash, test fwk
-src/aura/sim/     tire model, thermal, drivetrain, ABS/TC, vehicle sim
+src/aura/core/      math, fixed-step clock, arena, log, hash, test fwk
+src/aura/sim/       tire model, thermal, drivetrain, ABS/TC, vehicle sim
+src/aura/sim/jolt_* Jolt terrain world + grade scenario (Jolt PRIVATE)
+src/aura/rt/        ECS-lite, events, replay schedules, vehicle-def
+                    loader, scene assembly, paths
 apps/aura_sim_cli/  headless scenario runner
-tests/            unit tests (physical bounds + determinism)
-tools/            Python tuning/plotting
-docs/             GDD, research, architecture, roadmap
+tests/              49 unit tests (physics + determinism + data + Jolt)
+tools/              Python tuning/plotting
+data/               vehicle definitions, scenes (JSON, schema-validated)
+third_party/        vendored nlohmann/json v3.11.3, Jolt Physics v5.7.0
+docs/               GDD, research, architecture, roadmap
 ```
 
 CI (GitHub Actions) builds, runs the test suite, and verifies replay determinism on every push.

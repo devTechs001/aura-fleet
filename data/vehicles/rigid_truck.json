@@ -1,0 +1,106 @@
+{
+  "name": "Rigid Truck 19t",
+  "class": "truck",
+  "description": "GDD roster 'Rigid Truck': 4x2 rigid haulage truck, 10-speed automated gearbox, ~380 kW diesel. Parameter-for-parameter match of sim::defaultRigidTruck().",
+  "chassis": {
+    "massKg": 19000.0,
+    "yawInertiaKgM2": 120000.0,
+    "cgToFrontAxleM": 3.2,
+    "cgToRearAxleM": 2.0,
+    "cgHeightM": 1.1,
+    "trackWidthM": 2.5
+  },
+  "wheels": {
+    "radiusM": 0.52,
+    "inertiaKgM2": 15.0,
+    "brakeTorqueFrontNm": 42000.0,
+    "brakeTorqueRearNm": 38000.0
+  },
+  "resistances": {
+    "dragAreaCdA": 7.0,
+    "rollingResistance": 0.006
+  },
+  "steering": {
+    "maxAngleDeg": 42.971835,
+    "rateDegPerS": 114.591559
+  },
+  "surface": {
+    "mu": 0.85
+  },
+  "safety": {
+    "absSlipTarget": 0.10,
+    "absSlipBand": 0.06,
+    "tcSlipTarget": 0.12,
+    "tcSlipBand": 0.06
+  },
+  "tires": {
+    "front": {
+      "stiffnessFactorBx": 12.0,
+      "shapeFactorCx": 1.65,
+      "curvatureFactorEx": -0.6,
+      "peakMuLongitudinal": 1.0,
+      "stiffnessFactorBy": 16.0,
+      "shapeFactorCy": 1.35,
+      "curvatureFactorEy": -0.6,
+      "peakMuLateral": 0.85,
+      "nominalLoadN": 71760.0,
+      "loadSensitivity": 0.30
+    },
+    "rear": {
+      "stiffnessFactorBx": 12.0,
+      "shapeFactorCx": 1.65,
+      "curvatureFactorEx": -0.6,
+      "peakMuLongitudinal": 1.0,
+      "stiffnessFactorBy": 16.0,
+      "shapeFactorCy": 1.35,
+      "curvatureFactorEy": -0.6,
+      "peakMuLateral": 0.85,
+      "nominalLoadN": 114712.0,
+      "loadSensitivity": 0.30
+    }
+  },
+  "thermal": {
+    "front": {
+      "ambientC": 25.0,
+      "optimalC": 85.0,
+      "windowC": 45.0,
+      "heatEfficiency": 0.10,
+      "thermalMassJPerK": 110000.0,
+      "coolingWPerK": 260.0,
+      "basePressureKPa": 850.0,
+      "baseTempC": 25.0,
+      "blowoutPressureKPa": 1450.0,
+      "blowoutTempC": 230.0,
+      "muMinAfterBlow": 0.35
+    },
+    "rear": {
+      "ambientC": 25.0,
+      "optimalC": 85.0,
+      "windowC": 45.0,
+      "heatEfficiency": 0.10,
+      "thermalMassJPerK": 120000.0,
+      "coolingWPerK": 260.0,
+      "basePressureKPa": 850.0,
+      "baseTempC": 25.0,
+      "blowoutPressureKPa": 1450.0,
+      "blowoutTempC": 230.0,
+      "muMinAfterBlow": 0.35
+    }
+  },
+  "drivetrain": {
+    "idleRpm": 600.0,
+    "maxRpm": 2300.0,
+    "shiftUpRpm": 1850.0,
+    "shiftDownRpm": 1150.0,
+    "shiftTimeS": 0.5,
+    "engineBrakeNm": 900.0,
+    "reverseRatio": 14.0,
+    "finalDrive": 3.55,
+    "efficiency": 0.92,
+    "gearRatios": [13.8, 9.6, 7.0, 5.1, 3.7, 2.7, 2.0, 1.5, 1.13, 0.86],
+    "torqueCurve": [
+      [600, 1300], [800, 1900], [1000, 2300], [1200, 2450], [1400, 2450],
+      [1600, 2100], [1900, 1900], [2100, 1700], [2300, 1100]
+    ]
+  }
+}
