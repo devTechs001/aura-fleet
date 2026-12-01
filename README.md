@@ -71,6 +71,9 @@ A **headless, deterministic vehicle simulation** in plain C++ (no engine, no GPU
   FOV widening, g-sway, look-ahead, brake dive, roughness shake) and the
   physical sounds — pneumatic brake-release hiss, jake-brake rasp, air
   door hiss, gear shifts, blowouts
+- **Career & fleet economy (Phase 8)**: wallet + ledger, contract board,
+  hireable drivers (wages vs haulage income), buy trucks & liveries —
+  press **P** in the 3D client for the career panel
 - **Off-road terrain (Phase 7.9d)**: four rivers with two forded
   shallow crossings (wade through, splash, keep most grip), six mud
   pits that drag you down off-road — deep water still drowns you

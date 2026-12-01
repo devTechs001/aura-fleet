@@ -245,6 +245,23 @@ first (headless-tested), shell rendering second. Research:
   shoulder. Sim probes mudAt/fordAt are public + headless-tested;
   bridge applies the surface overrides + events; clients render mud
   pools + ford strips (3D) and mud pools (top-down).
+- [x] **Phase 8 Career & fleet economy**: a persistent wallet (EUR 25k
+  start) with a capped **ledger** (delivery pay credits, running-cost
+  charges may go into debt, purchases are strict spends); the **contract
+  board** (5 deterministic offers - cargo/mass/value/2-day expiry,
+  monotonic ids) installs the accepted contract on the NEXT load cycle
+  (pending config survives vehicle switches); **driver roster** (5 named
+  drivers, skill 0.5-0.9) - hiring charges wages + credits skill-scaled
+  haulage at every day rollover (600 s, matching the daylight cycle);
+  **ownership** gates vehicle + livery selection (starter fleet: truck +
+  coach with base liveries; catalogue EUR 12k-45k); the job loop now
+  CYCLES (Complete flashes 5 s, cargo mass leaves the vehicle, NeedsLoad
+  arms again - continuous career). Bridge mirrors every job-money delta
+  into the wallet; server serves the career state + POST /career
+  (accept/hire/buyVehicle/buyLivery) and GATES /vehicle + /livery on
+  ownership; 3D client: career panel on [P] (board, drivers, fleet,
+  liveries, ledger) + HUD wallet/day line; top-down demo draws the
+  career line.
 **Exit:** a stranger notices the body, the bay and the world: dirt is earned
 and washed off, garage visits feel like real workmanship, and time/weather/
 surface change how the truck looks, sounds and handles.
