@@ -76,6 +76,7 @@ Independent sims solve this the same way: build the vehicle model as an owned C+
    - **UE5 plugin** (primary candidate): AuraCore links as a static library inside a UE plugin; UE handles world streaming, rendering, audio, cockpit UI. Royalty modeled at 5% (> $1M/product) or 3.5% EGS.
    - **Godot 4.6 + GDExtension** (fallback/indie path): Jolt is now the **default 3D physics** for new Godot projects ([Godot 4.5/4.6 recap](https://www.oflight.co.jp/en/columns/godot-4-5-and-4-6-feature-update-2026), [Wikipedia](https://en.wikipedia.org/wiki/Godot_(game_engine))), and our core plugs in natively as C++.
    - The sim core never changes; only the shell does. This de-risks the single largest platform decision until after we can measure gameplay quality headless.
+   - **Resolved 2026-12-01 (Phase 5 gate): Godot 4.6 GDExtension chosen — see `presentation_gate_adr.md` (ADR 002).**
 
 ---
 

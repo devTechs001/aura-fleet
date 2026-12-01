@@ -25,6 +25,9 @@ A **headless, deterministic vehicle simulation** in plain C++ (no engine, no GPU
   suspension, ARBs, per-wheel Pacejka tires with thermal/blow-outs; tilt-table
   rollover threshold matches published laden-truck data (0.45–0.55 g band)
   (`aura_sim_cli chassis6` runs the settle/brake/steer/tilt tour)
+- **Engine-ready by construction**: the Phase-4 loop runs behind an
+  engine-agnostic bridge — Godot 4.6 GDExtension built & linked (ADR 002
+  chose it for Phase 6), UE5 plugin scaffold retained
 - **Road network + traffic AI**: data-driven lane graphs (biomes, speed
   limits, mu, signalized junctions), pure-pursuit lane followers with
   car-following gap profiles and light obedience; rain shifts braking
@@ -100,11 +103,13 @@ Options: `--surface MU`, `--no-abs`, `--no-tc`, `--csv FILE`, `--csv-prefix P`,
 src/aura/core/      math, fixed-step clock, arena, log, hash, test fwk
 src/aura/sim/       tire model, thermal, drivetrain, ABS/TC, vehicle sim
 src/aura/sim/jolt_* Jolt world (terrain + dynamic bodies) + grade scenario
+engine/             presentation shells over the pure sim bridge (Godot
+                    GDExtension built; UE5 plugin scaffold)
 src/aura/world/     road network, traffic lights, traffic AI, weather
 src/aura/rt/        ECS-lite, events, replay schedules, vehicle-def
                     loader, scene assembly, paths
 apps/aura_sim_cli/  headless scenario runner
-tests/              77 unit tests (physics + articulation + 6-DOF chassis +
+tests/              79 unit tests (physics + articulation + 6-DOF chassis +
                     determinism + data + Jolt)
 tools/              Python tuning/plotting
 data/               vehicle definitions, scenes (JSON, schema-validated)

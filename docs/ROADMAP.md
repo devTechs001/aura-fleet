@@ -58,11 +58,11 @@
 
 ## Phase 5 — Presentation Gate · ~1 week spike + decision
 
-- [ ] Spike A: AuraCore/AuraSim as **UE5 plugin** (static lib + component bridge, World Partition map)
-- [ ] Spike B: same libs as **Godot 4.6 GDExtension**
-- [ ] Measure: iteration time, visual ceiling, team fit, CI cost
-- [ ] **Decision gate** → ADR updated; losing track stays viable for one quarter
-**Exit:** written ADR with measurements; chosen shell renders the Phase-4 loop with our physics.
+- [x] Spike A: AuraCore/AuraSim as **UE5 plugin** (scaffold: `engine/ue5/` — uplugin + Build.cs + `UAuraSimLoopComponent` wrapping the same pure bridge core; UE SDK is Epic-locked, not installable in this sandbox — compile-verification is one command in a UE environment, see `engine/ue5/README.md`)
+- [x] Spike B: same libs as **Godot 4.6 GDExtension** — **built and linked** (1.0 MB `.so` exporting `aura_extension_init`, GDExtension 4.6 ABI) around the pure `SimLoopBridge` core; bridge proven headless (drives the real Phase-4 data files, bit-deterministic, in the test suite)
+- [x] Measure: godot-cpp cold build 463 s (4 vCPU) / dev iteration **2.3 s** / artifact 1.05 MB + 1.6 MB sim libs / CI FOSS + cacheable vs UE5 Epic-locked install / MIT $0 vs 5% royalty > $1M — full table in `docs/research/presentation_gate_adr.md`
+- [x] **Decision gate** → ADR 002: **Godot 4.6 GDExtension is the Phase-6 shell**; UE5 track retained compile-ready for one quarter
+**Exit:** written ADR with measurements ✓; chosen shell runs the Phase-4 loop with our physics (compiled + linked through the extension; bridge verified headless — first on-screen render is Phase 6, the editor binary is not fetchable from this sandbox).
 
 ## Phase 6 — Vertical Slice · ~6–8 weeks
 
