@@ -116,6 +116,16 @@ protected:
         ClassDB::bind_method(D_METHOD("get_streetlight_pose", "index"),
                              &AuraSimLoop::getStreetlightPose);
         // buildings (Phase 7.9b)
+        ClassDB::bind_method(D_METHOD("get_career_balance"),
+                             &AuraSimLoop::getCareerBalance);
+        ClassDB::bind_method(D_METHOD("get_career_day"),
+                             &AuraSimLoop::getCareerDay);
+        ClassDB::bind_method(D_METHOD("get_driver_count"),
+                             &AuraSimLoop::getDriverCount);
+        ClassDB::bind_method(D_METHOD("is_driver_hired", "index"),
+                             &AuraSimLoop::isDriverHired);
+        ClassDB::bind_method(D_METHOD("hire_driver", "index"),
+                             &AuraSimLoop::hireDriver);
         ClassDB::bind_method(D_METHOD("get_mud_count"),
                              &AuraSimLoop::getMudCount);
         ClassDB::bind_method(D_METHOD("get_mud_pose", "index"),
@@ -439,6 +449,14 @@ public:
     void setHeadlightAuto(bool on) { bridge_.setHeadlightAuto(on); }
     bool isHeadlightAuto() const { return bridge_.headlightAuto(); }
     int getStreetlightCount() const { return bridge_.streetlightCount(); }
+    double getCareerBalance() const { return bridge_.careerBalance(); }
+    int getCareerDay() const { return bridge_.careerDay(); }
+    int getDriverCount() const { return bridge_.driverCount(); }
+    bool isDriverHired(int index) const {
+        return bridge_.driverHired(index);
+    }
+    bool hireDriver(int index) { return bridge_.careerHire(index); }
+
     int getMudCount() const { return bridge_.mudCount(); }
     Vector2 getMudPose(int index) const {
         double x = 0, y = 0;

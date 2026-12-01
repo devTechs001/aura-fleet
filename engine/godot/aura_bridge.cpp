@@ -88,6 +88,12 @@ bool SimLoopBridge::loadWorld(const std::string& worldJsonPath,
     job_ = world::JobSystem{};
     job_.setZones(std::move(zones));
     jobCfg_ = world::JobConfig{};
+    // An accepted contract survives the vehicle switch (Phase 8).
+    if (career_.hasPending()) {
+        jobCfg_.cargoMassKg = career_.pendingMassKg();
+        jobCfg_.cargoValueEur = career_.pendingValueEur();
+        career_.clearPending();
+    }
     job_.fuel_start(jobCfg_);
     // Environment (Phase 7.4): trees/forests/rivers — optional section.
     std::string envErr;
@@ -98,6 +104,10 @@ bool SimLoopBridge::loadWorld(const std::string& worldJsonPath,
     treeHits_ = 0;
     buildingHits_ = 0;
     waterContact_ = false;
+    // The job wallet restarted — rebase the career mirror (career itself
+    // persists across vehicle switches).
+    prevJobMoney_ = 0.0;
+    prevJobComplete_ = false;
     mudEntries_ = 0;
     fordCrossings_ = 0;
     mudContact_ = false;
@@ -442,6 +452,26 @@ void SimLoopBridge::stepFrame(double frameDt) {
                 rigView_ = world::stepRig(rig_, rigCmds_, dt);
                 rigCmds_.clearToggles();
             }
+            // Career mirror (Phase 8): day rollovers (wages/haulage/board
+            // refresh) + every job-money delta lands in the career wallet.
+            career_.update(t_ + dt);
+            const double jm = job_.state().moneyEur;
+            const double jd = jm - prevJobMoney_;
+            if (jd > 1e-9) career_.credit(jd, "Delivery pay", t_ + dt);
+            else if (jd < -1e-9)
+                career_.charge(-jd, "Running costs", t_ + dt);
+            prevJobMoney_ = jm;
+            // Complete -> NeedsLoad cycle: install the accepted contract
+            // for the next load.
+            const bool completeNow =
+                job_.state().phase == world::JobPhase::Complete;
+            if (prevJobComplete_ && !completeNow && career_.hasPending()) {
+                jobCfg_.cargoMassKg = career_.pendingMassKg();
+                jobCfg_.cargoValueEur = career_.pendingValueEur();
+                job_.setConfig(jobCfg_);
+                career_.clearPending();
+            }
+            prevJobComplete_ = completeNow;
             t_ += dt;
         });
     }
@@ -957,6 +987,75 @@ std::uint64_t SimLoopBridge::stateHash() const {
         vals.push_back(static_cast<double>(job_.state().phase));
     }
     return core::hashDoubles(vals);
+}
+
+// --- career & fleet economy (Phase 8) ---------------------------------------
+int SimLoopBridge::careerOfferId(int i) const {
+    if (i < 0 || i >= careerOfferCount()) return 0;
+    return career_.offers()[static_cast<std::size_t>(i)].id;
+}
+
+const char* SimLoopBridge::careerOfferCargo(int i) const {
+    if (i < 0 || i >= careerOfferCount()) return "";
+    return career_.offers()[static_cast<std::size_t>(i)].cargo.c_str();
+}
+
+double SimLoopBridge::careerOfferMassKg(int i) const {
+    if (i < 0 || i >= careerOfferCount()) return 0.0;
+    return career_.offers()[static_cast<std::size_t>(i)].massKg;
+}
+
+double SimLoopBridge::careerOfferValueEur(int i) const {
+    if (i < 0 || i >= careerOfferCount()) return 0.0;
+    return career_.offers()[static_cast<std::size_t>(i)].valueEur;
+}
+
+double SimLoopBridge::careerOfferDaysLeft(int i) const {
+    if (i < 0 || i >= careerOfferCount()) return 0.0;
+    const double left = career_.offers()[static_cast<std::size_t>(i)]
+                            .expiresT -
+                        t_;
+    return std::max(0.0, left / career_.config().dayLengthS);
+}
+
+const char* SimLoopBridge::driverName(int i) const {
+    if (i < 0 || i >= driverCount()) return "";
+    return career_.roster()[static_cast<std::size_t>(i)].name.c_str();
+}
+
+double SimLoopBridge::driverSkill(int i) const {
+    if (i < 0 || i >= driverCount()) return 0.0;
+    return career_.roster()[static_cast<std::size_t>(i)].skill;
+}
+
+double SimLoopBridge::driverWageEurPerDay(int i) const {
+    if (i < 0 || i >= driverCount()) return 0.0;
+    return career_.roster()[static_cast<std::size_t>(i)].wageEurPerDay;
+}
+
+bool SimLoopBridge::driverHired(int i) const {
+    if (i < 0 || i >= driverCount()) return false;
+    return career_.roster()[static_cast<std::size_t>(i)].hired;
+}
+
+const char* SimLoopBridge::ledgerLabel(int i) const {
+    if (i < 0 || i >= ledgerCount()) return "";
+    return career_.ledger()[static_cast<std::size_t>(i)].label.c_str();
+}
+
+double SimLoopBridge::ledgerAmount(int i) const {
+    if (i < 0 || i >= ledgerCount()) return 0.0;
+    return career_.ledger()[static_cast<std::size_t>(i)].amount;
+}
+
+double SimLoopBridge::ledgerBalance(int i) const {
+    if (i < 0 || i >= ledgerCount()) return 0.0;
+    return career_.ledger()[static_cast<std::size_t>(i)].balance;
+}
+
+double SimLoopBridge::ledgerTime(int i) const {
+    if (i < 0 || i >= ledgerCount()) return 0.0;
+    return career_.ledger()[static_cast<std::size_t>(i)].t;
 }
 
 } // namespace aura::engine

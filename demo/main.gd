@@ -227,6 +227,16 @@ func _draw() -> void:
 			pos + fwd * (hl + 14.0) + right * 5.0,
 		])
 		draw_colored_polygon(cone, Color(1.0, 0.97, 0.85, 0.22))
+	# Career line (Phase 8): wallet + day + hired drivers.
+	var hired := 0
+	for di in sim.get_driver_count():
+		if sim.is_driver_hired(di):
+			hired += 1
+	draw_string(ThemeDB.fallback_font, Vector2(16, 20),
+			"€%d · day %d · drivers %d" % [
+				int(sim.get_career_balance()),
+				sim.get_career_day(), hired],
+			HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(1, 0.95, 0.7))
 	# Mud pits (7.9d).
 	for mi in sim.get_mud_count():
 		var mp := sim.get_mud_pose(mi)

@@ -13,6 +13,16 @@
   .panel { position:fixed; background:rgba(10,14,20,.78);
       border:1px solid #2a3646; border-radius:10px; padding:9px 12px;
       backdrop-filter: blur(3px); }
+  #career { left:14px; top:14px; min-width:270px; max-height:78vh;
+      overflow-y:auto; font-size:12px; }
+  #career .row { display:flex; justify-content:space-between; gap:8px;
+      padding:3px 0; border-bottom:1px solid #1d2836; }
+  #career .cbtn { cursor:pointer; color:#7ddc8a; white-space:nowrap;
+      user-select:none; }
+  #career .cbtn.no { color:#5c6a7a; cursor:default; }
+  #career .sec { color:#8fa1b5; letter-spacing:1px; font-size:10px;
+      margin-top:8px; }
+  #career .led { color:#93a6ba; font-size:11px; }
   #speedo { left:14px; bottom:14px; text-align:center; min-width:170px; }
   #speedo .kmh { font-size:42px; font-weight:800; color:#f2f6fb; line-height:1; }
   #speedo .gear { position:absolute; right:12px; top:10px; font-size:20px;
@@ -101,8 +111,16 @@
 <div id="env" class="panel">
   <div class="clock" id="clock">08:00</div>
   <div><span id="phase">DAY</span> · vis <span id="vis">100</span>%</div>
-  <div class="lbl" style="margin-top:4px">€<span id="money">0</span> ·
+  <div class="lbl" style="margin-top:4px">€<span id="money">0</span>
+    day <span id="daytag">0</span> ·
     <span id="cargo">0</span> kg · <span id="dist">0</span> km</div>
+</div>
+
+<div id="career" class="panel" style="display:none">
+  <div class="ttl">CAREER — day <span id="car_day">0</span></div>
+  <div id="car_body"></div>
+  <div class="lbl" style="margin-top:6px">[P] close · accept a contract,
+    load at the depot, deliver at parking for the pay</div>
 </div>
 
 <canvas id="mini" width="180" height="180"></canvas>
@@ -914,7 +932,11 @@ function updateHud() {
   ph.textContent = t.phase;
   ph.style.color = t.phase === 'DAY' ? '#9fc6ff' : t.phase === 'NIGHT' ? '#8f9bff' : '#ffbc6e';
   $('vis').textContent = Math.round(t.vis * 100);
-  $('money').textContent = Math.round(j.money);
+  if (state.car) {
+    $('money').textContent =
+      Math.round(state.car.bal).toLocaleString();
+    $('daytag').textContent = state.car.day;
+  }
   $('cargo').textContent = Math.round(j.cargo);
   $('dist').textContent = (j.dist / 1000).toFixed(1);
   $('firehz').textContent = a.fire.toFixed(0);
@@ -987,6 +1009,10 @@ addEventListener('keydown', (e) => {
   if (map[e.code]) act(map[e.code]);
   if (e.code === 'KeyC')
     camMode = (camMode === 'cockpit') ? 'chase' : 'cockpit';
+  if (e.code === 'KeyP') {
+    const p = $('career');
+    p.style.display = p.style.display === 'none' ? '' : 'none';
+  }
   // Fixed views: 1 chase 2 cockpit 3 front 4 back 5 left 6 right 7 top.
   const views = { Digit1: 'chase', Digit2: 'cockpit', Digit3: 'front',
     Digit4: 'back', Digit5: 'left', Digit6: 'right', Digit7: 'top' };
@@ -1068,10 +1094,79 @@ function frame(now) {
 }
 requestAnimationFrame(frame);
 fetch('/state').then(r => r.json()).then(s => { state = s; });
+// --------------------------- CAREER PANEL (P) --------------------------
+let lastCarJson = '';
+function priceStr(v) { return '€' + Math.round(v).toLocaleString(); }
+function renderCareer(c) {
+  if (!c) return;
+  const jstr = JSON.stringify(c);
+  if (jstr === lastCarJson) return;
+  lastCarJson = jstr;
+  $('car_day').textContent = c.day;
+  let htm = '<div class="row"><span>BALANCE</span><b>' +
+    priceStr(c.bal) + '</b></div>';
+  if (c.pend) htm += '<div class="led">Contract accepted ✓ — load at the ' +
+    'depot to start it</div>';
+  htm += '<div class="sec">CONTRACT BOARD</div>';
+  for (const o of c.offers) {
+    htm += '<div class="row"><span>' + o.c + ' · ' + (o.kg / 1000)
+      .toFixed(1) + ' t · ' + priceStr(o.val) + ' · ' + o.d.toFixed(1) +
+    'd</span><span class="cbtn" data-op="accept" data-id="' + o.id +
+    '">ACCEPT</span></div>';
+  }
+  htm += '<div class="sec">DRIVERS — wages vs haulage income</div>';
+  c.drv.forEach((d, di) => {
+    htm += '<div class="row"><span>' + d.n + ' · ' +
+      Math.round(d.sk * 100) + '% · ' + priceStr(d.w) + '/d</span>' +
+      (d.h ? '<span class="cbtn no">HIRED</span>'
+           : '<span class="cbtn" data-op="hire" data-i="' + di +
+             '">HIRE</span>') + '</div>';
+  });
+  htm += '<div class="sec">FLEET — BUY VEHICLES</div>';
+  const prices = { truck: 28000, coach: 36000, midibus: 18000,
+    tractor: 24000, scania: 45000, renault: 26000, man: 21000 };
+  for (const v of ['truck', 'coach', 'midibus', 'tractor', 'scania',
+                   'renault', 'man']) {
+    const owned = c.ownv.indexOf(v) >= 0;
+    htm += '<div class="row"><span>' + v + ' · ' + priceStr(prices[v]) +
+      '</span>' + (owned ? '<span class="cbtn no">OWNED</span>'
+        : '<span class="cbtn' + (c.bal < prices[v] ? ' no' : '') +
+          '" data-op="buyVehicle" data-name="' + v + '">BUY</span>') +
+      '</div>';
+  }
+  htm += '<div class="sec">LIVERIES — ' + c.veh + '</div>';
+  (c.ownl || []).forEach(([key, owned], li) => {
+    const lp = (state.liv && state.liv[li]) ?
+      state.liv[li].price : 0;
+    htm += '<div class="row"><span>livery ' + key.split('/')[1] + ' · ' +
+      (lp ? priceStr(lp) : 'free') + '</span>' +
+      (owned ? '<span class="cbtn no">OWNED</span>'
+        : '<span class="cbtn" data-op="buyLivery" data-i="' + li +
+          '">BUY</span>') + '</div>';
+  });
+  htm += '<div class="sec">LEDGER</div>';
+  for (const e of c.ledger) {
+    htm += '<div class="led">' + e.l + '  ' + (e.a >= 0 ? '+' : '') +
+      Math.round(e.a) + '  →  ' + Math.round(e.b) + '</div>';
+  }
+  $('car_body').innerHTML = htm;
+}
+$('car_body').addEventListener('click', (ev) => {
+  const el = ev.target.closest('[data-op]');
+  if (!el) return;
+  const payload = { op: el.dataset.op };
+  if (el.dataset.id) payload.id = +el.dataset.id;
+  if (el.dataset.i !== undefined && el.dataset.i !== '') payload.i =
+    +el.dataset.i;
+  if (el.dataset.name) payload.name = el.dataset.name;
+  lastCarJson = ''; // force re-render on the next poll
+  post('/career', JSON.stringify(payload));
+});
 setInterval(async () => {
   try {
     const r = await fetch('/state');
     state = await r.json();
+    renderCareer(state.car);
   } catch (e) { /* transient */ }
 }, 100);
 $('start').addEventListener('click', () => {

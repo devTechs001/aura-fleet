@@ -15,6 +15,7 @@
 #include "aura/sim/vehicle_sim.hpp"
 #include "aura/world/audio_model.hpp"
 #include "aura/world/camera_rig.hpp"
+#include "aura/world/career.hpp"
 #include "aura/world/vehicle_rig.hpp"
 #include "aura/rt/vehicle_defs.hpp"
 #include "aura/world/cockpit.hpp"
@@ -334,6 +335,67 @@ private:
     world::JobSystem job_;
     world::JobConfig jobCfg_;
     double t_{0.0};
+
+    // --- career & fleet economy (Phase 8) ----------------------------------
+    // Career PERSISTS across loadWorld (vehicle switches keep the wallet,
+    // roster, board and ownership). Job money mirrors into it every frame.
+    world::Career career_;
+    double prevJobMoney_{0.0};
+    bool prevJobComplete_{false};
+
+public:
+    SimLoopBridge() {
+        // Starter fleet: a truck + a coach, each with its base livery.
+        career_.grantVehicle("truck");
+        career_.grantVehicle("coach");
+        career_.grantLivery("truck/0");
+        career_.grantLivery("coach/0");
+    }
+
+    // Wallet + clock.
+    double careerBalance() const { return career_.balance(); }
+    int careerDay() const { return career_.day(); }
+    // Contract board.
+    int careerOfferCount() const {
+        return static_cast<int>(career_.offers().size());
+    }
+    int careerOfferId(int i) const;
+    const char* careerOfferCargo(int i) const;
+    double careerOfferMassKg(int i) const;
+    double careerOfferValueEur(int i) const;
+    double careerOfferDaysLeft(int i) const;
+    bool careerAcceptOffer(int id) { return career_.acceptOffer(id); }
+    bool careerHasPending() const { return career_.hasPending(); }
+    // Drivers.
+    int driverCount() const {
+        return static_cast<int>(career_.roster().size());
+    }
+    const char* driverName(int i) const;
+    double driverSkill(int i) const;
+    double driverWageEurPerDay(int i) const;
+    bool driverHired(int i) const;
+    bool careerHire(int i) { return career_.hire(i); }
+    // Ownership + purchases (prices come from the shell's tables).
+    bool careerOwnsVehicle(const std::string& name) const {
+        return career_.ownsVehicle(name);
+    }
+    bool careerBuyVehicle(const std::string& name, double price) {
+        return career_.buyVehicle(name, price, t_);
+    }
+    bool careerOwnsLivery(const std::string& key) const {
+        return career_.ownsLivery(key);
+    }
+    bool careerBuyLivery(const std::string& key, double price) {
+        return career_.buyLivery(key, price, t_);
+    }
+    // Ledger (newest first).
+    int ledgerCount() const {
+        return static_cast<int>(career_.ledger().size());
+    }
+    const char* ledgerLabel(int i) const;
+    double ledgerAmount(int i) const;
+    double ledgerBalance(int i) const;
+    double ledgerTime(int i) const;
 };
 
 } // namespace aura::engine

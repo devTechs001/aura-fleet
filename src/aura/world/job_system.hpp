@@ -47,6 +47,7 @@ struct JobState {
     int blowoutsRepaired{0};
     double parkingTimer{0.0};
     double loadingTimer{0.0};
+    double completeTimer{0.0};  // Phase 8: Complete -> NeedsLoad window
     int events{0};              // zone/job transitions (shell can log them)
 };
 
@@ -82,6 +83,10 @@ public:
         cfg_ = c;
         job_.fuelL = c.tankCapacityL * c.fuelStartFrac;
     }
+
+    // Install a contract config WITHOUT touching fuel (Phase 8: the
+    // career layer applies the accepted contract for the next cycle).
+    void setConfig(const JobConfig& c) { cfg_ = c; }
 
     // One step for the player vehicle: applies cockpit interlocks, steps the
     // physics (with engine-bay derate + body drag), burns fuel, triggers
