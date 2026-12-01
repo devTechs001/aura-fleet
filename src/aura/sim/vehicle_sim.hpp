@@ -22,6 +22,7 @@ struct VehicleInputs {
     double throttle{0}; // 0..1
     double brake{0};    // 0..1
     double steer{0};    // -1..1 (right positive)
+    double retarder{0}; // 0..1 hydraulic retarder level (driven-axle drag)
     bool enableAbs{true};
     bool enableTc{true};
 };
@@ -34,6 +35,12 @@ struct VehicleState {
 
     // Body-frame planar velocity (SAE: x forward, y right, yaw rate right+)
     double u{0}, v{0}, r{0};
+
+    // Terrain coupling (Phase 2): slope angle [rad] (>0 climbing, set by the
+    // world adapter from Jolt raycasts) and per-axle surface mu override
+    // (0 = use VehicleParams::muSurface).
+    double slopeAngle{0};
+    double muAxle[2]{0, 0};
 
     // Last-step accelerations (used for quasi-static load transfer)
     double ax{0}, ay{0};

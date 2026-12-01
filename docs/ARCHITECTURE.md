@@ -41,15 +41,19 @@ aura-fleet/
 ├── src/aura/rt/            L1: ecs.hpp, events.hpp, replay (schedules +
 │                               recorder), vehicle_defs (JSON loader),
 │                               scene (assembly + systems), paths
+├── src/aura/sim/jolt_*     Phase-2 Jolt world services (terrain strips,
+│                               raycasts) + grade scenario — links Jolt PRIVATE
 ├── apps/aura_sim_cli/      headless runner: accel, brake, stepsteer,
 │                               blowout, traction, coach, tire-curve,
-│                               determinism, vehicles, drive, replay-check
-├── tests/                  41 unit tests (core + sim + rt)
+│                               determinism, vehicles, drive, replay-check,
+│                               grade
+├── tests/                  49 unit tests (core + sim + rt + jolt)
 ├── tools/                  Python: tire_curves.py, plot_run.py
 ├── data/                   vehicle defs (JSON), scenes, schema docs
 ├── third_party/nlohmann/   vendored single-header JSON (v3.11.3, MIT)
+├── third_party/Jolt/       vendored Jolt Physics v5.7.0 (MIT, static minimal)
 ├── docs/                   GDD, research, architecture, roadmap, assets/
-└── .github/workflows/ci.yml  build + ctest + scenario + data/scene smoke
+└── .github/workflows/ci.yml  build + ctest + scenario + grade + data smoke
 ```
 
 ## 3. Determinism Policy (the contract)
@@ -115,7 +119,23 @@ Everything the roster needs to become content lives in `data/`:
   transitions; consumers subscribe/dispatch via `aura::rt::EventBus` (deferred,
   re-entrancy safe).
 
-## 7. Phase-0 → Phase-3 upgrade path (same interfaces)
+## 7. Jolt Integration (Phase 2)
+
+Jolt 5.7.0 is vendored (`third_party/Jolt/`, MIT) as the **world/geometry
+authority**; the vehicle dynamics stay in AuraSim (planar integrator):
+
+* `sim::jolt::World` builds static terrain strips from rotated-box patches and
+  answers deterministic downward raycasts; each patch carries its surface μ
+  via body user-data, so biomes compose through the same `muAxle` path as
+  weather will in Phase 4.
+* Each 1 kHz sim step: raycast slope at the CG → `VehicleState::slopeAngle`
+  (drives slope-projected gravity and grade-aware static load shift), per-axle
+  raycast μ → `VehicleState::muAxle`.
+* `aura_jolt` links Jolt **PRIVATE**: Jolt types never leak into the
+  engine-agnostic layers, keeping the Phase-5 engine gate reversible.
+* Dynamic 6-DOF chassis bodies are Phase 3 (see roadmap).
+
+## 8. Phase-0 → Phase-3 upgrade path (same interfaces)
 
 | Now (planar axle model) | Phase 3 (rigid-body model) |
 |---|---|
@@ -127,7 +147,7 @@ Everything the roster needs to become content lives in `data/`:
 
 Because tests assert **physical bounds** (stopping distances, slip targets, grip ceilings) rather than bit-exact trajectories (except the determinism test), the upgrade path can rewrite internals without rewriting the test suite.
 
-## 8. Coding Standards
+## 9. Coding Standards
 
 * C++20, no exceptions outside allocation failure; no RTTI in sim.
 * Warnings: `-Wall -Wextra -Wpedantic` clean.
@@ -136,10 +156,10 @@ Because tests assert **physical bounds** (stopping distances, slip targets, grip
 * Every new physics behavior ships with (a) a unit test with physical bounds, (b) a CLI scenario demonstrating it, (c) a telemetry column if observable.
 * Commits: imperative mood, reference roadmap phase (`roadmap: P2 …`).
 
-## 9. Testing Strategy
+## 10. Testing Strategy
 
-1. **Unit** (`tests/`): math invariants, curve peaks, thermal blow-out, ABS lock prevention, shift hysteresis, ECS lifecycle, event dispatch, replay round-trips, JSON loader validation (41 tests, < 1 s).
-2. **Scenario bounds** (`aura_sim_cli`): physical plausibility windows (e.g. braking distance 22–60 m) — run in CI.
+1. **Unit** (`tests/`): math invariants, curve peaks, thermal blow-out, ABS lock prevention, shift hysteresis, ECS lifecycle, event dispatch, replay round-trips, JSON loader validation, Jolt raycasts/slope/patch-μ, grade load shift, hill-mode downshift (49 tests, < 1 s).
+2. **Scenario bounds** (`aura_sim_cli`): physical plausibility windows (e.g. braking distance 22–60 m, grade climb/descent bounds) — run in CI.
 3. **Determinism** (`aura_sim_cli determinism`, `replay-check`): bit-identical replay, per-vehicle hash match — run in CI.
 4. **Data validation** (`aura_sim_cli vehicles`): every JSON definition parses and validates — run in CI.
 5. **Tuning review**: Python plots from telemetry CSVs (tire curves, brake/blowout/scene traces in `docs/assets/`).

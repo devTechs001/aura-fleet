@@ -28,6 +28,7 @@
 #include "aura/rt/paths.hpp"
 #include "aura/rt/scene.hpp"
 #include "aura/rt/vehicle_defs.hpp"
+#include "aura/sim/grade_scenario.hpp"
 #include "aura/sim/telemetry.hpp"
 #include "aura/sim/vehicle_sim.hpp"
 
@@ -488,6 +489,48 @@ int runReplayCheck(const Options& opt) {
     return ok ? 0 : 1;
 }
 
+// ------------------------------------------------------- phase-2: grades
+
+int runGrade(const Options& opt) {
+    sim::VehicleParams p = sim::defaultRigidTruck();
+    p.drivetrain.retarderMaxNm = 3200.0;
+    if (opt.surfaceMu > 0.0) p.muSurface = opt.surfaceMu;
+
+    const std::vector<sim::GradeSegment> profile = sim::defaultGradeProfile();
+
+    sim::GradeDriveOptions ebOnly{};
+    ebOnly.duration = opt.seconds > 0 ? opt.seconds : 150.0;
+    const sim::GradeMetrics eb = sim::runGradeScenario(p, profile, ebOnly);
+
+    sim::GradeDriveOptions withRet = ebOnly;
+    withRet.retarderLevel = 1.0;
+    const sim::GradeMetrics ret = sim::runGradeScenario(p, profile, withRet);
+
+    if (!opt.quiet) {
+        std::printf("scenario: grade (6%% climb + 6%% descent, surface mu %.2f)\n",
+                    p.muSurface);
+        std::printf("  climb:   crest reached %s   min climb speed %.1f km/h\n",
+                    eb.reachedCrest ? "YES" : "NO", eb.minClimbSpeedKmh);
+        std::printf("  descent (engine brake): terminal %.1f km/h, peak %.1f km/h\n",
+                    eb.descentTerminalKmh, eb.maxSpeedAfterCrestKmh);
+        std::printf("  descent (retarder 100%%): terminal %.1f km/h, peak %.1f km/h\n",
+                    ret.descentTerminalKmh, ret.maxSpeedAfterCrestKmh);
+        std::printf("  end: x=%.0f m, %.1f km/h, %d shifts\n", eb.endX, eb.endSpeedKmh,
+                    eb.shifts);
+    }
+
+    // Phase-2 exit bounds (gradeability + descent safety).
+    bool ok = true;
+    ok &= eb.reachedCrest;
+    ok &= eb.minClimbSpeedKmh > 15.0 && eb.minClimbSpeedKmh < 100.0;
+    ok &= eb.descentTerminalKmh > 15.0 && eb.descentTerminalKmh < 80.0;
+    ok &= eb.maxSpeedAfterCrestKmh < 95.0;
+    ok &= ret.descentTerminalKmh > 0 && ret.descentTerminalKmh < eb.descentTerminalKmh - 5.0;
+    ok &= ret.maxSpeedAfterCrestKmh <= eb.maxSpeedAfterCrestKmh + 1.0;
+    if (!opt.quiet) std::printf("  %s\n", ok ? "PASS" : "FAIL: bounds violated");
+    return ok ? 0 : 1;
+}
+
 void printHelp() {
     std::printf("AuraFleet 3D headless vehicle simulator (Phase 0-1)\n\n"
                 "scenarios:\n"
@@ -501,7 +544,8 @@ void printHelp() {
                 "  coach        coach (bus) 0-80 km/h benchmark\n"
                 "  vehicles     validate data/vehicle JSON definitions\n"
                 "  drive        run a data-defined scene (ECS spawn + scripts)\n"
-                "  replay-check record a scene drive, replay it, verify hashes\n\n"
+                "  replay-check record a scene drive, replay it, verify hashes\n"
+                "  grade        6% climb + descent with engine brake vs retarder\n\n"
                 "options:\n"
                 "  --surface MU     override surface friction\n"
                 "  --csv FILE       write telemetry CSV\n"
@@ -581,6 +625,7 @@ int main(int argc, char** argv) {
     if (s == "vehicles") return runVehicles(opt);
     if (s == "drive") return runDrive(opt);
     if (s == "replay-check") return runReplayCheck(opt);
+    if (s == "grade") return runGrade(opt);
     printHelp();
     return 0;
 }

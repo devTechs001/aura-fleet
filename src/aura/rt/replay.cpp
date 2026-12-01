@@ -21,6 +21,7 @@ bool sameInput(const sim::VehicleInputs& a, const sim::VehicleInputs& b) {
     return std::fabs(a.throttle - b.throttle) < 1e-6 &&
            std::fabs(a.brake - b.brake) < 1e-6 &&
            std::fabs(a.steer - b.steer) < 1e-6 &&
+           std::fabs(a.retarder - b.retarder) < 1e-6 &&
            a.enableAbs == b.enableAbs && a.enableTc == b.enableTc;
 }
 
@@ -29,6 +30,7 @@ json inputsToJson(const sim::VehicleInputs& in) {
     j["throttle"] = in.throttle;
     j["brake"] = in.brake;
     j["steer"] = in.steer;
+    j["retarder"] = in.retarder;
     j["enableAbs"] = in.enableAbs;
     j["enableTc"] = in.enableTc;
     return j;
@@ -58,6 +60,7 @@ bool inputsFromJson(const json& j, const sim::VehicleInputs& base,
     if (!num("throttle", out.throttle, 0.0, 1.0)) return false;
     if (!num("brake", out.brake, 0.0, 1.0)) return false;
     if (!num("steer", out.steer, -1.2, 1.2)) return false;
+    if (!num("retarder", out.retarder, 0.0, 1.0)) return false;
     auto flag = [&](const char* key, bool& dst) {
         if (!j.contains(key)) return true;
         const json& v = j.at(key);

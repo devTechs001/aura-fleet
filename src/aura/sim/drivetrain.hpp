@@ -19,6 +19,7 @@ struct DrivetrainParams {
     double shiftTime{0.5};       // clutch-open shift duration [s]
     double shiftDecisionGuard{0.8}; // no new shift decision right after one
     double engineBrakeNm{900.0}; // engine braking torque at max rpm [Nm]
+    double retarderMaxNm{0.0};   // hydraulic retarder torque at wheels [Nm]
     double reverseRatio{14.0};
     double finalDrive{3.55};
     double efficiency{0.92};
@@ -46,11 +47,14 @@ struct DrivetrainState {
 // drivenAxleOmega: driven (rear) axle - may carry tire slip (wheelspin).
 // roadAxleOmega:   free-rolling axle - tracks true road speed; used for the
 //                  redline check so wheelspin can never force a false upshift.
+// slopeAngle:      terrain slope [rad] (>0 climbing) - drives the hill-descent
+//                  gear selection (coasting downhill downshifts into the
+//                  braking band like a real AMT's engine-brake management).
 double sampleTorqueCurve(const DrivetrainParams& p, double rpm);
 double engineTorque(const DrivetrainParams& p, double rpm, double throttle);
 
 void stepDrivetrain(const DrivetrainParams& p, DrivetrainState& st,
                     double drivenAxleOmega, double roadAxleOmega,
-                    double throttle, double dt);
+                    double throttle, double slopeAngle, double dt);
 
 } // namespace aura::sim

@@ -26,6 +26,9 @@ jobs:
           ./build/aura_sim_cli brake
           ./build/aura_sim_cli accel
 
+      - name: Grade physics (Phase 2 - Jolt terrain)
+        run: ./build/aura_sim_cli grade
+
       - name: Data-driven vehicles & scenes (Phase 1)
         run: |
           ./build/aura_sim_cli vehicles

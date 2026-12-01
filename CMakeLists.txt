@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.20)
 project(AuraFleet3D
-    VERSION 0.2.0
-    DESCRIPTION "AuraFleet 3D - realistic heavy vehicle simulation (Phase 0-1 foundation)"
+    VERSION 0.3.0
+    DESCRIPTION "AuraFleet 3D - realistic heavy vehicle simulation (Phase 0-2 foundation)"
     LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
@@ -52,11 +52,30 @@ target_link_libraries(aura_rt PUBLIC aura_sim)
 target_compile_options(aura_rt PRIVATE
     $<$<NOT:$<CXX_COMPILER_ID:MSVC>>:-Wall -Wextra -Wpedantic>)
 
+# Jolt Physics (vendored, static, minimal config). World/geometry authority:
+# terrain bodies + deterministic raycast queries. Dynamic chassis in Phase 3.
+add_subdirectory(third_party/Jolt EXCLUDE_FROM_ALL)
+
+# AuraJolt: Jolt-backed world services (terrain strips, raycast queries) on
+# top of AuraSim. Jolt stays PRIVATE so its types never leak into the
+# engine-agnostic layers.
+add_library(aura_jolt
+    src/aura/sim/jolt_backend.cpp
+    src/aura/sim/grade_scenario.cpp
+)
+target_link_libraries(aura_jolt
+    PUBLIC aura_sim
+    PRIVATE Jolt::Jolt)
+target_compile_definitions(aura_jolt PRIVATE
+    AURA_BUILD_DATA_DIR="${CMAKE_SOURCE_DIR}/data")
+target_compile_options(aura_jolt PRIVATE
+    $<$<NOT:$<CXX_COMPILER_ID:MSVC>>:-Wall -Wextra -Wpedantic>)
+
 # Headless simulation CLI: scenario runner used by tests, CI and tuning tools.
 add_executable(aura_sim_cli
     apps/aura_sim_cli/main.cpp
 )
-target_link_libraries(aura_sim_cli PRIVATE aura_sim aura_rt)
+target_link_libraries(aura_sim_cli PRIVATE aura_sim aura_rt aura_jolt)
 target_compile_options(aura_sim_cli PRIVATE
     $<$<NOT:$<CXX_COMPILER_ID:MSVC>>:-Wall -Wextra -Wpedantic>)
 
@@ -66,8 +85,9 @@ add_executable(aura_tests
     tests/core_tests.cpp
     tests/sim_tests.cpp
     tests/rt_tests.cpp
+    tests/jolt_tests.cpp
 )
-target_link_libraries(aura_tests PRIVATE aura_sim aura_rt aura_core)
+target_link_libraries(aura_tests PRIVATE aura_sim aura_rt aura_jolt aura_core)
 target_compile_options(aura_tests PRIVATE
     $<$<NOT:$<CXX_COMPILER_ID:MSVC>>:-Wall -Wextra -Wpedantic>)
 
