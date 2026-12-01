@@ -50,6 +50,7 @@ struct AudioMix {
     double gearWhineGain{0.0};
     RoadNoise road;
     double skidGain{0.0};   // 0..1 tire slip skid loops
+    double brakeGain{0.0};  // 0..1 brake squeal under hard deceleration
     double windGain{0.0};   // 0..1 cabin wind noise
     double wiperHz{0.0};    // wiper motor sweep rate (0 = off)
     double indicatorOff{};  // reserved (indicators are a later slice)
@@ -113,6 +114,13 @@ inline AudioMix computeAudioMix(const sim::VehicleState& st,
                                   std::fabs(st.lastAlpha[1]));
     m.skidGain = std::clamp((slip - 0.22) / 0.55 + (slipA - 0.25) / 0.6,
                             0.0, 1.0);
+    // Brake squeal (9.3): hard deceleration while rolling — the pad/ring
+    // resonance layer. Decel-driven (physics), gated by speed so standing
+    // on the pedal at a stop stays quiet.
+    const double decel = std::max(0.0, -st.ax);
+    m.brakeGain =
+        std::clamp((decel - 1.2) / 5.0, 0.0, 1.0) *
+        std::clamp((std::fabs(st.u) - 2.0) / 6.0, 0.0, 1.0);
     // Wind: dynamic pressure proxy * open-window area.
     const double open = std::clamp((c.windowLeft + c.windowRight) * 0.5, 0.0, 1.0);
     m.windGain = std::clamp(open * std::min(st.u / 28.0, 1.0), 0.0, 1.0);

@@ -366,6 +366,7 @@ private:
     int potholeHits_{0};
     bool potholeContact_{false};
     double potholeJolt_{0.0}; // decaying suspension jolt -> camera shake
+    double lastImpactVn_{0.0}; // normal impact speed of the latest hit
 
 public:
     SimLoopBridge() {

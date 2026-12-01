@@ -139,6 +139,54 @@ AURA_TEST(traffic_lights_posts_and_construction_sites) {
     EXPECT_NEAR(br.siteLength(1), 120.0, 1e-9);
 }
 
+AURA_TEST(contact_yaw_kick_friction_math) {
+    using aura::world::contactYawKick;
+    // Lever toward +x, friction impulse toward +y (tangential): the cross
+    // product spins the vehicle positive (right-hand rule for yaw).
+    const double k = contactYawKick(1.0, 0.0, 0.0, -1.0);
+    EXPECT_NEAR(k, -aura::world::kContactYaw, 1e-9);
+    // Zero lever -> no kick (normal impulse through the CG never yaws).
+    EXPECT_NEAR(contactYawKick(0.0, 0.0, 3.0, -2.0), 0.0, 1e-9);
+    // Mirrored lever flips the sign.
+    EXPECT_NEAR(contactYawKick(-1.0, 0.0, 0.0, -1.0),
+                aura::world::kContactYaw, 1e-9);
+    // Clamped to +-1.5 rad/s per contact (no teleport-spin).
+    const double big = contactYawKick(2.0, 2.0, -30.0, 30.0);
+    EXPECT_TRUE(std::fabs(big) <= 1.5 + 1e-9);
+}
+
+AURA_TEST(brake_squeal_layer_follows_hard_deceleration) {
+    engine::SimLoopBridge br;
+    std::string err;
+    EXPECT_TRUE(br.loadWorld(
+        rt::paths::resolveData("worlds/four_biome_loop.json"),
+        rt::paths::resolveData("vehicles/coach.json"), 0, true, err));
+    br.setCockpitTargets(-1.0, -1.0, -1.0, -1.0, -1, false, false, true);
+    // Spool up to speed.
+    for (int f = 0; f < 60 * 12; ++f) {
+        br.setPlayerInputsRaw(1.0, 0.0, 0.0);
+        br.stepFrame(1.0 / 60.0);
+    }
+    const double cruiseSpeed = br.playerSpeed();
+    EXPECT_TRUE(cruiseSpeed > 8.0);
+    const double coastBrake = br.audioMix().brakeGain;
+    // Stand on the brakes: squeal layer rises with deceleration.
+    double squealMax = 0.0;
+    for (int f = 0; f < 90; ++f) {
+        br.setPlayerInputsRaw(0.0, 1.0, 0.0);
+        br.stepFrame(1.0 / 60.0);
+        squealMax = std::max(squealMax, br.audioMix().brakeGain);
+    }
+    EXPECT_TRUE(squealMax > 0.15);
+    // Stopped: standing on the pedal is quiet again.
+    for (int f = 0; f < 60 * 6; ++f) {
+        br.setPlayerInputsRaw(0.0, 1.0, 0.0);
+        br.stepFrame(1.0 / 60.0);
+    }
+    EXPECT_TRUE(br.audioMix().brakeGain < 0.05);
+    (void)coastBrake;
+}
+
 AURA_TEST(bridge_pothole_jolt_thud_and_traffic_on_new_lanes) {
     engine::SimLoopBridge br;
     std::string err;

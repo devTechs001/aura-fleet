@@ -122,6 +122,7 @@ bool SimLoopBridge::loadWorld(const std::string& worldJsonPath,
     potholeHits_ = 0;
     potholeContact_ = false;
     potholeJolt_ = 0.0;
+    lastImpactVn_ = 0.0;
     mudEntries_ = 0;
     fordCrossings_ = 0;
     mudContact_ = false;
@@ -328,7 +329,25 @@ void SimLoopBridge::stepFrame(double frameDt) {
                         const double ry = wy - j * ny;
                         player_.u = rx * cy + ry * sy;
                         player_.v = -rx * sy + ry * cy;
-                        player_.r *= 0.3;
+                        // Contact refinement (9.3): the friction impulse
+                        // AT the contact (lever = contact offset toward
+                        // the trunk) scrubs the vehicle around — the
+                        // normal impulse alone passes through the CG.
+                        const double vtX = rx + j * nx; // pre-hit w/o normal
+                        const double vtY = ry + j * ny;
+                        const double vtMag =
+                            std::max(std::sqrt(vtX * vtX + vtY * vtY),
+                                     1e-6);
+                        const double jt =
+                            -world::kContactFrictionMu * std::fabs(j);
+                        const double jx = jt * vtX / vtMag;
+                        const double jy = jt * vtY / vtMag;
+                        const double levR =
+                            hit->trunkR + world::kPlayerCollisionRadius;
+                        player_.r += world::contactYawKick(
+                            nx * levR, ny * levR, jx, jy);
+                        player_.r *= 0.55; // keep some spin (was 0.3 kill)
+                        lastImpactVn_ = -vn;
                         ++treeHits_;
                     }
                 }
@@ -366,7 +385,22 @@ void SimLoopBridge::stepFrame(double frameDt) {
                         const double ry = wy - j * ny;
                         player_.u = rx * cy + ry * sy;
                         player_.v = -rx * sy + ry * cy;
-                        player_.r *= 0.3;
+                        // Friction impulse at the contact face (9.3).
+                        const double vtX = rx + j * nx;
+                        const double vtY = ry + j * ny;
+                        const double vtMag =
+                            std::max(std::sqrt(vtX * vtX + vtY * vtY),
+                                     1e-6);
+                        const double jt =
+                            -world::kContactFrictionMu * std::fabs(j);
+                        const double jx = jt * vtX / vtMag;
+                        const double jy = jt * vtY / vtMag;
+                        const double levR =
+                            world::kPlayerCollisionRadius;
+                        player_.r += world::contactYawKick(
+                            nx * levR, ny * levR, jx, jy);
+                        player_.r *= 0.55;
+                        lastImpactVn_ = -vn;
                         ++buildingHits_;
                     }
                 }
@@ -474,18 +508,22 @@ void SimLoopBridge::stepFrame(double frameDt) {
                     }
                     prevBlown_[ax2] = player_.thermal[ax2].blown;
                 }
-                if (treeHits_ != prevTreeHits_) {
+                                if (treeHits_ != prevTreeHits_) {
                     (void)world::rigImpact(rig_, absUNow);
+                    // Intensity from the NORMAL impact velocity (9.3) —
+                    // grazing sideways is quiet, head-on is loud.
                     audioEvents_.push_back(
                         {"tree_impact",
-                         std::clamp(absUNow / 15.0, 0.3, 1.0)});
+                         std::clamp(lastImpactVn_ / 9.0, 0.4, 1.0)});
+                    lastImpactVn_ = 0.0;
                     prevTreeHits_ = treeHits_;
                 }
-                if (buildingHits_ != prevBuildingHits_) {
+                                if (buildingHits_ != prevBuildingHits_) {
                     (void)world::rigImpact(rig_, absUNow);
                     audioEvents_.push_back(
                         {"building_hit",
-                         std::clamp(absUNow / 12.0, 0.4, 1.0)});
+                         std::clamp(lastImpactVn_ / 11.0, 0.4, 1.0)});
+                    lastImpactVn_ = 0.0;
                     prevBuildingHits_ = buildingHits_;
                 }
                 if (mudEntries_ != prevMudEntries_) {

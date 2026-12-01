@@ -71,6 +71,9 @@ A **headless, deterministic vehicle simulation** in plain C++ (no engine, no GPU
   FOV widening, g-sway, look-ahead, brake dive, roughness shake) and the
   physical sounds — pneumatic brake-release hiss, jake-brake rasp, air
   door hiss, gear shifts, blowouts
+- **9.3**: contact-point friction torque (vehicles scrub around off-center
+  hits), normal-velocity impact loudness, brake squeal, layered crash
+  sounds — plus the silent-building/pothole audio fixes
 - **9.2**: live traffic lights + officers, construction sites with
   machines, flyover/tyre/engine-sound fixes, Kenya & Africa route
   research (docs/research/kenya_africa_routes.md)
