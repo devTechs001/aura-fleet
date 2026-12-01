@@ -312,6 +312,7 @@ let renderer, scene, camera, sunLight, hemi, fog;
 let world = null, state = null, vehGroup = null, vehParts = null;
 let wheelSpinAngle = 0;
 let starPts = null, cloudGrp = null;
+let tlPosts = [];
 let agentMeshes = [];
 const AGENT_COLS = [0x9a4a3a, 0x3a6a9a, 0x6a9a3a, 0xb0b4bc, 0x8a5aa0,
                     0xc07830, 0x40806a, 0x9a8a3a, 0x506a8a, 0xa06a50,
@@ -698,7 +699,7 @@ function buildWorld(w) {
     scene.add(g);
   }
   // traffic lights (9.2): post + head with 3 lamps; phase set per frame
-  const tlPosts = [];
+  tlPosts = [];
   for (const t of w.tls || []) {
     const g = new THREE.Group();
     const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.11,
