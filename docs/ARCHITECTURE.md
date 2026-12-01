@@ -354,11 +354,33 @@ shift: 0–50 km/h 11.9 → **9.9 s**, 80→0 stop 35.7 → **35.0 m**.
 * Data note: the Phase-6 garage zone sat past lane 2's end (600 m) and could
   never trigger — moved to s 420–480 on lane 2 (both world copies).
 
-## 15. Testing Strategy
+## 15. Road Surfaces & Bridges (Phase 7.3)
+
+* **Surfaces** (`world::surfaces`): measured per-type table (dry μ, absolute
+  Crr, dust/spray intensities, wet factors). Lanes carry an optional
+  `"surface"` tag; the loader resolves it into the lane's dry μ (replacing
+  the authored value), roll scales and dust. `effectiveSurface(lane,
+  rain01)` is a pure function: parameters blend linearly with rain and a
+  dirt lane **flips to mud** above rain 0.35 (mud μ 0.35, Crr 0.10).
+* **Physics reach**: friction flows through `VehicleState::muAxle` (existing),
+  rolling resistance through the new `VehicleState::rollResistScale`
+  (multiplies `VehicleParams::rollResist`; asphalt reference 0.010). No
+  hard-coded stop distances — gravel braking is longer because μ drops and
+  Crr rises, verified by bound test (1.25× asphalt).
+* **Bridges** (`BridgeSpan` in the RoadNetwork, world JSON `"bridges"`):
+  planar v1 = rail containment on spans (lateral clamp at railOffset −
+  half truck width, inward bounce, graze scrub, edge-counted rail events);
+  deck + rail polylines exposed for shell rendering (elevation strips come
+  with the 3D chassis slice). The bridge tracks the player's nearest lane
+  per frame and applies the blended surface at the 1 kHz substeps.
+* Test note: stop-distance comparisons must step at 1 kHz — coarse 60 Hz
+  frames break the ABS/thermal interplay (locked-wheel slip power spikes).
+
+## 16. Testing Strategy
 
 1. **Unit** (`tests/`): math invariants, curve peaks, thermal blow-out, ABS lock prevention, shift hysteresis, ECS lifecycle, event dispatch, replay round-trips, JSON loader validation, Jolt raycasts/slope/patch-μ, grade load shift, hill-mode downshift, articulation stability / jackknife / reverse instability, 6-DOF chassis (settle / brake / step-steer / tilt-table rollover band, 6×2/8×4 settle
   + launch, split-μ diff lock, wall-crash damage / low-speed tap / rear crash /
-  engine + brake derates) (95 tests, < 6 s).
+  engine + brake derates) (102 tests, < 6 s).
 2. **Scenario bounds** (`aura_sim_cli`): physical plausibility windows (e.g. braking distance 22–60 m, grade climb/descent bounds) — run in CI.
 3. **Determinism** (`aura_sim_cli determinism`, `replay-check`): bit-identical replay, per-vehicle hash match — run in CI.
 4. **Data validation** (`aura_sim_cli vehicles`): every JSON definition parses and validates — run in CI.

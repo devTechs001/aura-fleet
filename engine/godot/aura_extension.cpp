@@ -9,6 +9,8 @@
 #include <godot_cpp/variant/utility_functions.hpp>
 #include <godot_cpp/variant/variant.hpp>
 
+#include "aura/world/surfaces.hpp"
+
 #include "engine/godot/aura_bridge.hpp"
 
 namespace godot {
@@ -46,6 +48,31 @@ protected:
                              &AuraSimLoop::getZoneType);
         ClassDB::bind_method(D_METHOD("get_zone_poly", "zone"),
                              &AuraSimLoop::getZonePoly);
+        // road surfaces + bridges (Phase 7.3)
+        ClassDB::bind_method(D_METHOD("get_lane_surface", "lane"),
+                             &AuraSimLoop::getLaneSurface);
+        ClassDB::bind_method(D_METHOD("get_player_lane"),
+                             &AuraSimLoop::getPlayerLane);
+        ClassDB::bind_method(D_METHOD("get_surface_type"),
+                             &AuraSimLoop::getSurfaceType);
+        ClassDB::bind_method(D_METHOD("get_surface_name"),
+                             &AuraSimLoop::getSurfaceName);
+        ClassDB::bind_method(D_METHOD("get_surface_mu"),
+                             &AuraSimLoop::getSurfaceMu);
+        ClassDB::bind_method(D_METHOD("get_surface_dust"),
+                             &AuraSimLoop::getSurfaceDust);
+        ClassDB::bind_method(D_METHOD("get_surface_spray"),
+                             &AuraSimLoop::getSurfaceSpray);
+        ClassDB::bind_method(D_METHOD("is_on_bridge"),
+                             &AuraSimLoop::isOnBridge);
+        ClassDB::bind_method(D_METHOD("get_rail_events"),
+                             &AuraSimLoop::getRailEvents);
+        ClassDB::bind_method(D_METHOD("get_bridge_count"),
+                             &AuraSimLoop::getBridgeCount);
+        ClassDB::bind_method(D_METHOD("get_bridge_poly", "bridge"),
+                             &AuraSimLoop::getBridgePoly);
+        ClassDB::bind_method(D_METHOD("get_bridge_rail", "bridge", "side"),
+                             &AuraSimLoop::getBridgeRail);
         ClassDB::bind_method(D_METHOD("step_seconds", "dt"),
                              &AuraSimLoop::stepSeconds);
         // player
@@ -196,6 +223,39 @@ public:
         return arr;
     }
     int getZoneCount() const { return bridge_.zoneCount(); }
+
+    // --- road surfaces + bridges (Phase 7.3) ---------------------------------
+    int getLaneSurface(int lane) const { return bridge_.laneSurface(lane); }
+    int getPlayerLane() const { return bridge_.playerLane(); }
+    int getSurfaceType() const { return bridge_.surfaceType(); }
+    String getSurfaceName() const {
+        return String(aura::world::surfaceName(
+            static_cast<aura::world::SurfaceType>(bridge_.surfaceType())));
+    }
+    double getSurfaceMu() const { return bridge_.surfaceMu(); }
+    double getSurfaceDust() const { return bridge_.surfaceDust(); }
+    double getSurfaceSpray() const { return bridge_.surfaceSpray(); }
+    bool isOnBridge() const { return bridge_.onBridge(); }
+    int getRailEvents() const { return bridge_.railEvents(); }
+    int getBridgeCount() const { return bridge_.bridgeCount(); }
+    PackedVector2Array getBridgePoly(int bridge) const {
+        const std::vector<double> p = bridge_.bridgePoly(bridge);
+        PackedVector2Array arr;
+        arr.resize(p.size() / 2);
+        for (std::size_t i = 0; i + 1 < p.size(); i += 2) {
+            arr.set(i / 2, Vector2(p[i], p[i + 1]));
+        }
+        return arr;
+    }
+    PackedVector2Array getBridgeRail(int bridge, int side) const {
+        const std::vector<double> p = bridge_.bridgeRail(bridge, side);
+        PackedVector2Array arr;
+        arr.resize(p.size() / 2);
+        for (std::size_t i = 0; i + 1 < p.size(); i += 2) {
+            arr.set(i / 2, Vector2(p[i], p[i + 1]));
+        }
+        return arr;
+    }
     int getZoneType(int zone) const { return bridge_.zoneType(zone); }
     PackedVector2Array getZonePoly(int zone) const {
         const std::vector<double> p = bridge_.zonePoly(zone);

@@ -97,7 +97,8 @@
       ],
       "next": [
         1
-      ]
+      ],
+      "surface": "asphalt"
     },
     {
       "id": 1,
@@ -178,7 +179,8 @@
       ],
       "next": [
         2
-      ]
+      ],
+      "surface": "asphalt"
     },
     {
       "id": 2,
@@ -281,7 +283,8 @@
       ],
       "next": [
         3
-      ]
+      ],
+      "surface": "sett"
     },
     {
       "id": 3,
@@ -362,7 +365,8 @@
       ],
       "next": [
         4
-      ]
+      ],
+      "surface": "asphalt"
     },
     {
       "id": 4,
@@ -459,7 +463,8 @@
       ],
       "next": [
         5
-      ]
+      ],
+      "surface": "dirt"
     },
     {
       "id": 5,
@@ -540,7 +545,8 @@
       ],
       "next": [
         6
-      ]
+      ],
+      "surface": "asphalt"
     },
     {
       "id": 6,
@@ -637,7 +643,8 @@
       ],
       "next": [
         7
-      ]
+      ],
+      "surface": "gravel"
     },
     {
       "id": 7,
@@ -718,7 +725,8 @@
       ],
       "next": [
         0
-      ]
+      ],
+      "surface": "asphalt"
     },
     {
       "id": 10,
@@ -819,7 +827,8 @@
           "group": 1
         }
       ],
-      "next": []
+      "next": [],
+      "surface": "sett"
     },
     {
       "id": 11,
@@ -920,7 +929,8 @@
           "group": 1
         }
       ],
-      "next": []
+      "next": [],
+      "surface": "sett"
     }
   ],
   "lights": [
@@ -967,6 +977,22 @@
       "lane": 4,
       "s0": 880.0,
       "s1": 950.0
+    }
+  ],
+  "bridges": [
+    {
+      "lane": 0,
+      "s0": 700.0,
+      "s1": 780.0,
+      "name": "Creek bridge",
+      "railOffset": 2.75
+    },
+    {
+      "lane": 4,
+      "s0": 300.0,
+      "s1": 400.0,
+      "name": "River bridge",
+      "railOffset": 2.75
     }
   ]
 }

@@ -40,3 +40,9 @@ body; dirt and an open hood add real aerodynamic drag.
 The engine bay wears with distance, rpm and dust: a clogged filter or a tired
 belt derates the engine (SERVICE DUE lamp). Open the hood to inspect the
 bay (worst part shown in the HUD).
+
+Roads now have **real surfaces** — asphalt, city cobblestones (sett), forest
+gravel, village dirt (which turns to **mud in the rain**): grip and rolling
+resistance change per surface (watch the HUD readout; braking on gravel is
+much longer). Two bridges have **rails**: leave the deck and the truck scrapes
+the rail (speed scrub + rail-hit counter).

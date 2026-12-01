@@ -205,7 +205,8 @@ void stepVehicle(const VehicleParams& p, VehicleState& s,
     const double Fdrag = 0.5 * kAirRho * p.CdA * u * std::fabs(u);
     double Frr = 0.0;
     if (std::fabs(u) > 0.2) {
-        Frr = p.rollResist * (Fz[0] + Fz[1]) * core::signOf(u);
+        Frr = p.rollResist * s.rollResistScale * (Fz[0] + Fz[1]) *
+              core::signOf(u);
     }
 
     // Gravity projected along the strip: climbing decelerates, descending

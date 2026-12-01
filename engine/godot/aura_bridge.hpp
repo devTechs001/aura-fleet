@@ -97,6 +97,26 @@ public:
     double garageSessionProgress() const;
     double garageSessionSpentEur() const;
 
+    // --- road surfaces + bridges (Phase 7.3) ---------------------------------
+    // Lane the player is currently on (nearest-lane projection, per frame).
+    int playerLane() const { return playerLane_; }
+    // Surface under the player, blended with weather (dirt flips to mud).
+    // type is static_cast<int>(world::SurfaceType).
+    int surfaceType() const { return static_cast<int>(surface_.type); }
+    double surfaceMu() const { return surface_.mu; }
+    double surfaceDust() const { return surface_.dust; }
+    double surfaceSpray() const { return surface_.spray; }
+    bool onBridge() const;
+    int railEvents() const { return railEvents_; }
+    int bridgeCount() const { return static_cast<int>(net_.bridges.size()); }
+    // static_cast<int>(world::SurfaceType) for a lane's base surface.
+    int laneSurface(int lane) const;
+    // Flat [x0, y0, ...] deck polyline for bridge `bridge`.
+    std::vector<double> bridgePoly(int bridge, double stepM = 8.0) const;
+    // Flat rail polyline (side 0 = left, 1 = right).
+    std::vector<double> bridgeRail(int bridge, int side,
+                                   double stepM = 8.0) const;
+
     // --- audio + FFB ----------------------------------------------------------
     world::AudioMix audioMix() const;
     double ffbTorque() const;
@@ -137,6 +157,10 @@ private:
     world::BodyState body_;
     world::BodyCommands bodyCmds_;
     world::EngineBayState bay_;
+    int playerLane_{0};
+    world::SurfacePoint surface_{};
+    int railEvents_{0};
+    bool railContact_{false};
     world::Dashboard dash_;
     world::JobSystem job_;
     world::JobConfig jobCfg_;

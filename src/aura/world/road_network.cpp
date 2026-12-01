@@ -1,5 +1,7 @@
 #include "aura/world/road_network.hpp"
 
+#include "aura/world/surfaces.hpp"
+
 #include <algorithm>
 #include <cmath>
 #include <fstream>
@@ -234,6 +236,7 @@ bool loadRoadNetwork(const std::filesystem::path& path, RoadNetwork& out,
     try {
         out.lanes.clear();
         out.lights.clear();
+        out.bridges.clear();
         for (const auto& lj : j.at("lanes")) {
             Lane lane;
             lane.id = lj.at("id").get<int>();
@@ -242,6 +245,13 @@ bool loadRoadNetwork(const std::filesystem::path& path, RoadNetwork& out,
             lane.speedLimit = lj.at("speedLimit").get<double>();
             lane.mu = lj.at("mu").get<double>();
             lane.biome = lj.value("biome", "connector");
+            // Optional surface tag (Phase 7.3): overrides the authored mu
+            // with the measured table value and resolves roll/dust scales.
+            if (lj.contains("surface")) {
+                lane.surface = surfaceFromString(lj.value("surface", "asphalt"));
+                applySurfaceToLane(lane.surface, lane.mu, lane.rollScaleDry,
+                                   lane.rollScaleWet, lane.dustDry);
+            }
             for (const auto& p : lj.at("points")) {
                 lane.px.push_back(p[0].get<double>());
                 lane.py.push_back(p[1].get<double>());
@@ -265,6 +275,17 @@ bool loadRoadNetwork(const std::filesystem::path& path, RoadNetwork& out,
                 g.amberS = gj.value("amberS", 3.0);
                 g.offsetS = gj.value("offsetS", 0.0);
                 out.lights.push_back(g);
+            }
+        }
+        if (j.contains("bridges") && j.at("bridges").is_array()) {
+            for (const auto& bj : j.at("bridges")) {
+                BridgeSpan b;
+                b.lane = bj.value("lane", -1);
+                b.s0 = bj.value("s0", 0.0);
+                b.s1 = bj.value("s1", 0.0);
+                b.name = bj.value("name", "bridge");
+                b.railOffset = bj.value("railOffset", 2.75);
+                out.bridges.push_back(b);
             }
         }
     } catch (const std::exception& e) {
