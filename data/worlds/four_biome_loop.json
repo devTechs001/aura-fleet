@@ -100,7 +100,13 @@
       ],
       "surface": "asphalt",
       "lanes": 4,
-      "tone": "dark"
+      "tone": "dark",
+      "stops": [
+        {
+          "s": 975.0,
+          "group": 0
+        }
+      ]
     },
     {
       "id": 1,
@@ -471,7 +477,13 @@
       ],
       "surface": "dirt",
       "lanes": 2,
-      "tone": "rural"
+      "tone": "rural",
+      "stops": [
+        {
+          "s": 975.0,
+          "group": 0
+        }
+      ]
     },
     {
       "id": 5,
@@ -654,7 +666,13 @@
       ],
       "surface": "gravel",
       "lanes": 2,
-      "tone": "rural"
+      "tone": "rural",
+      "stops": [
+        {
+          "s": 575.0,
+          "group": 1
+        }
+      ]
     },
     {
       "id": 7,
@@ -948,7 +966,7 @@
       "lanes": 8
     },
     {
-      "id": 10,
+      "id": 12,
       "closed": true,
       "width": 10.5,
       "speedLimit": 33.0,
@@ -1029,7 +1047,7 @@
       ]
     },
     {
-      "id": 11,
+      "id": 13,
       "closed": false,
       "width": 7.0,
       "speedLimit": 22.0,
@@ -1360,6 +1378,20 @@
         "s1": 860.0,
         "h": 6.5,
         "name": "City east flyover"
+      }
+    ],
+    "sites": [
+      {
+        "lane": 4,
+        "s0": 300.0,
+        "s1": 380.0,
+        "name": "Village road works"
+      },
+      {
+        "lane": 11,
+        "s0": 200.0,
+        "s1": 320.0,
+        "name": "Shortcut construction"
       }
     ]
   }

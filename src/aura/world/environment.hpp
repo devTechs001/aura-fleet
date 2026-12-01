@@ -95,6 +95,12 @@ struct Flyover {
     double h{6.5};           // deck height above grade
 };
 
+struct Site {
+    int lane{-1};
+    double s0{0.0}, s1{0.0}; // active works window on the lane
+    std::string name;
+};
+
 struct EnvironmentWorld {
     std::vector<TreeObstacle> trees;
     std::vector<RiverPath> rivers;
@@ -105,6 +111,7 @@ struct EnvironmentWorld {
     std::vector<Pothole> potholes;         // rural ride quality (9)
     std::vector<Toll> tolls;               // toll plazas (9)
     std::vector<Flyover> flyovers;         // grade separations (9)
+    std::vector<Site> sites;               // roadworks (9.2)
 };
 
 // Building knobs (world JSON "environment"."buildings" may override).
@@ -127,6 +134,9 @@ const Ford* fordAt(const EnvironmentWorld& env, int lane, double s);
 
 // Pothole probe: nearest pothole within its radius window, else nullptr.
 const Pothole* potholeAt(const EnvironmentWorld& env, int lane, double s);
+
+// Roadworks probe: inside an active works window, else nullptr.
+const Site* siteAt(const EnvironmentWorld& env, int lane, double s);
 
 // Deterministic placement (city clusters at zones + roadside structures).
 // Public for headless tests; loadEnvironment calls it with the JSON knobs.
@@ -173,5 +183,9 @@ constexpr double kFordDragPerS = 0.20;
 
 // Pothole hit: brief grip dip + suspension jolt (shake) + thud event.
 constexpr double kPotholeMuScale = 0.82;
+
+// Roadworks: rough surface + loose gravel grip dip (9.2).
+constexpr double kSiteMuScale = 0.80;
+constexpr double kSiteRollBump = 2.5;
 
 } // namespace aura::world

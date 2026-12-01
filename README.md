@@ -71,6 +71,9 @@ A **headless, deterministic vehicle simulation** in plain C++ (no engine, no GPU
   FOV widening, g-sway, look-ahead, brake dive, roughness shake) and the
   physical sounds — pneumatic brake-release hiss, jake-brake rasp, air
   door hiss, gear shifts, blowouts
+- **9.2**: live traffic lights + officers, construction sites with
+  machines, flyover/tyre/engine-sound fixes, Kenya & Africa route
+  research (docs/research/kenya_africa_routes.md)
 - **Infrastructure (9.1)**: expressway ring + shortcut chord, flyover,
   toll plazas, petrol stations, malls/shops, potholes with jolts, road
   tones + zebra crossings, star/cloud sky, 12-agent traffic variety —

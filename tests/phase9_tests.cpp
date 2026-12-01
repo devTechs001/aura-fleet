@@ -91,6 +91,54 @@ AURA_TEST(tolls_and_flyover_load_with_geometry) {
     EXPECT_NEAR(c.y, 0.0, 1.0);
 }
 
+AURA_TEST(traffic_lights_posts_and_construction_sites) {
+    world::RoadNetwork net;
+    std::string err;
+    EXPECT_TRUE(world::loadRoadNetwork(
+        rt::paths::resolveData("worlds/four_biome_loop.json"), net, err));
+    // Junction stop lines: lanes 0/4 (group 0) + 2/6 (group 1) + the two
+    // city-east streets (group 1).
+    int stops01 = 0, stops11 = 0;
+    for (const world::Lane& ln : net.lanes) {
+        for (const world::StopLine& st : ln.stops) {
+            if (st.group == 0) ++stops01;
+            if (st.group == 1) ++stops11;
+        }
+    }
+    EXPECT_TRUE(stops01 >= 3); // lane 2 + 0 + 4
+    EXPECT_TRUE(stops11 >= 3); // lanes 6 + 8 + 9 (indices)
+    engine::SimLoopBridge br;
+    std::string eErr;
+    EXPECT_TRUE(br.loadWorld(
+        rt::paths::resolveData("worlds/four_biome_loop.json"),
+        rt::paths::resolveData("vehicles/coach.json"), 0, true, eErr));
+    // Light posts exist at the stop lines (one per post, roadside).
+    EXPECT_TRUE(br.tlGroupCount() == 2);
+    EXPECT_TRUE(br.tlPostCount() >= 6);
+    double lx = 0, ly = 0, lyaw = 0;
+    int lg = -1;
+    br.tlPost(0, lx, ly, lyaw, lg);
+    EXPECT_TRUE(std::isfinite(lx) && std::isfinite(ly));
+    // The post stands OFF the carriageway (right side).
+    const world::LaneProjection pj =
+        net.projectToLane(br.tlPostLane(0), lx, ly);
+    EXPECT_TRUE(pj.distance >= 0.5 * net.lane(br.tlPostLane(0)).width);
+    // Phases cycle and eventually show all three states.
+    bool seen[3] = {false, false, false};
+    for (int f = 0; f < 60 * 55; ++f) {
+        br.stepFrame(1.0 / 60.0);
+        seen[br.tlPhase(0)] = true;
+    }
+    EXPECT_TRUE(seen[0] && seen[1] && seen[2]);
+    // Construction sites: 2 windows, probe works, physics deltas sane.
+    EXPECT_TRUE(br.siteCount() == 2);
+    const world::Site* site = world::siteAt(
+        br.envForTest(), 4, 340.0);
+    EXPECT_TRUE(site != nullptr);
+    EXPECT_TRUE(world::siteAt(br.envForTest(), 4, 390.0) == nullptr);
+    EXPECT_NEAR(br.siteLength(1), 120.0, 1e-9);
+}
+
 AURA_TEST(bridge_pothole_jolt_thud_and_traffic_on_new_lanes) {
     engine::SimLoopBridge br;
     std::string err;

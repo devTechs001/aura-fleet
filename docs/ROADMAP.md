@@ -293,6 +293,25 @@ first (headless-tested), shell rendering second. Research:
   puffs, warm low-sun tint morning/evening; **scene flicker fixed**
   (client interpolates player/agent/ped poses between the 100 ms state
   polls). Tests 159/159.
+- [x] **9.2 Construction, signals, officers, fixes**: **traffic lights
+  rendered + live** (6 junction posts, 3 lamps per head, phase from
+  /state tl[0..1]; sim cycles existed since 7.x, agents already stop for
+  red/amber); **traffic officers** hi-vis beside every post; **shelters
+  moved OFF the carriageway** (the "building on the road" bug: shelters
+  sat on the lane centerline; zebra stays on-road via the terminal road
+  pose); **construction sites** (env Site windows + siteAt probe +
+  kSiteMuScale 0.80/kSiteRollBump 2.5 physics + bulldozer/dump truck/
+  cones/barriers/dirt pile client rig; 2 authored: village roadworks +
+  shortcut construction); **flyover fixed** (lane match by INDEX — the
+  ring/chord ids 10/11 duplicated the ORIGINAL city-east streets, deduped
+  to 12/13; support bents moved to the deck edges — they stood IN the
+  expressway); **tyres fixed for real** (the axle was baked into the
+  mesh rotation: wheels turned sideways while "rolling"; now the group
+  spins about the axle + 4 spokes make rotation readable); **engine
+  audio** (smoothed firing frequency, heavy-class idle/run lower + revs
+  slower, softer top harmonic, audio.cls served). Route research:
+  docs/research/kenya_africa_routes.md (Kenya A-E/SPR classes mapped to
+  lanes; TAH grid; design takeaways). Tests 160/160.
 - [ ] **Phase 9 (scope): humans — pedestrians, passengers, bus terminals**
   (PREP SHIPPED in this slice): `terminals` world JSON (3 on the loop:
   village / city / east-city stop), `world/pedestrians` module —

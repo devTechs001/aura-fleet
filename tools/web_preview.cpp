@@ -290,7 +290,8 @@ struct GameServer {
             o << "{\"surface\":" << bridge.laneSurface(l)
               << ",\"w\":" << bridge.laneWidth(l)
               << ",\"n\":" << bridge.laneLanes(l)
-              << ",\"t\":" << bridge.laneTone(l) << ",\"pts\":[";
+              << ",\"t\":" << bridge.laneTone(l) << ",\"i\":" << l
+              << ",\"pts\":[";
             for (std::size_t i = 0; i + 1 < poly.size(); i += 2) {
                 if (i) o << ",";
                 o << "[" << poly[i] << "," << poly[i + 1] << "]";
@@ -353,9 +354,28 @@ struct GameServer {
         for (int i = 0; i < bridge.terminalCount(); ++i) {
             double tx = 0.0, ty = 0.0;
             bridge.terminalPose(i, tx, ty);
+            double rx = 0.0, ry = 0.0;
+            bridge.terminalRoad(i, rx, ry);
             if (i) o << ",";
             o << "[" << tx << "," << ty << "," << bridge.terminalRadius(i)
-              << "," << bridge.terminalYaw(i) << "]";
+              << "," << bridge.terminalYaw(i) << "," << rx << "," << ry
+              << "]";
+        }
+        o << "],\"sites\":[";
+        for (int i = 0; i < bridge.siteCount(); ++i) {
+            double sx = 0.0, sy = 0.0, syaw = 0.0;
+            bridge.sitePose(i, sx, sy, syaw);
+            if (i) o << ",";
+            o << "[" << sx << "," << sy << "," << syaw << ","
+              << bridge.siteLength(i) << "]";
+        }
+        o << "],\"tls\":[";
+        for (int i = 0; i < bridge.tlPostCount(); ++i) {
+            double lx = 0.0, ly = 0.0, lyaw = 0.0;
+            int lg = 0;
+            bridge.tlPost(i, lx, ly, lyaw, lg);
+            if (i) o << ",";
+            o << "[" << lx << "," << ly << "," << lyaw << "," << lg << "]";
         }
         o << "],\"potholes\":[";
         for (int i = 0; i < bridge.potholeCount(); ++i) {
@@ -491,7 +511,8 @@ struct GameServer {
           << bridge.ambientEnergy() << "},\"weather\":{\"rain\":"
           << bridge.rain01() << "},\"surf\":{\"t\":" << bridge.surfaceType()
           << ",\"n\":\"" << surfaceName(bridge.surfaceType())
-          << "\",\"mu\":" << bridge.surfaceMu() << "},\"audio\":{\"fire\":"
+          << "\",\"mu\":" << bridge.surfaceMu() << "},\"audio\":{\"cls\":\""
+          << jsonEscape(bridge.playerClass()) << "\",\"fire\":"
           << a.engine.firingHz << ",\"load\":" << a.engine.load
           << ",\"turbo\":" << a.turboGain << ",\"intake\":" << a.intakeGain
           << ",\"clat\":" << a.clatterGain << ",\"gHz\":" << a.gearWhineHz
@@ -566,6 +587,10 @@ struct GameServer {
               << ",\"b\":" << bridge.ledgerBalance(i) << "}";
         }
         o << "]}";
+        o << ",\"tl\":[";
+        for (int g = 0; g < bridge.tlGroupCount(); ++g)
+            o << (g ? "," : "") << bridge.tlPhase(g);
+        o << "]";
         o << ",\"auto\":"
           << ((manualTimer <= 0.0) ? "true" : "false") << ",\"agents\":[";
         for (int i = 0; i < bridge.agentCount(); ++i) {

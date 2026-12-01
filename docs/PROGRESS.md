@@ -43,6 +43,37 @@ executive summary._
 - 3 bus terminals with shelters + **24 pedestrians** walking sidewalk
   lines (deterministic patrol + pause + gait), ready for boarding AI.
 
+### 9.2 — construction, signals, route research (this branch, second slice)
+- **Traffic lights LIVE**: sim cycles existed; now the junction stop
+  lines (6 posts, groups 0/1 at the loop + city-east junctions) render
+  as posts with 3 lamps driven by /state "tl" phases — agents stop for
+  red/amber (violation bookkeeping already sim-side); **traffic
+  officers** (hi-vis) stand beside every signal post; **zebra crossings**
+  at terminals (on the carriageway now, shelters OFF the road — the
+  "building on the road" bug).
+- **Construction sites** (2 authored: village road works + shortcut
+  construction): rough-surface physics inside the window (mu x0.80,
+  roll +2.5, dust) — **bulldozer** (tracks/cab/blade/arm), dump truck,
+  dirt pile, cone line, steel barriers rendered on site.
+- **Flyover fixed**: lane matching by INDEX (the ring/chord id fields
+  were duplicates of the original city-east streets — found and deduped
+  to 12/13); support bents now at the deck EDGES (they used to stand IN
+  the expressway — the other "on the road" bug).
+- **Tyres FIXED for real**: the meshes were spun with the axle baked
+  into their own rotation — wheels visibly turned sideways while
+  "rolling". Now the GROUP spins about the axle (meshes hold a fixed
+  tilt) and 4 spokes make rotation readable.
+- **Engine sounds fixed**: smoothed firing frequency (no rev shriek on
+  gear steps), heavy vehicles (bus/truck/tractor) idle + run lower and
+  rev slower, softer top harmonic, class served in the audio state.
+- **Route research**: docs/research/kenya_africa_routes.md — Kenya's
+  A/B/C/D/E + SPR classes mapped to our lanes, the Trans-African grid
+  (TAH 8 Lagos-Mombasa through Kenya/Uganda is our mainline spirit),
+  design takeaways (named corridors, border checkpoints, corridor
+  contracts, climate bands).
+- Tests: **160/160** (signals cycle all three phases, posts stand off
+  the carriageway, sites probe + physics, stop-line inventory).
+
 ### This slice (Phase 9 infrastructure — this branch)
 - **Expressway ring** (6.8 km closed circuit, 3 lanes, dark asphalt,
   traffic circulates) + **shortcut chord** (1.2 km two-way gravel link
@@ -73,7 +104,21 @@ executive summary._
 - Live server checks per slice (curl `/world` + `/state` asserts) + a
   full-client node harness (render + update + career panel + peds).
 
-## Next steps (ordered)
+## Next steps (ordered) — updated after 9.2
+1. **Toll charging** (career charge at the gantries + barrier animation)
+   and **border-checkpoint zone type** (customs, per the route research).
+2. **Named corridors** (A109 Ring / Uhuru Highway / Thika Road / B3 /
+   SPR-R1) in world data + HUD route labels.
+3. **Junction ramps** wiring the expressway ring to the loop graph +
+   traffic-light groups at every junction; pedestrian-yield AI at zebras.
+4. **Boarding AI** (passengers queue -> board -> fares) to finish
+   Phase 9's human layer.
+5. **Grade/slope pass** (hilly rural roads + gradient physics) and road
+   tears/patched repairs beyond potholes.
+6. **Corridor contracts** (long-haul chained-lane jobs, TAH-style) and
+   climate-band weather (coastal/highland/arid).
+7. Cloud v2 (cloud shadows, sunrise band), underpasses, more flyovers.
+
 1. **Boarding AI (Phase 9 completion)**: passengers queue at terminals,
    board the player's bus through open doors, fares credit the wallet;
    terminals become career stops.

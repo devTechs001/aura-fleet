@@ -81,6 +81,13 @@ const Ford* fordAt(const EnvironmentWorld& env, int lane, double s) {
     return nullptr;
 }
 
+const Site* siteAt(const EnvironmentWorld& env, int lane, double s) {
+    for (const Site& st : env.sites) {
+        if (st.lane == lane && s >= st.s0 && s <= st.s1) return &st;
+    }
+    return nullptr;
+}
+
 const Pothole* potholeAt(const EnvironmentWorld& env, int lane,
                          double s) {
     for (const Pothole& p : env.potholes) {
@@ -248,6 +255,7 @@ bool loadEnvironment(const std::filesystem::path& path,
     out.potholes.clear();
     out.tolls.clear();
     out.flyovers.clear();
+    out.sites.clear();
     // Streetlights: deterministic 45 m grid on paved city lanes (sett),
     // alternating sides — placed regardless of the optional section.
     // NOTE: sampleLane indexes the lane VECTOR; JSON ids may skip (10, 11),
@@ -337,6 +345,20 @@ bool loadEnvironment(const std::filesystem::path& path,
                     if (t.lane >= 0 &&
                         t.lane < static_cast<int>(net.lanes.size())) {
                         out.tolls.push_back(t);
+                    }
+                }
+            }
+            if (env.contains("sites") && env.at("sites").is_array()) {
+                for (const json& sj : env.at("sites")) {
+                    Site st;
+                    st.lane = sj.value("lane", -1);
+                    st.s0 = sj.value("s0", 0.0);
+                    st.s1 = sj.value("s1", 0.0);
+                    st.name = sj.value("name", std::string("works"));
+                    if (st.lane >= 0 &&
+                        st.lane < static_cast<int>(net.lanes.size()) &&
+                        st.s1 > st.s0) {
+                        out.sites.push_back(st);
                     }
                 }
             }

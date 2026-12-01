@@ -241,6 +241,12 @@ void SimLoopBridge::stepFrame(double frameDt) {
                             break;
                         }
                     }
+                    // Roadworks (9.2): rough surface + loose gravel.
+                    if (world::siteAt(env_, playerLane_, proj.s) != nullptr) {
+                        player_.muAxle[0] *= world::kSiteMuScale;
+                        player_.muAxle[1] *= world::kSiteMuScale;
+                        player_.rollResistScale += world::kSiteRollBump;
+                    }
                     // Potholes (Phase 9): rural ride quality — edge-counted
                     // hit, suspension jolt (camera shake), brief grip dip.
                     const world::Pothole* ph =
@@ -1071,6 +1077,55 @@ std::uint64_t SimLoopBridge::stateHash() const {
     return core::hashDoubles(vals);
 }
 
+// --- traffic lights (9.2) ---------------------------------------------------
+int SimLoopBridge::tlGroupCount() const {
+    return static_cast<int>(net_.lights.size());
+}
+
+int SimLoopBridge::tlPhase(int g) const {
+    if (g < 0 || g >= static_cast<int>(net_.lights.size())) return 0;
+    const auto p = net_.lights[static_cast<std::size_t>(g)].phase(t_);
+    return p == world::TrafficLightGroup::Phase::Green   ? 0
+           : p == world::TrafficLightGroup::Phase::Amber ? 1
+                                                         : 2;
+}
+
+void SimLoopBridge::tlPost(int i, double& x, double& y, double& yaw,
+                           int& group) const {
+    // One post per stop line (roadside, right of the carriageway).
+    int n = 0;
+    for (int li = 0; li < static_cast<int>(net_.laneCount()); ++li) {
+        const world::Lane& ln = net_.lane(li);
+        for (const world::StopLine& st : ln.stops) {
+            if (n++ != i) continue;
+            const world::LaneSample smp = net_.sampleLane(li, st.s);
+            const double lat = -(0.5 * ln.width + 2.0);
+            x = smp.x + lat * std::sin(smp.heading);
+            y = smp.y - lat * std::cos(smp.heading);
+            yaw = smp.heading;
+            group = st.group;
+            return;
+        }
+    }
+}
+
+int SimLoopBridge::tlPostLane(int i) const {
+    int n = 0;
+    for (int li = 0; li < static_cast<int>(net_.laneCount()); ++li) {
+        for (const world::StopLine& st : net_.lane(li).stops) {
+            if (n++ == i) return li;
+        }
+    }
+    return -1;
+}
+
+int SimLoopBridge::tlPostCount() const {
+    int n = 0;
+    for (const world::Lane& ln : net_.lanes)
+        n += static_cast<int>(ln.stops.size());
+    return n;
+}
+
 // --- phase 9 infrastructure: potholes / tolls / flyovers / tones ------------
 void SimLoopBridge::potholePose(int i, double& x, double& y) const {
     if (i < 0 || i >= static_cast<int>(env_.potholes.size())) return;
@@ -1083,6 +1138,28 @@ void SimLoopBridge::potholePose(int i, double& x, double& y) const {
 double SimLoopBridge::potholeRadius(int i) const {
     if (i < 0 || i >= static_cast<int>(env_.potholes.size())) return 0.0;
     return env_.potholes[static_cast<std::size_t>(i)].r;
+}
+
+void SimLoopBridge::sitePose(int i, double& x, double& y,
+                             double& yaw) const {
+    if (i < 0 || i >= static_cast<int>(env_.sites.size())) return;
+    const world::Site& st = env_.sites[static_cast<std::size_t>(i)];
+    const world::LaneSample smp =
+        net_.sampleLane(st.lane, 0.5 * (st.s0 + st.s1));
+    x = smp.x;
+    y = smp.y;
+    yaw = smp.heading;
+}
+
+double SimLoopBridge::siteLength(int i) const {
+    if (i < 0 || i >= static_cast<int>(env_.sites.size())) return 0.0;
+    const world::Site& st = env_.sites[static_cast<std::size_t>(i)];
+    return st.s1 - st.s0;
+}
+
+const char* SimLoopBridge::siteName(int i) const {
+    if (i < 0 || i >= static_cast<int>(env_.sites.size())) return "";
+    return env_.sites[static_cast<std::size_t>(i)].name.c_str();
 }
 
 void SimLoopBridge::tollPose(int i, double& x, double& y,
@@ -1149,6 +1226,20 @@ double SimLoopBridge::pedPhase(int i) const {
 }
 
 void SimLoopBridge::terminalPose(int i, double& x, double& y) const {
+    if (i < 0 || i >= static_cast<int>(terminals_.size())) return;
+    const world::Terminal& t =
+        terminals_[static_cast<std::size_t>(i)];
+    const world::LaneSample smp =
+        net_.sampleLane(t.lane, 0.5 * (t.s0 + t.s1));
+    // SHELTER on the sidewalk (right of the carriageway, off the road) —
+    // the zebra crossing stays on the carriageway (client uses tRoad).
+    const world::Lane& ln = net_.lane(t.lane);
+    const double lat = -(0.5 * ln.width + 3.0);
+    x = smp.x + lat * std::sin(smp.heading);
+    y = smp.y - lat * std::cos(smp.heading);
+}
+
+void SimLoopBridge::terminalRoad(int i, double& x, double& y) const {
     if (i < 0 || i >= static_cast<int>(terminals_.size())) return;
     const world::Terminal& t =
         terminals_[static_cast<std::size_t>(i)];
