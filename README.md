@@ -71,6 +71,22 @@ A **headless, deterministic vehicle simulation** in plain C++ (no engine, no GPU
   FOV widening, g-sway, look-ahead, brake dive, roughness shake) and the
   physical sounds — pneumatic brake-release hiss, jake-brake rasp, air
   door hiss, gear shifts, blowouts
+- **Driving feel (8.1)**: rate-limited pedals + speed-scaled steering,
+  smooth autopilot lane keeping, wheels that roll the right way at the
+  right speed — pedestrians at three bus terminals (Phase 9 prep)
+- **Career & fleet economy (Phase 8)**: wallet + ledger, contract board,
+  hireable drivers (wages vs haulage income), buy trucks & liveries —
+  press **P** in the 3D client for the career panel
+- **Off-road terrain (Phase 7.9d)**: four rivers with two forded
+  shallow crossings (wade through, splash, keep most grip), six mud
+  pits that drag you down off-road — deep water still drowns you
+- **Multi-lane roads (Phase 7.9c)**: carriageways with 1–8 sub-lanes
+  (city up to 8 × 3.5 m, forest single-track), divider markings, AI
+  traffic keeping to the right lane with smooth drift-in
+- **World structures (Phase 7.9b)**: deterministic buildings — city
+  blocks at the service zones (workshops at garages, warehouses at
+  depots, towers downtown) and roadside sheds/warehouses — with hard
+  collision, night-lit windows, and JSON placement knobs
 - **3D web game (Phase 7.9 tooling)**: `aura_web_preview` serves a real-
   time Three.js client — rig-built 3D vehicles (coach default), chase +
   cockpit cams, day/night sun/fog, rain, synthesized engine/air-brake

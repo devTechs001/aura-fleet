@@ -5,7 +5,7 @@
     {
       "id": 0,
       "closed": false,
-      "width": 3.6,
+      "width": 14.0,
       "speedLimit": 25.0,
       "mu": 0.85,
       "biome": "highway",
@@ -98,12 +98,13 @@
       "next": [
         1
       ],
-      "surface": "asphalt"
+      "surface": "asphalt",
+      "lanes": 4
     },
     {
       "id": 1,
       "closed": false,
-      "width": 3.6,
+      "width": 10.5,
       "speedLimit": 16.0,
       "mu": 0.85,
       "biome": "connector",
@@ -180,12 +181,13 @@
       "next": [
         2
       ],
-      "surface": "asphalt"
+      "surface": "asphalt",
+      "lanes": 3
     },
     {
       "id": 2,
       "closed": false,
-      "width": 3.6,
+      "width": 28.0,
       "speedLimit": 13.9,
       "mu": 0.9,
       "biome": "city",
@@ -284,12 +286,13 @@
       "next": [
         3
       ],
-      "surface": "sett"
+      "surface": "sett",
+      "lanes": 8
     },
     {
       "id": 3,
       "closed": false,
-      "width": 3.6,
+      "width": 10.5,
       "speedLimit": 16.0,
       "mu": 0.85,
       "biome": "connector",
@@ -366,12 +369,13 @@
       "next": [
         4
       ],
-      "surface": "asphalt"
+      "surface": "asphalt",
+      "lanes": 3
     },
     {
       "id": 4,
       "closed": false,
-      "width": 3.6,
+      "width": 7.0,
       "speedLimit": 12.5,
       "mu": 0.8,
       "biome": "village",
@@ -464,12 +468,13 @@
       "next": [
         5
       ],
-      "surface": "dirt"
+      "surface": "dirt",
+      "lanes": 2
     },
     {
       "id": 5,
       "closed": false,
-      "width": 3.6,
+      "width": 10.5,
       "speedLimit": 16.0,
       "mu": 0.85,
       "biome": "connector",
@@ -546,7 +551,8 @@
       "next": [
         6
       ],
-      "surface": "asphalt"
+      "surface": "asphalt",
+      "lanes": 3
     },
     {
       "id": 6,
@@ -644,12 +650,13 @@
       "next": [
         7
       ],
-      "surface": "gravel"
+      "surface": "gravel",
+      "lanes": 1
     },
     {
       "id": 7,
       "closed": false,
-      "width": 3.6,
+      "width": 10.5,
       "speedLimit": 16.0,
       "mu": 0.85,
       "biome": "connector",
@@ -726,12 +733,13 @@
       "next": [
         0
       ],
-      "surface": "asphalt"
+      "surface": "asphalt",
+      "lanes": 3
     },
     {
       "id": 10,
       "closed": false,
-      "width": 3.6,
+      "width": 28.0,
       "speedLimit": 11.1,
       "mu": 0.9,
       "biome": "city",
@@ -828,12 +836,13 @@
         }
       ],
       "next": [],
-      "surface": "sett"
+      "surface": "sett",
+      "lanes": 8
     },
     {
       "id": 11,
       "closed": false,
-      "width": 3.6,
+      "width": 28.0,
       "speedLimit": 11.1,
       "mu": 0.9,
       "biome": "city",
@@ -930,7 +939,8 @@
         }
       ],
       "next": [],
-      "surface": "sett"
+      "surface": "sett",
+      "lanes": 8
     }
   ],
   "lights": [
@@ -1071,6 +1081,100 @@
             760.0
           ]
         ]
+      },
+      {
+        "name": "River SE",
+        "width": 9.0,
+        "points": [
+          [
+            640.0,
+            -700.0
+          ],
+          [
+            640.0,
+            -430.0
+          ]
+        ]
+      },
+      {
+        "name": "River NW",
+        "width": 8.0,
+        "points": [
+          [
+            -640.0,
+            430.0
+          ],
+          [
+            -640.0,
+            730.0
+          ]
+        ]
+      }
+    ],
+    "fords": [
+      {
+        "lane": 1,
+        "s0": 185.0,
+        "s1": 215.0,
+        "name": "SE ford"
+      },
+      {
+        "lane": 5,
+        "s0": 185.0,
+        "s1": 215.0,
+        "name": "NW ford"
+      }
+    ],
+    "mudpits": [
+      {
+        "x": 60.0,
+        "y": -580.0,
+        "r": 8.0
+      },
+      {
+        "x": 900.0,
+        "y": -120.0,
+        "r": 10.0
+      },
+      {
+        "x": -720.0,
+        "y": 150.0,
+        "r": 9.0
+      },
+      {
+        "x": 350.0,
+        "y": 660.0,
+        "r": 9.0
+      },
+      {
+        "x": -430.0,
+        "y": 480.0,
+        "r": 8.0
+      },
+      {
+        "x": 520.0,
+        "y": -430.0,
+        "r": 8.0
+      }
+    ],
+    "terminals": [
+      {
+        "lane": 4,
+        "s0": 350.0,
+        "s1": 470.0,
+        "name": "Village terminal"
+      },
+      {
+        "lane": 2,
+        "s0": 420.0,
+        "s1": 540.0,
+        "name": "City terminal"
+      },
+      {
+        "lane": 8,
+        "s0": 120.0,
+        "s1": 240.0,
+        "name": "East city stop"
       }
     ]
   }

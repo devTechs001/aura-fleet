@@ -13,6 +13,16 @@
   .panel { position:fixed; background:rgba(10,14,20,.78);
       border:1px solid #2a3646; border-radius:10px; padding:9px 12px;
       backdrop-filter: blur(3px); }
+  #career { left:14px; top:14px; min-width:270px; max-height:78vh;
+      overflow-y:auto; font-size:12px; }
+  #career .row { display:flex; justify-content:space-between; gap:8px;
+      padding:3px 0; border-bottom:1px solid #1d2836; }
+  #career .cbtn { cursor:pointer; color:#7ddc8a; white-space:nowrap;
+      user-select:none; }
+  #career .cbtn.no { color:#5c6a7a; cursor:default; }
+  #career .sec { color:#8fa1b5; letter-spacing:1px; font-size:10px;
+      margin-top:8px; }
+  #career .led { color:#93a6ba; font-size:11px; }
   #speedo { left:14px; bottom:14px; text-align:center; min-width:170px; }
   #speedo .kmh { font-size:42px; font-weight:800; color:#f2f6fb; line-height:1; }
   #speedo .gear { position:absolute; right:12px; top:10px; font-size:20px;
@@ -101,8 +111,16 @@
 <div id="env" class="panel">
   <div class="clock" id="clock">08:00</div>
   <div><span id="phase">DAY</span> · vis <span id="vis">100</span>%</div>
-  <div class="lbl" style="margin-top:4px">€<span id="money">0</span> ·
+  <div class="lbl" style="margin-top:4px">€<span id="money">0</span>
+    day <span id="daytag">0</span> ·
     <span id="cargo">0</span> kg · <span id="dist">0</span> km</div>
+</div>
+
+<div id="career" class="panel" style="display:none">
+  <div class="ttl">CAREER — day <span id="car_day">0</span></div>
+  <div id="car_body"></div>
+  <div class="lbl" style="margin-top:6px">[P] close · accept a contract,
+    load at the depot, deliver at parking for the pay</div>
 </div>
 
 <canvas id="mini" width="180" height="180"></canvas>
@@ -269,6 +287,8 @@ const AudioSys = (() => {
     else if (n === 'gear_shift') tone(2100, 0.09, 0.10 * i, 'square');
     else if (n === 'door_air') burst(2600, 1.2, 0.5, 0.2 * i);
     else if (n === 'water_splash') burst(500, 0.7, 0.9, 0.4 * i, 'lowpass');
+    else if (n === 'mud_splash') burst(260, 0.8, 0.7, 0.45 * i, 'lowpass');
+    else if (n === 'ford_cross') burst(420, 0.9, 1.1, 0.3 * i, 'lowpass');
     else if (n === 'tree_impact') { burst(180, 0.8, 0.4, 0.5 * i, 'lowpass'); tone(70, 0.3, 0.25 * i, 'triangle', 0.5); }
     else if (n === 'rail_graze') burst(2200, 8, 0.5, 0.18 * i);
     else if (n === 'tire_blowout') { burst(300, 0.6, 1.2, 0.6 * i, 'lowpass'); tone(90, 0.9, 0.2 * i, 'sawtooth', 0.4); }
@@ -280,6 +300,36 @@ const AudioSys = (() => {
 let renderer, scene, camera, sunLight, hemi, fog;
 let world = null, state = null, vehGroup = null, vehParts = null;
 let wheelSpinAngle = 0;
+let pedMeshes = [];
+const PED_SHIRTS = [0x8a4a3a, 0x3a6a8a, 0x6a8a3a, 0x8a7a3a, 0x7a3a6a];
+function ensurePeds(n) {
+  while (pedMeshes.length < n) {
+    const i = pedMeshes.length;
+    const g = new THREE.Group();
+    const shirt = new THREE.MeshStandardMaterial(
+        { color: PED_SHIRTS[i % PED_SHIRTS.length], roughness: 0.8 });
+    const trous = new THREE.MeshStandardMaterial(
+        { color: 0x2e3440, roughness: 0.9 });
+    const torso = new THREE.Mesh(new THREE.CylinderGeometry(
+        0.17, 0.19, 0.62, 8), shirt);
+    torso.position.y = 1.06;
+    g.add(torso);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 8),
+        new THREE.MeshStandardMaterial(
+            { color: 0xc9a37f, roughness: 0.7 }));
+    head.position.y = 1.5;
+    g.add(head);
+    for (const sx of [-0.09, 0.09]) {
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(
+          0.07, 0.06, 0.75, 6), trous);
+      leg.position.set(sx, 0.38, 0);
+      g.add(leg);
+      g.userData['leg' + sx] = leg;
+    }
+    scene.add(g);
+    pedMeshes.push(g);
+  }
+}
 let chasePos = null;
 // Camera modes: chase | cockpit | orbit (RMB-drag free look / fixed views).
 let camMode = 'chase';
@@ -326,7 +376,9 @@ function ribbon(pts, width, color, y, opts) {
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setIndex(idx);
   g.computeVertexNormals();
-  const m = new THREE.MeshLambertMaterial(Object.assign({ color }, opts || {}));
+  const m = opts && opts.material
+      ? opts.material
+      : new THREE.MeshLambertMaterial(Object.assign({ color }, opts || {}));
   return new THREE.Mesh(g, m);
 }
 
@@ -344,9 +396,25 @@ function buildWorld(w) {
     for (let i = 0; i + 1 < r.length; i += 2) pts.push([r[i], r[i + 1]]);
     scene.add(ribbon(pts, 7.5, 0x2e5f8f, -0.12, { }));
   }
-  // lanes by surface
+  // lanes by surface: carriageway width + sub-lane dividers (7.9c)
+  const markMat = new THREE.MeshBasicMaterial({ color: 0xd8dde2,
+      transparent: true, opacity: 0.45 });
+  function offsetPts(pts, off) {
+    return pts.map((p, i) => {
+      const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)];
+      let dx = b[0] - a[0], dy = b[1] - a[1];
+      const L = Math.hypot(dx, dy) || 1;
+      return [p[0] + (-dy / L) * off, p[1] + (dx / L) * off];
+    });
+  }
   for (const ln of w.lanes) {
-    scene.add(ribbon(ln.pts, 4.4, SURF_COL[ln.surface] || 0x3c4650, 0.0, {}));
+    scene.add(ribbon(ln.pts, ln.w, SURF_COL[ln.surface] || 0x3c4650, 0.0, {}));
+    const n = Math.max(1, ln.n | 0);
+    for (let k = 1; k < n; k++) {
+      const off = -0.5 * ln.w + k * (ln.w / n);
+      scene.add(ribbon(offsetPts(ln.pts, off), 0.14, 0xffffff, 0.02,
+          { material: markMat }));
+    }
   }
   // bridges: deck + rails
   for (const b of w.bridges) {
@@ -393,6 +461,56 @@ function buildWorld(w) {
       shape.position.set(t[0], t[2] === 1 ? 3.6 : 2.8, -t[1]);
       scene.add(shape);
     }
+  }
+  // bus terminals (Phase 9): shelter = roof slab + posts at the stop
+  const shelterMat = new THREE.MeshStandardMaterial(
+      { color: 0x3b4552, roughness: 0.7 });
+  for (const tm of w.terminals || []) {
+    const g = new THREE.Group();
+    const roof = new THREE.Mesh(new THREE.BoxGeometry(5.0, 0.12, 2.2),
+                                shelterMat);
+    roof.position.y = 2.6;
+    g.add(roof);
+    for (const sx of [-2.2, 2.2]) {
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.1, 2.6, 0.1),
+                                  shelterMat);
+      post.position.set(sx, 1.3, 0.9);
+      g.add(post);
+    }
+    g.position.set(tm[0], 0, -tm[1]);
+    scene.add(g);
+  }
+  // mud pits (7.9d): dark brown discs
+  const mudMat = new THREE.MeshLambertMaterial({ color: 0x3d2f20 });
+  for (const mp of w.mudpits || []) {
+    const disc = new THREE.Mesh(new THREE.CircleGeometry(mp[2], 20), mudMat);
+    disc.rotation.x = -Math.PI / 2;
+    disc.position.set(mp[0], 0.02, -mp[1]);
+    scene.add(disc);
+  }
+  // fords (7.9d): earth-toned shallow strip across the water
+  const fordMat = new THREE.MeshLambertMaterial({ color: 0x6b5a3e,
+      transparent: true, opacity: 0.6 });
+  for (const fd of w.fords || []) {
+    const pts = [];
+    for (let i = 0; i + 1 < fd.length; i += 2) pts.push([fd[i], fd[i + 1]]);
+    scene.add(ribbon(pts, 9.0, 0x6b5a3e, 0.03, { material: fordMat }));
+  }
+  // buildings: city blocks, warehouses, sheds, towers (7.9b) — shared
+  // wall materials per kind; windows glow at night via the shared material.
+  const KIND_COL = [0x8a9099, 0x9c8a70, 0x77808a, 0x6a7590];
+  const wallMats = KIND_COL.map(
+      (c) => new THREE.MeshLambertMaterial({ color: c, emissive: 0x2a2415,
+        emissiveIntensity: 0 }));
+  window._wallMats = wallMats;
+  const boxG = new THREE.BoxGeometry(1, 1, 1);
+  for (const b of w.buildings) {
+    const floors = Math.max(1, b[4] | 0);
+    const height = floors * 3.2;
+    const mesh = new THREE.Mesh(boxG, wallMats[Math.min(3, Math.max(0, b[5] | 0))]);
+    mesh.scale.set(b[2], height, b[3]);
+    mesh.position.set(b[0], height / 2, -b[1]);
+    scene.add(mesh);
   }
   // streetlights: pole + emissive lamp (shared lamp material)
   const lampMat = new THREE.MeshLambertMaterial({ color: 0x333, emissive: 0x000000 });
@@ -604,14 +722,34 @@ function buildVehicle(rig, paint, cls) {
   vehGroup.add(spotTarget);
   spot.target = spotTarget;
   vehParts.spot = spot;
-  // interior (visible in cockpit cam)
-  const dash = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.3, W * 0.8),
+  // interior (visible in cockpit cam) — LHD seat
+  const seatSide = -0.45;
+  const dash = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.34, W * 0.8),
       new THREE.MeshStandardMaterial({ color: 0x1a1e24, roughness: 0.9 }));
-  dash.position.set(L / 2 - 1.6, 1.55, 0);
+  dash.position.set(L / 2 - 1.55, 1.62, 0);
   vehGroup.add(dash);
-  const wheelR = new THREE.Mesh(new THREE.TorusGeometry(0.26, 0.035, 8, 18),
+  // instrument cluster: angled panel behind the wheel + live gauges
+  const cluster = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.26, 0.62),
+      new THREE.MeshStandardMaterial({ color: 0x0c1015, roughness: 0.6,
+        emissive: 0x0a2740, emissiveIntensity: 0.5 }));
+  cluster.position.set(L / 2 - 1.32, 1.86, seatSide);
+  vehGroup.add(cluster);
+  vehParts.cluster = cluster;
+  const dialG = new THREE.CylinderGeometry(0.055, 0.055, 0.02, 12);
+  const dialM = () => new THREE.MeshStandardMaterial({ color: 0x101418,
+      emissive: 0x38d0ff, emissiveIntensity: 0.35 });
+  const dials = [];
+  for (let di = 0; di < 3; di++) {
+    const dial = new THREE.Mesh(dialG, dialM());
+    dial.rotation.z = Math.PI / 2;
+    dial.position.set(L / 2 - 1.26, 1.9, seatSide - 0.18 + di * 0.18);
+    vehGroup.add(dial);
+    dials.push(dial);
+  }
+  vehParts.dials = dials;
+  const wheelR = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.04, 8, 20),
       new THREE.MeshStandardMaterial({ color: 0x22262c }));
-  wheelR.position.set(L / 2 - 1.45, 1.85, -0.45);
+  wheelR.position.set(L / 2 - 1.42, 1.98, seatSide);
   wheelR.rotation.y = Math.PI / 2;
   vehGroup.add(wheelR);
   vehParts.steerWheel = wheelR;
@@ -643,12 +781,35 @@ function update(stateNew, dt) {
           .multiplyScalar(1 - p.dirt * 0.5);
     }
   });
-  // wheels: spin + steer
-  wheelSpinAngle += p.wSpin * dt;
+  // wheels: ground-truth rolling (omega = u/r, correct sign: forward
+  // travel spins the wheel about -z), steering in radians on the fronts.
+  const rollOmega = (p.wRoll !== undefined) ? p.wRoll : p.wSpin;
+  wheelSpinAngle -= rollOmega * dt;
+  wheelSpinAngle %= (Math.PI * 2);
   for (const w of vehParts.wheels) {
     w.grp.children[0].rotation.z = wheelSpinAngle;
     w.grp.children[1].rotation.z = wheelSpinAngle;
-    if (w.front) w.grp.rotation.y = p.steer;
+    if (w.front) {
+      const tgt = p.stSt !== undefined ? p.stSt * 0.55 : p.steer * 0.55;
+      w.steerA = (w.steerA || 0) + (tgt - (w.steerA || 0)) *
+                 Math.min(1, dt * 10);
+      w.grp.rotation.y = w.steerA;
+    }
+  }
+  // pedestrians (Phase 9): walk bob + leg swing at the terminals
+  if (state.peds) {
+    ensurePeds(state.peds.length);
+    state.peds.forEach((pd, i) => {
+      const g = pedMeshes[i];
+      g.position.set(pd[0], 0, -pd[1]);
+      g.rotation.y = pd[2];
+      g.position.y = Math.abs(Math.sin(pd[3])) * 0.04;
+      const swing = Math.sin(pd[3]) * 0.5;
+      if (g.userData['leg-0.09'])
+        g.userData['leg-0.09'].rotation.x = swing;
+      if (g.userData['leg0.09'])
+        g.userData['leg0.09'].rotation.x = -swing;
+    });
   }
   // doors (rig doors by side; bus doors follow the curbside state)
   for (const d of vehParts.doors) {
@@ -683,8 +844,16 @@ function update(stateNew, dt) {
   // screens glow at night
   for (const sc of vehParts.screens)
     sc.material.emissiveIntensity = 0.3 + state.tod.dark * 0.9;
-  // steering wheel visual
+  // steering wheel visual (RHD seat) + cluster lights up with the lamps
   if (vehParts.steerWheel) vehParts.steerWheel.rotation.x = -p.steer * 2.2;
+  if (vehParts.cluster) {
+    const lit = state.dash.lights ? 1.2 : 0.5;
+    vehParts.cluster.material.emissiveIntensity = lit;
+    for (const dl of vehParts.dials)
+      dl.material.emissiveIntensity =
+          0.3 + (state.dash.lights ? 0.6 : 0) +
+          Math.min(1, state.dash.rpm / 2300) * 0.5;
+  }
   // ---------------- environment lighting ----------------
   const sky = state.tod.skyArr || [state.tod.sky].flat();
   const skyC = new THREE.Color(state.tod.sky instanceof Array ? state.tod.sky[0] : state.tod.sky,
@@ -704,6 +873,10 @@ function update(stateNew, dt) {
   hemi.color.setRGB(state.tod.sky[0], state.tod.sky[1], state.tod.sky[2]);
   if (window._lampMat)
     window._lampMat.emissive.setHex(state.tod.dark > 0.35 ? 0xffdf8a : 0x000000);
+  if (window._wallMats)
+    for (const wm of window._wallMats)
+      wm.emissiveIntensity = state.tod.dark > 0.3
+          ? 0.15 + state.tod.dark * 0.45 : 0;
   // ---------------- cameras ----------------
   const yaw = p.yaw;
   const fwd = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
@@ -731,15 +904,20 @@ function update(stateNew, dt) {
     camera.lookAt(busPos.clone().addScaledVector(fwd, 8).add(new THREE.Vector3(0, 2.2, 0)));
     camera.fov = 58 + state.cam.fov;
   } else {
+    // Driver seat: high eye position, behind the wheel, LHD —
+    // the dashboard, cluster and steering wheel fill the lower third.
+    const seatSide = -0.45;
     const shake = state.cam.shake * 0.1;
     camera.position.copy(busPos)
-        .addScaledVector(fwd, rig.len / 2 - 1.45)
-        .add(new THREE.Vector3(0, 2.35, -0.45))
+        .addScaledVector(fwd, rig.len / 2 - 2.05)
+        .add(new THREE.Vector3(0, 2.55, seatSide))
         .add(new THREE.Vector3((Math.random() - .5) * shake,
                                (Math.random() - .5) * shake,
                                (Math.random() - .5) * shake));
-    const look = busPos.clone().addScaledVector(fwd, 14)
-        .add(new THREE.Vector3(0, 2.0, -Math.tan(state.cam.look) * 14));
+    const look = busPos.clone()
+        .addScaledVector(fwd, rig.len / 2 + 5.0)
+        .add(new THREE.Vector3(0, 1.9,
+                               seatSide - Math.tan(state.cam.look) * 5.0));
     camera.lookAt(look);
     camera.fov = 70 + state.cam.fov * 0.5;
   }
@@ -825,7 +1003,11 @@ function updateHud() {
   ph.textContent = t.phase;
   ph.style.color = t.phase === 'DAY' ? '#9fc6ff' : t.phase === 'NIGHT' ? '#8f9bff' : '#ffbc6e';
   $('vis').textContent = Math.round(t.vis * 100);
-  $('money').textContent = Math.round(j.money);
+  if (state.car) {
+    $('money').textContent =
+      Math.round(state.car.bal).toLocaleString();
+    $('daytag').textContent = state.car.day;
+  }
   $('cargo').textContent = Math.round(j.cargo);
   $('dist').textContent = (j.dist / 1000).toFixed(1);
   $('firehz').textContent = a.fire.toFixed(0);
@@ -898,6 +1080,10 @@ addEventListener('keydown', (e) => {
   if (map[e.code]) act(map[e.code]);
   if (e.code === 'KeyC')
     camMode = (camMode === 'cockpit') ? 'chase' : 'cockpit';
+  if (e.code === 'KeyP') {
+    const p = $('career');
+    p.style.display = p.style.display === 'none' ? '' : 'none';
+  }
   // Fixed views: 1 chase 2 cockpit 3 front 4 back 5 left 6 right 7 top.
   const views = { Digit1: 'chase', Digit2: 'cockpit', Digit3: 'front',
     Digit4: 'back', Digit5: 'left', Digit6: 'right', Digit7: 'top' };
@@ -979,10 +1165,79 @@ function frame(now) {
 }
 requestAnimationFrame(frame);
 fetch('/state').then(r => r.json()).then(s => { state = s; });
+// --------------------------- CAREER PANEL (P) --------------------------
+let lastCarJson = '';
+function priceStr(v) { return '€' + Math.round(v).toLocaleString(); }
+function renderCareer(c) {
+  if (!c) return;
+  const jstr = JSON.stringify(c);
+  if (jstr === lastCarJson) return;
+  lastCarJson = jstr;
+  $('car_day').textContent = c.day;
+  let htm = '<div class="row"><span>BALANCE</span><b>' +
+    priceStr(c.bal) + '</b></div>';
+  if (c.pend) htm += '<div class="led">Contract accepted ✓ — load at the ' +
+    'depot to start it</div>';
+  htm += '<div class="sec">CONTRACT BOARD</div>';
+  for (const o of c.offers) {
+    htm += '<div class="row"><span>' + o.c + ' · ' + (o.kg / 1000)
+      .toFixed(1) + ' t · ' + priceStr(o.val) + ' · ' + o.d.toFixed(1) +
+    'd</span><span class="cbtn" data-op="accept" data-id="' + o.id +
+    '">ACCEPT</span></div>';
+  }
+  htm += '<div class="sec">DRIVERS — wages vs haulage income</div>';
+  c.drv.forEach((d, di) => {
+    htm += '<div class="row"><span>' + d.n + ' · ' +
+      Math.round(d.sk * 100) + '% · ' + priceStr(d.w) + '/d</span>' +
+      (d.h ? '<span class="cbtn no">HIRED</span>'
+           : '<span class="cbtn" data-op="hire" data-i="' + di +
+             '">HIRE</span>') + '</div>';
+  });
+  htm += '<div class="sec">FLEET — BUY VEHICLES</div>';
+  const prices = { truck: 28000, coach: 36000, midibus: 18000,
+    tractor: 24000, scania: 45000, renault: 26000, man: 21000 };
+  for (const v of ['truck', 'coach', 'midibus', 'tractor', 'scania',
+                   'renault', 'man']) {
+    const owned = c.ownv.indexOf(v) >= 0;
+    htm += '<div class="row"><span>' + v + ' · ' + priceStr(prices[v]) +
+      '</span>' + (owned ? '<span class="cbtn no">OWNED</span>'
+        : '<span class="cbtn' + (c.bal < prices[v] ? ' no' : '') +
+          '" data-op="buyVehicle" data-name="' + v + '">BUY</span>') +
+      '</div>';
+  }
+  htm += '<div class="sec">LIVERIES — ' + c.veh + '</div>';
+  (c.ownl || []).forEach(([key, owned], li) => {
+    const lp = (state.liv && state.liv[li]) ?
+      state.liv[li].price : 0;
+    htm += '<div class="row"><span>livery ' + key.split('/')[1] + ' · ' +
+      (lp ? priceStr(lp) : 'free') + '</span>' +
+      (owned ? '<span class="cbtn no">OWNED</span>'
+        : '<span class="cbtn" data-op="buyLivery" data-i="' + li +
+          '">BUY</span>') + '</div>';
+  });
+  htm += '<div class="sec">LEDGER</div>';
+  for (const e of c.ledger) {
+    htm += '<div class="led">' + e.l + '  ' + (e.a >= 0 ? '+' : '') +
+      Math.round(e.a) + '  →  ' + Math.round(e.b) + '</div>';
+  }
+  $('car_body').innerHTML = htm;
+}
+$('car_body').addEventListener('click', (ev) => {
+  const el = ev.target.closest('[data-op]');
+  if (!el) return;
+  const payload = { op: el.dataset.op };
+  if (el.dataset.id) payload.id = +el.dataset.id;
+  if (el.dataset.i !== undefined && el.dataset.i !== '') payload.i =
+    +el.dataset.i;
+  if (el.dataset.name) payload.name = el.dataset.name;
+  lastCarJson = ''; // force re-render on the next poll
+  post('/career', JSON.stringify(payload));
+});
 setInterval(async () => {
   try {
     const r = await fetch('/state');
     state = await r.json();
+    renderCareer(state.car);
   } catch (e) { /* transient */ }
 }, 100);
 $('start').addEventListener('click', () => {

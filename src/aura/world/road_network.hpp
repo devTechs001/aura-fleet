@@ -30,7 +30,8 @@ struct StopLine {
 struct Lane {
     int id{-1};
     bool closed{false};           // closed circuit (last point joins first)
-    double width{3.5};            // lane width [m]
+    double width{3.5};            // carriageway width [m]
+    int lanes{2};                 // sub-lane count (city up to 8, forest 1)
     double speedLimit{13.9};      // m/s
     double mu{0.85};              // dry surface friction of this lane
     // Phase 7.3 surface (default asphalt): resolved per-lane constants from

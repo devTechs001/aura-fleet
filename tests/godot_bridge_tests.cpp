@@ -32,12 +32,34 @@ AURA_TEST(bridge_drives_phase4_loop_from_data) {
         EXPECT_TRUE(bridge.agentDistance(i) > 0.85 * kLoopM);
         EXPECT_TRUE(bridge.agentLaneSwitches(i) >= 4);
         EXPECT_TRUE(bridge.agentRedViolations(i) == 0);
-        EXPECT_LT(std::fabs(bridge.agentLateral(i)), 2.5);
         EXPECT_TRUE(bridge.agentSpeed(i) > 5.0);
         double x = 0, y = 0, yaw = 0;
         bridge.agentPose(i, x, y, yaw);
         // Poses live in the planar world near the loop (rough containment).
         EXPECT_TRUE(std::fabs(x) < 1100.0 && std::fabs(y) < 800.0);
+    }
+    // Settled (Phase 7.9c multi-lane): agents converge to the RIGHT
+    // sub-lane of their carriageway (target = -(0.5*width - 1.75), 1 m/s
+    // drift). Wait until every agent holds the offset — lane switches
+    // restart the drift, so the wait is guarded, not fixed-window.
+    bool settled = false;
+    int guard = 0;
+    while (!settled && guard < 60 * 120) {
+        bridge.stepFrame(frameDt);
+        settled = true;
+        for (int i = 0; i < bridge.agentCount(); ++i) {
+            const double latTarget =
+                -(0.5 * bridge.laneWidth(bridge.agentLane(i)) - 1.75);
+            if (std::fabs(bridge.agentLateral(i) - latTarget) > 1.0)
+                settled = false;
+        }
+        ++guard;
+    }
+    EXPECT_TRUE(settled);
+    for (int i = 0; i < bridge.agentCount(); ++i) {
+        const double latTarget =
+            -(0.5 * bridge.laneWidth(bridge.agentLane(i)) - 1.75);
+        EXPECT_LT(std::fabs(bridge.agentLateral(i) - latTarget), 1.5);
     }
 }
 

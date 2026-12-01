@@ -159,7 +159,7 @@ AURA_TEST(bridge_introspection_matches_rig_and_renders) {
     EXPECT_TRUE(std::string(br.bodyPartMaterial(0)) == "painted");
     // Drive with door hiss + hold open: introspection reflects state.
     br.setHoldTarget(0, 1.0);
-    br.setPlayerInputs(0.0, 0.0, 0.0);
+    br.setPlayerInputsRaw(0.0, 0.0, 0.0);
     for (int f = 0; f < 90; ++f) br.stepFrame(1.0 / 60.0);
     EXPECT_TRUE(br.holdOpen(0) > 0.9);
     int holdIdx = -1;

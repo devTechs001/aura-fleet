@@ -66,6 +66,7 @@ func _ready() -> void:
 	for lane in sim.get_lane_count():
 		lane_polys.append(sim.get_lane_poly(lane))
 		lane_surfaces.append(sim.get_lane_surface(lane))
+		lane_widths.append(sim.get_lane_width(lane))
 	for b in sim.get_bridge_count():
 		bridge_decks.append(sim.get_bridge_poly(b))
 		bridge_rails.append([sim.get_bridge_rail(b, 0), sim.get_bridge_rail(b, 1)])
@@ -175,7 +176,7 @@ func _draw() -> void:
 		var road := Color(0.24, 0.26, 0.30)
 		if st_i >= 0 and st_i < SURFACE_COLORS.size():
 			road = SURFACE_COLORS[st_i]
-		draw_polyline(lane_polys[i], road, 7.0)
+		draw_polyline(lane_polys[i], road, lane_widths[i])
 	# Bridge decks (thick) + rails on both sides.
 	for d in bridge_decks.size():
 		if bridge_decks[d].size() >= 2:
@@ -226,6 +227,34 @@ func _draw() -> void:
 			pos + fwd * (hl + 14.0) + right * 5.0,
 		])
 		draw_colored_polygon(cone, Color(1.0, 0.97, 0.85, 0.22))
+	# Career line (Phase 8): wallet + day + hired drivers.
+	var hired := 0
+	for di in sim.get_driver_count():
+		if sim.is_driver_hired(di):
+			hired += 1
+	draw_string(ThemeDB.fallback_font, Vector2(16, 20),
+			"€%d · day %d · drivers %d" % [
+				int(sim.get_career_balance()),
+				sim.get_career_day(), hired],
+			HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(1, 0.95, 0.7))
+	# Mud pits (7.9d).
+	for mi in sim.get_mud_count():
+		var mp := sim.get_mud_pose(mi)
+		draw_circle(Vector2(mp.x, -mp.y), sim.get_mud_radius(mi),
+				Color(0.28, 0.22, 0.15))
+	# Buildings (7.9b): footprints by kind, windows lit at night.
+	for bi in sim.get_building_count():
+		var bp := sim.get_building_pose(bi)
+		var dims := sim.get_building_dims(bi)
+		var bcol := Color(0.55, 0.57, 0.60)
+		match sim.get_building_kind(bi):
+			1: bcol = Color(0.61, 0.54, 0.44)
+			2: bcol = Color(0.47, 0.50, 0.54)
+			3: bcol = Color(0.42, 0.46, 0.57)
+		if dark > 0.35:
+			bcol = bcol.lerp(Color(1.0, 0.9, 0.6), 0.25)
+		draw_rect(Rect2(bp.x - dims.x * 0.5, -bp.y - dims.y * 0.5,
+				dims.x, dims.y), bcol, true)
 	# Streetlight glows at night (ON below the sim threshold).
 	var dark := sim.get_darkness()
 	if dark > 0.35:

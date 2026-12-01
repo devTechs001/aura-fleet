@@ -5,6 +5,7 @@
 #include "aura/core/fixed_step.hpp"
 #include "aura/core/hash.hpp"
 #include "aura/rt/vehicle_defs.hpp"
+#include "aura/world/pedestrians.hpp"
 
 namespace aura::engine {
 namespace {
@@ -88,6 +89,12 @@ bool SimLoopBridge::loadWorld(const std::string& worldJsonPath,
     job_ = world::JobSystem{};
     job_.setZones(std::move(zones));
     jobCfg_ = world::JobConfig{};
+    // An accepted contract survives the vehicle switch (Phase 8).
+    if (career_.hasPending()) {
+        jobCfg_.cargoMassKg = career_.pendingMassKg();
+        jobCfg_.cargoValueEur = career_.pendingValueEur();
+        career_.clearPending();
+    }
     job_.fuel_start(jobCfg_);
     // Environment (Phase 7.4): trees/forests/rivers — optional section.
     std::string envErr;
@@ -95,8 +102,28 @@ bool SimLoopBridge::loadWorld(const std::string& worldJsonPath,
         error = envErr;
         return false;
     }
+    // Pedestrians + terminals (Phase 9 prep): optional world section.
+    std::string termErr;
+    if (!world::loadTerminals(worldJsonPath, terminals_, termErr)) {
+        error = termErr;
+        return false;
+    }
+    world::generatePedestrians(net_, terminals_, world::PedConfig{},
+                               peds_);
     treeHits_ = 0;
+    buildingHits_ = 0;
     waterContact_ = false;
+    // The job wallet restarted — rebase the career mirror (career itself
+    // persists across vehicle switches).
+    prevJobMoney_ = 0.0;
+    prevJobComplete_ = false;
+    smTh_ = smBr_ = smSt_ = 0.0;
+    rawTh_ = rawBr_ = rawSt_ = 0.0;
+    mudEntries_ = 0;
+    fordCrossings_ = 0;
+    mudContact_ = false;
+    prevMudEntries_ = false;
+    prevFordCrossings_ = 0;
     waterEntries_ = 0;
     railEvents_ = 0;
     railContact_ = false;
@@ -133,6 +160,9 @@ void SimLoopBridge::stepFrame(double frameDt) {
             surface_ = world::effectiveSurface(lane, weather_.rain01);
         }
     }
+    // Pedestrians walk at frame rate (cheap, cosmetic gait).
+    world::stepPedestrians(peds_, terminals_, net_, t_ + frameDt,
+                           frameDt);
     core::FixedStepClock clock(1000.0);
     for (double f = 0.0; f < frameDt; f += 1.0 / 60.0) {
         clock.advance(1.0 / 60.0);
@@ -145,6 +175,16 @@ void SimLoopBridge::stepFrame(double frameDt) {
             // AI traffic.
             for (std::size_t i = 0; i < agents_.size(); ++i) {
                 BridgeAgent& a = agents_[i];
+                // Keep to the rightmost sub-lane of the carriageway
+                // (left-positive convention; auto-follows lane switches).
+                // The target DRIFTS at 1 m/s so carriageway entries are a
+                // smooth lane change and steering error stays bounded.
+                const double laneTgt =
+                    -(0.5 * net_.lane(a.agent.lane).width - 1.75);
+                const double maxStep = 1.0 * dt;
+                a.agent.lateralTarget +=
+                    std::clamp(laneTgt - a.agent.lateralTarget, -maxStep,
+                               maxStep);
                 world::stepTrafficAgent(net_, weather_, tune_, views,
                                         static_cast<int>(i), aiParams_, a.st,
                                         a.agent, t_, dt);
@@ -152,6 +192,23 @@ void SimLoopBridge::stepFrame(double frameDt) {
             }
             // Player: cockpit -> body -> interlocked inputs -> job/physics.
             if (withPlayer_) {
+                // Controls smoothing (Phase 8.1): rate-limited pedals,
+                // speed-scaled steering (slower lock at speed), return to
+                // center on release. Raw targets persist across substeps.
+                const double uAbs = std::fabs(player_.u);
+                const double dTh = rawTh_ - smTh_;
+                smTh_ += std::clamp(dTh, -4.5 * dt, 2.6 * dt);
+                const double dBr = rawBr_ - smBr_;
+                smBr_ += std::clamp(dBr, -6.0 * dt, 4.0 * dt);
+                const double steerRate =
+                    1.6 * (1.0 - 0.62 * std::min(1.0, uAbs / 22.0));
+                const double dSt = rawSt_ - smSt_;
+                smSt_ += std::clamp(dSt, -steerRate * dt, steerRate * dt);
+                if (std::fabs(rawSt_) < 0.01 && std::fabs(smSt_) < 0.02)
+                    smSt_ = 0.0; // kill the dither around center
+                playerInputs_.throttle = smTh_;
+                playerInputs_.brake = smBr_;
+                playerInputs_.steer = smSt_;
                 cockpitView_ = world::stepCockpit(cockpit_, cockpitCmds_,
                                                   weather_, dt);
                 cockpitCmds_.clearToggles(); // targets latch, toggles are edges
@@ -238,6 +295,58 @@ void SimLoopBridge::stepFrame(double frameDt) {
                         ++treeHits_;
                     }
                 }
+                // Buildings (Phase 7.9b): hard AABB obstacles — push out
+                // along the shallowest exit axis, reflect (harder walls).
+                if (const world::Building* bld = world::buildingAt(
+                        env_, player_.x, player_.y,
+                        world::kPlayerCollisionRadius);
+                    bld != nullptr) {
+                    const double halfW =
+                        0.5 * bld->w + world::kPlayerCollisionRadius;
+                    const double halfH =
+                        0.5 * bld->h + world::kPlayerCollisionRadius;
+                    const double dx = player_.x - bld->x;
+                    const double dy = player_.y - bld->y;
+                    const double ox = halfW - std::fabs(dx);
+                    const double oy = halfH - std::fabs(dy);
+                    double nx = 0.0, ny = 0.0;
+                    if (ox < oy) {
+                        nx = dx >= 0.0 ? 1.0 : -1.0;
+                        player_.x = bld->x + nx * halfW;
+                    } else {
+                        ny = dy >= 0.0 ? 1.0 : -1.0;
+                        player_.y = bld->y + ny * halfH;
+                    }
+                    const double cy = std::cos(player_.yaw);
+                    const double sy = std::sin(player_.yaw);
+                    const double wx = player_.u * cy - player_.v * sy;
+                    const double wy = player_.u * sy + player_.v * cy;
+                    const double vn = wx * nx + wy * ny;
+                    if (vn < 0.0) {
+                        const double j =
+                            (1.0 + world::kBuildingBounce) * vn;
+                        const double rx = wx - j * nx;
+                        const double ry = wy - j * ny;
+                        player_.u = rx * cy + ry * sy;
+                        player_.v = -rx * sy + ry * cy;
+                        player_.r *= 0.3;
+                        ++buildingHits_;
+                    }
+                }
+                // Mud pits (Phase 7.9d): heavy rolling, low grip, spray,
+                // extra forward drag — off-road has consequences.
+                if (world::mudAt(env_, player_.x, player_.y) != nullptr) {
+                    player_.muAxle[0] =
+                        world::kMudMu * (1.0 - 0.25 * weather_.rain01);
+                    player_.muAxle[1] = player_.muAxle[0];
+                    player_.rollResistScale =
+                        world::kMudRollScale + 2.0 * weather_.rain01;
+                    player_.u *= (1.0 - world::kMudDragPerS * dt);
+                    if (!mudContact_) ++mudEntries_;
+                    mudContact_ = true;
+                } else {
+                    mudContact_ = false;
+                }
                 bool inWater = false;
                 const bool onDeck =
                     span != nullptr &&
@@ -252,12 +361,24 @@ void SimLoopBridge::stepFrame(double frameDt) {
                     }
                 }
                 if (inWater) {
-                    // Flooded contact patch: grip collapse + deep drag.
-                    player_.muAxle[0] = world::kWaterMu;
-                    player_.muAxle[1] = world::kWaterMu;
-                    player_.rollResistScale = world::kWaterRollScale;
-                    player_.u *= (1.0 - world::kWaterDragPerS * dt);
-                    if (!waterContact_) ++waterEntries_;
+                    // Fords (7.9d): authored shallow crossings keep most of
+                    // the grip — deep water floods the contact patch.
+                    const world::LaneProjection fp = net_.projectToLane(
+                        playerLane_, player_.x, player_.y);
+                    if (world::fordAt(env_, playerLane_, fp.s) != nullptr) {
+                        player_.muAxle[0] = world::kFordMu;
+                        player_.muAxle[1] = world::kFordMu;
+                        player_.rollResistScale = world::kFordRollScale;
+                        player_.u *= (1.0 - world::kFordDragPerS * dt);
+                        if (!waterContact_) ++fordCrossings_; // entry edge
+                    } else {
+                        // Deep water: grip collapse + strong drag.
+                        player_.muAxle[0] = world::kWaterMu;
+                        player_.muAxle[1] = world::kWaterMu;
+                        player_.rollResistScale = world::kWaterRollScale;
+                        player_.u *= (1.0 - world::kWaterDragPerS * dt);
+                        if (!waterContact_) ++waterEntries_;
+                    }
                     waterContact_ = true;
                 } else {
                     waterContact_ = false;
@@ -323,6 +444,23 @@ void SimLoopBridge::stepFrame(double frameDt) {
                          std::clamp(absUNow / 15.0, 0.3, 1.0)});
                     prevTreeHits_ = treeHits_;
                 }
+                if (buildingHits_ != prevBuildingHits_) {
+                    (void)world::rigImpact(rig_, absUNow);
+                    audioEvents_.push_back(
+                        {"building_hit",
+                         std::clamp(absUNow / 12.0, 0.4, 1.0)});
+                    prevBuildingHits_ = buildingHits_;
+                }
+                if (mudEntries_ != prevMudEntries_) {
+                    audioEvents_.push_back(
+                        {"mud_splash", std::clamp(absUNow / 10.0, 0.3, 1.0)});
+                    prevMudEntries_ = mudEntries_;
+                }
+                if (fordCrossings_ != prevFordCrossings_) {
+                    audioEvents_.push_back(
+                        {"ford_cross", std::clamp(absUNow / 8.0, 0.3, 1.0)});
+                    prevFordCrossings_ = fordCrossings_;
+                }
                 if (railEvents_ != prevRailEvents_) {
                     (void)world::rigImpact(rig_, absUNow * 0.6);
                     audioEvents_.push_back({"rail_graze", 0.7});
@@ -345,6 +483,26 @@ void SimLoopBridge::stepFrame(double frameDt) {
                 rigView_ = world::stepRig(rig_, rigCmds_, dt);
                 rigCmds_.clearToggles();
             }
+            // Career mirror (Phase 8): day rollovers (wages/haulage/board
+            // refresh) + every job-money delta lands in the career wallet.
+            career_.update(t_ + dt);
+            const double jm = job_.state().moneyEur;
+            const double jd = jm - prevJobMoney_;
+            if (jd > 1e-9) career_.credit(jd, "Delivery pay", t_ + dt);
+            else if (jd < -1e-9)
+                career_.charge(-jd, "Running costs", t_ + dt);
+            prevJobMoney_ = jm;
+            // Complete -> NeedsLoad cycle: install the accepted contract
+            // for the next load.
+            const bool completeNow =
+                job_.state().phase == world::JobPhase::Complete;
+            if (prevJobComplete_ && !completeNow && career_.hasPending()) {
+                jobCfg_.cargoMassKg = career_.pendingMassKg();
+                jobCfg_.cargoValueEur = career_.pendingValueEur();
+                job_.setConfig(jobCfg_);
+                career_.clearPending();
+            }
+            prevJobComplete_ = completeNow;
             t_ += dt;
         });
     }
@@ -382,11 +540,28 @@ int SimLoopBridge::agentRedViolations(int i) const {
     return agents_[static_cast<std::size_t>(i)].agent.redViolations;
 }
 
+void SimLoopBridge::setPlayerInputsRaw(double throttle, double brake,
+                                       double steer) {
+    // Bypass the ramp: pin the smoothed state (rate deltas become 0).
+    rawTh_ = std::clamp(throttle, 0.0, 1.0);
+    rawBr_ = std::clamp(brake, 0.0, 1.0);
+    rawSt_ = std::clamp(steer, -1.0, 1.0);
+    smTh_ = rawTh_;
+    smBr_ = rawBr_;
+    smSt_ = rawSt_;
+    setPlayerInputs(rawTh_, rawBr_, rawSt_);
+}
+
 void SimLoopBridge::setPlayerInputs(double throttle, double brake,
                                     double steer) {
-    playerInputs_.throttle = std::clamp(throttle, 0.0, 1.0);
-    playerInputs_.brake = std::clamp(brake, 0.0, 1.0);
-    playerInputs_.steer = std::clamp(steer, -1.0, 1.0);
+    // Raw targets PERSIST across the frame's substeps (the shell refreshes
+    // them every frame); the smoothed state chases them at fixed rates.
+    rawTh_ = std::clamp(throttle, 0.0, 1.0);
+    rawBr_ = std::clamp(brake, 0.0, 1.0);
+    rawSt_ = std::clamp(steer, -1.0, 1.0);
+    playerInputs_.throttle = rawTh_;
+    playerInputs_.brake = rawBr_;
+    playerInputs_.steer = rawSt_;
     playerInputs_.enableAbs = true;
     playerInputs_.enableTc = true;
 }
@@ -519,6 +694,69 @@ void SimLoopBridge::setHoldTarget(int i, double target) {
 }
 
 void SimLoopBridge::toggleMirrorFold() { rigCmds_.toggleMirrorFold = true; }
+
+// --- buildings (Phase 7.9b) ------------------------------------------------
+void SimLoopBridge::buildingPose(int i, double& x, double& y) const {
+    if (i < 0 || i >= static_cast<int>(env_.buildings.size())) return;
+    x = env_.buildings[static_cast<std::size_t>(i)].x;
+    y = env_.buildings[static_cast<std::size_t>(i)].y;
+}
+
+void SimLoopBridge::buildingDims(int i, double& w, double& h) const {
+    if (i < 0 || i >= static_cast<int>(env_.buildings.size())) return;
+    w = env_.buildings[static_cast<std::size_t>(i)].w;
+    h = env_.buildings[static_cast<std::size_t>(i)].h;
+}
+
+int SimLoopBridge::buildingFloors(int i) const {
+    if (i < 0 || i >= static_cast<int>(env_.buildings.size())) return 0;
+    return env_.buildings[static_cast<std::size_t>(i)].floors;
+}
+
+// --- off-road terrain (Phase 7.9d) -----------------------------------------
+void SimLoopBridge::mudPose(int i, double& x, double& y) const {
+    if (i < 0 || i >= static_cast<int>(env_.mudPatches.size())) return;
+    x = env_.mudPatches[static_cast<std::size_t>(i)].x;
+    y = env_.mudPatches[static_cast<std::size_t>(i)].y;
+}
+
+double SimLoopBridge::mudRadius(int i) const {
+    if (i < 0 || i >= static_cast<int>(env_.mudPatches.size())) return 0.0;
+    return env_.mudPatches[static_cast<std::size_t>(i)].r;
+}
+
+int SimLoopBridge::fordLane(int i) const {
+    if (i < 0 || i >= static_cast<int>(env_.fords.size())) return -1;
+    return env_.fords[static_cast<std::size_t>(i)].lane;
+}
+
+double SimLoopBridge::fordS0(int i) const {
+    if (i < 0 || i >= static_cast<int>(env_.fords.size())) return 0.0;
+    return env_.fords[static_cast<std::size_t>(i)].s0;
+}
+
+double SimLoopBridge::fordS1(int i) const {
+    if (i < 0 || i >= static_cast<int>(env_.fords.size())) return 0.0;
+    return env_.fords[static_cast<std::size_t>(i)].s1;
+}
+
+std::vector<double> SimLoopBridge::fordPoly(int i, double stepM) const {
+    std::vector<double> out;
+    if (i < 0 || i >= static_cast<int>(env_.fords.size()) || stepM <= 0)
+        return out;
+    const world::Ford& f = env_.fords[static_cast<std::size_t>(i)];
+    for (double s = f.s0; s <= f.s1 + 1e-9; s += stepM) {
+        const world::LaneSample p = net_.sampleLane(f.lane, s);
+        out.push_back(p.x);
+        out.push_back(p.y);
+    }
+    return out;
+}
+
+int SimLoopBridge::buildingKind(int i) const {
+    if (i < 0 || i >= static_cast<int>(env_.buildings.size())) return -1;
+    return env_.buildings[static_cast<std::size_t>(i)].kind;
+}
 
 // --- liveries (Phase 7.8b) -------------------------------------------------
 const char* SimLoopBridge::liveryName(int i) const {
@@ -734,6 +972,19 @@ int SimLoopBridge::zoneType(int zone) const {
     return static_cast<int>(zs[static_cast<std::size_t>(zone)].type);
 }
 
+int SimLoopBridge::agentLane(int i) const {
+    if (i < 0 || i >= static_cast<int>(agents_.size())) return -1;
+    return agents_[static_cast<std::size_t>(i)].agent.lane;
+}
+
+double SimLoopBridge::laneWidth(int lane) const {
+    return net_.lane(lane).width;
+}
+
+int SimLoopBridge::laneLanes(int lane) const {
+    return net_.lane(lane).lanes;
+}
+
 std::vector<double> SimLoopBridge::zonePoly(int zone, double stepM) const {
     std::vector<double> out;
     const auto& zs = job_.zones();
@@ -784,6 +1035,112 @@ std::uint64_t SimLoopBridge::stateHash() const {
         vals.push_back(static_cast<double>(job_.state().phase));
     }
     return core::hashDoubles(vals);
+}
+
+// --- pedestrians + terminals (Phase 9 prep) ---------------------------------
+void SimLoopBridge::pedPose(int i, double& x, double& y,
+                            double& yaw) const {
+    if (i < 0 || i >= static_cast<int>(peds_.size())) return;
+    const world::Pedestrian& p = peds_[static_cast<std::size_t>(i)];
+    x = p.x;
+    y = p.y;
+    yaw = p.yaw;
+}
+
+double SimLoopBridge::pedPhase(int i) const {
+    if (i < 0 || i >= static_cast<int>(peds_.size())) return 0.0;
+    return peds_[static_cast<std::size_t>(i)].phase;
+}
+
+void SimLoopBridge::terminalPose(int i, double& x, double& y) const {
+    if (i < 0 || i >= static_cast<int>(terminals_.size())) return;
+    const world::Terminal& t =
+        terminals_[static_cast<std::size_t>(i)];
+    const world::LaneSample smp =
+        net_.sampleLane(t.lane, 0.5 * (t.s0 + t.s1));
+    x = smp.x;
+    y = smp.y;
+}
+
+double SimLoopBridge::terminalRadius(int i) const {
+    if (i < 0 || i >= static_cast<int>(terminals_.size())) return 0.0;
+    const world::Terminal& t =
+        terminals_[static_cast<std::size_t>(i)];
+    return 0.5 * (t.s1 - t.s0);
+}
+
+const char* SimLoopBridge::terminalName(int i) const {
+    if (i < 0 || i >= static_cast<int>(terminals_.size())) return "";
+    return terminals_[static_cast<std::size_t>(i)].name.c_str();
+}
+
+// --- career & fleet economy (Phase 8) ---------------------------------------
+int SimLoopBridge::careerOfferId(int i) const {
+    if (i < 0 || i >= careerOfferCount()) return 0;
+    return career_.offers()[static_cast<std::size_t>(i)].id;
+}
+
+const char* SimLoopBridge::careerOfferCargo(int i) const {
+    if (i < 0 || i >= careerOfferCount()) return "";
+    return career_.offers()[static_cast<std::size_t>(i)].cargo.c_str();
+}
+
+double SimLoopBridge::careerOfferMassKg(int i) const {
+    if (i < 0 || i >= careerOfferCount()) return 0.0;
+    return career_.offers()[static_cast<std::size_t>(i)].massKg;
+}
+
+double SimLoopBridge::careerOfferValueEur(int i) const {
+    if (i < 0 || i >= careerOfferCount()) return 0.0;
+    return career_.offers()[static_cast<std::size_t>(i)].valueEur;
+}
+
+double SimLoopBridge::careerOfferDaysLeft(int i) const {
+    if (i < 0 || i >= careerOfferCount()) return 0.0;
+    const double left = career_.offers()[static_cast<std::size_t>(i)]
+                            .expiresT -
+                        t_;
+    return std::max(0.0, left / career_.config().dayLengthS);
+}
+
+const char* SimLoopBridge::driverName(int i) const {
+    if (i < 0 || i >= driverCount()) return "";
+    return career_.roster()[static_cast<std::size_t>(i)].name.c_str();
+}
+
+double SimLoopBridge::driverSkill(int i) const {
+    if (i < 0 || i >= driverCount()) return 0.0;
+    return career_.roster()[static_cast<std::size_t>(i)].skill;
+}
+
+double SimLoopBridge::driverWageEurPerDay(int i) const {
+    if (i < 0 || i >= driverCount()) return 0.0;
+    return career_.roster()[static_cast<std::size_t>(i)].wageEurPerDay;
+}
+
+bool SimLoopBridge::driverHired(int i) const {
+    if (i < 0 || i >= driverCount()) return false;
+    return career_.roster()[static_cast<std::size_t>(i)].hired;
+}
+
+const char* SimLoopBridge::ledgerLabel(int i) const {
+    if (i < 0 || i >= ledgerCount()) return "";
+    return career_.ledger()[static_cast<std::size_t>(i)].label.c_str();
+}
+
+double SimLoopBridge::ledgerAmount(int i) const {
+    if (i < 0 || i >= ledgerCount()) return 0.0;
+    return career_.ledger()[static_cast<std::size_t>(i)].amount;
+}
+
+double SimLoopBridge::ledgerBalance(int i) const {
+    if (i < 0 || i >= ledgerCount()) return 0.0;
+    return career_.ledger()[static_cast<std::size_t>(i)].balance;
+}
+
+double SimLoopBridge::ledgerTime(int i) const {
+    if (i < 0 || i >= ledgerCount()) return 0.0;
+    return career_.ledger()[static_cast<std::size_t>(i)].t;
 }
 
 } // namespace aura::engine

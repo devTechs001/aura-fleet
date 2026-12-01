@@ -41,6 +41,12 @@ The engine bay wears with distance, rpm and dust: a clogged filter or a tired
 belt derates the engine (SERVICE DUE lamp). Open the hood to inspect the
 bay (worst part shown in the HUD).
 
+**Buildings** (Phase 7.9b): city blocks cluster around every service
+zone (workshops at the garage, warehouses at the depot, towers at the
+pickup/parking), sheds and warehouses line the routes at strategic
+spots — all solid: drive into one and the truck bounces off with a
+thud and body damage.
+
 **Body rig** (Phase 7.8): the vehicle is drawn entirely from its data
 rig — casing panels, doors (swing as they open), mirrors (fold with **M**,
 break on impacts), luggage holds (drop with **J**), wheels, windscreen

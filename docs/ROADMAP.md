@@ -202,6 +202,91 @@ first (headless-tested), shell rendering second. Research:
   decals rendered as canvas textures, accent skirt stripes.
   Remaining for the shell art pass: real UV texture atlases + normal/
   roughness maps applied to the rig parts.
+- [x] **7.9b World structures**: procedural **buildings** (sim-side,
+  deterministic) — city clusters around every service zone (garages get
+  workshops + warehouses, depots get warehouses, others get blocks and
+  towers) plus strategic roadside structures at a 220 m stride
+  (alternating sides); hard clearance rules: ≥10 m from every lane
+  centerline, never in water, no overlaps, world-bounds capped; kinds
+  block/warehouse/shed/tower with footprint + floors (extrusion height
+  3.2 m/floor); **circle-vs-AABB collision** in the bridge (push out
+  along the shallowest axis, harder wall restitution −0.25, edge-counted
+  hits + `building_hit` one-shot + rig damage); JSON knobs
+  (`environment.buildings.perZone/zoneRadius/roadsideStride`); bridge +
+  shim getters; served to the web client (boxes with per-kind materials,
+  windows glow at night) and the top-down demo (footprints by kind).
+  49 buildings on the loop world (16 blocks / 14 warehouses / 15 sheds /
+  4 towers, floors 1–8).
+- [x] **7.9c Multi-lane roads**: every lane is a carriageway with a
+  **sub-lane count** (1–8, JSON `lanes`), width = sub-lanes × 3.5 m —
+  the biome roster: **city up to 8 (28 m)**, highway 4 (14 m),
+  connector 3 (10.5 m), village 2 (7 m), forest 1 (3.6 m single-track);
+  loader validates the widened range (2.5–30 m). **Traffic keeps to the
+  rightmost sub-lane**: per-agent `lateralTarget` = −(width/2 − 1.75),
+  drift-rate limited to 1 m/s so carriageway entries are smooth lane
+  changes; the bridge test asserts the settled offset after a lap
+  (guarded convergence wait) instead of a mid-transient instant.
+  Streetlights, roadside structures and building clearance are all
+  width-aware (wide city roads push everything out). Clients render the
+  carriageway width + sub-lane divider markings (3D) and per-lane widths
+  (top-down demo).
+- [x] **7.9d Off-road terrain**: **rivers expanded** (4 on the loop) with
+  two **fords** — authored shallow crossings where a river cuts a
+  connector lane (kFordMu 0.70 / roll ×3 / light drag: the truck wades
+  through with a splash instead of drowning; deep water off the ford is
+  unchanged grip-collapse); **six mud pits** off-road (kMudMu 0.35
+  dry-scaled by rain, roll ×6+, extra forward drag, spray, mud_splash
+  one-shot + entries edge-counted); placement audited geometrically
+  (rivers cross ONLY their intended lanes; pits ≥ r+6 m from every
+  lane). **Building corridor made edge-aware** (centre-distance allowed
+  footprints to overhang the road; now the footprint radius grows the
+  clearance — max(15, halfWidth+9) + radius, roadside offset bumped) —
+  caught by the mud drive-in test: a depot wall sat 3 m off the highway
+  shoulder. Sim probes mudAt/fordAt are public + headless-tested;
+  bridge applies the surface overrides + events; clients render mud
+  pools + ford strips (3D) and mud pools (top-down).
+- [x] **Phase 8 Career & fleet economy**: a persistent wallet (EUR 25k
+  start) with a capped **ledger** (delivery pay credits, running-cost
+  charges may go into debt, purchases are strict spends); the **contract
+  board** (5 deterministic offers - cargo/mass/value/2-day expiry,
+  monotonic ids) installs the accepted contract on the NEXT load cycle
+  (pending config survives vehicle switches); **driver roster** (5 named
+  drivers, skill 0.5-0.9) - hiring charges wages + credits skill-scaled
+  haulage at every day rollover (600 s, matching the daylight cycle);
+  **ownership** gates vehicle + livery selection (starter fleet: truck +
+  coach with base liveries; catalogue EUR 12k-45k); the job loop now
+  CYCLES (Complete flashes 5 s, cargo mass leaves the vehicle, NeedsLoad
+  arms again - continuous career). Bridge mirrors every job-money delta
+  into the wallet; server serves the career state + POST /career
+  (accept/hire/buyVehicle/buyLivery) and GATES /vehicle + /livery on
+  ownership; 3D client: career panel on [P] (board, drivers, fleet,
+  liveries, ledger) + HUD wallet/day line; top-down demo draws the
+  career line.
+- [x] **8.1 Driving feel + wheel realism**: every raw input now passes a
+  **smoothing layer** in the bridge (rate-limited pedals: throttle 2.6/s
+  up 4.5/s down, brake 4/6; **steering rate falls with speed** 1.6 -> 0.6
+  full-scale/s by 22 m/s — no more full-lock flicks at highway pace;
+  return-to-center on release; dither kill near center). Raw targets
+  persist across the frame substeps; tests get `setPlayerInputsRaw`
+  (exact trajectories, 9 test files use it) and the smoothing contract is
+  headless-tested. **Autopilot rewritten**: wrap-aware aim point (closed
+  lanes wrap the seam — no more s=1000->0 snap; open connectors clamp),
+  in-segment interpolation, gain 1.15 — probe: steering rate max 0.012/
+  frame, lane hold +-1.5 m worst-case at corners, no heading snap. **The
+  wheels were spinning BACKWARDS** (sign) off clutch-slip omega: they now
+  roll ground-truth omega = u/r (`wRoll`), correct sign, front steer in
+  RADIANS at the physical max angle with its own smoothing (`stSt`).
+- [ ] **Phase 9 (scope): humans — pedestrians, passengers, bus terminals**
+  (PREP SHIPPED in this slice): `terminals` world JSON (3 on the loop:
+  village / city / east-city stop), `world/pedestrians` module —
+  deterministic generation (8 per terminal on the sidewalk line: lane
+  edge + 2.5 m, j01 jitter, no RNG), patrol + deterministic pause
+  schedule + gait phase, sidewalk pinned (headless-tested: window
+  bounds, lateral offset, determinism, bridge API); 3D client renders
+  bus shelters at terminals + walking humans (torso/head/legs, leg
+  swing, walk bob). NEXT: boarding AI (passengers queue at stops, board
+  the player's bus through doors, fare = career income), pedestrian
+  crossing hazard + traffic yield.
 **Exit:** a stranger notices the body, the bay and the world: dirt is earned
 and washed off, garage visits feel like real workmanship, and time/weather/
 surface change how the truck looks, sounds and handles.

@@ -153,7 +153,8 @@ void stepTrafficAgent(const RoadNetwork& net, const Weather& weather,
     }
     const LaneSample aim = net.sampleLane(targetLane, sTarget);
     const double alpha = wrapAngle(aim.heading - st.yaw) +
-                         std::atan(-tune.lateralGain * agent.lateral /
+                         std::atan(-tune.lateralGain *
+                                   (agent.lateral - agent.lateralTarget) /
                                    std::max(lookahead, 1.0));
     const double L = p.a + p.b;
     const double delta =

@@ -115,6 +115,37 @@ protected:
                              &AuraSimLoop::getStreetlightCount);
         ClassDB::bind_method(D_METHOD("get_streetlight_pose", "index"),
                              &AuraSimLoop::getStreetlightPose);
+        // buildings (Phase 7.9b)
+        ClassDB::bind_method(D_METHOD("get_career_balance"),
+                             &AuraSimLoop::getCareerBalance);
+        ClassDB::bind_method(D_METHOD("get_career_day"),
+                             &AuraSimLoop::getCareerDay);
+        ClassDB::bind_method(D_METHOD("get_driver_count"),
+                             &AuraSimLoop::getDriverCount);
+        ClassDB::bind_method(D_METHOD("is_driver_hired", "index"),
+                             &AuraSimLoop::isDriverHired);
+        ClassDB::bind_method(D_METHOD("hire_driver", "index"),
+                             &AuraSimLoop::hireDriver);
+        ClassDB::bind_method(D_METHOD("get_mud_count"),
+                             &AuraSimLoop::getMudCount);
+        ClassDB::bind_method(D_METHOD("get_mud_pose", "index"),
+                             &AuraSimLoop::getMudPose);
+        ClassDB::bind_method(D_METHOD("get_mud_radius", "index"),
+                             &AuraSimLoop::getMudRadius);
+        ClassDB::bind_method(D_METHOD("get_lane_width", "lane"),
+                             &AuraSimLoop::getLaneWidth);
+        ClassDB::bind_method(D_METHOD("get_lane_lanes", "lane"),
+                             &AuraSimLoop::getLaneLanes);
+        ClassDB::bind_method(D_METHOD("get_building_count"),
+                             &AuraSimLoop::getBuildingCount);
+        ClassDB::bind_method(D_METHOD("get_building_pose", "index"),
+                             &AuraSimLoop::getBuildingPose);
+        ClassDB::bind_method(D_METHOD("get_building_dims", "index"),
+                             &AuraSimLoop::getBuildingDims);
+        ClassDB::bind_method(D_METHOD("get_building_kind", "index"),
+                             &AuraSimLoop::getBuildingKind);
+        ClassDB::bind_method(D_METHOD("get_building_floors", "index"),
+                             &AuraSimLoop::getBuildingFloors);
         // audio flavours (Phase 7.6): layered mix + event one-shots
         ClassDB::bind_method(D_METHOD("get_audio_harmonic", "k"),
                              &AuraSimLoop::getAudioHarmonic);
@@ -418,6 +449,49 @@ public:
     void setHeadlightAuto(bool on) { bridge_.setHeadlightAuto(on); }
     bool isHeadlightAuto() const { return bridge_.headlightAuto(); }
     int getStreetlightCount() const { return bridge_.streetlightCount(); }
+    double getCareerBalance() const { return bridge_.careerBalance(); }
+    int getCareerDay() const { return bridge_.careerDay(); }
+    int getDriverCount() const { return bridge_.driverCount(); }
+    bool isDriverHired(int index) const {
+        return bridge_.driverHired(index);
+    }
+    bool hireDriver(int index) { return bridge_.careerHire(index); }
+
+    int getMudCount() const { return bridge_.mudCount(); }
+    Vector2 getMudPose(int index) const {
+        double x = 0, y = 0;
+        bridge_.mudPose(index, x, y);
+        return Vector2(x, y);
+    }
+    float getMudRadius(int index) const {
+        return static_cast<float>(bridge_.mudRadius(index));
+    }
+
+    double getLaneWidth(int lane) const {
+        return bridge_.laneWidth(lane);
+    }
+    int getLaneLanes(int lane) const {
+        return bridge_.laneLanes(lane);
+    }
+
+    int getBuildingCount() const { return bridge_.buildingCount(); }
+    Vector2 getBuildingPose(int index) const {
+        double x = 0, y = 0;
+        bridge_.buildingPose(index, x, y);
+        return Vector2(x, y);
+    }
+    Vector2 getBuildingDims(int index) const {
+        double w = 0, h = 0;
+        bridge_.buildingDims(index, w, h);
+        return Vector2(w, h);
+    }
+    int getBuildingKind(int index) const {
+        return bridge_.buildingKind(index);
+    }
+    int getBuildingFloors(int index) const {
+        return bridge_.buildingFloors(index);
+    }
+
     Vector2 getStreetlightPose(int index) const {
         double x = 0, y = 0;
         bridge_.streetlightPose(index, x, y);

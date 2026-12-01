@@ -126,13 +126,37 @@ struct Autopilot {
                 best = i;
             }
         }
-        const double look = std::clamp(6.0 + 0.9 * u, 8.0, 45.0);
-        const std::size_t ahead = std::min(
-            laneCache.size() - 1, best + static_cast<std::size_t>(look / 5.0));
-        const double aimHeading = std::atan2(laneCache[ahead][1] - py,
-                                             laneCache[ahead][0] - px);
+        // Aim point: walk look/5 segments forward from the nearest point.
+        // Closed-loop lanes WRAP (no seam snap at s = 1000 -> 0); open
+        // connectors clamp to the last point. Interpolate inside the
+        // segment so the aim slides smoothly at corner geometry.
+        const double look = std::clamp(8.0 + 0.8 * u, 10.0, 40.0);
+        const bool closed =
+            std::hypot(laneCache.front()[0] - laneCache.back()[0],
+                       laneCache.front()[1] - laneCache.back()[1]) < 2.0;
+        const std::size_t n = laneCache.size();
+        double stepsF = look / 5.0;
+        std::size_t seg = best;
+        while (stepsF >= 1.0) {
+            if (seg + 1 < n) {
+                seg = seg + 1;
+            } else if (closed) {
+                seg = 0;
+            } else {
+                break; // open lane: clamp at the end
+            }
+            stepsF -= 1.0;
+        }
+        const std::size_t nxt =
+            (seg + 1 < n) ? seg + 1 : (closed ? 0 : seg);
+        const double frac = std::clamp(stepsF, 0.0, 1.0);
+        const double aimX = laneCache[seg][0] +
+                            frac * (laneCache[nxt][0] - laneCache[seg][0]);
+        const double aimY = laneCache[seg][1] +
+                            frac * (laneCache[nxt][1] - laneCache[seg][1]);
+        const double aimHeading = std::atan2(aimY - py, aimX - px);
         const double err = wrapAngle(aimHeading - yaw);
-        steer = std::clamp(1.6 * err, -1.0, 1.0);
+        steer = std::clamp(1.15 * err, -1.0, 1.0); // sim smooths the rate
         const int target = (br.jobPhase() >= 2 && br.jobPhase() <= 3)
                                ? wc.parkingZone
                                : wc.depotZone;
@@ -167,6 +191,17 @@ struct GameServer {
     double manualTimer{0.0};
     double lastTh{0.0}, lastBr{0.0}, lastSt{0.0};
     std::atomic<bool> running{true};
+
+    // Fleet catalogue (Phase 8): base price per vehicle class.
+    static double vehiclePrice(const std::string& n) {
+        if (n == "scania") return 45000.0;
+        if (n == "renault") return 26000.0;
+        if (n == "man") return 21000.0;
+        if (n == "tractor") return 24000.0;
+        if (n == "midibus") return 18000.0;
+        if (n == "coach") return 36000.0;
+        return 28000.0; // rigid truck
+    }
 
     static const char* defPath(const std::string& name) {
         if (name == "coach")
@@ -252,7 +287,9 @@ struct GameServer {
         for (int l = 0; l < bridge.laneCount(); ++l) {
             const std::vector<double> poly = bridge.lanePoly(l, 6.0);
             if (l) o << ",";
-            o << "{\"surface\":" << bridge.laneSurface(l) << ",\"pts\":[";
+            o << "{\"surface\":" << bridge.laneSurface(l)
+              << ",\"w\":" << bridge.laneWidth(l)
+              << ",\"n\":" << bridge.laneLanes(l) << ",\"pts\":[";
             for (std::size_t i = 0; i + 1 < poly.size(); i += 2) {
                 if (i) o << ",";
                 o << "[" << poly[i] << "," << poly[i + 1] << "]";
@@ -311,6 +348,43 @@ struct GameServer {
             }
             o << "]}";
         }
+        o << "],\"terminals\":[";
+        for (int i = 0; i < bridge.terminalCount(); ++i) {
+            double tx = 0.0, ty = 0.0;
+            bridge.terminalPose(i, tx, ty);
+            if (i) o << ",";
+            o << "[" << tx << "," << ty << "," << bridge.terminalRadius(i)
+              << "]";
+        }
+        o << "],\"mudpits\":[";
+        for (int m = 0; m < bridge.mudCount(); ++m) {
+            double mx2 = 0.0, my2 = 0.0;
+            bridge.mudPose(m, mx2, my2);
+            if (m) o << ",";
+            o << "[" << mx2 << "," << my2 << "," << bridge.mudRadius(m)
+              << "]";
+        }
+        o << "],\"fords\":[";
+        for (int f = 0; f < bridge.fordCount(); ++f) {
+            const std::vector<double> fp = bridge.fordPoly(f, 3.0);
+            if (f) o << ",";
+            o << "[";
+            for (std::size_t k = 0; k < fp.size(); ++k) {
+                if (k) o << ",";
+                o << fp[k];
+            }
+            o << "]";
+        }
+        o << "],\"buildings\":[";
+        for (int b2 = 0; b2 < bridge.buildingCount(); ++b2) {
+            double bx = 0.0, by = 0.0, bw = 0.0, bh = 0.0;
+            bridge.buildingPose(b2, bx, by);
+            bridge.buildingDims(b2, bw, bh);
+            if (b2) o << ",";
+            o << "[" << bx << "," << by << "," << bw << "," << bh << ","
+              << bridge.buildingFloors(b2) << "," << bridge.buildingKind(b2)
+              << "]";
+        }
         o << "],\"lights\":[";
         for (int s = 0; s < bridge.streetlightCount(); ++s) {
             double x = 0.0, y = 0.0;
@@ -345,6 +419,8 @@ struct GameServer {
           << ",\"dirt\":" << bridge.bodyDirt()
           << ",\"steer\":" << bridge.playerSteerAngle()
           << ",\"wSpin\":" << bridge.playerWheelOmega()
+          << ",\"wRoll\":" << bridge.playerRollOmega()
+          << ",\"stSt\":" << bridge.smoothedSteer()
           << "},\"input\":{\"th\":" << lastTh << ",\"br\":" << lastBr
           << ",\"st\":" << lastSt << "},\"doors\":{\"dl\":" << c.doorLeft
           << ",\"dr\":" << c.doorRight << ",\"wl\":" << c.windowLeft
@@ -410,13 +486,73 @@ struct GameServer {
           << bridge.jobPhase() << ",\"cargo\":" << bridge.jobCargoKg()
           << ",\"money\":" << bridge.jobMoneyEur()
           << ",\"fuel\":" << bridge.jobFuelFrac()
-          << ",\"dist\":" << bridge.playerDistance() << "},\"auto\":"
+          << ",\"dist\":" << bridge.playerDistance()
+          << "},\"car\":{\"bal\":" << bridge.careerBalance()
+          << ",\"day\":" << bridge.careerDay()
+          << ",\"pend\":" << (bridge.careerHasPending() ? "1" : "0")
+          << ",\"veh\":\"" << jsonEscape(vehicleName) << "\"";
+        o << ",\"offers\":[";
+        for (int i = 0; i < bridge.careerOfferCount(); ++i) {
+            if (i) o << ",";
+            o << "{\"id\":" << bridge.careerOfferId(i)
+              << ",\"c\":\"" << jsonEscape(bridge.careerOfferCargo(i))
+              << "\",\"kg\":" << bridge.careerOfferMassKg(i)
+              << ",\"val\":" << bridge.careerOfferValueEur(i)
+              << ",\"d\":" << bridge.careerOfferDaysLeft(i) << "}";
+        }
+        o << "],\"drv\":[";
+        for (int i = 0; i < bridge.driverCount(); ++i) {
+            if (i) o << ",";
+            o << "{\"n\":\"" << jsonEscape(bridge.driverName(i))
+              << "\",\"sk\":" << bridge.driverSkill(i)
+              << ",\"w\":" << bridge.driverWageEurPerDay(i)
+              << ",\"h\":" << (bridge.driverHired(i) ? 1 : 0) << "}";
+        }
+        o << "],\"ownl\":[";
+        for (int i = 0; i < bridge.liveryCount(); ++i) {
+            const std::string key =
+                vehicleName + "/" + std::to_string(i);
+            if (i) o << ",";
+            o << "[\"" << jsonEscape(key) << "\","
+              << (bridge.careerOwnsLivery(key) ? 1 : 0) << "]";
+        }
+        o << "]";
+        o << ",\"ownv\":[";
+        {
+            const char* kVehicles[] = {"truck",   "coach",  "midibus",
+                                       "tractor", "scania", "renault",
+                                       "man"};
+            bool first = true;
+            for (const char* v : kVehicles) {
+                if (!bridge.careerOwnsVehicle(v)) continue;
+                if (!first) o << ",";
+                o << "\"" << v << "\"";
+                first = false;
+            }
+        }
+        o << "],\"ledger\":[";
+        for (int i = 0; i < bridge.ledgerCount() && i < 10; ++i) {
+            if (i) o << ",";
+            o << "{\"l\":\"" << jsonEscape(bridge.ledgerLabel(i))
+              << "\",\"a\":" << bridge.ledgerAmount(i)
+              << ",\"b\":" << bridge.ledgerBalance(i) << "}";
+        }
+        o << "]}";
+        o << ",\"auto\":"
           << ((manualTimer <= 0.0) ? "true" : "false") << ",\"agents\":[";
         for (int i = 0; i < bridge.agentCount(); ++i) {
             double ax = 0.0, ay = 0.0, ayaw = 0.0;
             bridge.agentPose(i, ax, ay, ayaw);
             if (i) o << ",";
             o << "[" << ax << "," << ay << "," << ayaw << "]";
+        }
+        o << "],\"peds\":[";
+        for (int i = 0; i < bridge.pedCount(); ++i) {
+            double px3 = 0.0, py3 = 0.0, pyaw = 0.0;
+            bridge.pedPose(i, px3, py3, pyaw);
+            if (i) o << ",";
+            o << "[" << px3 << "," << py3 << "," << pyaw << ","
+              << bridge.pedPhase(i) << "]";
         }
         o << "],\"rig\":{\"len\":" << bridge.shellLength()
           << ",\"wid\":" << bridge.shellWidth() << ",\"hgt\":"
@@ -489,18 +625,87 @@ void handle(int fd, const std::string& req) {
             if (q != std::string::npos) {
                 const std::string name = body.substr(p + 8, q - p - 8);
                 std::lock_guard<std::mutex> lock(g.mtx);
-                g.loadVehicle(name);
+                if (!g.bridge.careerOwnsVehicle(name)) {
+                    payload = "{\"ok\":false,\"err\":\"not owned\"}";
+                } else {
+                    g.loadVehicle(name);
+                    payload = "{\"ok\":true}";
+                }
             }
         }
-        payload = "{\"ok\":true}";
+        if (payload.empty()) payload = "{\"ok\":true}";
     } else if (route.rfind("/livery", 0) == 0) {
         const std::size_t p = body.find("\"i\":");
         if (p != std::string::npos) {
             const int i = std::atoi(body.c_str() + p + 4);
             std::lock_guard<std::mutex> lock(g.mtx);
-            g.bridge.setLivery(i);
+            const std::string key =
+                g.vehicleName + "/" + std::to_string(i);
+            if (!g.bridge.careerOwnsLivery(key)) {
+                payload = "{\"ok\":false,\"err\":\"buy first\"}";
+            } else {
+                g.bridge.setLivery(i);
+                payload = "{\"ok\":true}";
+            }
         }
-        payload = "{\"ok\":true}";
+        if (payload.empty()) payload = "{\"ok\":true}";
+    } else if (route.rfind("/career", 0) == 0) {
+        auto grabStr = [&](const char* key) {
+            const std::string k = std::string("\"") + key + "\":\"";
+            const std::size_t p = body.find(k);
+            if (p == std::string::npos) return std::string();
+            const std::size_t q = body.find('"', p + k.size());
+            if (q == std::string::npos) return std::string();
+            return body.substr(p + k.size(), q - p - k.size());
+        };
+        const std::string op = grabStr("op");
+        std::lock_guard<std::mutex> lock(g.mtx);
+        bool ok = false;
+        const char* errTxt = "bad op";
+        if (op == "accept") {
+            const std::size_t p = body.find("\"id\":");
+            if (p != std::string::npos) {
+                const int id = std::atoi(body.c_str() + p + 5);
+                ok = g.bridge.careerAcceptOffer(id);
+                if (!ok) errTxt = "unknown offer";
+            }
+        } else if (op == "hire") {
+            const std::size_t p = body.find("\"i\":");
+            if (p != std::string::npos) {
+                const int i = std::atoi(body.c_str() + p + 4);
+                ok = g.bridge.careerHire(i);
+                if (!ok) errTxt = "already hired";
+            }
+        } else if (op == "buyVehicle") {
+            const std::string name = grabStr("name");
+            const double price = g.vehiclePrice(name);
+            ok = !name.empty() &&
+                 g.bridge.careerBuyVehicle(name, price);
+            if (!ok) {
+                errTxt = g.bridge.careerOwnsVehicle(name)
+                             ? "already owned"
+                             : "insufficient funds";
+            }
+        } else if (op == "buyLivery") {
+            const std::size_t p = body.find("\"i\":");
+            if (p != std::string::npos) {
+                const int i = std::atoi(body.c_str() + p + 4);
+                const std::string key =
+                    g.vehicleName + "/" + std::to_string(i);
+                ok = g.bridge.careerBuyLivery(
+                    key, g.bridge.liveryPrice(i));
+                if (!ok) errTxt = "insufficient funds";
+            }
+        }
+        char buf[96];
+        if (ok) {
+            std::snprintf(buf, sizeof(buf), "{\"ok\":true,\"bal\":%.2f}",
+                          g.bridge.careerBalance());
+        } else {
+            std::snprintf(buf, sizeof(buf),
+                          "{\"ok\":false,\"err\":\"%s\"}", errTxt);
+        }
+        payload = buf;
     } else if (route.rfind("/action", 0) == 0) {
         const std::size_t p = body.find("\"name\":\"");
         std::string name;

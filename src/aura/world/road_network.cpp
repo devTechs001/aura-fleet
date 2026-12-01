@@ -16,7 +16,9 @@ using json = nlohmann::json;
 
 constexpr double kStationSpacing = 4.0;   // resample resolution [m]
 constexpr double kMuMin = 0.2, kMuMax = 1.0;
-constexpr double kWidthMin = 2.5, kWidthMax = 6.0;
+// Width = carriageway width (Phase 7.9c multi-lane): 1 lane (3.5) up to
+// 8 city sub-lanes (8 x 3.5 = 28 m) + margin.
+constexpr double kWidthMin = 2.5, kWidthMax = 30.0;
 
 double wrapAngle(double a) {
     while (a > M_PI) a -= 2.0 * M_PI;
@@ -242,6 +244,7 @@ bool loadRoadNetwork(const std::filesystem::path& path, RoadNetwork& out,
             lane.id = lj.at("id").get<int>();
             lane.closed = lj.value("closed", false);
             lane.width = lj.at("width").get<double>();
+            lane.lanes = std::clamp(lj.value("lanes", 2), 1, 8);
             lane.speedLimit = lj.at("speedLimit").get<double>();
             lane.mu = lj.at("mu").get<double>();
             lane.biome = lj.value("biome", "connector");

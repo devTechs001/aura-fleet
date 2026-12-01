@@ -26,6 +26,9 @@ struct TrafficAgentState {
     int redViolations{0};   // crossed a stop line while the light was red
     int laneSwitches{0};
     bool initialized{false};
+    // Carriageway sub-lane target (Phase 7.9c): + = left, 0 = centerline.
+    // Wide roads keep agents in the rightmost lane.
+    double lateralTarget{0.0};
 };
 
 struct TrafficAgentView {

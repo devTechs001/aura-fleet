@@ -1,5 +1,10 @@
 #include "aura/world/environment.hpp"
 
+#include "aura/world/job_system.hpp"
+
+#include <algorithm>
+#include <cmath>
+
 #include <algorithm>
 #include <cmath>
 #include <fstream>
@@ -45,6 +50,149 @@ const TreeObstacle* treeAt(const EnvironmentWorld& env, double x, double y,
     return nullptr;
 }
 
+namespace {
+
+// Deterministic jitter in [0, 1] (irrational steps — no RNG, same JSON
+// always yields the same city).
+double j01(double i, double salt) {
+    return 0.5 + 0.5 * std::sin(i * 2.399963 + salt * 1.618034);
+}
+
+// Conservative collision radius of an axis-aligned footprint (the probe
+// itself is circle-vs-AABB; this is for spacing/rejection checks).
+double buildingRadius(const Building& b) {
+    return 0.5 * std::sqrt(b.w * b.w + b.h * b.h) * 0.62;
+}
+
+} // namespace
+
+const MudPatch* mudAt(const EnvironmentWorld& env, double x, double y) {
+    for (const MudPatch& m : env.mudPatches) {
+        const double dx = x - m.x, dy = y - m.y;
+        if (dx * dx + dy * dy < m.r * m.r) return &m;
+    }
+    return nullptr;
+}
+
+const Ford* fordAt(const EnvironmentWorld& env, int lane, double s) {
+    for (const Ford& f : env.fords) {
+        if (f.lane == lane && s >= f.s0 && s <= f.s1) return &f;
+    }
+    return nullptr;
+}
+
+const Building* buildingAt(const EnvironmentWorld& env, double x, double y,
+                           double vehicleRadius) {
+    for (const Building& b : env.buildings) {
+        const double cx = std::clamp(x, b.x - 0.5 * b.w, b.x + 0.5 * b.w);
+        const double cy = std::clamp(y, b.y - 0.5 * b.h, b.y + 0.5 * b.h);
+        const double dx = x - cx, dy = y - cy;
+        if (dx * dx + dy * dy < vehicleRadius * vehicleRadius) return &b;
+    }
+    return nullptr;
+}
+
+void generateBuildings(const RoadNetwork& net,
+                       const std::vector<Zone>& zones,
+                       const BuildingConfig& cfg,
+                       EnvironmentWorld& out) {
+    out.buildings.clear();
+    auto fits = [&](double x, double y, double r) {
+        if (std::sqrt(x * x + y * y) > 1200.0) return false;
+        // Road corridor: keep clear of every carriageway — buildings sit
+        // at least 9 m beyond the road edge (off-road driving + wide
+        // multi-lane roads made the old 3 m margin a wall trap).
+        for (std::size_t li = 0; li < net.lanes.size(); ++li) {
+            const LaneProjection p =
+                net.projectToLane(static_cast<int>(li), x, y);
+            const double clearance =
+                std::max(15.0, 0.5 * net.lanes[li].width + 9.0);
+            // The EDGE must clear the corridor, not just the centre:
+            // grow the check by the footprint's conservative radius.
+            if (p.distance >= 0.0 && p.distance < clearance + r)
+                return false;
+        }
+        // Never in water.
+        for (const RiverPath& rv : out.rivers) {
+            const double d = riverDistance(rv, x, y);
+            if (d >= 0.0 && d < 0.5 * rv.width + r) return false;
+        }
+        // No overlaps.
+        for (const Building& b : out.buildings) {
+            const double dx = b.x - x, dy = b.y - y;
+            const double rr = buildingRadius(b) + r;
+            if (dx * dx + dy * dy < rr * rr) return false;
+        }
+        return true;
+    };
+    auto tryPlace = [&](double x, double y, int kind, int salt) {
+        Building b;
+        b.kind = kind;
+        if (kind == 1) { // warehouse: long, low
+            b.w = 18.0 + 8.0 * j01(salt, 3.1);
+            b.h = 10.0 + 4.0 * j01(salt, 5.7);
+            b.floors = 1;
+        } else if (kind == 2) { // shed / workshop
+            b.w = 8.0 + 4.0 * j01(salt, 7.3);
+            b.h = 6.0 + 3.0 * j01(salt, 9.1);
+            b.floors = 1;
+        } else if (kind == 3) { // tower
+            b.w = 12.0 + 4.0 * j01(salt, 2.2);
+            b.h = 12.0 + 4.0 * j01(salt, 4.4);
+            b.floors = 6 + static_cast<int>(3 * j01(salt, 6.6));
+        } else { // city block
+            b.w = 10.0 + 6.0 * j01(salt, 1.1);
+            b.h = 8.0 + 6.0 * j01(salt, 8.8);
+            b.floors = 2 + static_cast<int>(3 * j01(salt, 5.5));
+        }
+        b.x = x;
+        b.y = y;
+        if (!fits(x, y, buildingRadius(b))) return false;
+        out.buildings.push_back(b);
+        return true;
+    };
+    // City clusters around every service zone (garages get workshops,
+    // depots get warehouses, the rest get blocks + the occasional tower).
+    int salt = 0;
+    for (const Zone& z : zones) {
+        if (z.lane < 0 || z.lane >= static_cast<int>(net.lanes.size()))
+            continue;
+        const LaneSample mid = net.sampleLane(z.lane, 0.5 * (z.s0 + z.s1));
+        for (int i = 0; i < cfg.perZone; ++i) {
+            const double ang = i * 2.399963 + salt * 1.618034;
+            const double rad =
+                cfg.zoneRadius * (0.55 + 0.45 * j01(i, salt + 0.7));
+            const double x = mid.x + std::cos(ang) * rad;
+            const double y = mid.y + std::sin(ang) * rad;
+            int kind = 0;
+            if (z.type == ZoneType::Garage) kind = (i % 2 == 0) ? 2 : 1;
+            else if (z.type == ZoneType::Depot) kind = (i % 3 == 0) ? 1 : 0;
+            else kind = (i % 4 == 0) ? 3 : 0;
+            tryPlace(x, y, kind, salt * 31 + i);
+            ++salt;
+        }
+        ++salt;
+    }
+    // Roadside strategic structures: warehouses/sheds at a fixed stride,
+    // alternating sides, outside the corridor.
+    for (std::size_t li = 0; li < net.lanes.size(); ++li) {
+        const Lane& lane = net.lanes[li];
+        int i = 0;
+        for (double s = 0.5 * cfg.roadsideStride; s < lane.length;
+             s += cfg.roadsideStride) {
+            const LaneSample sm = net.sampleLane(static_cast<int>(li), s);
+            const double side = (i % 2 == 0) ? 1.0 : -1.0;
+            const double off = side * ((0.5 * lane.width + 14.0) +
+                                       7.0 * j01(i, li * 2.7 + 1.0));
+            const double x = sm.x - std::sin(sm.heading) * off;
+            const double y = sm.y + std::cos(sm.heading) * off;
+            const int kind = (i % 3 == 0) ? 1 : (i % 3 == 1) ? 2 : 0;
+            tryPlace(x, y, kind, static_cast<int>(li) * 97 + i);
+            ++i;
+        }
+    }
+}
+
 bool loadEnvironment(const std::filesystem::path& path,
                      const RoadNetwork& net, EnvironmentWorld& out,
                      std::string& error) {
@@ -63,6 +211,9 @@ bool loadEnvironment(const std::filesystem::path& path,
     out.trees.clear();
     out.rivers.clear();
     out.streetlights.clear();
+    out.buildings.clear();
+    out.mudPatches.clear();
+    out.fords.clear();
     // Streetlights: deterministic 45 m grid on paved city lanes (sett),
     // alternating sides — placed regardless of the optional section.
     // NOTE: sampleLane indexes the lane VECTOR; JSON ids may skip (10, 11),
@@ -73,7 +224,8 @@ bool loadEnvironment(const std::filesystem::path& path,
         bool side = true;
         for (double s = 30.0; s < lane.length; s += 45.0) {
             const LaneSample sm = net.sampleLane(static_cast<int>(li), s);
-            const double off = side ? 5.5 : -5.5;
+            const double off = (side ? 1.0 : -1.0) *
+                               (0.5 * lane.width + 1.5);
             Streetlight sl;
             sl.lane = static_cast<int>(li); // vector index (ids may skip)
             sl.s = s;
@@ -83,6 +235,58 @@ bool loadEnvironment(const std::filesystem::path& path,
             side = !side;
         }
     }
+    // Buildings (Phase 7.9b): city clusters at the service zones +
+    // strategic roadside structures. Optional knob section overrides.
+    {
+        BuildingConfig bcfg;
+        if (j.contains("environment") &&
+            j.at("environment").contains("buildings") &&
+            j.at("environment").at("buildings").is_object()) {
+            const json& bj = j.at("environment").at("buildings");
+            bcfg.perZone = bj.value("perZone", bcfg.perZone);
+            bcfg.zoneRadius = bj.value("zoneRadius", bcfg.zoneRadius);
+            bcfg.roadsideStride =
+                bj.value("roadsideStride", bcfg.roadsideStride);
+        }
+        std::vector<Zone> zones;
+        std::string zerr;
+        if (world::JobSystem::loadZones(path, zones, zerr)) {
+            generateBuildings(net, zones, bcfg, out);
+        }
+    }
+
+    // Off-road terrain (Phase 7.9d): mud pits + fords. Authored arrays.
+    if (j.contains("environment") && j.at("environment").is_object()) {
+        const json& env = j.at("environment");
+        try {
+            if (env.contains("mudpits") && env.at("mudpits").is_array()) {
+                for (const json& mj : env.at("mudpits")) {
+                    MudPatch m;
+                    m.x = mj.at("x").get<double>();
+                    m.y = mj.at("y").get<double>();
+                    m.r = mj.value("r", 8.0);
+                    if (m.r > 1.0) out.mudPatches.push_back(m);
+                }
+            }
+            if (env.contains("fords") && env.at("fords").is_array()) {
+                for (const json& fj : env.at("fords")) {
+                    Ford f;
+                    f.lane = fj.value("lane", -1);
+                    f.s0 = fj.value("s0", 0.0);
+                    f.s1 = fj.value("s1", 0.0);
+                    if (f.lane >= 0 &&
+                        f.lane < static_cast<int>(net.lanes.size()) &&
+                        f.s1 > f.s0) {
+                        out.fords.push_back(f);
+                    }
+                }
+            }
+        } catch (const std::exception& e) {
+            error = std::string("off-road terrain JSON error: ") + e.what();
+            return false;
+        }
+    }
+
     if (!j.contains("environment")) return true; // optional section
 
     const json& env = j.at("environment");

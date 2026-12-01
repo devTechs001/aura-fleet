@@ -93,7 +93,7 @@ AURA_TEST(bridge_pneumatic_release_jake_brake_and_door_hiss) {
             br.setCockpitTargets(1.0, -1.0, -1.0, -1.0, -1, false, false,
                                  false); // door open (target edge)
         }
-        br.setPlayerInputs(th, bk, 0.0);
+        br.setPlayerInputsRaw(th, bk, 0.0);
         br.stepFrame(1.0 / 60.0);
         for (int e = 0; e < br.audioEventCount(); ++e) {
             const std::string n = br.audioEventName(e);

@@ -15,6 +15,8 @@
 #include "aura/sim/vehicle_sim.hpp"
 #include "aura/world/audio_model.hpp"
 #include "aura/world/camera_rig.hpp"
+#include "aura/world/career.hpp"
+#include "aura/world/pedestrians.hpp"
 #include "aura/world/vehicle_rig.hpp"
 #include "aura/rt/vehicle_defs.hpp"
 #include "aura/world/cockpit.hpp"
@@ -64,10 +66,14 @@ public:
     double agentDistance(int i) const;
     double agentLateral(int i) const;
     int agentLaneSwitches(int i) const;
+    int agentLane(int i) const; // current lane index (vector order)
     int agentRedViolations(int i) const;
 
     // --- player -------------------------------------------------------------
     void setPlayerInputs(double throttle, double brake, double steer);
+    // Test/shell escape hatch: set controls WITHOUT the smoothing ramp
+    // (exact trajectories for collision/audio tests).
+    void setPlayerInputsRaw(double throttle, double brake, double steer);
     double playerSpeed() const;
     double playerDistance() const;
     void playerPose(double& x, double& y, double& yaw) const;
@@ -75,6 +81,16 @@ public:
     // angular velocity (wheel spin/roll animation).
     double playerSteerAngle() const { return player_.steerAngle; }
     double playerWheelOmega() const { return player_.omega[1]; }
+    // Ground-truth rolling rate (rad/s): wheels roll with the GROUND,
+    // not the clutch — launch no longer spins the tyres on the spot.
+    double playerRollOmega() const {
+        const double r = playerParams_.wheelRadius;
+        return r > 0.05 ? player_.u / r : 0.0;
+    }
+    // Smoothed control state (tests + HUD).
+    double smoothedThrottle() const { return smTh_; }
+    double smoothedBrake() const { return smBr_; }
+    double smoothedSteer() const { return smSt_; }
 
     // --- interactive cockpit (real mechanics) --------------------------------
     // Targets are applied at the next step; -1 = keep current.
@@ -130,6 +146,29 @@ public:
     int treeHits() const { return treeHits_; }
     bool waterContact() const { return waterContact_; }
     int waterEntries() const { return waterEntries_; }
+    // Buildings (Phase 7.9b): city blocks + roadside structures.
+    int buildingCount() const {
+        return static_cast<int>(env_.buildings.size());
+    }
+    // Off-road terrain (Phase 7.9d).
+    int mudCount() const {
+        return static_cast<int>(env_.mudPatches.size());
+    }
+    void mudPose(int i, double& x, double& y) const;
+    double mudRadius(int i) const;
+    int fordCount() const { return static_cast<int>(env_.fords.size()); }
+    int fordLane(int i) const;
+    double fordS0(int i) const;
+    double fordS1(int i) const;
+    // Flat [x0, y0, ...] lane polyline across the ford window.
+    std::vector<double> fordPoly(int i, double stepM = 3.0) const;
+    int mudEntries() const { return mudEntries_; }
+    int fordCrossings() const { return fordCrossings_; }
+    void buildingPose(int i, double& x, double& y) const;
+    void buildingDims(int i, double& w, double& h) const;
+    int buildingFloors(int i) const;
+    int buildingKind(int i) const;
+    int buildingHits() const { return buildingHits_; }
 
     // --- day/night (Phase 7.5) ----------------------------------------------
     double timeOfDayHours() const { return tod_.hours; }
@@ -151,6 +190,8 @@ public:
     int bridgeCount() const { return static_cast<int>(net_.bridges.size()); }
     // static_cast<int>(world::SurfaceType) for a lane's base surface.
     int laneSurface(int lane) const;
+    double laneWidth(int lane) const;
+    int laneLanes(int lane) const; // sub-lane count (carriageway)
     // Flat [x0, y0, ...] deck polyline for bridge `bridge`.
     std::vector<double> bridgePoly(int bridge, double stepM = 8.0) const;
     // Flat rail polyline (side 0 = left, 1 = right).
@@ -271,6 +312,12 @@ private:
     bool railContact_{false};
     world::EnvironmentWorld env_;
     int treeHits_{0};
+    int buildingHits_{0};
+    int mudEntries_{0};
+    int fordCrossings_{0};
+    bool mudContact_{false};
+    int prevMudEntries_{0};
+    int prevFordCrossings_{0};
     bool waterContact_{false};
     int waterEntries_{0};
     world::TimeOfDay tod_{};
@@ -282,6 +329,7 @@ private:
     double lastBrake_{0.0};
     bool prevBlown_[2]{false, false};
     int prevTreeHits_{0};
+    int prevBuildingHits_{0};
     int prevRailEvents_{0};
     int prevWaterEntries_{0};
     double prevBrake_{0.0};
@@ -301,6 +349,86 @@ private:
     world::JobSystem job_;
     world::JobConfig jobCfg_;
     double t_{0.0};
+
+    // --- career & fleet economy (Phase 8) ----------------------------------
+    // Career PERSISTS across loadWorld (vehicle switches keep the wallet,
+    // roster, board and ownership). Job money mirrors into it every frame.
+    world::Career career_;
+    double prevJobMoney_{0.0};
+    bool prevJobComplete_{false};
+
+    // Controls smoothing (Phase 8.1): rate-limited pedals + steering.
+    // Raw inputs arrive one-shot per frame; the smoothed state persists.
+    double smTh_{0.0}, smBr_{0.0}, smSt_{0.0};
+    double rawTh_{0.0}, rawBr_{0.0}, rawSt_{0.0}; // per-frame targets
+    std::vector<world::Pedestrian> peds_;
+    std::vector<world::Terminal> terminals_;
+
+public:
+    SimLoopBridge() {
+        // Starter fleet: a truck + a coach, each with its base livery.
+        career_.grantVehicle("truck");
+        career_.grantVehicle("coach");
+        career_.grantLivery("truck/0");
+        career_.grantLivery("coach/0");
+    }
+
+    // Wallet + clock.
+    double careerBalance() const { return career_.balance(); }
+    int careerDay() const { return career_.day(); }
+    // Contract board.
+    int careerOfferCount() const {
+        return static_cast<int>(career_.offers().size());
+    }
+    int careerOfferId(int i) const;
+    const char* careerOfferCargo(int i) const;
+    double careerOfferMassKg(int i) const;
+    double careerOfferValueEur(int i) const;
+    double careerOfferDaysLeft(int i) const;
+    bool careerAcceptOffer(int id) { return career_.acceptOffer(id); }
+    bool careerHasPending() const { return career_.hasPending(); }
+    // Drivers.
+    int driverCount() const {
+        return static_cast<int>(career_.roster().size());
+    }
+    const char* driverName(int i) const;
+    double driverSkill(int i) const;
+    double driverWageEurPerDay(int i) const;
+    bool driverHired(int i) const;
+    bool careerHire(int i) { return career_.hire(i); }
+    // Ownership + purchases (prices come from the shell's tables).
+    bool careerOwnsVehicle(const std::string& name) const {
+        return career_.ownsVehicle(name);
+    }
+    bool careerBuyVehicle(const std::string& name, double price) {
+        return career_.buyVehicle(name, price, t_);
+    }
+    bool careerOwnsLivery(const std::string& key) const {
+        return career_.ownsLivery(key);
+    }
+    bool careerBuyLivery(const std::string& key, double price) {
+        return career_.buyLivery(key, price, t_);
+    }
+    // Pedestrians + terminals (Phase 9 prep).
+    int pedCount() const {
+        return static_cast<int>(peds_.size());
+    }
+    void pedPose(int i, double& x, double& y, double& yaw) const;
+    double pedPhase(int i) const;
+    int terminalCount() const {
+        return static_cast<int>(terminals_.size());
+    }
+    void terminalPose(int i, double& x, double& y) const;
+    double terminalRadius(int i) const;
+    const char* terminalName(int i) const;
+    // Ledger (newest first).
+    int ledgerCount() const {
+        return static_cast<int>(career_.ledger().size());
+    }
+    const char* ledgerLabel(int i) const;
+    double ledgerAmount(int i) const;
+    double ledgerBalance(int i) const;
+    double ledgerTime(int i) const;
 };
 
 } // namespace aura::engine

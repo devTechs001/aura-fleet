@@ -393,7 +393,7 @@ AURA_TEST(bridge_player_spawns_loads_and_hauls) {
     for (int f = 0; f < 60 * 45; ++f) {
         // Spawn is INSIDE the depot zone: hold still ~4 s so the 2.5 s
         // loading completes (|u| < 0.6 required), then haul.
-        br.setPlayerInputs(f < 60 * 4 ? 0.0 : 0.8, 0.0, 0.0);
+        br.setPlayerInputsRaw(f < 60 * 4 ? 0.0 : 0.8, 0.0, 0.0);
         br.stepFrame(1.0 / 60.0);
         maxU = std::max(maxU, br.playerSpeed());
     }

@@ -13,6 +13,10 @@
 #include "aura/core/log.hpp"
 
 namespace aura::world {
+
+namespace {
+constexpr double kCompleteResetS = 5.0; // Delivered flash before next load
+} // namespace
 namespace {
 using json = nlohmann::json;
 
@@ -216,10 +220,25 @@ void JobSystem::step(const RoadNetwork& net, Weather& weather,
         }
         break;
     case JobPhase::Loading:
+        break;
     case JobPhase::Complete:
+        // Phase 8 career loop: flash "Delivered" for a few seconds, unload
+        // the cargo (real mass leaves the vehicle) and arm the next load —
+        // the career layer installs the accepted contract config here.
+        job_.completeTimer += dt;
+        if (job_.completeTimer >= kCompleteResetS) {
+            job_.completeTimer = 0.0;
+            paramsInOut.mass -= job_.cargoKg;
+            job_.cargoKg = 0.0;
+            job_.cargoValue = 0.0;
+            job_.deliveredFrac = 0.0;
+            job_.parkingTimer = 0.0;
+            job_.loadingTimer = 0.0;
+            job_.phase = JobPhase::NeedsLoad;
+            ++job_.events;
+        }
         break;
     }
-
     // --- services (any time, standing in the zone) --------------------------
     bool inGarageNow = false;
     for (const Zone& z : zones_) {

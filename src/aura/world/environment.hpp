@@ -20,6 +20,8 @@
 
 namespace aura::world {
 
+struct Zone; // job_system.hpp (city clusters anchor to service zones)
+
 struct TreeObstacle {
     double x{0.0}, y{0.0};
     double trunkR{0.45}; // collision disc radius [m]
@@ -49,11 +51,62 @@ struct Streetlight {
     double s{0.0}; // arclength on the lane (for shell grouping)
 };
 
+// Phase 7.9b: BUILDINGS — city blocks near service zones + strategic
+// roadside structures (warehouses/sheds), placed deterministically with
+// hard clearance rules (never in the road corridor, never in water,
+// never overlapping). Axis-aligned footprints for honest collision.
+struct Building {
+    double x{0.0}, y{0.0}; // centre
+    double w{12.0}, h{9.0}; // footprint extents [m] (x / y)
+    int floors{2};          // shell extrusion height ~ floors * 3.2 m
+    int kind{0};            // 0 block, 1 warehouse, 2 shed/workshop, 3 tower
+};
+
+// Phase 7.9d: OFF-ROAD TERRAIN — mud pits (heavy drag, low grip, spray)
+// and fords (authored shallow river crossings on a lane).
+struct MudPatch {
+    double x{0.0}, y{0.0};
+    double r{8.0}; // disc radius [m]
+};
+
+struct Ford {
+    int lane{-1};
+    double s0{0.0}, s1{0.0}; // lane arclength window (shallow water zone)
+};
+
 struct EnvironmentWorld {
     std::vector<TreeObstacle> trees;
     std::vector<RiverPath> rivers;
     std::vector<Streetlight> streetlights; // on sett/city lanes, 45 m grid
+    std::vector<Building> buildings;       // cities + roadside (7.9b)
+    std::vector<MudPatch> mudPatches;      // off-road mud (7.9d)
+    std::vector<Ford> fords;               // shallow crossings (7.9d)
 };
+
+// Building knobs (world JSON "environment"."buildings" may override).
+struct BuildingConfig {
+    int perZone{11};         // city blocks clustered around each service zone
+    double zoneRadius{40.0}; // cluster spread around the zone midpoint
+    double roadsideStride{220.0}; // metres between roadside structures
+};
+
+// Collision probe: circle vs the building footprints (grown by the vehicle
+// radius), nullptr when clear.
+const Building* buildingAt(const EnvironmentWorld& env, double x, double y,
+                           double vehicleRadius);
+
+// Mud probe: disc test, nullptr when clear.
+const MudPatch* mudAt(const EnvironmentWorld& env, double x, double y);
+
+// Ford probe: true when (lane, s) is inside an authored ford window.
+const Ford* fordAt(const EnvironmentWorld& env, int lane, double s);
+
+// Deterministic placement (city clusters at zones + roadside structures).
+// Public for headless tests; loadEnvironment calls it with the JSON knobs.
+void generateBuildings(const RoadNetwork& net,
+                       const std::vector<Zone>& zones,
+                       const BuildingConfig& cfg,
+                       EnvironmentWorld& out);
 
 // Parse "environment" (forests + explicit trees + rivers) from a world JSON
 // and generate the forest trees along the network lanes. Deterministic.
@@ -81,5 +134,14 @@ constexpr double kWaterMu = 0.25;         // flooded contact patch grip
 constexpr double kWaterRollScale = 20.0;  // deep-water drag via roll scale
 constexpr double kWaterDragPerS = 0.6;    // extra u decay at full submersion
 constexpr double kTreeBounce = -0.10;     // velocity retention on trunk hit
+constexpr double kBuildingBounce = -0.25; // harder wall retention on hit
+
+// Phase 7.9d off-road constants.
+constexpr double kMudMu = 0.35;      // mud contact grip (dry baseline)
+constexpr double kMudRollScale = 6.0;
+constexpr double kMudDragPerS = 0.25;
+constexpr double kFordMu = 0.70;     // shallow water keeps most grip
+constexpr double kFordRollScale = 3.0;
+constexpr double kFordDragPerS = 0.20;
 
 } // namespace aura::world

@@ -33,8 +33,8 @@ AURA_TEST(environment_parses_and_generates_deterministically) {
         EXPECT_NEAR(a.trees[i].x, b.trees[i].x, 1e-12);
         EXPECT_NEAR(a.trees[i].y, b.trees[i].y, 1e-12);
     }
-    // Two rivers under the two bridges.
-    EXPECT_NEAR(static_cast<double>(a.rivers.size()), 2.0, 1e-9);
+    // Two rivers under the two bridges + two forded rivers (7.9d).
+    EXPECT_NEAR(static_cast<double>(a.rivers.size()), 4.0, 1e-9);
     EXPECT_NEAR(a.rivers[0].width, 6.0, 1e-9);
 }
 
@@ -110,7 +110,7 @@ AURA_TEST(tree_collision_stops_and_pushes_out) {
                 std::atan2(2.0 * L * std::sin(alpha), lookahead) / 0.75,
                 -1.0, 1.0);
         }
-        br.setPlayerInputs(f < 60 * 3 ? 0.0 : 1.0, 0.0, steerCmd);
+        br.setPlayerInputsRaw(f < 60 * 3 ? 0.0 : 1.0, 0.0, steerCmd);
         br.stepFrame(1.0 / 60.0);
         if (br.treeHits() > hits) hits = br.treeHits();
         if (hits >= 1.0 && br.playerSpeed() < 1.0) break;
@@ -167,12 +167,17 @@ AURA_TEST(bridge_deck_crosses_the_creek_staying_dry) {
             std::atan2(2.0 * L * std::sin(alpha), lookahead) /
                 p.maxSteerAngle,
             -1.0, 1.0);
-        br.setPlayerInputs(f < 60 * 3 ? 0.0 : 0.9, 0.0, steer);
+        br.setPlayerInputsRaw(f < 60 * 3 ? 0.0 : 0.9, 0.0, steer);
         br.stepFrame(1.0 / 60.0);
         if (br.onBridge()) {
             sawBridge = true;
             if (br.waterContact()) waterOnDeck += 1.0 / 60.0;
         }
+        // Stop once the Creek crossing is behind us: this simple
+        // wrap-aiming controller overshoots the lane-0 seam, and the
+        // (intentional) forded rivers now live out there — this test is
+        // about the deck, not the seam.
+        if (sawBridge && pj.s > 800.0) break;
     }
     EXPECT_TRUE(sawBridge);
     // The deck keeps the truck dry for the whole crossing.
@@ -191,7 +196,7 @@ AURA_TEST(off_lane_ground_is_grass_with_field_roll) {
     // 1.5 s so the 2.5 s depot loading hold never completes (no load, no
     // rain hazard: pure dry grass).
     for (int f = 0; f < 60 * 20; ++f) {
-        br.setPlayerInputs(f < 60 * 1.5 ? 0.0 : 0.7, 0.0,
+        br.setPlayerInputsRaw(f < 60 * 1.5 ? 0.0 : 0.7, 0.0,
                            f < 60 * 1.5 ? 0.0 : -1.0);
         br.stepFrame(1.0 / 60.0);
     }
