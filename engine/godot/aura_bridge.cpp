@@ -9,7 +9,7 @@
 
 namespace aura::engine {
 namespace {
-constexpr int kSpawnLanes[4] = {0, 2, 4, 6};
+constexpr int kSpawnLanes[8] = {0, 2, 4, 6, 10, 1, 3, 11};
 constexpr double kDepotLaneS = 50.0;
 } // namespace
 
@@ -54,8 +54,8 @@ bool SimLoopBridge::loadWorld(const std::string& worldJsonPath,
     for (std::size_t i = 0; i < agents_.size(); ++i) {
         BridgeAgent& a = agents_[i];
         a.st = sim::makeVehicleState(aiParams_);
-        const int lane = kSpawnLanes[i % 4];
-        const double s = 40.0 + 300.0 * static_cast<double>(i / 4);
+        const int lane = kSpawnLanes[i % 8];
+        const double s = 40.0 + 300.0 * static_cast<double>(i / 8);
         const world::LaneSample sm = net_.sampleLane(lane, s);
         a.st.x = sm.x;
         a.st.y = sm.y;
@@ -119,6 +119,9 @@ bool SimLoopBridge::loadWorld(const std::string& worldJsonPath,
     prevJobComplete_ = false;
     smTh_ = smBr_ = smSt_ = 0.0;
     rawTh_ = rawBr_ = rawSt_ = 0.0;
+    potholeHits_ = 0;
+    potholeContact_ = false;
+    potholeJolt_ = 0.0;
     mudEntries_ = 0;
     fordCrossings_ = 0;
     mudContact_ = false;
@@ -163,6 +166,7 @@ void SimLoopBridge::stepFrame(double frameDt) {
     // Pedestrians walk at frame rate (cheap, cosmetic gait).
     world::stepPedestrians(peds_, terminals_, net_, t_ + frameDt,
                            frameDt);
+    potholeJolt_ *= std::exp(-6.0 * frameDt); // suspension jolt decays
     core::FixedStepClock clock(1000.0);
     for (double f = 0.0; f < frameDt; f += 1.0 / 60.0) {
         clock.advance(1.0 / 60.0);
@@ -236,6 +240,33 @@ void SimLoopBridge::stepFrame(double frameDt) {
                             span = &b;
                             break;
                         }
+                    }
+                    // Potholes (Phase 9): rural ride quality — edge-counted
+                    // hit, suspension jolt (camera shake), brief grip dip.
+                    const world::Pothole* ph =
+                        world::potholeAt(env_, playerLane_, proj.s);
+                    if (ph != nullptr) {
+                        if (!potholeContact_) {
+                            ++potholeHits_;
+                            potholeJolt_ = std::min(
+                                2.5, potholeJolt_ + 1.4 * ph->depth * 6.0);
+                            audioEvents_.push_back(
+                                {"pothole_thud",
+                                 std::clamp(0.4 + ph->depth * 2.0, 0.4,
+                                            1.0)});
+                            if (audioEvents_.size() > 32) {
+                                audioEvents_.erase(
+                                    audioEvents_.begin(),
+                                    audioEvents_.begin() +
+                                        static_cast<std::ptrdiff_t>(
+                                            audioEvents_.size() - 32));
+                            }
+                        }
+                        player_.muAxle[0] *= world::kPotholeMuScale;
+                        player_.muAxle[1] *= world::kPotholeMuScale;
+                        potholeContact_ = true;
+                    } else {
+                        potholeContact_ = false;
                     }
                     if (span != nullptr) {
                         const double halfW = 0.5 * playerParams_.trackWidth;
@@ -599,7 +630,10 @@ world::AudioMix SimLoopBridge::audioMix() const {
 }
 
 world::CameraRigState SimLoopBridge::cameraRig() const {
-    return world::computeCameraRig(player_, surface_.roughness);
+    world::CameraRigState st =
+        world::computeCameraRig(player_, surface_.roughness);
+    st.shake = std::min(3.0, st.shake + potholeJolt_);
+    return st;
 }
 
 int SimLoopBridge::audioEventCount() const {
@@ -1035,6 +1069,68 @@ std::uint64_t SimLoopBridge::stateHash() const {
         vals.push_back(static_cast<double>(job_.state().phase));
     }
     return core::hashDoubles(vals);
+}
+
+// --- phase 9 infrastructure: potholes / tolls / flyovers / tones ------------
+void SimLoopBridge::potholePose(int i, double& x, double& y) const {
+    if (i < 0 || i >= static_cast<int>(env_.potholes.size())) return;
+    const world::Pothole& p = env_.potholes[static_cast<std::size_t>(i)];
+    const world::LaneSample smp = net_.sampleLane(p.lane, p.s);
+    x = smp.x;
+    y = smp.y;
+}
+
+double SimLoopBridge::potholeRadius(int i) const {
+    if (i < 0 || i >= static_cast<int>(env_.potholes.size())) return 0.0;
+    return env_.potholes[static_cast<std::size_t>(i)].r;
+}
+
+void SimLoopBridge::tollPose(int i, double& x, double& y,
+                             double& yaw) const {
+    if (i < 0 || i >= static_cast<int>(env_.tolls.size())) return;
+    const world::Toll& t = env_.tolls[static_cast<std::size_t>(i)];
+    const world::LaneSample smp = net_.sampleLane(t.lane, t.s);
+    x = smp.x;
+    y = smp.y;
+    yaw = smp.heading;
+}
+
+const char* SimLoopBridge::tollName(int i) const {
+    if (i < 0 || i >= static_cast<int>(env_.tolls.size())) return "";
+    return env_.tolls[static_cast<std::size_t>(i)].name.c_str();
+}
+
+void SimLoopBridge::flyoverWindow(int i, int& lane, double& s0, double& s1,
+                                  double& h) const {
+    if (i < 0 || i >= static_cast<int>(env_.flyovers.size())) return;
+    const world::Flyover& f = env_.flyovers[static_cast<std::size_t>(i)];
+    lane = f.lane;
+    s0 = f.s0;
+    s1 = f.s1;
+    h = f.h;
+}
+
+void SimLoopBridge::flyoverCenter(int i, double& x, double& y) const {
+    if (i < 0 || i >= static_cast<int>(env_.flyovers.size())) return;
+    const world::Flyover& f = env_.flyovers[static_cast<std::size_t>(i)];
+    const world::LaneSample smp =
+        net_.sampleLane(f.lane, 0.5 * (f.s0 + f.s1));
+    x = smp.x;
+    y = smp.y;
+}
+
+double SimLoopBridge::terminalYaw(int i) const {
+    if (i < 0 || i >= static_cast<int>(terminals_.size())) return 0.0;
+    const world::Terminal& t =
+        terminals_[static_cast<std::size_t>(i)];
+    return net_.sampleLane(t.lane, 0.5 * (t.s0 + t.s1)).heading;
+}
+
+double SimLoopBridge::laneTone(int lane) const {
+    if (lane < 0 || lane >= static_cast<int>(net_.laneCount()))
+        return 0.0;
+    return static_cast<double>(static_cast<int>(
+        net_.lane(lane).tone));
 }
 
 // --- pedestrians + terminals (Phase 9 prep) ---------------------------------

@@ -276,6 +276,23 @@ first (headless-tested), shell rendering second. Research:
   wheels were spinning BACKWARDS** (sign) off clutch-slip omega: they now
   roll ground-truth omega = u/r (`wRoll`), correct sign, front steer in
   RADIANS at the physical max angle with its own smoothing (`stSt`).
+- [x] **9.1 Infrastructure & atmosphere** (this slice): **expressway ring**
+  (6.8 km closed circuit, 3 lanes, dark asphalt, traffic circulates) +
+  **shortcut chord** (1.2 km two-way gravel link wired into the graph via
+  next->village road); **small roads two-way** (forest 3.6 -> 7.0 m);
+  **flyover** (data-driven: deck + rails + pillars over the city-east
+  crossing, ground ribbon skips the window); **toll plazas** x2 (gantry +
+  booths + sign, charging next); **petrol/gas stations** (canopy + pumps
+  at fuel zones); **mall/shop building kinds** (4/5); **potholes** (8,
+  rural/forest/chord: edge-counted hits + suspension jolt into camera
+  shake + pothole_thud one-shot + brief grip dip, rendered as dark
+  patches); **lane tones** (dark/standard/rural, JSON "tone", loader +
+  /world t field); **zebra crossings** at terminals; **traffic variety**
+  (12 agents, car/van/bus/truck visual classes, 8 spawn lanes incl. the
+  ring); **sky**: 500-star dome (darkness opacity), 14 drifting cloud
+  puffs, warm low-sun tint morning/evening; **scene flicker fixed**
+  (client interpolates player/agent/ped poses between the 100 ms state
+  polls). Tests 159/159.
 - [ ] **Phase 9 (scope): humans — pedestrians, passengers, bus terminals**
   (PREP SHIPPED in this slice): `terminals` world JSON (3 on the loop:
   village / city / east-city stop), `world/pedestrians` module —

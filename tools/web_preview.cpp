@@ -223,7 +223,7 @@ struct GameServer {
         std::string err;
         if (!bridge.loadWorld(
                 rt::paths::resolveData("worlds/four_biome_loop.json"),
-                rt::paths::resolveData(defPath(name)), 6, true, err)) {
+                rt::paths::resolveData(defPath(name)), 12, true, err)) {
             std::fprintf(stderr, "loadWorld(%s) failed: %s\n", name.c_str(),
                          err.c_str());
             return;
@@ -289,7 +289,8 @@ struct GameServer {
             if (l) o << ",";
             o << "{\"surface\":" << bridge.laneSurface(l)
               << ",\"w\":" << bridge.laneWidth(l)
-              << ",\"n\":" << bridge.laneLanes(l) << ",\"pts\":[";
+              << ",\"n\":" << bridge.laneLanes(l)
+              << ",\"t\":" << bridge.laneTone(l) << ",\"pts\":[";
             for (std::size_t i = 0; i + 1 < poly.size(); i += 2) {
                 if (i) o << ",";
                 o << "[" << poly[i] << "," << poly[i + 1] << "]";
@@ -354,7 +355,34 @@ struct GameServer {
             bridge.terminalPose(i, tx, ty);
             if (i) o << ",";
             o << "[" << tx << "," << ty << "," << bridge.terminalRadius(i)
+              << "," << bridge.terminalYaw(i) << "]";
+        }
+        o << "],\"potholes\":[";
+        for (int i = 0; i < bridge.potholeCount(); ++i) {
+            double px4 = 0.0, py4 = 0.0;
+            bridge.potholePose(i, px4, py4);
+            if (i) o << ",";
+            o << "[" << px4 << "," << py4 << "," << bridge.potholeRadius(i)
               << "]";
+        }
+        o << "],\"tolls\":[";
+        for (int i = 0; i < bridge.tollCount(); ++i) {
+            double tx = 0.0, ty = 0.0, tyaw = 0.0;
+            bridge.tollPose(i, tx, ty, tyaw);
+            if (i) o << ",";
+            o << "[" << tx << "," << ty << "," << tyaw << ",\""
+              << jsonEscape(bridge.tollName(i)) << "\"]";
+        }
+        o << "],\"flyovers\":[";
+        for (int i = 0; i < bridge.flyoverCount(); ++i) {
+            int fl = -1;
+            double fs0 = 0.0, fs1 = 0.0, fh = 0.0;
+            bridge.flyoverWindow(i, fl, fs0, fs1, fh);
+            double fx = 0.0, fy = 0.0;
+            bridge.flyoverCenter(i, fx, fy);
+            if (i) o << ",";
+            o << "[" << fl << "," << fx << "," << fy << "," << (fs1 - fs0)
+              << "," << fh << "]";
         }
         o << "],\"mudpits\":[";
         for (int m = 0; m < bridge.mudCount(); ++m) {

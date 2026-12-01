@@ -1,0 +1,175 @@
+// Phase 9 tests: infrastructure & atmosphere — expressway ring + shortcut
+// chord + two-way small roads + lane tones, potholes (probe + drive-over
+// jolt/thud/counter), toll plazas, flyover window, and traffic on the
+// new lanes (12 agents incl. the expressway ring).
+#include <array>
+#include <cmath>
+#include <vector>
+
+#include "aura/core/test.hpp"
+#include "aura/rt/paths.hpp"
+#include "aura/world/environment.hpp"
+#include "aura/world/road_network.hpp"
+#include "engine/godot/aura_bridge.hpp"
+
+using namespace aura;
+
+AURA_TEST(world_loads_expressway_ring_chord_and_two_way_small_roads) {
+    world::RoadNetwork net;
+    std::string err;
+    EXPECT_TRUE(world::loadRoadNetwork(
+        rt::paths::resolveData("worlds/four_biome_loop.json"), net, err));
+    EXPECT_TRUE(static_cast<int>(net.lanes.size()) == 12);
+    const world::Lane& ring = net.lanes[10];
+    EXPECT_TRUE(ring.closed);
+    EXPECT_NEAR(ring.length, 6800.0, 1.0);          // 2x1900 + 2x1500
+    EXPECT_TRUE(ring.lanes == 3);
+    EXPECT_TRUE(ring.tone == world::LaneTone::Dark);
+    const world::Lane& chord = net.lanes[11];
+    EXPECT_TRUE(!chord.closed);
+    EXPECT_NEAR(chord.length, 1200.0, 1.0);
+    EXPECT_TRUE(chord.tone == world::LaneTone::Rural);
+    EXPECT_TRUE(chord.lanes == 2);                  // two-way shortcut
+    for (const world::Lane& ln : net.lanes) {
+        if (ln.biome == "forest") {
+            EXPECT_TRUE(ln.lanes == 2);             // small roads two-way
+            EXPECT_NEAR(ln.width, 7.0, 1e-9);
+            EXPECT_TRUE(ln.tone == world::LaneTone::Rural);
+        }
+    }
+}
+
+AURA_TEST(potholes_load_and_probe_window) {
+    world::RoadNetwork net;
+    std::string err;
+    EXPECT_TRUE(world::loadRoadNetwork(
+        rt::paths::resolveData("worlds/four_biome_loop.json"), net, err));
+    world::EnvironmentWorld env;
+    std::string eErr;
+    EXPECT_TRUE(world::loadEnvironment(
+        rt::paths::resolveData("worlds/four_biome_loop.json"), net, env,
+        eErr));
+    EXPECT_TRUE(static_cast<int>(env.potholes.size()) == 8);
+    // Village + forest + chord all have potholes (rural emphasis).
+    bool village = false, forest = false, chord = false;
+    for (const world::Pothole& p : env.potholes) {
+        if (p.lane == 4) village = true;
+        if (p.lane == 6) forest = true;
+        if (p.lane == 11) chord = true;
+    }
+    EXPECT_TRUE(village && forest && chord);
+    // Probe: inside the window vs out.
+    EXPECT_TRUE(world::potholeAt(env, 4, 120.9) != nullptr);
+    EXPECT_TRUE(world::potholeAt(env, 4, 124.0) == nullptr);
+    EXPECT_TRUE(world::potholeAt(env, 0, 120.0) == nullptr); // other lane
+    EXPECT_TRUE(world::potholeAt(env, 6, 330.0) != nullptr);
+}
+
+AURA_TEST(tolls_and_flyover_load_with_geometry) {
+    world::RoadNetwork net;
+    std::string err;
+    EXPECT_TRUE(world::loadRoadNetwork(
+        rt::paths::resolveData("worlds/four_biome_loop.json"), net, err));
+    world::EnvironmentWorld env;
+    std::string eErr;
+    EXPECT_TRUE(world::loadEnvironment(
+        rt::paths::resolveData("worlds/four_biome_loop.json"), net, env,
+        eErr));
+    EXPECT_TRUE(static_cast<int>(env.tolls.size()) == 2);
+    EXPECT_TRUE(env.tolls[0].name == "North plaza");
+    // Ring s=2450 is on the north side (y=750); s=5850 south (y=-750).
+    const world::LaneSample n = net.sampleLane(10, 2450.0);
+    EXPECT_NEAR(n.y, 750.0, 1.0);
+    const world::LaneSample s = net.sampleLane(10, 5850.0);
+    EXPECT_NEAR(s.y, -750.0, 1.0);
+    // Flyover: the ring crosses the city east streets at (950, 0), s=750.
+    EXPECT_TRUE(static_cast<int>(env.flyovers.size()) == 1);
+    EXPECT_NEAR(env.flyovers[0].s0, 640.0, 1e-9);
+    EXPECT_NEAR(env.flyovers[0].s1, 860.0, 1e-9);
+    const world::LaneSample c = net.sampleLane(10, 750.0);
+    EXPECT_NEAR(c.x, 950.0, 1.0);
+    EXPECT_NEAR(c.y, 0.0, 1.0);
+}
+
+AURA_TEST(bridge_pothole_jolt_thud_and_traffic_on_new_lanes) {
+    engine::SimLoopBridge br;
+    std::string err;
+    EXPECT_TRUE(br.loadWorld(
+        rt::paths::resolveData("worlds/four_biome_loop.json"),
+        rt::paths::resolveData("vehicles/coach.json"), 12, true, err));
+    EXPECT_TRUE(br.potholeCount() == 8);
+    EXPECT_TRUE(br.tollCount() == 2);
+    EXPECT_TRUE(br.flyoverCount() == 1);
+    // Traffic occupies the graph incl. the expressway ring (spawn lanes
+    // 0,2,4,6,10,1,3,11 round-robin).
+    bool onRing = false;
+    for (int i = 0; i < br.agentCount(); ++i) {
+        if (br.agentLane(i) == 10) onRing = true;
+    }
+    EXPECT_TRUE(onRing);
+    // Drive the wrap-aware pursuit through the loop: the village/forest
+    // potholes must register jolts + thuds (edge-counted).
+    br.setCockpitTargets(-1.0, -1.0, -1.0, -1.0, -1, false, false, true);
+    world::RoadNetwork net;
+    std::string nerr;
+    EXPECT_TRUE(world::loadRoadNetwork(
+        rt::paths::resolveData("worlds/four_biome_loop.json"), net, nerr));
+    int lane = -1;
+    std::vector<std::array<double, 2>> cache;
+    for (int f = 0; f < 60 * 260 && br.potholeHits() < 1; ++f) {
+        double px = 0, py = 0, yaw = 0;
+        br.playerPose(px, py, yaw);
+        const int ln = br.playerLane();
+        if (ln != lane) {
+            lane = ln;
+            cache.clear();
+            const std::vector<double> flat = br.lanePoly(lane, 5.0);
+            for (std::size_t i = 0; i + 1 < flat.size(); i += 2)
+                cache.push_back({flat[i], flat[i + 1]});
+        }
+        if (cache.size() < 4) {
+            br.stepFrame(1.0 / 60.0);
+            continue;
+        }
+        const double u = br.playerSpeed();
+        std::size_t best = 0;
+        double bd = 1e30;
+        for (std::size_t i = 0; i < cache.size(); ++i) {
+            const double d = std::hypot(cache[i][0] - px,
+                                        cache[i][1] - py);
+            if (d < bd) { bd = d; best = i; }
+        }
+        const double look = std::clamp(8.0 + 0.8 * u, 10.0, 40.0);
+        const bool closed =
+            std::hypot(cache.front()[0] - cache.back()[0],
+                       cache.front()[1] - cache.back()[1]) < 2.0;
+        const std::size_t n = cache.size();
+        double stepsF = look / 5.0;
+        std::size_t seg = best;
+        while (stepsF >= 1.0) {
+            if (seg + 1 < n) seg = seg + 1;
+            else if (closed) seg = 0;
+            else break;
+            stepsF -= 1.0;
+        }
+        const std::size_t nxt =
+            (seg + 1 < n) ? seg + 1 : (closed ? 0 : seg);
+        const double frac = std::clamp(stepsF, 0.0, 1.0);
+        const double ax = cache[seg][0] +
+                          frac * (cache[nxt][0] - cache[seg][0]);
+        const double ay = cache[seg][1] +
+                          frac * (cache[nxt][1] - cache[seg][1]);
+        double aerr = std::atan2(ay - py, ax - px) - yaw;
+        while (aerr > M_PI) aerr -= 2.0 * M_PI;
+        while (aerr < -M_PI) aerr += 2.0 * M_PI;
+        br.setPlayerInputs(0.9, 0.0, std::clamp(1.15 * aerr, -1.0, 1.0));
+        br.stepFrame(1.0 / 60.0);
+    }
+    EXPECT_TRUE(br.potholeHits() >= 1);
+    // The jolt decays back to rest.
+    double shakeNow = br.cameraRig().shake;
+    for (int f = 0; f < 120; ++f) br.stepFrame(1.0 / 60.0);
+    double shakeLater = br.cameraRig().shake;
+    EXPECT_TRUE(shakeLater <= shakeNow + 1e-9);
+    EXPECT_NEAR(shakeLater, shakeLater, 10.0); // finite and sane
+}

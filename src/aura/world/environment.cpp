@@ -81,6 +81,14 @@ const Ford* fordAt(const EnvironmentWorld& env, int lane, double s) {
     return nullptr;
 }
 
+const Pothole* potholeAt(const EnvironmentWorld& env, int lane,
+                         double s) {
+    for (const Pothole& p : env.potholes) {
+        if (p.lane == lane && std::fabs(s - p.s) < p.r) return &p;
+    }
+    return nullptr;
+}
+
 const Building* buildingAt(const EnvironmentWorld& env, double x, double y,
                            double vehicleRadius) {
     for (const Building& b : env.buildings) {
@@ -125,7 +133,9 @@ void generateBuildings(const RoadNetwork& net,
         }
         return true;
     };
-    auto tryPlace = [&](double x, double y, int kind, int salt) {
+    auto tryPlace = [&](double x, double y, int kind, int salt,
+                        double wOver = 0.0, double hOver = 0.0,
+                        int floorsOver = 0) {
         Building b;
         b.kind = kind;
         if (kind == 1) { // warehouse: long, low
@@ -144,6 +154,11 @@ void generateBuildings(const RoadNetwork& net,
             b.w = 10.0 + 6.0 * j01(salt, 1.1);
             b.h = 8.0 + 6.0 * j01(salt, 8.8);
             b.floors = 2 + static_cast<int>(3 * j01(salt, 5.5));
+        }
+        if (wOver > 0.0) { // mall / shops overrides
+            b.w = wOver;
+            b.h = hOver;
+            b.floors = floorsOver;
         }
         b.x = x;
         b.y = y;
@@ -165,10 +180,26 @@ void generateBuildings(const RoadNetwork& net,
             const double x = mid.x + std::cos(ang) * rad;
             const double y = mid.y + std::sin(ang) * rad;
             int kind = 0;
-            if (z.type == ZoneType::Garage) kind = (i % 2 == 0) ? 2 : 1;
-            else if (z.type == ZoneType::Depot) kind = (i % 3 == 0) ? 1 : 0;
-            else kind = (i % 4 == 0) ? 3 : 0;
-            tryPlace(x, y, kind, salt * 31 + i);
+            double wOver = 0.0, hOver = 0.0;
+            int floorsOver = 0;
+            if (z.type == ZoneType::Garage) {
+                kind = (i % 2 == 0) ? 2 : 1;
+            } else if (z.type == ZoneType::Depot) {
+                kind = (i % 3 == 0) ? 1 : 0;
+            } else if (i % 9 == 0) {
+                kind = 4; // mall: wide, low
+                wOver = 24.0 + 6.0 * j01(i, salt + 1.3);
+                hOver = 16.0 + 4.0 * j01(i, salt + 1.7);
+                floorsOver = 1 + static_cast<int>(2 * j01(i, salt + 1.9));
+            } else if (i % 5 == 0) {
+                kind = 5; // shops row: small units
+                wOver = 7.0 + 2.0 * j01(i, salt + 2.1);
+                hOver = 5.0 + 1.5 * j01(i, salt + 2.3);
+                floorsOver = 1;
+            } else {
+                kind = (i % 4 == 0) ? 3 : 0;
+            }
+            tryPlace(x, y, kind, salt * 31 + i, wOver, hOver, floorsOver);
             ++salt;
         }
         ++salt;
@@ -214,6 +245,9 @@ bool loadEnvironment(const std::filesystem::path& path,
     out.buildings.clear();
     out.mudPatches.clear();
     out.fords.clear();
+    out.potholes.clear();
+    out.tolls.clear();
+    out.flyovers.clear();
     // Streetlights: deterministic 45 m grid on paved city lanes (sett),
     // alternating sides — placed regardless of the optional section.
     // NOTE: sampleLane indexes the lane VECTOR; JSON ids may skip (10, 11),
@@ -278,6 +312,45 @@ bool loadEnvironment(const std::filesystem::path& path,
                         f.lane < static_cast<int>(net.lanes.size()) &&
                         f.s1 > f.s0) {
                         out.fords.push_back(f);
+                    }
+                }
+            }
+            if (env.contains("potholes") && env.at("potholes").is_array()) {
+                for (const json& pj : env.at("potholes")) {
+                    Pothole p;
+                    p.lane = pj.value("lane", -1);
+                    p.s = pj.value("s", 0.0);
+                    p.r = pj.value("r", 2.0);
+                    p.depth = pj.value("depth", 0.12);
+                    if (p.lane >= 0 &&
+                        p.lane < static_cast<int>(net.lanes.size())) {
+                        out.potholes.push_back(p);
+                    }
+                }
+            }
+            if (env.contains("tolls") && env.at("tolls").is_array()) {
+                for (const json& tj : env.at("tolls")) {
+                    Toll t;
+                    t.lane = tj.value("lane", -1);
+                    t.s = tj.value("s", 0.0);
+                    t.name = tj.value("name", std::string("toll"));
+                    if (t.lane >= 0 &&
+                        t.lane < static_cast<int>(net.lanes.size())) {
+                        out.tolls.push_back(t);
+                    }
+                }
+            }
+            if (env.contains("flyovers") && env.at("flyovers").is_array()) {
+                for (const json& fj : env.at("flyovers")) {
+                    Flyover f;
+                    f.lane = fj.value("lane", -1);
+                    f.s0 = fj.value("s0", 0.0);
+                    f.s1 = fj.value("s1", 0.0);
+                    f.h = fj.value("h", 6.5);
+                    if (f.lane >= 0 &&
+                        f.lane < static_cast<int>(net.lanes.size()) &&
+                        f.s1 > f.s0) {
+                        out.flyovers.push_back(f);
                     }
                 }
             }
