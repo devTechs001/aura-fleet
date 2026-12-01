@@ -61,6 +61,16 @@ struct BridgeSpan {
     double railOffset{2.75}; // centerline -> rail [m]
 };
 
+// Standalone surface point for a base type (off-road grass etc.) — builds
+// the per-lane constants from the spec and blends with rain.
+inline SurfacePoint surfaceFromType(SurfaceType t, double rain01) {
+    Lane tmp;
+    tmp.surface = t;
+    applySurfaceToLane(t, tmp.mu, tmp.rollScaleDry, tmp.rollScaleWet,
+                       tmp.dustDry);
+    return effectiveSurface(tmp, rain01);
+}
+
 struct TrafficLightGroup {
     double cycleS{60.0};
     double greenS{25.0};

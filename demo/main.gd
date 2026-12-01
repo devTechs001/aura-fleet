@@ -41,12 +41,16 @@ var paint := Color(0.93, 0.66, 0.23)
 var lane_surfaces: Array = []
 var bridge_decks: Array = []
 var bridge_rails: Array = []
+var tree_poses: Array = []
+var tree_kinds: Array = []
+var river_polys: Array = []
 const SURFACE_COLORS := [
 	Color(0.24, 0.26, 0.30), # asphalt
 	Color(0.42, 0.40, 0.36), # sett (cobbles)
 	Color(0.55, 0.48, 0.36), # gravel
 	Color(0.45, 0.35, 0.24), # dirt
 	Color(0.30, 0.24, 0.18), # mud
+	Color(0.28, 0.44, 0.20), # grass
 ]
 
 func _ready() -> void:
@@ -64,6 +68,11 @@ func _ready() -> void:
 	for b in sim.get_bridge_count():
 		bridge_decks.append(sim.get_bridge_poly(b))
 		bridge_rails.append([sim.get_bridge_rail(b, 0), sim.get_bridge_rail(b, 1)])
+	for t in sim.get_tree_count():
+		tree_poses.append(sim.get_tree_pose(t))
+		tree_kinds.append(sim.get_tree_kind(t))
+	for r in sim.get_river_count():
+		river_polys.append(sim.get_river_poly(r))
 	for z in sim.get_zone_count():
 		zone_polys.append(sim.get_zone_poly(z))
 		zone_types.append(sim.get_zone_type(z))
@@ -130,6 +139,22 @@ func _process(dt: float) -> void:
 func _draw() -> void:
 	if not loaded:
 		return
+	# Grass ground: a wide field under everything (the world's off-road).
+	draw_rect(Rect2(-1400, -1100, 2600, 2100), Color(0.22, 0.38, 0.16))
+	# Rivers (under the bridges): blue flow bands.
+	for rp in river_polys:
+		if rp.size() >= 2:
+			draw_polyline(rp, Color(0.20, 0.42, 0.65), 12.0)
+	# Trees: kind-colored crowns with a trunk dot (conifers darker).
+	for i in tree_poses.size():
+		var tp: Vector2 = tree_poses[i]
+		var p2 := Vector2(tp.x, -tp.y)
+		var kind: int = tree_kinds[i]
+		var crown := Color(0.16, 0.34, 0.12) if kind == 1 else Color(0.20, 0.42, 0.16)
+		if kind == 2:
+			crown = Color(0.45, 0.44, 0.42)  # rock
+		draw_circle(p2, 3.2 if kind == 1 else 2.6, crown)
+		draw_circle(p2, 0.8, Color(0.30, 0.22, 0.14))
 	# Road centerlines, colored by surface type (asphalt/sett/gravel/dirt).
 	for i in lane_polys.size():
 		var st_i: int = lane_surfaces[i]
@@ -226,6 +251,10 @@ func _update_hud() -> void:
 		surf_line += "   [BRIDGE - rails!]"
 	if sim.get_rail_events() > 0:
 		surf_line += "   rail hits: %d" % sim.get_rail_events()
+	if sim.is_in_water():
+		surf_line += "   IN THE WATER!"
+	if sim.get_tree_hits() > 0:
+		surf_line += "   tree hits: %d" % sim.get_tree_hits()
 	hud["warn"].text = surf_line + ("   " + hud["warn"].text if hud["warn"].text != "" else "")
 	var warn := ""
 	if sim.get_dash_handbrake():

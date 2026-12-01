@@ -55,6 +55,10 @@ A **headless, deterministic vehicle simulation** in plain C++ (no engine, no GPU
   turns dirt to mud) reaching physics via muAxle + rollResistScale —
   **bridges with rail containment** (graze scrub, rail-hit events) and
   dust/spray feedback for the shell
+- **Living environment (Phase 7.4)**: deterministic forests (solid trees
+  that stop the truck), rivers that flood the contact patch while bridges
+  carry the lane over them, and punishing off-road grass (field rolling
+  resistance) — all placed from world JSON, no RNG
 - **Damage model v1**: crash impulses → component damage (engine, cooling,
   steering, suspension, brakes, structure) → handling effects (torque derate,
   steering pull, sag, weak brakes); `aura_sim_cli crash` demos a wall impact

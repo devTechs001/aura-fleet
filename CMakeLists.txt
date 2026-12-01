@@ -50,6 +50,7 @@ add_library(aura_world
     src/aura/world/job_system.cpp
     src/aura/world/vehicle_body.cpp
     src/aura/world/engine_bay.cpp
+    src/aura/world/environment.cpp
 )
 target_include_directories(aura_world PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
 target_include_directories(aura_world SYSTEM PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/third_party)
@@ -115,6 +116,7 @@ add_executable(aura_tests
     tests/job_tests.cpp
     tests/body_tests.cpp
     tests/surface_tests.cpp
+    tests/environment_tests.cpp
     tests/jolt_tests.cpp
 )
 target_link_libraries(aura_tests PRIVATE aura_sim aura_rt aura_jolt aura_core aura_world)

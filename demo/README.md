@@ -45,4 +45,8 @@ Roads now have **real surfaces** — asphalt, city cobblestones (sett), forest
 gravel, village dirt (which turns to **mud in the rain**): grip and rolling
 resistance change per surface (watch the HUD readout; braking on gravel is
 much longer). Two bridges have **rails**: leave the deck and the truck scrapes
-the rail (speed scrub + rail-hit counter).
+the rail (speed scrub + rail-hit counter) — and the decks carry you **over
+the rivers** (drive into a river off the bridge and the truck floods: grip
+collapse + drag). Off the road the ground is **grass** (heavy rolling
+resistance — stay on the tarmac). Forests line the forest/village lanes:
+trees are solid — hitting one stops the truck (tree-hit counter).

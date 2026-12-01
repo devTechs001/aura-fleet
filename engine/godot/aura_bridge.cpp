@@ -70,6 +70,17 @@ bool SimLoopBridge::loadWorld(const std::string& worldJsonPath,
     job_.setZones(std::move(zones));
     jobCfg_ = world::JobConfig{};
     job_.fuel_start(jobCfg_);
+    // Environment (Phase 7.4): trees/forests/rivers — optional section.
+    std::string envErr;
+    if (!world::loadEnvironment(worldJsonPath, net_, env_, envErr)) {
+        error = envErr;
+        return false;
+    }
+    treeHits_ = 0;
+    waterContact_ = false;
+    waterEntries_ = 0;
+    railEvents_ = 0;
+    railContact_ = false;
     t_ = 0.0;
     return true;
 }
@@ -89,8 +100,14 @@ void SimLoopBridge::stepFrame(double frameDt) {
             }
         }
         playerLane_ = bestLane;
-        surface_ = world::effectiveSurface(net_.lane(playerLane_),
-                                           weather_.rain01);
+        const world::Lane& lane = net_.lane(playerLane_);
+        if (bestD > 0.5 * lane.width + 0.5) {
+            // Off the road: grass ground (measured field Crr).
+            surface_ = world::surfaceFromType(world::SurfaceType::Grass,
+                                              weather_.rain01);
+        } else {
+            surface_ = world::effectiveSurface(lane, weather_.rain01);
+        }
     }
     core::FixedStepClock clock(1000.0);
     for (double f = 0.0; f < frameDt; f += 1.0 / 60.0) {
@@ -124,10 +141,14 @@ void SimLoopBridge::stepFrame(double frameDt) {
                           cockpitView_, body_, bay_, playerInputs_, dt);
                 // Bridge rails: lateral containment while on a span (planar
                 // v1 — graze scrub + inward bounce, event edge-counted).
+                // The deck also carries the truck OVER the water (rivers
+                // pass under spans) — but only within its lateral extent.
+                const world::BridgeSpan* span = nullptr;
+                double spanLateral = 0.0;
                 if (net_.laneCount() > 0) {
                     const world::LaneProjection proj =
                         net_.projectToLane(playerLane_, player_.x, player_.y);
-                    const world::BridgeSpan* span = nullptr;
+                    spanLateral = proj.lateral;
                     for (const world::BridgeSpan& b : net_.bridges) {
                         if (b.lane == playerLane_ && proj.s >= b.s0 &&
                             proj.s <= b.s1) {
@@ -159,6 +180,63 @@ void SimLoopBridge::stepFrame(double frameDt) {
                     } else {
                         railContact_ = false;
                     }
+                }
+                // Environment (Phase 7.4): trees are hard obstacles, rivers
+                // flood the contact patch. Player-only (AI stays on lanes).
+                if (const world::TreeObstacle* hit = world::treeAt(
+                        env_, player_.x, player_.y,
+                        world::kPlayerCollisionRadius);
+                    hit != nullptr) {
+                    // Push out of the trunk disc, reflect the velocity
+                    // component toward the trunk (restitution kTreeBounce).
+                    double nx = player_.x - hit->x;
+                    double ny = player_.y - hit->y;
+                    const double nlen =
+                        std::max(std::sqrt(nx * nx + ny * ny), 1e-6);
+                    nx /= nlen;
+                    ny /= nlen;
+                    const double rr =
+                        hit->trunkR + world::kPlayerCollisionRadius + 0.02;
+                    player_.x = hit->x + nx * rr;
+                    player_.y = hit->y + ny * rr;
+                    const double cy = std::cos(player_.yaw);
+                    const double sy = std::sin(player_.yaw);
+                    const double wx = player_.u * cy - player_.v * sy;
+                    const double wy = player_.u * sy + player_.v * cy;
+                    const double vn = wx * nx + wy * ny;
+                    if (vn < 0.0) {
+                        const double j = (1.0 + world::kTreeBounce) * vn;
+                        const double rx = wx - j * nx;
+                        const double ry = wy - j * ny;
+                        player_.u = rx * cy + ry * sy;
+                        player_.v = -rx * sy + ry * cy;
+                        player_.r *= 0.3;
+                        ++treeHits_;
+                    }
+                }
+                bool inWater = false;
+                const bool onDeck =
+                    span != nullptr &&
+                    std::fabs(spanLateral) <=
+                        0.5 * net_.lane(playerLane_).width + 2.0;
+                if (!onDeck) {
+                    for (const world::RiverPath& r : env_.rivers) {
+                        if (world::riverAt(r, player_.x, player_.y)) {
+                            inWater = true;
+                            break;
+                        }
+                    }
+                }
+                if (inWater) {
+                    // Flooded contact patch: grip collapse + deep drag.
+                    player_.muAxle[0] = world::kWaterMu;
+                    player_.muAxle[1] = world::kWaterMu;
+                    player_.rollResistScale = world::kWaterRollScale;
+                    player_.u *= (1.0 - world::kWaterDragPerS * dt);
+                    if (!waterContact_) ++waterEntries_;
+                    waterContact_ = true;
+                } else {
+                    waterContact_ = false;
                 }
                 playerDist_ += (player_.u > 0.0 ? player_.u : 0.0) * dt;
                 dash_ = world::computeDashboard(player_, cockpit_,
@@ -342,6 +420,32 @@ std::vector<double> SimLoopBridge::bridgeRail(int bridge, int side,
     return out;
 }
 
+void SimLoopBridge::treePose(int tree, double& x, double& y) const {
+    if (tree < 0 || tree >= static_cast<int>(env_.trees.size())) return;
+    const world::TreeObstacle& t = env_.trees[static_cast<std::size_t>(tree)];
+    x = t.x;
+    y = t.y;
+}
+
+int SimLoopBridge::treeKind(int tree) const {
+    if (tree < 0 || tree >= static_cast<int>(env_.trees.size())) return -1;
+    return env_.trees[static_cast<std::size_t>(tree)].kind;
+}
+
+std::vector<double> SimLoopBridge::riverPoly(int river) const {
+    std::vector<double> out;
+    if (river < 0 || river >= static_cast<int>(env_.rivers.size())) {
+        return out;
+    }
+    const world::RiverPath& r = env_.rivers[static_cast<std::size_t>(river)];
+    out.reserve(r.px.size() * 2);
+    for (std::size_t i = 0; i < r.px.size(); ++i) {
+        out.push_back(r.px[i]);
+        out.push_back(r.py[i]);
+    }
+    return out;
+}
+
 int SimLoopBridge::laneSurface(int lane) const {
     if (lane < 0 || lane >= static_cast<int>(net_.laneCount())) {
         return static_cast<int>(world::SurfaceType::Asphalt);
@@ -404,6 +508,8 @@ std::uint64_t SimLoopBridge::stateHash() const {
         vals.push_back(body_.dirt);
         vals.push_back(bay_.minCondition());
         vals.push_back(static_cast<double>(railEvents_));
+        vals.push_back(static_cast<double>(treeHits_));
+        vals.push_back(static_cast<double>(waterEntries_));
     }
     for (const BridgeAgent& a : agents_) {
         vals.push_back(a.st.x);

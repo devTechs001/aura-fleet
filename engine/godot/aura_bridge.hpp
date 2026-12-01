@@ -16,6 +16,7 @@
 #include "aura/world/audio_model.hpp"
 #include "aura/world/cockpit.hpp"
 #include "aura/world/engine_bay.hpp"
+#include "aura/world/environment.hpp"
 #include "aura/world/ffb_model.hpp"
 #include "aura/world/vehicle_body.hpp"
 #include "aura/world/job_system.hpp"
@@ -108,6 +109,18 @@ public:
     double surfaceSpray() const { return surface_.spray; }
     bool onBridge() const;
     int railEvents() const { return railEvents_; }
+
+    // --- environment (Phase 7.4): trees, forests, rivers ---------------------
+    int treeCount() const { return static_cast<int>(env_.trees.size()); }
+    // World pose of tree `tree` (x, y) into the out params.
+    void treePose(int tree, double& x, double& y) const;
+    int treeKind(int tree) const;
+    int riverCount() const { return static_cast<int>(env_.rivers.size()); }
+    // Flat [x0, y0, ...] flow polyline for river `river`.
+    std::vector<double> riverPoly(int river) const;
+    int treeHits() const { return treeHits_; }
+    bool waterContact() const { return waterContact_; }
+    int waterEntries() const { return waterEntries_; }
     int bridgeCount() const { return static_cast<int>(net_.bridges.size()); }
     // static_cast<int>(world::SurfaceType) for a lane's base surface.
     int laneSurface(int lane) const;
@@ -161,6 +174,10 @@ private:
     world::SurfacePoint surface_{};
     int railEvents_{0};
     bool railContact_{false};
+    world::EnvironmentWorld env_;
+    int treeHits_{0};
+    bool waterContact_{false};
+    int waterEntries_{0};
     world::Dashboard dash_;
     world::JobSystem job_;
     world::JobConfig jobCfg_;
