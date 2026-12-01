@@ -1,18 +1,14 @@
-// Phase 7.9 (tooling): WEB PREVIEW UI — drives the real SimLoopBridge
-// (the same bridge the Godot shell uses) and serves it to a browser:
-//   GET  /       -> the single-page canvas UI (tools/web_preview.html)
-//   GET  /world  -> static world JSON (lanes, zones, trees, rivers,
-//                   bridges, streetlights, paint)
-//   GET  /state  -> advances the sim by wall-clock time and returns a
-//                   full snapshot (player, rig, dash, sky, audio, agents)
-//   POST /input  -> {th,br,st} manual drive (auto-pilot resumes after 4 s)
-//   POST /action -> {"name":"handbraake"...} cockpit/body/rig edge actions
-// Autopilot: pure-pursuit lane following with zone stops (loads at the
-// depot, delivers at the parking zone, refuels in passing) so the preview
-// shows a working haul loop with zero interaction.
-//
-// Minimal HTTP/1.0 server on 0.0.0.0 (AURA_WEB_PORT, default 8080). No
-// external dependencies; JSON is built by hand.
+// Phase 7.9 (tooling): 3D WEB GAME CLIENT SERVER — drives the real
+// SimLoopBridge on a fixed-timestep sim thread (60 Hz, wall-clock) and
+// serves the Three.js game client:
+//   GET  /        -> tools/web_preview3d.html (3D game)
+//   GET  /2d      -> tools/web_preview.html (top-down fallback)
+//   GET  /world   -> static world JSON
+//   GET  /state   -> latest snapshot (steer/wheel/doors/brake telemetry)
+//   POST /input   -> {th,br,st} manual drive (autopilot resumes after 4 s)
+//   POST /action  -> {"name":...} cockpit/body/rig/one-shot actions
+//   POST /vehicle -> {"name":"truck"|"coach"|"midibus"|"tractor"}
+// Autopilot: pure-pursuit lane following with zone stops.
 #include <arpa/inet.h>
 #include <netinet/in.h>
 #include <sys/socket.h>
@@ -20,25 +16,28 @@
 
 #include <algorithm>
 #include <array>
+#include <atomic>
 #include <chrono>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <fstream>
+#include <mutex>
 #include <sstream>
 #include <string>
+#include <thread>
 #include <vector>
 
 #include "aura/rt/paths.hpp"
 #include "aura/world/audio_model.hpp"
 #include "engine/godot/aura_bridge.hpp"
 
-namespace {
-
 namespace rt = aura::rt;
 namespace world = aura::world;
 using aura::engine::SimLoopBridge;
+
+namespace {
 
 std::string jsonEscape(const std::string& s) {
     std::string out;
@@ -82,43 +81,31 @@ const char* dayPhase(double h) {
     return "NIGHT";
 }
 
-// ------------------------------------------------------------- autopilot
 double wrapAngle(double a) {
     while (a > M_PI) a -= 2.0 * M_PI;
     while (a < -M_PI) a += 2.0 * M_PI;
     return a;
 }
 
+// ------------------------------------------------------------- autopilot
 struct WorldCache {
-    // Zone midpoints by index; depot/parking identified at load.
     std::vector<std::array<double, 2>> zoneMid;
     int depotZone{-1};
     int parkingZone{-1};
-    int laneCount{0};
 };
 
-// Dense polyline of a lane for pure-pursuit aiming.
-std::vector<std::array<double, 2>> lanePoints(SimLoopBridge& br,
-                                              int lane) {
-    std::vector<double> flat = br.lanePoly(lane, 5.0);
-    std::vector<std::array<double, 2>> pts;
-    pts.reserve(flat.size() / 2);
-    for (std::size_t i = 0; i + 1 < flat.size(); i += 2)
-        pts.push_back({flat[i], flat[i + 1]});
-    return pts;
-}
-
 struct Autopilot {
-    bool active{true};
     double laneCacheFor{-999};
     std::vector<std::array<double, 2>> laneCache;
 
-    void drive(SimLoopBridge& br, const WorldCache& wc, double dt,
-               double& th, double& brk, double& steer) {
-        (void)dt;
+    void drive(SimLoopBridge& br, const WorldCache& wc, double& th,
+               double& brk, double& steer) {
         const int lane = br.playerLane();
         if (lane != laneCacheFor) {
-            laneCache = lanePoints(br, lane);
+            const std::vector<double> flat = br.lanePoly(lane, 5.0);
+            laneCache.clear();
+            for (std::size_t i = 0; i + 1 < flat.size(); i += 2)
+                laneCache.push_back({flat[i], flat[i + 1]});
             laneCacheFor = lane;
         }
         if (laneCache.size() < 4) {
@@ -128,7 +115,6 @@ struct Autopilot {
         double px = 0.0, py = 0.0, yaw = 0.0;
         br.playerPose(px, py, yaw);
         const double u = br.playerSpeed();
-        // Nearest polyline vertex.
         std::size_t best = 0;
         double bestD = 1e30;
         for (std::size_t i = 0; i < laneCache.size(); ++i) {
@@ -140,25 +126,23 @@ struct Autopilot {
                 best = i;
             }
         }
-        // Aim ahead on the lane (pure pursuit).
         const double look = std::clamp(6.0 + 0.9 * u, 8.0, 45.0);
         const std::size_t ahead = std::min(
             laneCache.size() - 1, best + static_cast<std::size_t>(look / 5.0));
-        const double aimHeading =
-            std::atan2(laneCache[ahead][1] - py, laneCache[ahead][0] - px);
+        const double aimHeading = std::atan2(laneCache[ahead][1] - py,
+                                             laneCache[ahead][0] - px);
         const double err = wrapAngle(aimHeading - yaw);
         steer = std::clamp(1.6 * err, -1.0, 1.0);
-        // Target zone by job phase: loaded -> deliver, else depot.
         const int target = (br.jobPhase() >= 2 && br.jobPhase() <= 3)
                                ? wc.parkingZone
                                : wc.depotZone;
         double cruise = 11.0;
-        if (target >= 0 && target < static_cast<int>(wc.zoneMid.size())) {
+        if (target >= 0 &&
+            target < static_cast<int>(wc.zoneMid.size())) {
             const double zx = wc.zoneMid[static_cast<std::size_t>(target)][0];
             const double zy = wc.zoneMid[static_cast<std::size_t>(target)][1];
             const double d = std::sqrt((zx - px) * (zx - px) +
                                        (zy - py) * (zy - py));
-            // Stop inside the zone: brake envelope + creep.
             const double stopEnv = std::max(14.0, u * u / (2.0 * 4.5));
             if (d < stopEnv) cruise = std::clamp(d * 0.35, 0.0, 2.0);
             if (d < 4.0) cruise = 0.0;
@@ -169,31 +153,47 @@ struct Autopilot {
     }
 };
 
-// ------------------------------------------------------------ server state
-struct Server {
+// ------------------------------------------------------------ game server
+struct GameServer {
+    std::mutex mtx;
     SimLoopBridge bridge;
     Autopilot ap;
     WorldCache wc;
-    std::string html;
-    // Manual drive override (decays back to the autopilot).
+    std::string html3d;
+    std::string html2d;
+    std::string vehicleName{"coach"};
     double manualTh{0.0}, manualBr{0.0}, manualSt{0.0};
     double manualTimer{0.0};
-    std::chrono::steady_clock::time_point lastStep{
-        std::chrono::steady_clock::now()};
+    double lastTh{0.0}, lastBr{0.0}, lastSt{0.0};
+    std::atomic<bool> running{true};
 
-    void load() {
+    static const char* defPath(const std::string& name) {
+        if (name == "coach")
+            return "vehicles/coach.json";
+        if (name == "midibus")
+            return "vehicles/journey_midibus.json";
+        if (name == "tractor")
+            return "vehicles/sleeper_tractor.json";
+        return "vehicles/rigid_truck.json";
+    }
+
+    void loadVehicle(const std::string& name) {
         std::string err;
         if (!bridge.loadWorld(
                 rt::paths::resolveData("worlds/four_biome_loop.json"),
-                rt::paths::resolveData("vehicles/rigid_truck.json"), 6, true,
-                err)) {
-            std::fprintf(stderr, "loadWorld failed: %s\n", err.c_str());
-            std::exit(1);
+                rt::paths::resolveData(defPath(name)), 6, true, err)) {
+            std::fprintf(stderr, "loadWorld(%s) failed: %s\n", name.c_str(),
+                         err.c_str());
+            return;
         }
+        vehicleName = name;
         bridge.setCockpitTargets(-1.0, -1.0, -1.0, -1.0, -1, false, false,
                                  true); // release the parking brake
-        // World cache: zone midpoints + depot/parking identification.
-        wc.laneCount = bridge.laneCount();
+        ap.laneCacheFor = -999;
+        manualTimer = 0.0;
+    }
+
+    void load() {
         for (int z = 0; z < bridge.zoneCount(); ++z) {
             const std::vector<double> poly = bridge.zonePoly(z, 10.0);
             double mx = 0.0, my = 0.0;
@@ -209,41 +209,37 @@ struct Server {
             }
             wc.zoneMid.push_back({mx, my});
             const int t = bridge.zoneType(z);
-            if (t == 0) wc.depotZone = z;   // ZoneType::Depot
-            if (t == 1 && wc.parkingZone < 0)
-                wc.parkingZone = z;         // ZoneType::Deliver/Parking
+            if (t == 0) wc.depotZone = z;
+            if (t == 1 && wc.parkingZone < 0) wc.parkingZone = z;
         }
+        loadVehicle(vehicleName);
     }
 
-    void step() {
-        const auto now = std::chrono::steady_clock::now();
-        double frame = std::chrono::duration<double>(now - lastStep).count();
-        lastStep = now;
-        frame = std::clamp(frame, 0.0, 0.25);
+    // One fixed 60 Hz sim tick (sim-thread only).
+    void tick(double dt) {
+        std::lock_guard<std::mutex> lock(mtx);
         double th = 0.0, brk = 0.0, steer = 0.0;
         if (manualTimer > 0.0) {
-            manualTimer -= frame;
+            manualTimer -= dt;
             th = manualTh;
             brk = manualBr;
             steer = manualSt;
-        } else if (ap.active) {
-            ap.drive(bridge, wc, frame, th, brk, steer);
+        } else {
+            ap.drive(bridge, wc, th, brk, steer);
         }
+        lastTh = th;
+        lastBr = brk;
+        lastSt = steer;
         bridge.setPlayerInputs(th, brk, steer);
-        // Fixed 60 Hz frames regardless of the poll rate.
-        double acc = frame;
-        while (acc > 0.0) {
-            const double dt = std::min(acc, 1.0 / 60.0);
-            bridge.stepFrame(dt);
-            acc -= dt;
-        }
-        bridge.clearAudioEvents();
+        bridge.stepFrame(dt);
     }
 
     // ---- /world -----------------------------------------------------------
     std::string worldJson() {
+        std::lock_guard<std::mutex> lock(mtx);
         std::ostringstream o;
-        o << "{\"paint\":{\"r\":" << bridge.paintR()
+        o << "{\"vehicle\":\"" << jsonEscape(vehicleName)
+          << "\",\"paint\":{\"r\":" << bridge.paintR()
           << ",\"g\":" << bridge.paintG()
           << ",\"b\":" << bridge.paintB() << "},\"lanes\":[";
         for (int l = 0; l < bridge.laneCount(); ++l) {
@@ -289,6 +285,7 @@ struct Server {
         for (int b = 0; b < bridge.bridgeCount(); ++b) {
             const std::vector<double> deck = bridge.bridgePoly(b, 8.0);
             const std::vector<double> railL = bridge.bridgeRail(b, 0, 8.0);
+            const std::vector<double> railR = bridge.bridgeRail(b, 1, 8.0);
             if (b) o << ",";
             o << "{\"deck\":[";
             for (std::size_t i = 0; i < deck.size(); ++i) {
@@ -299,6 +296,11 @@ struct Server {
             for (std::size_t i = 0; i < railL.size(); ++i) {
                 if (i) o << ",";
                 o << railL[i];
+            }
+            o << "],\"railR\":[";
+            for (std::size_t i = 0; i < railR.size(); ++i) {
+                if (i) o << ",";
+                o << railR[i];
             }
             o << "]}";
         }
@@ -315,6 +317,7 @@ struct Server {
 
     // ---- /state -----------------------------------------------------------
     std::string stateJson() {
+        std::lock_guard<std::mutex> lock(mtx);
         std::ostringstream o;
         double px = 0.0, py = 0.0, pyaw = 0.0;
         bridge.playerPose(px, py, pyaw);
@@ -328,15 +331,21 @@ struct Server {
         bridge.sunColor(sun);
         const int hh = static_cast<int>(h);
         const int mm = static_cast<int>((h - hh) * 60.0);
-        o << "{\"player\":{\"x\":" << px << ",\"y\":" << py
+        o << "{\"vehicle\":\"" << jsonEscape(vehicleName)
+          << "\",\"player\":{\"x\":" << px << ",\"y\":" << py
           << ",\"yaw\":" << pyaw << ",\"u\":" << bridge.playerSpeed()
           << ",\"lane\":" << bridge.playerLane()
-          << ",\"dirt\":" << bridge.bodyDirt() << "},\"class\":\""
+          << ",\"dirt\":" << bridge.bodyDirt()
+          << ",\"steer\":" << bridge.playerSteerAngle()
+          << ",\"wSpin\":" << bridge.playerWheelOmega()
+          << "},\"input\":{\"th\":" << lastTh << ",\"br\":" << lastBr
+          << ",\"st\":" << lastSt << "},\"doors\":{\"dl\":" << c.doorLeft
+          << ",\"dr\":" << c.doorRight << ",\"wl\":" << c.windowLeft
+          << ",\"wr\":" << c.windowRight << "},\"class\":\""
           << jsonEscape(bridge.playerClass()) << "\",\"dash\":{"
           << "\"speed\":" << d.speedKmh << ",\"rpm\":" << d.rpm
           << ",\"gear\":" << d.gear << ",\"fuel\":" << d.fuelFrac
-          << ",\"lights\":"
-          << (c.lightsOnEffective ? "true" : "false")
+          << ",\"lights\":" << (c.lightsOnEffective ? "true" : "false")
           << ",\"handbrake\":" << (d.handbrakeOn ? "true" : "false")
           << ",\"wiper\":" << d.wiper
           << ",\"warn\":"
@@ -350,22 +359,24 @@ struct Server {
           << ",\"doorAjar\":" << (d.doorAjar ? "true" : "false")
           << "},\"tod\":{\"h\":" << h << ",\"mm\":" << mm << ",\"phase\":\""
           << dayPhase(h) << "\",\"dark\":" << bridge.darkness01()
-          << ",\"vis\":" << bridge.visibility01() << ",\"sky\":["
-          << sky[0] << "," << sky[1] << "," << sky[2] << "],\"sun\":["
-          << sun[0] << "," << sun[1] << "," << sun[2] << "],\"ambE\":"
+          << ",\"vis\":" << bridge.visibility01() << ",\"elev\":"
+          << bridge.sunElevation() << ",\"sky\":[" << sky[0] << ","
+          << sky[1] << "," << sky[2] << "],\"sun\":[" << sun[0] << ","
+          << sun[1] << "," << sun[2] << "],\"ambE\":"
           << bridge.ambientEnergy() << "},\"weather\":{\"rain\":"
-          << bridge.rain01() << "},\"surf\":{\"t\":"
-          << bridge.surfaceType() << ",\"n\":\""
-          << surfaceName(bridge.surfaceType()) << "\",\"mu\":"
-          << bridge.surfaceMu() << "},\"audio\":{\"fire\":"
+          << bridge.rain01() << "},\"surf\":{\"t\":" << bridge.surfaceType()
+          << ",\"n\":\"" << surfaceName(bridge.surfaceType())
+          << "\",\"mu\":" << bridge.surfaceMu() << "},\"audio\":{\"fire\":"
           << a.engine.firingHz << ",\"load\":" << a.engine.load
           << ",\"turbo\":" << a.turboGain << ",\"intake\":" << a.intakeGain
-          << ",\"clat\":" << a.clatterGain << ",\"gHz\":"
-          << a.gearWhineHz << ",\"gG\":" << a.gearWhineGain
-          << ",\"road\":" << a.road.gain << ",\"rough\":"
-          << a.road.roughness << ",\"skid\":" << a.skidGain
-          << ",\"wind\":" << a.windGain << ",\"wiper\":"
-          << a.wiperHz << ",\"events\":[";
+          << ",\"clat\":" << a.clatterGain << ",\"gHz\":" << a.gearWhineHz
+          << ",\"gG\":" << a.gearWhineGain << ",\"road\":" << a.road.gain
+          << ",\"rough\":" << a.road.roughness << ",\"skid\":"
+          << a.skidGain << ",\"wind\":" << a.windGain
+          << ",\"wiper\":" << a.wiperHz << ",\"harm\":["
+          << a.engine.harmonics[0] << "," << a.engine.harmonics[1] << ","
+          << a.engine.harmonics[2] << "," << a.engine.harmonics[3] << ","
+          << a.engine.harmonics[4] << "],\"events\":[";
         for (int e = 0; e < bridge.audioEventCount(); ++e) {
             if (e) o << ",";
             o << "{\"n\":\"" << jsonEscape(bridge.audioEventName(e))
@@ -373,13 +384,13 @@ struct Server {
         }
         o << "]},\"cam\":{\"fov\":" << cam.fovAddDeg
           << ",\"shake\":" << cam.shake << ",\"sway\":" << cam.lateralSway
-          << "},\"job\":{\"phase\":" << bridge.jobPhase()
-          << ",\"cargo\":" << bridge.jobCargoKg()
+          << ",\"pitch\":" << cam.pitchBob << ",\"look\":"
+          << cam.lookAheadYaw << "},\"job\":{\"phase\":"
+          << bridge.jobPhase() << ",\"cargo\":" << bridge.jobCargoKg()
           << ",\"money\":" << bridge.jobMoneyEur()
           << ",\"fuel\":" << bridge.jobFuelFrac()
           << ",\"dist\":" << bridge.playerDistance() << "},\"auto\":"
-          << ((ap.active && manualTimer <= 0.0) ? "true" : "false")
-          << ",\"agents\":[";
+          << ((manualTimer <= 0.0) ? "true" : "false") << ",\"agents\":[";
         for (int i = 0; i < bridge.agentCount(); ++i) {
             double ax = 0.0, ay = 0.0, ayaw = 0.0;
             bridge.agentPose(i, ax, ay, ayaw);
@@ -392,9 +403,8 @@ struct Server {
           << jsonEscape(bridge.enginePosition()) << "\",\"engModel\":\""
           << jsonEscape(bridge.engineModel()) << "\",\"disp\":"
           << bridge.engineDisplacement() << ",\"seats\":"
-          << bridge.seatCount() << ",\"fold\":"
-          << bridge.mirrorFold() << ",\"crack\":"
-          << bridge.windscreenCrack() << ",\"hold0\":"
+          << bridge.seatCount() << ",\"fold\":" << bridge.mirrorFold()
+          << ",\"crack\":" << bridge.windscreenCrack() << ",\"hold0\":"
           << bridge.holdOpen(0) << ",\"parts\":[";
         for (int i = 0; i < bridge.bodyPartCount(); ++i) {
             if (i) o << ",";
@@ -408,11 +418,12 @@ struct Server {
               << "}";
         }
         o << "]}}";
+        bridge.clearAudioEvents();
         return o.str();
     }
 };
 
-Server g_server;
+GameServer g;
 
 void handle(int fd, const std::string& req) {
     std::string route = "/";
@@ -429,75 +440,89 @@ void handle(int fd, const std::string& req) {
     }
     std::string payload;
     const char* type = "application/json";
-    if (route == "/") {
-        payload = g_server.html;
+    if (route == "/" || route.rfind("/index", 0) == 0) {
+        payload = g.html3d;
+        type = "text/html; charset=utf-8";
+    } else if (route.rfind("/2d", 0) == 0) {
+        payload = g.html2d;
         type = "text/html; charset=utf-8";
     } else if (route.rfind("/input", 0) == 0) {
-        // Body: {"th":..,"br":..,"st":..} — naive sscanf-style fields.
         auto grab = [&](const char* key, double& v) {
             const std::string k = std::string("\"") + key + "\":";
             const std::size_t p = body.find(k);
             if (p != std::string::npos)
                 v = std::strtod(body.c_str() + p + k.size(), nullptr);
         };
-        grab("th", g_server.manualTh);
-        grab("br", g_server.manualBr);
-        grab("st", g_server.manualSt);
-        g_server.manualTimer = 4.0;
+        grab("th", g.manualTh);
+        grab("br", g.manualBr);
+        grab("st", g.manualSt);
+        g.manualTimer = 4.0;
+        payload = "{\"ok\":true}";
+    } else if (route.rfind("/vehicle", 0) == 0) {
+        const std::size_t p = body.find("\"name\":\"");
+        if (p != std::string::npos) {
+            const std::size_t q = body.find('"', p + 8);
+            if (q != std::string::npos) {
+                const std::string name = body.substr(p + 8, q - p - 8);
+                std::lock_guard<std::mutex> lock(g.mtx);
+                g.loadVehicle(name);
+            }
+        }
         payload = "{\"ok\":true}";
     } else if (route.rfind("/action", 0) == 0) {
         const std::size_t p = body.find("\"name\":\"");
         std::string name;
         if (p != std::string::npos) {
             const std::size_t q = body.find('"', p + 8);
-            if (q != std::string::npos)
-                name = body.substr(p + 8, q - p - 8);
+            if (q != std::string::npos) name = body.substr(p + 8, q - p - 8);
         }
-        auto& br = g_server.bridge;
-        if (name == "handbrake")
-            br.setCockpitTargets(-1, -1, -1, -1, -1, false, false, true);
-        if (name == "lights")
-            br.setCockpitTargets(-1, -1, -1, -1, -1, false, true, false);
-        if (name == "wiper")
-            br.setCockpitTargets(
-                -1, -1, -1, -1,
-                (br.cockpit().wiper + 1) % 4, false, false, false);
-        if (name == "wiper_auto")
-            br.setCockpitTargets(-1, -1, -1, -1, -1, true, false, false);
-        if (name == "door_l")
-            br.setCockpitTargets(
-                (br.cockpit().doorLeft > 0.5) ? 0.0 : 1.0, -1, -1, -1,
-                -1, false, false, false);
-        if (name == "door_r")
-            br.setCockpitTargets(
-                -1, (br.cockpit().doorRight > 0.5) ? 0.0 : 1.0, -1, -1,
-                -1, false, false, false);
-        if (name == "win_l")
-            br.setCockpitTargets(
-                -1, -1, (br.cockpit().windowLeft > 0.5) ? 0.0 : 1.0, -1,
-                -1, false, false, false);
-        if (name == "win_r")
-            br.setCockpitTargets(
-                -1, -1, -1,
-                (br.cockpit().windowRight > 0.5) ? 0.0 : 1.0, -1, false,
-                false, false);
-        if (name == "hood")
-            br.setBodyTargets(-1, -1, -1, -1, true, false, false, false);
-        if (name == "boot")
-            br.setBodyTargets(-1, -1, -1, -1, false, true, false, false);
-        if (name == "fuel_flap")
-            br.setBodyTargets(-1, -1, -1, -1, false, false, true, false);
-        if (name == "battery")
-            br.setBodyTargets(-1, -1, -1, -1, false, false, false, true);
-        if (name == "mirror") br.toggleMirrorFold();
-        if (name == "hold")
-            br.setHoldTarget(0, (br.holdOpen(0) > 0.5) ? 0.0 : 1.0);
+        {
+            std::lock_guard<std::mutex> lock(g.mtx);
+            SimLoopBridge& br = g.bridge;
+            if (name == "handbrake")
+                br.setCockpitTargets(-1, -1, -1, -1, -1, false, false, true);
+            if (name == "lights")
+                br.setCockpitTargets(-1, -1, -1, -1, -1, false, true, false);
+            if (name == "wiper")
+                br.setCockpitTargets(-1, -1, -1, -1,
+                                     (br.cockpit().wiper + 1) % 4, false,
+                                     false, false);
+            if (name == "wiper_auto")
+                br.setCockpitTargets(-1, -1, -1, -1, -1, true, false, false);
+            if (name == "door_l")
+                br.setCockpitTargets(
+                    (br.cockpit().doorLeft > 0.5) ? 0.0 : 1.0, -1, -1, -1, -1,
+                    false, false, false);
+            if (name == "door_r")
+                br.setCockpitTargets(
+                    -1, (br.cockpit().doorRight > 0.5) ? 0.0 : 1.0, -1, -1,
+                    -1, false, false, false);
+            if (name == "win_l")
+                br.setCockpitTargets(
+                    -1, -1, (br.cockpit().windowLeft > 0.5) ? 0.0 : 1.0, -1,
+                    -1, false, false, false);
+            if (name == "win_r")
+                br.setCockpitTargets(
+                    -1, -1, -1,
+                    (br.cockpit().windowRight > 0.5) ? 0.0 : 1.0, -1, false,
+                    false, false);
+            if (name == "hood")
+                br.setBodyTargets(-1, -1, -1, -1, true, false, false, false);
+            if (name == "boot")
+                br.setBodyTargets(-1, -1, -1, -1, false, true, false, false);
+            if (name == "fuel_flap")
+                br.setBodyTargets(-1, -1, -1, -1, false, false, true, false);
+            if (name == "battery")
+                br.setBodyTargets(-1, -1, -1, -1, false, false, false, true);
+            if (name == "mirror") br.toggleMirrorFold();
+            if (name == "hold")
+                br.setHoldTarget(0, (br.holdOpen(0) > 0.5) ? 0.0 : 1.0);
+        }
         payload = "{\"ok\":true}";
     } else if (route.rfind("/world", 0) == 0) {
-        payload = g_server.worldJson();
+        payload = g.worldJson();
     } else if (route.rfind("/state", 0) == 0) {
-        g_server.step();
-        payload = g_server.stateJson();
+        payload = g.stateJson();
     } else {
         payload = "{\"err\":\"no route\"}";
     }
@@ -507,7 +532,7 @@ void handle(int fd, const std::string& req) {
     resp += std::to_string(payload.size());
     resp += "\r\nAccess-Control-Allow-Origin: *\r\nConnection: close\r\n\r\n";
     resp += payload;
-    ssize_t unused = write(fd, resp.data(), resp.size());
+    const ssize_t unused = write(fd, resp.data(), resp.size());
     (void)unused;
 }
 
@@ -516,9 +541,26 @@ void handle(int fd, const std::string& req) {
 int main() {
     const char* portEnv = std::getenv("AURA_WEB_PORT");
     const int port = portEnv ? std::atoi(portEnv) : 8080;
-    g_server.html = readFileOr("tools/web_preview.html", "<html><body>"
-        "tools/web_preview.html missing</body></html>");
-    g_server.load();
+    g.html3d = readFileOr("tools/web_preview3d.html",
+                          "<html><body>tools/web_preview3d.html missing"
+                          "</body></html>");
+    g.html2d = readFileOr("tools/web_preview.html",
+                          "<html><body>tools/web_preview.html missing"
+                          "</body></html>");
+    g.load();
+    // Fixed-timestep sim thread: the game runs at real time regardless of
+    // the client's poll rate.
+    std::thread sim([] {
+        using clock = std::chrono::steady_clock;
+        auto next = clock::now();
+        const std::chrono::duration<double> dt{1.0 / 60.0};
+        while (g.running.load()) {
+            g.tick(dt.count());
+            next += std::chrono::duration_cast<
+                std::chrono::steady_clock::duration>(dt);
+            std::this_thread::sleep_until(next);
+        }
+    });
     const int srv = ::socket(AF_INET, SOCK_STREAM, 0);
     int one = 1;
     setsockopt(srv, SOL_SOCKET, SO_REUSEADDR, &one, sizeof(one));
@@ -530,8 +572,8 @@ int main() {
         std::perror("bind");
         return 1;
     }
-    ::listen(srv, 16);
-    std::printf("aura web preview listening on 0.0.0.0:%d\n", port);
+    ::listen(srv, 32);
+    std::printf("aura 3D game server on 0.0.0.0:%d\n", port);
     std::fflush(stdout);
     for (;;) {
         const int fd = ::accept(srv, nullptr, nullptr);

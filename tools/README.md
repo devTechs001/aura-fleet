@@ -1,9 +1,22 @@
 # Web preview UI (Phase 7.9 tooling)
 
 `aura_web_preview` drives the **real SimLoopBridge** (the same C++ bridge the
-Godot shell uses) and serves it to a browser — no Godot binary needed:
+Godot shell uses) and serves it to a browser — no Godot binary needed.
+**The default client is a 3D game** (Three.js): a full body-rig vehicle
+model (doors swing, mirrors fold, holds drop, wheels roll + steer,
+headlight/brake lamps, windscreen cracks), chase + cockpit cameras, the
+day/night sky driving sun/fog/streetlights, rain particles, a synthesized
+engine/turbo/road/air-brake soundscape (WebAudio, driven by the sim's
+audio mix), a horn, a minimap and a vehicle switcher (truck / coach /
+midibus / tractor — **coach is the default**). The sim runs on a fixed
+60 Hz thread, so the game is real-time regardless of network jitter.
 
     AURA_WEB_PORT=8080 ./build/aura_web_preview   # then open http://localhost:8080
+
+Routes: `/` (3D game), `/2d` (top-down fallback), `/world`, `/state`,
+`POST /input`, `POST /action`, `POST /vehicle {"name":"coach"}`
+(state adds steer angle, wheel spin, brake input and door/window
+fractions for the 3D shells).
 
 - `GET /` — single-page canvas UI (world, body rig, HUD, audio layers)
 - `GET /world` — static world JSON (lanes by surface, zones, trees, rivers,

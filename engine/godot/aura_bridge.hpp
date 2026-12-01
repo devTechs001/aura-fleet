@@ -70,6 +70,10 @@ public:
     double playerSpeed() const;
     double playerDistance() const;
     void playerPose(double& x, double& y, double& yaw) const;
+    // Telemetry for 3D shells (Phase 7.9): road-wheel angle + rear wheel
+    // angular velocity (wheel spin/roll animation).
+    double playerSteerAngle() const { return player_.steerAngle; }
+    double playerWheelOmega() const { return player_.omega[1]; }
 
     // --- interactive cockpit (real mechanics) --------------------------------
     // Targets are applied at the next step; -1 = keep current.
