@@ -245,6 +245,10 @@ bool loadRoadNetwork(const std::filesystem::path& path, RoadNetwork& out,
             lane.closed = lj.value("closed", false);
             lane.width = lj.at("width").get<double>();
             lane.lanes = std::clamp(lj.value("lanes", 2), 1, 8);
+        const std::string tone = lj.value("tone", std::string("standard"));
+        lane.tone = tone == "dark"   ? LaneTone::Dark
+                    : tone == "rural" ? LaneTone::Rural
+                                     : LaneTone::Standard;
             lane.speedLimit = lj.at("speedLimit").get<double>();
             lane.mu = lj.at("mu").get<double>();
             lane.biome = lj.value("biome", "connector");

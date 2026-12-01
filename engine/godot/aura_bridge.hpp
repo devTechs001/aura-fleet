@@ -363,6 +363,9 @@ private:
     double rawTh_{0.0}, rawBr_{0.0}, rawSt_{0.0}; // per-frame targets
     std::vector<world::Pedestrian> peds_;
     std::vector<world::Terminal> terminals_;
+    int potholeHits_{0};
+    bool potholeContact_{false};
+    double potholeJolt_{0.0}; // decaying suspension jolt -> camera shake
 
 public:
     SimLoopBridge() {
@@ -409,6 +412,37 @@ public:
     bool careerBuyLivery(const std::string& key, double price) {
         return career_.buyLivery(key, price, t_);
     }
+    // Phase 9 infrastructure: potholes / tolls / flyovers / tones.
+    int potholeCount() const {
+        return static_cast<int>(env_.potholes.size());
+    }
+    void potholePose(int i, double& x, double& y) const;
+    double potholeRadius(int i) const;
+    int potholeHits() const { return potholeHits_; }
+    int tollCount() const { return static_cast<int>(env_.tolls.size()); }
+    void tollPose(int i, double& x, double& y, double& yaw) const;
+    const char* tollName(int i) const;
+    int flyoverCount() const {
+        return static_cast<int>(env_.flyovers.size());
+    }
+    void flyoverWindow(int i, int& lane, double& s0, double& s1,
+                       double& h) const;
+    void flyoverCenter(int i, double& x, double& y) const;
+    double terminalYaw(int i) const;
+    void terminalRoad(int i, double& x, double& y) const;
+    int siteCount() const { return static_cast<int>(env_.sites.size()); }
+    void sitePose(int i, double& x, double& y, double& yaw) const;
+    double siteLength(int i) const;
+    const char* siteName(int i) const;
+    // Traffic lights: group count, phase (0 green 1 amber 2 red), posts.
+    int tlGroupCount() const;
+    int tlPhase(int g) const;
+    int tlPostCount() const;
+    void tlPost(int i, double& x, double& y, double& yaw, int& group) const;
+    int tlPostLane(int i) const; // lane index of post i (tests)
+    const world::EnvironmentWorld& envForTest() const { return env_; }
+    double laneTone(int lane) const; // LaneTone: 0 std, 1 dark, 2 rural
+
     // Pedestrians + terminals (Phase 9 prep).
     int pedCount() const {
         return static_cast<int>(peds_.size());

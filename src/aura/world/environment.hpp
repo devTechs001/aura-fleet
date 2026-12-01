@@ -74,6 +74,33 @@ struct Ford {
     double s0{0.0}, s1{0.0}; // lane arclength window (shallow water zone)
 };
 
+// Phase 9 infrastructure: potholes (rural ride quality), toll plazas and
+// flyovers (visual grade separation; the deck rises above the road below).
+struct Pothole {
+    int lane{-1};
+    double s{0.0};      // arclength position on the lane
+    double r{2.0};      // influence radius (drive-through window)
+    double depth{0.12}; // jolt strength
+};
+
+struct Toll {
+    int lane{-1};
+    double s{0.0};
+    std::string name;
+};
+
+struct Flyover {
+    int lane{-1};
+    double s0{0.0}, s1{0.0}; // elevated deck window on the lane
+    double h{6.5};           // deck height above grade
+};
+
+struct Site {
+    int lane{-1};
+    double s0{0.0}, s1{0.0}; // active works window on the lane
+    std::string name;
+};
+
 struct EnvironmentWorld {
     std::vector<TreeObstacle> trees;
     std::vector<RiverPath> rivers;
@@ -81,6 +108,10 @@ struct EnvironmentWorld {
     std::vector<Building> buildings;       // cities + roadside (7.9b)
     std::vector<MudPatch> mudPatches;      // off-road mud (7.9d)
     std::vector<Ford> fords;               // shallow crossings (7.9d)
+    std::vector<Pothole> potholes;         // rural ride quality (9)
+    std::vector<Toll> tolls;               // toll plazas (9)
+    std::vector<Flyover> flyovers;         // grade separations (9)
+    std::vector<Site> sites;               // roadworks (9.2)
 };
 
 // Building knobs (world JSON "environment"."buildings" may override).
@@ -100,6 +131,12 @@ const MudPatch* mudAt(const EnvironmentWorld& env, double x, double y);
 
 // Ford probe: true when (lane, s) is inside an authored ford window.
 const Ford* fordAt(const EnvironmentWorld& env, int lane, double s);
+
+// Pothole probe: nearest pothole within its radius window, else nullptr.
+const Pothole* potholeAt(const EnvironmentWorld& env, int lane, double s);
+
+// Roadworks probe: inside an active works window, else nullptr.
+const Site* siteAt(const EnvironmentWorld& env, int lane, double s);
 
 // Deterministic placement (city clusters at zones + roadside structures).
 // Public for headless tests; loadEnvironment calls it with the JSON knobs.
@@ -143,5 +180,12 @@ constexpr double kMudDragPerS = 0.25;
 constexpr double kFordMu = 0.70;     // shallow water keeps most grip
 constexpr double kFordRollScale = 3.0;
 constexpr double kFordDragPerS = 0.20;
+
+// Pothole hit: brief grip dip + suspension jolt (shake) + thud event.
+constexpr double kPotholeMuScale = 0.82;
+
+// Roadworks: rough surface + loose gravel grip dip (9.2).
+constexpr double kSiteMuScale = 0.80;
+constexpr double kSiteRollBump = 2.5;
 
 } // namespace aura::world

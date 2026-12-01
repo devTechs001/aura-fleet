@@ -99,7 +99,14 @@
         1
       ],
       "surface": "asphalt",
-      "lanes": 4
+      "lanes": 4,
+      "tone": "dark",
+      "stops": [
+        {
+          "s": 975.0,
+          "group": 0
+        }
+      ]
     },
     {
       "id": 1,
@@ -469,7 +476,14 @@
         5
       ],
       "surface": "dirt",
-      "lanes": 2
+      "lanes": 2,
+      "tone": "rural",
+      "stops": [
+        {
+          "s": 975.0,
+          "group": 0
+        }
+      ]
     },
     {
       "id": 5,
@@ -557,7 +571,7 @@
     {
       "id": 6,
       "closed": false,
-      "width": 3.6,
+      "width": 7.0,
       "speedLimit": 9.7,
       "mu": 0.75,
       "biome": "forest",
@@ -651,7 +665,14 @@
         7
       ],
       "surface": "gravel",
-      "lanes": 1
+      "lanes": 2,
+      "tone": "rural",
+      "stops": [
+        {
+          "s": 575.0,
+          "group": 1
+        }
+      ]
     },
     {
       "id": 7,
@@ -938,9 +959,128 @@
           "group": 1
         }
       ],
-      "next": [],
+      "next": [
+        4
+      ],
       "surface": "sett",
       "lanes": 8
+    },
+    {
+      "id": 12,
+      "closed": true,
+      "width": 10.5,
+      "speedLimit": 33.0,
+      "mu": 0.95,
+      "biome": "expressway",
+      "surface": "asphalt",
+      "lanes": 3,
+      "tone": "dark",
+      "points": [
+        [
+          950,
+          -750
+        ],
+        [
+          950,
+          -300
+        ],
+        [
+          950,
+          0
+        ],
+        [
+          950,
+          300
+        ],
+        [
+          950,
+          750
+        ],
+        [
+          400,
+          750
+        ],
+        [
+          0,
+          750
+        ],
+        [
+          -400,
+          750
+        ],
+        [
+          -950,
+          750
+        ],
+        [
+          -950,
+          300
+        ],
+        [
+          -950,
+          0
+        ],
+        [
+          -950,
+          -300
+        ],
+        [
+          -950,
+          -750
+        ],
+        [
+          -400,
+          -750
+        ],
+        [
+          0,
+          -750
+        ],
+        [
+          400,
+          -750
+        ],
+        [
+          950,
+          -750
+        ]
+      ]
+    },
+    {
+      "id": 13,
+      "closed": false,
+      "width": 7.0,
+      "speedLimit": 22.0,
+      "mu": 0.85,
+      "biome": "shortcut",
+      "surface": "gravel",
+      "lanes": 2,
+      "tone": "rural",
+      "points": [
+        [
+          200,
+          -600
+        ],
+        [
+          200,
+          -300
+        ],
+        [
+          200,
+          0
+        ],
+        [
+          200,
+          300
+        ],
+        [
+          200,
+          600
+        ]
+      ],
+      "next": [
+        4
+      ]
     }
   ],
   "lights": [
@@ -1175,6 +1315,83 @@
         "s0": 120.0,
         "s1": 240.0,
         "name": "East city stop"
+      }
+    ],
+    "potholes": [
+      {
+        "lane": 4,
+        "s": 120.0,
+        "r": 2.2
+      },
+      {
+        "lane": 4,
+        "s": 260.0,
+        "r": 1.8
+      },
+      {
+        "lane": 4,
+        "s": 400.0,
+        "r": 2.4
+      },
+      {
+        "lane": 6,
+        "s": 150.0,
+        "r": 2.0
+      },
+      {
+        "lane": 6,
+        "s": 330.0,
+        "r": 2.6
+      },
+      {
+        "lane": 6,
+        "s": 480.0,
+        "r": 1.9
+      },
+      {
+        "lane": 11,
+        "s": 100.0,
+        "r": 2.2
+      },
+      {
+        "lane": 11,
+        "s": 300.0,
+        "r": 2.0
+      }
+    ],
+    "tolls": [
+      {
+        "lane": 10,
+        "s": 2450.0,
+        "name": "North plaza"
+      },
+      {
+        "lane": 10,
+        "s": 5850.0,
+        "name": "South plaza"
+      }
+    ],
+    "flyovers": [
+      {
+        "lane": 10,
+        "s0": 640.0,
+        "s1": 860.0,
+        "h": 6.5,
+        "name": "City east flyover"
+      }
+    ],
+    "sites": [
+      {
+        "lane": 4,
+        "s0": 300.0,
+        "s1": 380.0,
+        "name": "Village road works"
+      },
+      {
+        "lane": 11,
+        "s0": 200.0,
+        "s1": 320.0,
+        "name": "Shortcut construction"
       }
     ]
   }

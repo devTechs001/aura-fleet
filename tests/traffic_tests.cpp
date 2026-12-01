@@ -114,7 +114,7 @@ AURA_TEST(world_json_loads_and_validates) {
         rt::paths::resolveData("worlds/four_biome_loop.json"), net, err);
     EXPECT_TRUE(ok);
     if (!ok) std::printf("      (%s)\n", err.c_str());
-    EXPECT_TRUE(net.lanes.size() == 10);
+    EXPECT_TRUE(net.lanes.size() == 12);
     EXPECT_TRUE(net.lights.size() == 2);
     // Loop perimeter: the 8 chained loop lanes total ~5.1 km.
     double perimeter = 0.0;
