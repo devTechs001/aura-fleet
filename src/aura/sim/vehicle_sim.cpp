@@ -38,8 +38,12 @@ void stepVehicle(const VehicleParams& p, VehicleState& s,
     const double cosD = std::cos(delta);
     const double sinD = std::sin(delta);
 
-    // --- 2. drivetrain (rear axle driven; front axle = road speed ref) ---
-    stepDrivetrain(p.drivetrain, s.drivetrain, s.omega[1], s.omega[0],
+    // --- 2. drivetrain (rear axle driven; road-speed gear reference) ---
+    // Gear decisions MUST reference the road, not a wheel: both wheel
+    // omegas carry tire slip (the driven axle spins up on launch, the
+    // free front axle oscillates under drive - measured ±6 m/s), which
+    // cascades phantom upshifts and lugs the engine. u IS the road speed.
+    stepDrivetrain(p.drivetrain, s.drivetrain, s.omega[1], s.u / p.wheelRadius,
                    in.throttle, s.slopeAngle, in.reverse, dt);
     double driveTorque = s.drivetrain.wheelTorque;
 
@@ -96,9 +100,21 @@ void stepVehicle(const VehicleParams& p, VehicleState& s,
     }
 
     // --- 6. tire forces per axle (side-split when blown) ------------------
+    // slopeK[i] = local dFx/dkappa (numeric), for the semi-implicit wheel
+    // spin DOF in step 9: the micro-slip stiffness (~1e6 N/unit-slip)
+    // makes explicit Euler diverge (limit cycle ±15 m/s that rectifies into
+    // phantom launches/reverse creep). fzMuAlpha caches feed the substepped
+    // wheel integration, which re-evaluates the tire at each substep.
+    double slopeK[2] = {0.0, 0.0};
+    double fzCache[2] = {0.0, 0.0};
+    double muBaseCache[2] = {0.0, 0.0};
+    double alphaCache[2] = {0.0, 0.0};
     auto evalAxle = [&](int i) {
+        fzCache[i] = Fz[i];
+        alphaCache[i] = alpha[i];
         const double muRoad = s.muAxle[i] > 0.0 ? s.muAxle[i] : p.muSurface;
         const double muBase = muRoad * tempFactor[i] * pressFactor[i];
+        muBaseCache[i] = muBase;
         TireInput ti;
         ti.kappa = kappa[i];
         ti.slipAngle = alpha[i];
@@ -112,6 +128,12 @@ void stepVehicle(const VehicleParams& p, VehicleState& s,
             s.tireFy[i] = o.Fy;
             s.lastFxMax[i] = o.FxMax;
             s.asymMoment[i] = 0.0;
+            TireInput ts = ti;
+            ts.kappa = kappa[i] + 0.02;
+            const TireOutput oHi = evalTire(p.tires[i], ts);
+            ts.kappa = kappa[i] - 0.02;
+            const TireOutput oLo = evalTire(p.tires[i], ts);
+            slopeK[i] = (oHi.Fx - oLo.Fx) / 0.04;
         } else {
             const double FzL = std::max(kMinLoad, Fz[i] * leftShare);
             const double FzR = std::max(kMinLoad, Fz[i] * (1.0 - leftShare));
@@ -208,15 +230,47 @@ void stepVehicle(const VehicleParams& p, VehicleState& s,
     s.x += (s.u * cy - s.v * sy) * dt;
     s.y += (s.u * sy + s.v * cy) * dt;
 
-    // --- 9. wheel spin DOF (per axle) ------------------------------------
+    // --- 9. wheel spin DOF (per axle, substepped) -------------------------
+    // The tire's micro-slip slope exceeds the explicit-Euler stability bound
+    // at the 1 kHz step by ~10x (far worse at 60 Hz frame calls): the wheel
+    // flips ±12 rad/s per step and the limit cycle rectifies into phantom
+    // reverse creep and launch stall. Two guards fix it:
+    //   1. Substep the wheel DOF at <= 2 ms while the chassis runs the frame
+    //      dt (frozen u/Fz/alpha per substep, tire re-evaluated each time).
+    //   2. Backward-Euler on the stiff term: omega += net/I/dt / (1 + D).
+    //      The damping applies to the CHANGE, never the absolute value -
+    //      dividing the total would suck omega to zero (the truck crept at
+    //      0.03 m/s with full throttle). Identical steady states (net = 0).
     // The retarder drags the driven wheels directly (no ABS modulation, like
     // a real hydraulic retarder); it fades out at standstill with the ramp.
     const double Iw = 2.0 * p.wheelInertia; // merged wheel pair
     const double retTorque = in.retarder * p.drivetrain.retarderMaxNm *
                              std::clamp(std::fabs(s.omega[1]) / 0.5, 0.0, 1.0);
-    s.omega[0] += (-brakeTorque[0] - FxF * R) / Iw * dt;
-    s.omega[1] += (driveTorque - brakeTorque[1] - FxR * R -
-                   retTorque * core::signOf(s.omega[1])) / Iw * dt;
+    const int nSub = std::max(1, static_cast<int>(std::ceil(dt / 0.002)));
+    const double h = dt / static_cast<double>(nSub);
+    for (int k = 0; k < nSub; ++k) {
+        for (int i = 0; i < 2; ++i) {
+            const double kap = (s.omega[i] * R - u) / uSafe;
+            TireInput tw;
+            tw.kappa = kap;
+            tw.slipAngle = alphaCache[i];
+            tw.Fz = fzCache[i];
+            tw.muSurface = muBaseCache[i];
+            const TireOutput ow = evalTire(p.tires[i], tw);
+            TireInput ts = tw;
+            ts.kappa = kap + 0.02;
+            const TireOutput oHi = evalTire(p.tires[i], ts);
+            ts.kappa = kap - 0.02;
+            const TireOutput oLo = evalTire(p.tires[i], ts);
+            const double slope = (oHi.Fx - oLo.Fx) / 0.04;
+            const double axleTq = (i == 1) ? driveTorque : 0.0;
+            const double ret =
+                (i == 1) ? retTorque * core::signOf(s.omega[1]) : 0.0;
+            const double net = axleTq - brakeTorque[i] - ow.Fx * R - ret;
+            const double D = (h / Iw) * slope * R * R / uSafe;
+            s.omega[i] += (net / Iw * h) / (1.0 + std::max(D, 0.0));
+        }
+    }
 
     // --- 10. standstill hold (static friction clamp) ---------------------
     // Brake OR retarder can hold the vehicle; on a grade the clamp only

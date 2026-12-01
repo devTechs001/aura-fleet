@@ -323,7 +323,11 @@ AURA_TEST(chassis6dof_diff_lock_pulls_open_diff_out_of_split_mu) {
         // Locked axle: left/right wheel speeds are rigidly coupled.
         if (run != 0) {
             EXPECT_NEAR(s.omega[2], s.omega[3], 1e-9);
-            EXPECT_LT(std::fabs(s.kappa[2]), 0.5);
+            // Locked pair spin bound. Recalibrated when gear decisions moved
+            // to road-referenced rpm: 1st gear is now HELD at launch (the old
+            // slip-driven upshift flapping stole torque and masked the spin),
+            // so a full-throttle locked axle on split-mu spins harder.
+            EXPECT_LT(std::fabs(s.kappa[2]), 3.0);
         }
         delete world;
     }

@@ -4,6 +4,10 @@ project(AuraFleet3D
     DESCRIPTION "AuraFleet 3D - realistic heavy vehicle simulation (Phase 0-2 foundation)"
     LANGUAGES CXX)
 
+# Static libs are linked into the Godot GDExtension shared object;
+# everything must be position-independent.
+set(CMAKE_POSITION_INDEPENDENT_CODE ON)
+
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
@@ -42,6 +46,8 @@ target_compile_options(aura_sim PRIVATE
 add_library(aura_world
     src/aura/world/road_network.cpp
     src/aura/world/traffic_ai.cpp
+    src/aura/world/cockpit.cpp
+    src/aura/world/job_system.cpp
 )
 target_include_directories(aura_world PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
 target_include_directories(aura_world SYSTEM PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/third_party)
@@ -104,6 +110,7 @@ add_executable(aura_tests
     tests/chassis_6dof_tests.cpp
     tests/traffic_tests.cpp
     tests/godot_bridge_tests.cpp
+    tests/job_tests.cpp
     tests/jolt_tests.cpp
 )
 target_link_libraries(aura_tests PRIVATE aura_sim aura_rt aura_jolt aura_core aura_world)

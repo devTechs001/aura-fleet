@@ -9,7 +9,7 @@
 | [Architecture](docs/ARCHITECTURE.md) | layers, determinism policy, data flow |
 | [Roadmap](docs/ROADMAP.md) | Phase 0 (done) → Early Access |
 
-## What works today (Phases 0–3)
+## What works today (Phases 0–6)
 
 A **headless, deterministic vehicle simulation** in plain C++ (no engine, no GPU):
 
@@ -25,7 +25,19 @@ A **headless, deterministic vehicle simulation** in plain C++ (no engine, no GPU
   suspension, ARBs, per-wheel Pacejka tires with thermal/blow-outs; tilt-table
   rollover threshold matches published laden-truck data (0.45–0.55 g band)
   (`aura_sim_cli chassis6` runs the settle/brake/steer/tilt tour)
-- **Engine-ready by construction**: the Phase-4 loop runs behind an
+- **Interactive cockpit v1 (real mechanics)**: doors and windows with slew
+  limits and interlocks (an ajar door blocks throttle), wipers 0–3 with
+  auto-from-rain bands, lights, handbrake with parking-brake floor, and a
+  dashboard model (speed/rpm/gear/fuel/warnings) — all first-class sim state,
+  headless-tested
+- **One delivery job end-to-end**: depot load (hold) → haul with the armed
+  rain hazard → parking-bay trigger → pay; fuel burn, refuel/wash/garage
+  zone loop points with charges
+- **Godot 4.6 GDExtension vertical slice**: bridge v2 exposes the player
+  truck, cockpit, job, dashboard, audio v1 (rpm/skid/wind/wiper) and FFB v1
+  (±12 N·m rack torque); demo project in `demo/` (top-down driveable slice,
+  WASD + Q/E/R/T/V/L/Space, HUD) — build with `./scripts/build_demo.sh`
+- **Engine-ready by construction**: the Phase-4/6 loop runs behind an
   engine-agnostic bridge — Godot 4.6 GDExtension built & linked (ADR 002
   chose it for Phase 6), UE5 plugin scaffold retained
 - **Road network + traffic AI**: data-driven lane graphs (biomes, speed
@@ -53,8 +65,8 @@ A **headless, deterministic vehicle simulation** in plain C++ (no engine, no GPU
 - Scenario CLI with physical-bounds tests and **bit-identical replay verification**
 - Python tuning tools that plot CSVs emitted by the C++ core
 
-Benchmarks (19 t rigid truck, dry): 0–50 km/h **11.9 s**, 0–100 km/h **35.5 s**,
-80→0 km/h stop **35.7 m**, top speed **138 km/h**; climbs 6% at ≥ **58 km/h**,
+Benchmarks (19 t rigid truck, dry): 0–50 km/h **9.9 s**, 0–100 km/h **33.7 s**,
+80→0 km/h stop **35.0 m**, top speed **138 km/h**; climbs 6% at ≥ **58 km/h**,
 descends at **57.6 km/h** on engine brake / **45.6 km/h** with retarder.
 A 19 t tractor + 26 t semitrailer corners within 20% of the kinematic articulation
 and jacks out past the grip limit.
