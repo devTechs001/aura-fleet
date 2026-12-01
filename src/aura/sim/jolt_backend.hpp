@@ -52,7 +52,13 @@ public:
     World& operator=(const World&) = delete;
 
     void addPatch(const PatchSpec& patch);  // queued until build()
+    // Static obstacle box (wall) for crash scenarios: top surface at height,
+    // footprint [x-halfX, x+halfX] x [zCenter-halfZ, zCenter+halfZ].
+    void addWall(double x, double zCenter, double halfX, double halfZ,
+                 double height, double mu = 0.8);
     void build();                           // materializes static bodies
+    // Impacts recorded for one body during the last step (drains the buffer).
+    std::vector<ImpactRecord> drainImpacts(int bodyId);
 
     // Straight-down raycast from (x, yStart, z). Returns the closest hit.
     // ignoreBodyId: exclude a dynamic body (the chassis under the wheels).

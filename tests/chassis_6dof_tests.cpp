@@ -56,6 +56,14 @@ ChassisRun runChassis(const sim::ChassisParams& p, sim::jolt::World& world,
     return run;
 }
 
+// Flat road + a 1.6 m wide wall (top at 0.8 m) across the full track.
+sim::jolt::World* makeWallWorld(sim::jolt::JoltEnv& env, double wallX) {
+    auto* world = makeFlatWorld(env, 40.0, 1500.0);
+    world->addWall(wallX, 0.0, 0.8, 20.0, 0.8);
+    world->build();
+    return world;
+}
+
 // Split-mu world: left strip (z > 0) low friction, right strip (z < 0) grip.
 sim::jolt::World* makeSplitMuWorld(sim::jolt::JoltEnv& env, double muLow,
                                    double muHigh) {
@@ -323,4 +331,168 @@ AURA_TEST(chassis6dof_diff_lock_pulls_open_diff_out_of_split_mu) {
     // times the open-diff distance; open still creeps forward on the grip side.
     EXPECT_TRUE(x[0] > 3.0);
     EXPECT_TRUE(x[1] > 1.8 * x[0]);
+}
+
+// ------------------------------------------------------------ damage v1
+
+AURA_TEST(chassis6dof_wall_crash_damages_front_components) {
+    sim::jolt::JoltEnv env;
+    sim::jolt::World* world = makeWallWorld(env, 40.0);
+    const sim::VehicleParams vp = sim::defaultRigidTruck();
+    const sim::ChassisParams cp = sim::defaultChassis(vp);
+    auto run = runChassis(
+        cp, *world, 26.0, 30.0 * kKmh,
+        [](double, sim::VehicleInputs& in, sim::Chassis6dofState& s) {
+            // Coast into the wall; brake once the crash happened.
+            if (s.damage.impactEvents == 0 && s.u > 2.0) {
+                in.throttle = s.u < 30.0 * kKmh ? 0.3 : 0.0;
+            } else {
+                in.brake = 1.0;
+            }
+        });
+    // 30 km/h wall impact (severity ~1): the front crumple zone takes it.
+    EXPECT_TRUE(run.st.damage.impactEvents >= 1);
+    EXPECT_TRUE(run.st.damage.engine > 0.4);
+    EXPECT_TRUE(run.st.damage.cooling > 0.4);
+    EXPECT_TRUE(run.st.damage.steering > 0.2);
+    EXPECT_TRUE(run.st.damage.structure > 0.25);
+    // Rear axles untouched by a pure front hit.
+    EXPECT_TRUE(run.st.damage.brakesPerAxle[1] < 0.05);
+    // Body stays level (no rollover from a frontal crash).
+    EXPECT_LT(std::fabs(core::radToDeg(run.st.roll)), 5.0);
+    // Cooling damage creeps engine damage up (v1 overheat stand-in).
+    EXPECT_TRUE(run.st.damage.engine > 0.9);
+    delete world;
+}
+
+AURA_TEST(chassis6dof_low_speed_tap_causes_no_damage) {
+    sim::jolt::JoltEnv env;
+    sim::jolt::World* world = makeWallWorld(env, 20.0);
+    const sim::VehicleParams vp = sim::defaultRigidTruck();
+    const sim::ChassisParams cp = sim::defaultChassis(vp);
+    auto run = runChassis(
+        cp, *world, 5.0, 3.5 * kKmh,
+        [](double, sim::VehicleInputs& in, sim::Chassis6dofState& s) {
+            if (s.damage.impactEvents == 0 && s.u > 0.5) in.throttle = 0.1;
+            else in.brake = 1.0;
+        });
+    // A walking-pace tap must not register as a crash.
+    EXPECT_LT(run.st.damage.impactEvents, 1);
+    EXPECT_TRUE(run.st.damage.structure < 0.01);
+    EXPECT_TRUE(run.st.damage.engine < 0.01);
+    delete world;
+}
+
+AURA_TEST(chassis6dof_rear_crash_spares_engine_hits_structure) {
+    sim::jolt::JoltEnv env;
+    sim::jolt::World* world = makeWallWorld(env, -6.0);
+    const sim::VehicleParams vp = sim::defaultRigidTruck();
+    const sim::ChassisParams cp = sim::defaultChassis(vp);
+    auto run = runChassis(
+        cp, *world, 5.0, -6.0,
+        [](double, sim::VehicleInputs& in, sim::Chassis6dofState& s) {
+            in.brake = s.damage.impactEvents > 0 ? 1.0 : 0.0;
+        });
+    EXPECT_TRUE(run.st.damage.impactEvents >= 1);
+    // Reverse into a wall: the engine sits at the other end of the truck.
+    EXPECT_TRUE(run.st.damage.engine < 0.05);
+    EXPECT_TRUE(run.st.damage.cooling < 0.05);
+    EXPECT_TRUE(run.st.damage.steering < 0.05);
+    EXPECT_TRUE(run.st.damage.structure > 0.15);
+    EXPECT_TRUE(run.st.damage.brakesPerAxle[1] > 0.1);
+    delete world;
+}
+
+AURA_TEST(chassis6dof_engine_damage_derates_acceleration) {
+    sim::jolt::JoltEnv env;
+    const sim::VehicleParams vp = sim::defaultRigidTruck();
+    const sim::ChassisParams cp = sim::defaultChassis(vp);
+    double vHealthy = 0.0;
+    {
+        sim::jolt::World* world = makeFlatWorld(env, 30.0);
+        auto r = runChassis(
+            cp, *world, 40.0, 0.0,
+            [](double, sim::VehicleInputs& in, sim::Chassis6dofState&) {
+                in.throttle = 1.0;
+            });
+        vHealthy = r.st.u;
+        delete world;
+    }
+    // Damaged case: wreck the engine before launching.
+    sim::jolt::World* world = makeFlatWorld(env, 30.0);
+    sim::Chassis6dofState s = sim::makeChassis6dofState(cp, *world, 0.0);
+    s.damage.engine = 0.8;
+    core::FixedStepClock clock(kSimHz);
+    for (double t = 0.0; t < 40.0; t += 1.0 / 60.0) {
+        clock.advance(1.0 / 60.0);
+        clock.tick([&](double dt) {
+            sim::VehicleInputs in;
+            in.throttle = 1.0;
+            sim::stepChassis6dof(cp, s, *world, in, dt);
+        });
+    }
+    // 80% engine damage = 44% torque: far slower than the healthy truck.
+    EXPECT_TRUE(vHealthy > 60.0 * kKmh);
+    EXPECT_TRUE(s.u < 0.75 * vHealthy);
+    delete world;
+}
+
+AURA_TEST(chassis6dof_front_brake_damage_extends_stopping_distance) {
+    sim::jolt::JoltEnv env;
+    const sim::VehicleParams vp = sim::defaultRigidTruck();
+    const sim::ChassisParams cp = sim::defaultChassis(vp);
+    double stop[2] = {-1.0, -1.0};
+    for (int run = 0; run < 2; ++run) {
+        sim::jolt::World* world = makeFlatWorld(env, 30.0, 1500.0);
+        sim::Chassis6dofState s = sim::makeChassis6dofState(cp, *world, 50.0 * kKmh);
+        if (run == 1) s.damage.brakesPerAxle[0] = 0.8;
+        core::FixedStepClock clock(kSimHz);
+        double xBrake = -1;
+        for (double t = 0.0; t < 12.0 && stop[run] < 0.0; t += 1.0 / 60.0) {
+            clock.advance(1.0 / 60.0);
+            clock.tick([&](double dt) {
+                sim::VehicleInputs in;
+                if (t < 1.0) {
+                    in.throttle = s.u < 50.0 * kKmh ? 0.8 : 0.0;
+                } else {
+                    if (xBrake < 0.0) xBrake = s.x;
+                    in.brake = 1.0;
+                    in.enableAbs = true;
+                }
+                sim::stepChassis6dof(cp, s, *world, in, dt);
+            });
+            if (xBrake >= 0.0 && s.u < 0.3 * kKmh) stop[run] = s.x - xBrake;
+        }
+        delete world;
+    }
+    // ABS masks moderate damage only while torque still reaches the slip
+    // target; 80% front damage (44% torque) binds and lengthens the stop.
+    EXPECT_TRUE(stop[0] > 5.0 && stop[0] < 20.0);
+    EXPECT_TRUE(stop[1] > 1.25 * stop[0]);
+}
+
+AURA_TEST(chassis6dof_suspension_damage_sags_nose_keeps_statics) {
+    sim::jolt::JoltEnv env;
+    sim::jolt::World* world = makeFlatWorld(env, 30.0);
+    const sim::VehicleParams vp = sim::defaultRigidTruck();
+    const sim::ChassisParams cp = sim::defaultChassis(vp);
+    sim::Chassis6dofState s = sim::makeChassis6dofState(cp, *world, 0.0);
+    s.damage.suspPerAxle[0] = 0.8;
+    core::FixedStepClock clock(kSimHz);
+    for (double t = 0.0; t < 4.0; t += 1.0 / 60.0) {
+        clock.advance(1.0 / 60.0);
+        clock.tick([&](double dt) {
+            sim::VehicleInputs in;
+            in.brake = 1.0;
+            sim::stepChassis6dof(cp, s, *world, in, dt);
+        });
+    }
+    // Softer front springs: the nose sags, but 2-axle static axle loads are
+    // pure rigid-body statics - independent of spring rates.
+    EXPECT_LT(core::radToDeg(s.pitch), -0.2);
+    std::array<double, sim::kMaxWheels> fz0;
+    sim::staticWheelLoads(cp, fz0);
+    EXPECT_NEAR(s.Fz[0] + s.Fz[1], fz0[0] + fz0[1], 0.05 * (fz0[0] + fz0[1]));
+    EXPECT_NEAR(s.Fz[2] + s.Fz[3], fz0[2] + fz0[3], 0.05 * (fz0[2] + fz0[3]));
+    delete world;
 }

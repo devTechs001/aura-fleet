@@ -25,6 +25,7 @@
 // +Z lateral-LEFT. Planar-style state conventions: yaw left-positive,
 // roll lean-left-positive, pitch nose-up-positive, v left-positive.
 #include <array>
+#include <vector>
 
 #include "aura/sim/vehicle_sim.hpp"
 
@@ -74,6 +75,18 @@ struct ChassisParams {
     AxleParams axles[kMaxAxles];
 };
 
+// One chassis-vs-world impact (contact created during the last step).
+// speed = |closing speed along the contact normal|; velocity is the
+// PRE-IMPULSE relative velocity of the chassis at the contact point (world
+// axes) - what the damage model classifies front/side/rear hits with.
+struct ImpactRecord {
+    int bodyId{-1};
+    double x{0}, y{0}, z{0};               // contact point (world)
+    double speed{0};                       // closing speed [m/s]
+    double vx{0}, vy{0}, vz{0};            // relative velocity at point (world)
+    double nx{0}, ny{0}, nz{0};            // contact normal (world)
+};
+
 // Abstract physics-world services the 6-DOF step needs (doubles only; the
 // Jolt-backed implementation lives in aura_jolt and never leaks Jolt types).
 struct ChassisBodySpec {
@@ -114,6 +127,9 @@ public:
                                               double yStart, double z,
                                               double maxDist) const = 0;
     virtual void step(double dt) = 0;
+
+    // Chassis-vs-world impacts recorded during the last step (drains).
+    virtual std::vector<ImpactRecord> drainImpacts(int bodyId) = 0;
 };
 
 // Wheel order everywhere (axle-major): axle 0 left = 0, axle 0 right = 1,
@@ -121,6 +137,20 @@ public:
 // side(i): +1 left, -1 right; axle(i): i / 2.
 inline int chassisAxle(int i) { return i / 2; }
 inline double chassisSide(int i) { return (i % 2 == 0) ? 1.0 : -1.0; }
+
+// Component damage, 0 = healthy .. 1 = wrecked (v1 scalar per component).
+// Impacts map to components by severity (closing speed) and hit location
+// (front / side / rear from the pre-impact contact velocity in body frame);
+// damaged components degrade handling (see stepChassis6dof).
+struct DamageState {
+    double engine{0};    // torque derate
+    double cooling{0};   // creeps engine damage up over time (v1 overheat)
+    double steering{0};  // reduced max lock + constant pull
+    double structure{0}; // aggregate body/structural damage
+    std::array<double, kMaxAxles> suspPerAxle{};   // spring/damper/ARB derate
+    std::array<double, kMaxAxles> brakesPerAxle{}; // brake torque derate
+    int impactEvents{0}; // crashes with severity > 0.05
+};
 
 struct Chassis6dofState {
     int bodyId{-1};
@@ -153,6 +183,8 @@ struct Chassis6dofState {
 
     int rolloverEvents{0};   // body tilt past the rollover angle (edge-counted)
     bool beyondPrev{false};
+
+    DamageState damage;      // crash-derived component damage (v1)
 };
 
 // Truck-sensible chassis geometry/suspension derived from a planar preset.

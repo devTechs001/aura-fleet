@@ -963,6 +963,103 @@ int runAxles(const Options& opt) {
     return ok ? 0 : 1;
 }
 
+
+// ---------------------------------------------------------------- crash
+
+// Phase-3 damage model v1 tour: coast a 6-DOF truck into a wall at 30 km/h,
+// report the component damage, then show the post-crash drive-away deficit.
+int runCrash(const Options& opt) {
+    sim::jolt::JoltEnv env;
+    const sim::VehicleParams vp = sim::defaultRigidTruck();
+    const sim::ChassisParams cp = sim::defaultChassis(vp);
+    core::FixedStepClock clock(kSimHz);
+    const double frameDt = 1.0 / 60.0;
+    auto crashRun = [&](double engineDmg, double duration) {
+        auto* w = new sim::jolt::World(env);
+        sim::jolt::PatchSpec f;
+        f.x0 = -50.0;
+        f.x1 = 1500.0;
+        f.mu = 0.85;
+        f.width = 40.0;
+        w->addPatch(f);
+        w->addWall(40.0, 0.0, 0.8, 20.0, 0.8);
+        w->build();
+        sim::Chassis6dofState st = sim::makeChassis6dofState(cp, *w, 30.0 * kKmh);
+        st.damage.engine = engineDmg;
+        for (double t = 0.0; t < duration; t += frameDt) {
+            clock.advance(frameDt);
+            clock.tick([&](double dt) {
+                sim::VehicleInputs in;
+                if (st.damage.impactEvents == 0 && st.u > 2.0) {
+                    in.throttle = st.u < 30.0 * kKmh ? 0.3 : 0.0;
+                } else {
+                    in.brake = 1.0;
+                }
+                sim::stepChassis6dof(cp, st, *w, in, dt);
+            });
+        }
+        delete w;
+        return st;
+    };
+
+    const sim::Chassis6dofState crashed = crashRun(0.0, 8.0);
+    // Post-crash drive-away with the wrecked engine (8 s full throttle).
+    auto* w = new sim::jolt::World(env);
+    sim::jolt::PatchSpec f;
+    f.x0 = -50.0;
+    f.x1 = 1500.0;
+    f.mu = 0.85;
+    f.width = 40.0;
+    w->addPatch(f);
+    w->build();
+    sim::Chassis6dofState post = sim::makeChassis6dofState(cp, *w, 0.0);
+    post.damage = crashed.damage;
+    for (double t = 0.0; t < 8.0; t += frameDt) {
+        clock.advance(frameDt);
+        clock.tick([&](double dt) {
+            sim::VehicleInputs in;
+            in.throttle = 1.0;
+            sim::stepChassis6dof(cp, post, *w, in, dt);
+        });
+    }
+    delete w;
+    const sim::Chassis6dofState healthy = crashRun(0.0, 0.0); // reuse params
+    (void)healthy;
+    // Healthy drive-away reference (no damage).
+    auto* w2 = new sim::jolt::World(env);
+    w2->addPatch(f);
+    w2->build();
+    sim::Chassis6dofState ref = sim::makeChassis6dofState(cp, *w2, 0.0);
+    for (double t = 0.0; t < 8.0; t += frameDt) {
+        clock.advance(frameDt);
+        clock.tick([&](double dt) {
+            sim::VehicleInputs in;
+            in.throttle = 1.0;
+            sim::stepChassis6dof(cp, ref, *w2, in, dt);
+        });
+    }
+    delete w2;
+
+    if (!opt.quiet) {
+        std::printf("scenario: crash (6-DOF damage v1, 30 km/h wall impact)\n");
+        std::printf("  damage:  events %d, engine %.2f, cooling %.2f, steering %.2f, structure %.2f\n",
+                    crashed.damage.impactEvents, crashed.damage.engine,
+                    crashed.damage.cooling, crashed.damage.steering,
+                    crashed.damage.structure);
+        std::printf("  drive-away after 8 s: damaged %.1f km/h vs healthy %.1f km/h\n",
+                    post.u / kKmh, ref.u / kKmh);
+    }
+    bool ok = true;
+    ok &= crashed.damage.impactEvents >= 1;
+    ok &= crashed.damage.engine > 0.4;
+    ok &= crashed.damage.cooling > 0.4;
+    ok &= crashed.damage.steering > 0.15;
+    ok &= crashed.damage.structure > 0.2;
+    ok &= post.u < 0.8 * ref.u;
+    if (!opt.quiet) std::printf("  %s\n", ok ? "PASS" : "FAIL: bounds violated");
+    return ok ? 0 : 1;
+}
+
 void printHelp() {
     std::printf("AuraFleet 3D headless vehicle simulator (Phase 0-3)\n\n"
                 "scenarios:\n"
@@ -980,7 +1077,8 @@ void printHelp() {
                 "  grade        6% climb + descent with engine brake vs retarder\n"
                 "  combo        tractor + semitrailer articulation tour\n"
                 "  chassis6     6-DOF Jolt chassis: settle/brake/steer/tilt-table\n"
-                "  axles        4x2/6x2/8x4 settle, split-mu diff lock, 8x4 launch\n\n"
+                "  axles        4x2/6x2/8x4 settle, split-mu diff lock, 8x4 launch\n"
+                "  crash        6-DOF damage model: wall impact + drive-away check\n\n"
                 "options:\n"
                 "  --surface MU     override surface friction\n"
                 "  --csv FILE       write telemetry CSV\n"
@@ -1064,6 +1162,7 @@ int main(int argc, char** argv) {
     if (s == "combo") return runCombo(opt);
     if (s == "chassis6") return runChassis6(opt);
     if (s == "axles") return runAxles(opt);
+    if (s == "crash") return runCrash(opt);
     printHelp();
     return 0;
 }
