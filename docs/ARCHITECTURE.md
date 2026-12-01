@@ -194,6 +194,20 @@ body on the Jolt world plus four raycast suspensions:
   κ/α with camber (kinematic from compression + static toe), thermal/pressure
   factors and blow-outs per wheel; forces apply at the ground contact point.
   ABS and TC keep their planar policies but act per wheel.
+* **Axle configurations**: one engine covers 4×2, 6×2 (front steer + drive +
+  tag) and 8×4 (double steer + twin drive) via a per-axle layout (position,
+  steered, driven, lockable; 2·axleCount wheels in axle-major order). Static
+  axle loads come from the closed-form affine-compression solution
+  `F_axle = k·mg·(C − x·B)/(AC − B²)` (A/B/C = Σk, Σk·x, Σk·x²) — exact for
+  any axle count on flat ground and verified against the settled sim within
+  0.5% for all three layouts.
+* **Differential lock** (`VehicleInputs::diffLock`): a locked driven axle
+  integrates as ONE rigid spin body (sum torque over combined inertia,
+  shared wheel speeds) — the locked connection transfers torque to the
+  grippy wheel. On a μ-split (0.15/0.60) with TC disabled it pulls ~2.4× the
+  open-diff distance; with per-wheel TC active the open diff already manages
+  the split (TC substitutes for the lock, as in real trucks), so the lock is
+  the off-road/TC-off tool.
 * **Rollover**: edge-counted events from body roll > 60° or up·world-up < 0.35.
 * **Exit criterion — rollover threshold**: the tilt-table equivalent (gravity
   rotated by a lateral pseudo-force at the COM) tips the loaded rigid truck at
@@ -203,7 +217,9 @@ body on the Jolt world plus four raycast suspensions:
   Steady cornering on flat ground is power-limited to ≈0.34 g, so a laden
   truck cannot be tipped by flat-ground cornering alone — matching reality.
 * Known v1 approximations: kinematic camber (no structural roll steer),
-  suspension force along body `up` (no linkage geometry), fifth-wheel
+  suspension force along body `up` (no linkage geometry), equal inter-axle
+  torque split (no inter-axle torque management), multi-axle layouts are
+  code presets (data-driven JSON axle layouts are a later slice), fifth-wheel
   articulation still via the planar combination model (constraint-body
   coupling is the next slice).
 
@@ -230,7 +246,8 @@ Because tests assert **physical bounds** (stopping distances, slip targets, grip
 
 ## 12. Testing Strategy
 
-1. **Unit** (`tests/`): math invariants, curve peaks, thermal blow-out, ABS lock prevention, shift hysteresis, ECS lifecycle, event dispatch, replay round-trips, JSON loader validation, Jolt raycasts/slope/patch-μ, grade load shift, hill-mode downshift, articulation stability / jackknife / reverse instability, 6-DOF chassis (settle / brake / step-steer / tilt-table rollover band) (61 tests, < 4 s).
+1. **Unit** (`tests/`): math invariants, curve peaks, thermal blow-out, ABS lock prevention, shift hysteresis, ECS lifecycle, event dispatch, replay round-trips, JSON loader validation, Jolt raycasts/slope/patch-μ, grade load shift, hill-mode downshift, articulation stability / jackknife / reverse instability, 6-DOF chassis (settle / brake / step-steer / tilt-table rollover band, 6×2/8×4 settle
+  + launch, split-μ diff lock) (65 tests, < 5 s).
 2. **Scenario bounds** (`aura_sim_cli`): physical plausibility windows (e.g. braking distance 22–60 m, grade climb/descent bounds) — run in CI.
 3. **Determinism** (`aura_sim_cli determinism`, `replay-check`): bit-identical replay, per-vehicle hash match — run in CI.
 4. **Data validation** (`aura_sim_cli vehicles`): every JSON definition parses and validates — run in CI.

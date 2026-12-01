@@ -123,7 +123,8 @@ void World::build() {
         const double midX = p.x0 + dx * 0.5 + sinS * p.thickness * 0.5;
         const double midY = (p.y0 + p.y1) * 0.5 - cosS * p.thickness * 0.5;
         JPH::BodyCreationSettings bcs(
-            shape, JPH::RVec3{static_cast<float>(midX), static_cast<float>(midY), 0.0f},
+            shape, JPH::RVec3{static_cast<float>(midX), static_cast<float>(midY),
+                       static_cast<float>(p.zCenter)},
             JPH::Quat::sRotation(JPH::Vec3{0, 0, 1}, static_cast<float>(slope)),
             JPH::EMotionType::Static, Layers::OBJ_STATIC);
         bcs.mUserData = index; // patch index -> mu lookup on hit

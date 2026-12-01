@@ -20,6 +20,7 @@ struct PatchSpec {
     double x0{0}, y0{0};   // segment start (x along strip, y height)
     double x1{0}, y1{0};   // segment end
     double width{10.0};    // lateral extent (z)
+    double zCenter{0.0};   // lateral strip center (side-by-side strips / mu split)
     double thickness{2.0}; // box thickness below the surface
     double mu{0.85};       // surface friction for AuraSim
 };

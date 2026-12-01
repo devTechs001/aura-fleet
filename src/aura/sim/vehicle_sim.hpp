@@ -24,6 +24,7 @@ struct VehicleInputs {
     double steer{0};    // -1..1 (right positive)
     double retarder{0}; // 0..1 hydraulic retarder level (driven-axle drag)
     bool reverse{false}; // request reverse gear (drivetrain handles engagement)
+    bool diffLock{false}; // engage lockable driven-axle differentials (6-DOF)
     bool enableAbs{true};
     bool enableTc{true};
 };
