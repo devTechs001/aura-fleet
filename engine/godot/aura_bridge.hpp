@@ -16,6 +16,7 @@
 #include "aura/world/audio_model.hpp"
 #include "aura/world/camera_rig.hpp"
 #include "aura/world/vehicle_rig.hpp"
+#include "aura/rt/vehicle_defs.hpp"
 #include "aura/world/cockpit.hpp"
 #include "aura/world/daylight.hpp"
 #include "aura/world/engine_bay.hpp"
@@ -214,6 +215,19 @@ public:
     // Commands: hold targets latch (-1 keep); mirror fold toggles on call.
     void setHoldTarget(int i, double target);
     void toggleMirrorFold();
+    // --- liveries (Phase 7.8b skin system, sim half) --------------------------
+    // Skins are data (paint/accent/plate/company/price); setLivery applies
+    // one to the paint. Presentation-only (never in the state hash).
+    int liveryCount() const { return static_cast<int>(liveries_.size()); }
+    const char* liveryName(int i) const;
+    double liveryPrice(int i) const;
+    void setLivery(int i);
+    int liveryIndex() const { return livery_; }
+    const char* paintPlate() const { return plate_.c_str(); }
+    const char* paintCompany() const { return company_.c_str(); }
+    int paintAccentR() const { return accent_[0]; }
+    int paintAccentG() const { return accent_[1]; }
+    int paintAccentB() const { return accent_[2]; }
 
     // --- job ------------------------------------------------------------------
     int jobPhase() const;          // JobPhase as int
@@ -278,6 +292,11 @@ private:
     world::VehicleRig rig_{};
     world::RigCommands rigCmds_;
     world::RigView rigView_{};
+    std::vector<rt::Livery> liveries_;
+    int livery_{0};
+    std::string plate_;
+    std::string company_;
+    int accent_[3]{40, 44, 52};
     world::Dashboard dash_;
     world::JobSystem job_;
     world::JobConfig jobCfg_;

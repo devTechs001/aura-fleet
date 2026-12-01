@@ -186,6 +186,22 @@ first (headless-tested), shell rendering second. Research:
 - [ ] **7.8b Textures/materials fidelity**: real textures, reflections,
   dirt films applied to the rig parts (needs the on-screen shell; the rig
   is the manifest the art pass consumes)
+- [x] **7.8c Skin/livery system (sim half)**: liveries are data in the
+  vehicle JSON (`body.liveries` — name, base RGB, accent RGB, license
+  plate, operator/company branding, garage price); schema-validated;
+  every vehicle synthesizes a default skin from its base paint. The
+  bridge owns the roster (`liveryCount/Name/Price`, `setLivery` applies
+  paint + branding — presentation-only). Fleet roster for the East
+  African setting: **Transpares Kenya** Actros starter (plate KDB 287C),
+  **V8 Flagship R730** (8-cyl audio flavour, +20% torque, Blue & Gold
+  Eagle / Midnight V8 skins), **T-Series Motorsport** (Redspeed/Arctic
+  Silver), **TGX Heavy Hauler** (Construction Yellow/Deep Green), coach
+  skins (Intercity Express 0730 707 530 / Swiss Express / Night Owl
+  Sleeper), matatu midibus (Nganya/Sky Rider), Longline tractor.
+  Web client: livery picker bar, Kenyan license plates + operator
+  decals rendered as canvas textures, accent skirt stripes.
+  Remaining for the shell art pass: real UV texture atlases + normal/
+  roughness maps applied to the rig parts.
 **Exit:** a stranger notices the body, the bay and the world: dirt is earned
 and washed off, garage visits feel like real workmanship, and time/weather/
 surface change how the truck looks, sounds and handles.

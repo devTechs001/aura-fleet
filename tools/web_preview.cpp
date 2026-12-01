@@ -175,6 +175,12 @@ struct GameServer {
             return "vehicles/journey_midibus.json";
         if (name == "tractor")
             return "vehicles/sleeper_tractor.json";
+        if (name == "scania")
+            return "vehicles/scania_r730.json";
+        if (name == "renault")
+            return "vehicles/renault_t.json";
+        if (name == "man")
+            return "vehicles/man_tgx.json";
         return "vehicles/rigid_truck.json";
     }
 
@@ -343,7 +349,21 @@ struct GameServer {
           << ",\"st\":" << lastSt << "},\"doors\":{\"dl\":" << c.doorLeft
           << ",\"dr\":" << c.doorRight << ",\"wl\":" << c.windowLeft
           << ",\"wr\":" << c.windowRight << "},\"class\":\""
-          << jsonEscape(bridge.playerClass()) << "\",\"dash\":{"
+          << jsonEscape(bridge.playerClass()) << "\",\"liv\":{\"i\":"
+          << bridge.liveryIndex() << ",\"plate\":\""
+          << jsonEscape(bridge.paintPlate()) << "\",\"company\":\""
+          << jsonEscape(bridge.paintCompany()) << "\",\"accent\":["
+          << bridge.paintAccentR() << "," << bridge.paintAccentG() << ","
+          << bridge.paintAccentB() << "],\"rgb\":["
+          << bridge.paintR() << "," << bridge.paintG() << ","
+          << bridge.paintB() << "],\"n\":[";
+        for (int li = 0; li < bridge.liveryCount(); ++li) {
+            if (li) o << ",";
+            o << "{\"name\":\""
+              << jsonEscape(bridge.liveryName(li)) << "\",\"price\":"
+              << bridge.liveryPrice(li) << "}";
+        }
+        o << "]},\"dash\":{"
           << "\"speed\":" << d.speedKmh << ",\"rpm\":" << d.rpm
           << ",\"gear\":" << d.gear << ",\"fuel\":" << d.fuelFrac
           << ",\"lights\":" << (c.lightsOnEffective ? "true" : "false")
@@ -471,6 +491,14 @@ void handle(int fd, const std::string& req) {
                 std::lock_guard<std::mutex> lock(g.mtx);
                 g.loadVehicle(name);
             }
+        }
+        payload = "{\"ok\":true}";
+    } else if (route.rfind("/livery", 0) == 0) {
+        const std::size_t p = body.find("\"i\":");
+        if (p != std::string::npos) {
+            const int i = std::atoi(body.c_str() + p + 4);
+            std::lock_guard<std::mutex> lock(g.mtx);
+            g.bridge.setLivery(i);
         }
         payload = "{\"ok\":true}";
     } else if (route.rfind("/action", 0) == 0) {

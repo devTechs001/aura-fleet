@@ -351,6 +351,56 @@
           "material": "plastic"
         }
       ]
-    }
+    },
+    "liveries": [
+      {
+        "name": "Intercity Express",
+        "rgb": [
+          240,
+          244,
+          248
+        ],
+        "accent": [
+          30,
+          80,
+          160
+        ],
+        "plate": "KDD 521E",
+        "company": "INTERCITY 0730 707 530",
+        "price": 0
+      },
+      {
+        "name": "Swiss Express",
+        "rgb": [
+          245,
+          245,
+          240
+        ],
+        "accent": [
+          200,
+          30,
+          40
+        ],
+        "plate": "KDD 522F",
+        "company": "SWISS EXPRESS",
+        "price": 30000
+      },
+      {
+        "name": "Night Owl Sleeper",
+        "rgb": [
+          30,
+          34,
+          48
+        ],
+        "accent": [
+          240,
+          180,
+          60
+        ],
+        "plate": "KDD 523G",
+        "company": "NIGHT OWL",
+        "price": 36000
+      }
+    ]
   }
 }

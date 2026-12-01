@@ -486,6 +486,94 @@ bool loadVehicleDef(const std::filesystem::path& path, VehicleDef& out, std::str
                 }
                 def.rig = rig;
             }
+
+            // Optional body.liveries (Phase 7.8b): purchasable skins.
+            if (b.contains("liveries") && b.at("liveries").is_array()) {
+                c.path = "body.liveries.";
+                for (const json& lj : b.at("liveries")) {
+                    if (!lj.is_object()) {
+                        c.err("liveries[]: must be objects");
+                        continue;
+                    }
+                    Livery livery;
+                    if (!lj.contains("name") || !lj.at("name").is_string() ||
+                        lj.at("name").get<std::string>().empty() ||
+                        lj.at("name").get<std::string>().size() > 24) {
+                        c.err("livery.name: required, 1..24 chars");
+                        continue;
+                    }
+                    livery.name = lj.at("name").get<std::string>();
+                    bool rgbOk = lj.contains("rgb") &&
+                                 lj.at("rgb").is_array() &&
+                                 lj.at("rgb").size() == 3;
+                    if (rgbOk) {
+                        for (int i = 0; i < 3; ++i) {
+                            const json& e = lj.at("rgb")[i];
+                            if (!e.is_number_integer() || e.get<int>() < 0 ||
+                                e.get<int>() > 255) {
+                                rgbOk = false;
+                                break;
+                            }
+                            livery.rgb[i] = e.get<int>();
+                        }
+                    }
+                    if (!rgbOk) {
+                        c.err("livery.rgb: must be 3 integers 0..255");
+                        continue;
+                    }
+                    if (lj.contains("accent") && lj.at("accent").is_array() &&
+                        lj.at("accent").size() == 3) {
+                        bool accOk = true;
+                        for (int i = 0; i < 3; ++i) {
+                            const json& e = lj.at("accent")[i];
+                            if (!e.is_number_integer() || e.get<int>() < 0 ||
+                                e.get<int>() > 255) {
+                                accOk = false;
+                                break;
+                            }
+                            livery.accent[i] = e.get<int>();
+                        }
+                        if (!accOk) {
+                            c.err("livery.accent: 3 integers 0..255");
+                            continue;
+                        }
+                    }
+                    if (lj.contains("plate")) {
+                        const std::string pl = lj.value("plate", "");
+                        if (pl.size() > 12) {
+                            c.err("livery.plate: at most 12 chars");
+                            continue;
+                        }
+                        livery.plate = pl;
+                    }
+                    if (lj.contains("company")) {
+                        const std::string co = lj.value("company", "");
+                        if (co.size() > 28) {
+                            c.err("livery.company: at most 28 chars");
+                            continue;
+                        }
+                        livery.company = co;
+                    }
+                    if (lj.contains("price")) {
+                        const double pr = lj.value("price", 0.0);
+                        if (pr < 0.0 || pr > 100000.0) {
+                            c.err("livery.price: must be 0..100000");
+                            continue;
+                        }
+                        livery.price = pr;
+                    }
+                    def.liveries.push_back(livery);
+                }
+            }
+        }
+
+        // Default skin synthesized from the base paint (every vehicle has at
+        // least one livery).
+        if (def.liveries.empty()) {
+            Livery def0;
+            def0.name = def.style.paintName;
+            for (int i = 0; i < 3; ++i) def0.rgb[i] = def.style.paintRgb[i];
+            def.liveries.push_back(def0);
         }
 
         c.path = "";

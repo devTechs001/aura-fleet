@@ -33,6 +33,21 @@ bool SimLoopBridge::loadWorld(const std::string& worldJsonPath,
     rig_ = def.rig;
     rigReset(rig_);
     rigCmds_ = world::RigCommands{};
+    liveries_ = def.liveries;
+    if (liveries_.empty()) {
+        rt::Livery def0;
+        def0.name = def.style.paintName;
+        for (int i = 0; i < 3; ++i) def0.rgb[i] = def.style.paintRgb[i];
+        liveries_.push_back(def0);
+    }
+    livery_ = 0;
+    for (int i = 0; i < 3; ++i) {
+        body_.style.paintRgb[i] = liveries_[0].rgb[i];
+        accent_[i] = liveries_[0].accent[i];
+    }
+    body_.style.paintName = liveries_[0].name;
+    plate_ = liveries_[0].plate;
+    company_ = liveries_[0].company;
     agents_.clear();
     agents_.resize(static_cast<std::size_t>(agentCount));
     for (std::size_t i = 0; i < agents_.size(); ++i) {
@@ -504,6 +519,30 @@ void SimLoopBridge::setHoldTarget(int i, double target) {
 }
 
 void SimLoopBridge::toggleMirrorFold() { rigCmds_.toggleMirrorFold = true; }
+
+// --- liveries (Phase 7.8b) -------------------------------------------------
+const char* SimLoopBridge::liveryName(int i) const {
+    if (i < 0 || i >= static_cast<int>(liveries_.size())) return "";
+    return liveries_[static_cast<std::size_t>(i)].name.c_str();
+}
+
+double SimLoopBridge::liveryPrice(int i) const {
+    if (i < 0 || i >= static_cast<int>(liveries_.size())) return 0.0;
+    return liveries_[static_cast<std::size_t>(i)].price;
+}
+
+void SimLoopBridge::setLivery(int i) {
+    if (i < 0 || i >= static_cast<int>(liveries_.size())) return;
+    const rt::Livery& l = liveries_[static_cast<std::size_t>(i)];
+    livery_ = i;
+    for (int k = 0; k < 3; ++k) {
+        body_.style.paintRgb[k] = l.rgb[k];
+        accent_[k] = l.accent[k];
+    }
+    body_.style.paintName = l.name;
+    plate_ = l.plate;
+    company_ = l.company;
+}
 double SimLoopBridge::ffbTorque() const {
     return world::computeFfb(player_).torqueNm;
 }

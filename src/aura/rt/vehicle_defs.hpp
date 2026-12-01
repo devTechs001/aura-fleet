@@ -12,6 +12,17 @@
 
 namespace aura::rt {
 
+// A purchasable skin (Phase 7.8b skin system, sim half): paint + accent
+// colors, license plate, operator/company branding and garage price.
+struct Livery {
+    std::string name;            // required, <= 24 chars
+    int rgb[3]{232, 161, 58};    // base paint
+    int accent[3]{40, 44, 52};   // stripes / skirt / roof band
+    std::string plate;           // e.g. "KDB 287C" (Kenyan format), <= 12
+    std::string company;         // operator branding text, <= 28
+    double price{0.0};           // EUR; 0 = owned by default
+};
+
 struct VehicleDef {
     std::string name;          // display name, required
     std::string vehicleClass;  // truck | coach | bus | car
@@ -19,6 +30,7 @@ struct VehicleDef {
     sim::VehicleParams params; // fully populated (struct defaults for omitted fields)
     world::BodyStyle style;    // optional "body" section (paint/finish)
     world::VehicleRig rig;     // optional "body"."rig" section (Phase 7.8)
+    std::vector<Livery> liveries; // optional "body"."liveries" (default: from paint)
 };
 
 // Loads and validates one definition file. On failure returns false and fills

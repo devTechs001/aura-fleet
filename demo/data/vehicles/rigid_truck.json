@@ -175,7 +175,41 @@
           "material": "plastic"
         }
       ]
-    }
+    },
+    "liveries": [
+      {
+        "name": "Transpares Kenya",
+        "rgb": [
+          235,
+          238,
+          242
+        ],
+        "accent": [
+          232,
+          126,
+          32
+        ],
+        "plate": "KDB 287C",
+        "company": "TRANSPARES",
+        "price": 0
+      },
+      {
+        "name": "Fleet Orange",
+        "rgb": [
+          232,
+          161,
+          58
+        ],
+        "accent": [
+          40,
+          44,
+          52
+        ],
+        "plate": "KDA 118X",
+        "company": "AURA FLEET",
+        "price": 0
+      }
+    ]
   },
   "audio": {
     "cylinders": 6,
