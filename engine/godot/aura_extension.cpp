@@ -115,6 +115,17 @@ protected:
                              &AuraSimLoop::getStreetlightCount);
         ClassDB::bind_method(D_METHOD("get_streetlight_pose", "index"),
                              &AuraSimLoop::getStreetlightPose);
+        // buildings (Phase 7.9b)
+        ClassDB::bind_method(D_METHOD("get_building_count"),
+                             &AuraSimLoop::getBuildingCount);
+        ClassDB::bind_method(D_METHOD("get_building_pose", "index"),
+                             &AuraSimLoop::getBuildingPose);
+        ClassDB::bind_method(D_METHOD("get_building_dims", "index"),
+                             &AuraSimLoop::getBuildingDims);
+        ClassDB::bind_method(D_METHOD("get_building_kind", "index"),
+                             &AuraSimLoop::getBuildingKind);
+        ClassDB::bind_method(D_METHOD("get_building_floors", "index"),
+                             &AuraSimLoop::getBuildingFloors);
         // audio flavours (Phase 7.6): layered mix + event one-shots
         ClassDB::bind_method(D_METHOD("get_audio_harmonic", "k"),
                              &AuraSimLoop::getAudioHarmonic);
@@ -418,6 +429,24 @@ public:
     void setHeadlightAuto(bool on) { bridge_.setHeadlightAuto(on); }
     bool isHeadlightAuto() const { return bridge_.headlightAuto(); }
     int getStreetlightCount() const { return bridge_.streetlightCount(); }
+    int getBuildingCount() const { return bridge_.buildingCount(); }
+    Vector2 getBuildingPose(int index) const {
+        double x = 0, y = 0;
+        bridge_.buildingPose(index, x, y);
+        return Vector2(x, y);
+    }
+    Vector2 getBuildingDims(int index) const {
+        double w = 0, h = 0;
+        bridge_.buildingDims(index, w, h);
+        return Vector2(w, h);
+    }
+    int getBuildingKind(int index) const {
+        return bridge_.buildingKind(index);
+    }
+    int getBuildingFloors(int index) const {
+        return bridge_.buildingFloors(index);
+    }
+
     Vector2 getStreetlightPose(int index) const {
         double x = 0, y = 0;
         bridge_.streetlightPose(index, x, y);

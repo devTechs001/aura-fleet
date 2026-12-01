@@ -202,6 +202,21 @@ first (headless-tested), shell rendering second. Research:
   decals rendered as canvas textures, accent skirt stripes.
   Remaining for the shell art pass: real UV texture atlases + normal/
   roughness maps applied to the rig parts.
+- [x] **7.9b World structures**: procedural **buildings** (sim-side,
+  deterministic) — city clusters around every service zone (garages get
+  workshops + warehouses, depots get warehouses, others get blocks and
+  towers) plus strategic roadside structures at a 220 m stride
+  (alternating sides); hard clearance rules: ≥10 m from every lane
+  centerline, never in water, no overlaps, world-bounds capped; kinds
+  block/warehouse/shed/tower with footprint + floors (extrusion height
+  3.2 m/floor); **circle-vs-AABB collision** in the bridge (push out
+  along the shallowest axis, harder wall restitution −0.25, edge-counted
+  hits + `building_hit` one-shot + rig damage); JSON knobs
+  (`environment.buildings.perZone/zoneRadius/roadsideStride`); bridge +
+  shim getters; served to the web client (boxes with per-kind materials,
+  windows glow at night) and the top-down demo (footprints by kind).
+  49 buildings on the loop world (16 blocks / 14 warehouses / 15 sheds /
+  4 towers, floors 1–8).
 **Exit:** a stranger notices the body, the bay and the world: dirt is earned
 and washed off, garage visits feel like real workmanship, and time/weather/
 surface change how the truck looks, sounds and handles.

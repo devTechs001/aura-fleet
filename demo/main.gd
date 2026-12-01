@@ -226,6 +226,19 @@ func _draw() -> void:
 			pos + fwd * (hl + 14.0) + right * 5.0,
 		])
 		draw_colored_polygon(cone, Color(1.0, 0.97, 0.85, 0.22))
+	# Buildings (7.9b): footprints by kind, windows lit at night.
+	for bi in sim.get_building_count():
+		var bp := sim.get_building_pose(bi)
+		var dims := sim.get_building_dims(bi)
+		var bcol := Color(0.55, 0.57, 0.60)
+		match sim.get_building_kind(bi):
+			1: bcol = Color(0.61, 0.54, 0.44)
+			2: bcol = Color(0.47, 0.50, 0.54)
+			3: bcol = Color(0.42, 0.46, 0.57)
+		if dark > 0.35:
+			bcol = bcol.lerp(Color(1.0, 0.9, 0.6), 0.25)
+		draw_rect(Rect2(bp.x - dims.x * 0.5, -bp.y - dims.y * 0.5,
+				dims.x, dims.y), bcol, true)
 	# Streetlight glows at night (ON below the sim threshold).
 	var dark := sim.get_darkness()
 	if dark > 0.35:

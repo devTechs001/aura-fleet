@@ -71,6 +71,10 @@ A **headless, deterministic vehicle simulation** in plain C++ (no engine, no GPU
   FOV widening, g-sway, look-ahead, brake dive, roughness shake) and the
   physical sounds — pneumatic brake-release hiss, jake-brake rasp, air
   door hiss, gear shifts, blowouts
+- **World structures (Phase 7.9b)**: deterministic buildings — city
+  blocks at the service zones (workshops at garages, warehouses at
+  depots, towers downtown) and roadside sheds/warehouses — with hard
+  collision, night-lit windows, and JSON placement knobs
 - **3D web game (Phase 7.9 tooling)**: `aura_web_preview` serves a real-
   time Three.js client — rig-built 3D vehicles (coach default), chase +
   cockpit cams, day/night sun/fog, rain, synthesized engine/air-brake

@@ -96,6 +96,7 @@ bool SimLoopBridge::loadWorld(const std::string& worldJsonPath,
         return false;
     }
     treeHits_ = 0;
+    buildingHits_ = 0;
     waterContact_ = false;
     waterEntries_ = 0;
     railEvents_ = 0;
@@ -238,6 +239,44 @@ void SimLoopBridge::stepFrame(double frameDt) {
                         ++treeHits_;
                     }
                 }
+                // Buildings (Phase 7.9b): hard AABB obstacles — push out
+                // along the shallowest exit axis, reflect (harder walls).
+                if (const world::Building* bld = world::buildingAt(
+                        env_, player_.x, player_.y,
+                        world::kPlayerCollisionRadius);
+                    bld != nullptr) {
+                    const double halfW =
+                        0.5 * bld->w + world::kPlayerCollisionRadius;
+                    const double halfH =
+                        0.5 * bld->h + world::kPlayerCollisionRadius;
+                    const double dx = player_.x - bld->x;
+                    const double dy = player_.y - bld->y;
+                    const double ox = halfW - std::fabs(dx);
+                    const double oy = halfH - std::fabs(dy);
+                    double nx = 0.0, ny = 0.0;
+                    if (ox < oy) {
+                        nx = dx >= 0.0 ? 1.0 : -1.0;
+                        player_.x = bld->x + nx * halfW;
+                    } else {
+                        ny = dy >= 0.0 ? 1.0 : -1.0;
+                        player_.y = bld->y + ny * halfH;
+                    }
+                    const double cy = std::cos(player_.yaw);
+                    const double sy = std::sin(player_.yaw);
+                    const double wx = player_.u * cy - player_.v * sy;
+                    const double wy = player_.u * sy + player_.v * cy;
+                    const double vn = wx * nx + wy * ny;
+                    if (vn < 0.0) {
+                        const double j =
+                            (1.0 + world::kBuildingBounce) * vn;
+                        const double rx = wx - j * nx;
+                        const double ry = wy - j * ny;
+                        player_.u = rx * cy + ry * sy;
+                        player_.v = -rx * sy + ry * cy;
+                        player_.r *= 0.3;
+                        ++buildingHits_;
+                    }
+                }
                 bool inWater = false;
                 const bool onDeck =
                     span != nullptr &&
@@ -322,6 +361,13 @@ void SimLoopBridge::stepFrame(double frameDt) {
                         {"tree_impact",
                          std::clamp(absUNow / 15.0, 0.3, 1.0)});
                     prevTreeHits_ = treeHits_;
+                }
+                if (buildingHits_ != prevBuildingHits_) {
+                    (void)world::rigImpact(rig_, absUNow);
+                    audioEvents_.push_back(
+                        {"building_hit",
+                         std::clamp(absUNow / 12.0, 0.4, 1.0)});
+                    prevBuildingHits_ = buildingHits_;
                 }
                 if (railEvents_ != prevRailEvents_) {
                     (void)world::rigImpact(rig_, absUNow * 0.6);
@@ -519,6 +565,29 @@ void SimLoopBridge::setHoldTarget(int i, double target) {
 }
 
 void SimLoopBridge::toggleMirrorFold() { rigCmds_.toggleMirrorFold = true; }
+
+// --- buildings (Phase 7.9b) ------------------------------------------------
+void SimLoopBridge::buildingPose(int i, double& x, double& y) const {
+    if (i < 0 || i >= static_cast<int>(env_.buildings.size())) return;
+    x = env_.buildings[static_cast<std::size_t>(i)].x;
+    y = env_.buildings[static_cast<std::size_t>(i)].y;
+}
+
+void SimLoopBridge::buildingDims(int i, double& w, double& h) const {
+    if (i < 0 || i >= static_cast<int>(env_.buildings.size())) return;
+    w = env_.buildings[static_cast<std::size_t>(i)].w;
+    h = env_.buildings[static_cast<std::size_t>(i)].h;
+}
+
+int SimLoopBridge::buildingFloors(int i) const {
+    if (i < 0 || i >= static_cast<int>(env_.buildings.size())) return 0;
+    return env_.buildings[static_cast<std::size_t>(i)].floors;
+}
+
+int SimLoopBridge::buildingKind(int i) const {
+    if (i < 0 || i >= static_cast<int>(env_.buildings.size())) return -1;
+    return env_.buildings[static_cast<std::size_t>(i)].kind;
+}
 
 // --- liveries (Phase 7.8b) -------------------------------------------------
 const char* SimLoopBridge::liveryName(int i) const {

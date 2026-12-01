@@ -311,6 +311,16 @@ struct GameServer {
             }
             o << "]}";
         }
+        o << "],\"buildings\":[";
+        for (int b2 = 0; b2 < bridge.buildingCount(); ++b2) {
+            double bx = 0.0, by = 0.0, bw = 0.0, bh = 0.0;
+            bridge.buildingPose(b2, bx, by);
+            bridge.buildingDims(b2, bw, bh);
+            if (b2) o << ",";
+            o << "[" << bx << "," << by << "," << bw << "," << bh << ","
+              << bridge.buildingFloors(b2) << "," << bridge.buildingKind(b2)
+              << "]";
+        }
         o << "],\"lights\":[";
         for (int s = 0; s < bridge.streetlightCount(); ++s) {
             double x = 0.0, y = 0.0;

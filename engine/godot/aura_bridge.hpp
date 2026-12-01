@@ -130,6 +130,15 @@ public:
     int treeHits() const { return treeHits_; }
     bool waterContact() const { return waterContact_; }
     int waterEntries() const { return waterEntries_; }
+    // Buildings (Phase 7.9b): city blocks + roadside structures.
+    int buildingCount() const {
+        return static_cast<int>(env_.buildings.size());
+    }
+    void buildingPose(int i, double& x, double& y) const;
+    void buildingDims(int i, double& w, double& h) const;
+    int buildingFloors(int i) const;
+    int buildingKind(int i) const;
+    int buildingHits() const { return buildingHits_; }
 
     // --- day/night (Phase 7.5) ----------------------------------------------
     double timeOfDayHours() const { return tod_.hours; }
@@ -271,6 +280,7 @@ private:
     bool railContact_{false};
     world::EnvironmentWorld env_;
     int treeHits_{0};
+    int buildingHits_{0};
     bool waterContact_{false};
     int waterEntries_{0};
     world::TimeOfDay tod_{};
@@ -282,6 +292,7 @@ private:
     double lastBrake_{0.0};
     bool prevBlown_[2]{false, false};
     int prevTreeHits_{0};
+    int prevBuildingHits_{0};
     int prevRailEvents_{0};
     int prevWaterEntries_{0};
     double prevBrake_{0.0};

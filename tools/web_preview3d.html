@@ -394,6 +394,22 @@ function buildWorld(w) {
       scene.add(shape);
     }
   }
+  // buildings: city blocks, warehouses, sheds, towers (7.9b) — shared
+  // wall materials per kind; windows glow at night via the shared material.
+  const KIND_COL = [0x8a9099, 0x9c8a70, 0x77808a, 0x6a7590];
+  const wallMats = KIND_COL.map(
+      (c) => new THREE.MeshLambertMaterial({ color: c, emissive: 0x2a2415,
+        emissiveIntensity: 0 }));
+  window._wallMats = wallMats;
+  const boxG = new THREE.BoxGeometry(1, 1, 1);
+  for (const b of w.buildings) {
+    const floors = Math.max(1, b[4] | 0);
+    const height = floors * 3.2;
+    const mesh = new THREE.Mesh(boxG, wallMats[Math.min(3, Math.max(0, b[5] | 0))]);
+    mesh.scale.set(b[2], height, b[3]);
+    mesh.position.set(b[0], height / 2, -b[1]);
+    scene.add(mesh);
+  }
   // streetlights: pole + emissive lamp (shared lamp material)
   const lampMat = new THREE.MeshLambertMaterial({ color: 0x333, emissive: 0x000000 });
   window._lampMat = lampMat;
@@ -604,14 +620,34 @@ function buildVehicle(rig, paint, cls) {
   vehGroup.add(spotTarget);
   spot.target = spotTarget;
   vehParts.spot = spot;
-  // interior (visible in cockpit cam)
-  const dash = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.3, W * 0.8),
+  // interior (visible in cockpit cam) — LHD seat
+  const seatSide = -0.45;
+  const dash = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.34, W * 0.8),
       new THREE.MeshStandardMaterial({ color: 0x1a1e24, roughness: 0.9 }));
-  dash.position.set(L / 2 - 1.6, 1.55, 0);
+  dash.position.set(L / 2 - 1.55, 1.62, 0);
   vehGroup.add(dash);
-  const wheelR = new THREE.Mesh(new THREE.TorusGeometry(0.26, 0.035, 8, 18),
+  // instrument cluster: angled panel behind the wheel + live gauges
+  const cluster = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.26, 0.62),
+      new THREE.MeshStandardMaterial({ color: 0x0c1015, roughness: 0.6,
+        emissive: 0x0a2740, emissiveIntensity: 0.5 }));
+  cluster.position.set(L / 2 - 1.32, 1.86, seatSide);
+  vehGroup.add(cluster);
+  vehParts.cluster = cluster;
+  const dialG = new THREE.CylinderGeometry(0.055, 0.055, 0.02, 12);
+  const dialM = () => new THREE.MeshStandardMaterial({ color: 0x101418,
+      emissive: 0x38d0ff, emissiveIntensity: 0.35 });
+  const dials = [];
+  for (let di = 0; di < 3; di++) {
+    const dial = new THREE.Mesh(dialG, dialM());
+    dial.rotation.z = Math.PI / 2;
+    dial.position.set(L / 2 - 1.26, 1.9, seatSide - 0.18 + di * 0.18);
+    vehGroup.add(dial);
+    dials.push(dial);
+  }
+  vehParts.dials = dials;
+  const wheelR = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.04, 8, 20),
       new THREE.MeshStandardMaterial({ color: 0x22262c }));
-  wheelR.position.set(L / 2 - 1.45, 1.85, -0.45);
+  wheelR.position.set(L / 2 - 1.42, 1.98, seatSide);
   wheelR.rotation.y = Math.PI / 2;
   vehGroup.add(wheelR);
   vehParts.steerWheel = wheelR;
@@ -683,8 +719,16 @@ function update(stateNew, dt) {
   // screens glow at night
   for (const sc of vehParts.screens)
     sc.material.emissiveIntensity = 0.3 + state.tod.dark * 0.9;
-  // steering wheel visual
+  // steering wheel visual (RHD seat) + cluster lights up with the lamps
   if (vehParts.steerWheel) vehParts.steerWheel.rotation.x = -p.steer * 2.2;
+  if (vehParts.cluster) {
+    const lit = state.dash.lights ? 1.2 : 0.5;
+    vehParts.cluster.material.emissiveIntensity = lit;
+    for (const dl of vehParts.dials)
+      dl.material.emissiveIntensity =
+          0.3 + (state.dash.lights ? 0.6 : 0) +
+          Math.min(1, state.dash.rpm / 2300) * 0.5;
+  }
   // ---------------- environment lighting ----------------
   const sky = state.tod.skyArr || [state.tod.sky].flat();
   const skyC = new THREE.Color(state.tod.sky instanceof Array ? state.tod.sky[0] : state.tod.sky,
@@ -704,6 +748,10 @@ function update(stateNew, dt) {
   hemi.color.setRGB(state.tod.sky[0], state.tod.sky[1], state.tod.sky[2]);
   if (window._lampMat)
     window._lampMat.emissive.setHex(state.tod.dark > 0.35 ? 0xffdf8a : 0x000000);
+  if (window._wallMats)
+    for (const wm of window._wallMats)
+      wm.emissiveIntensity = state.tod.dark > 0.3
+          ? 0.15 + state.tod.dark * 0.45 : 0;
   // ---------------- cameras ----------------
   const yaw = p.yaw;
   const fwd = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
@@ -731,15 +779,20 @@ function update(stateNew, dt) {
     camera.lookAt(busPos.clone().addScaledVector(fwd, 8).add(new THREE.Vector3(0, 2.2, 0)));
     camera.fov = 58 + state.cam.fov;
   } else {
+    // Driver seat: high eye position, behind the wheel, LHD —
+    // the dashboard, cluster and steering wheel fill the lower third.
+    const seatSide = -0.45;
     const shake = state.cam.shake * 0.1;
     camera.position.copy(busPos)
-        .addScaledVector(fwd, rig.len / 2 - 1.45)
-        .add(new THREE.Vector3(0, 2.35, -0.45))
+        .addScaledVector(fwd, rig.len / 2 - 2.05)
+        .add(new THREE.Vector3(0, 2.55, seatSide))
         .add(new THREE.Vector3((Math.random() - .5) * shake,
                                (Math.random() - .5) * shake,
                                (Math.random() - .5) * shake));
-    const look = busPos.clone().addScaledVector(fwd, 14)
-        .add(new THREE.Vector3(0, 2.0, -Math.tan(state.cam.look) * 14));
+    const look = busPos.clone()
+        .addScaledVector(fwd, rig.len / 2 + 5.0)
+        .add(new THREE.Vector3(0, 1.9,
+                               seatSide - Math.tan(state.cam.look) * 5.0));
     camera.lookAt(look);
     camera.fov = 70 + state.cam.fov * 0.5;
   }
