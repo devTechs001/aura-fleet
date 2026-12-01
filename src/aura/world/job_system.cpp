@@ -1,6 +1,9 @@
 #include <cstdio>
 #include "aura/world/job_system.hpp"
 
+#include "aura/world/engine_bay.hpp"
+#include "aura/world/vehicle_body.hpp"
+
 #include <algorithm>
 #include <fstream>
 #include <sstream>
@@ -77,7 +80,13 @@ ZoneTrigger JobSystem::zoneProbe(const RoadNetwork& net,
     return trig;
 }
 
-void JobSystem::decorateDashboard(Dashboard& d) const {
+void JobSystem::decorateDashboard(Dashboard& d, const EngineBayState& bay,
+                                  const BodyState& body) const {
+    d.serviceDue = bay.needsService(0.5);
+    d.hoodOpen = body.open[static_cast<int>(BodyPart::Hood)] >=
+                 kBodyOpenThreshold;
+    d.garagePart = sessionPart_;
+    d.garageProgress = sessionProgress_;
     d.fuelFrac = std::clamp(job_.fuelL / cfg_.tankCapacityL, 0.0, 1.0);
     d.engineWarning = job_.fuelL < 0.08 * cfg_.tankCapacityL;
 }
@@ -86,8 +95,11 @@ void JobSystem::step(const RoadNetwork& net, Weather& weather,
                      sim::VehicleParams& paramsInOut, sim::VehicleState& st,
                      const CockpitState& cockpit,
                      const CockpitView& cockpitView,
+                     BodyState& body, EngineBayState& bay,
                      const sim::VehicleInputs& rawInputs, double dt) {
     t_ += dt;
+    const double prevX = st.x;
+    const double prevY = st.y;
 
     // --- hazard: rain ramps in once the cargo is on (mid-route mu drop) ----
     // Armed by the loading transition (events counter); ramps to 0.65 over
@@ -98,6 +110,21 @@ void JobSystem::step(const RoadNetwork& net, Weather& weather,
     if (rainRamped_ && weather.rain01 < 0.65) {
         weather.rain01 = std::min(0.65, weather.rain01 + 0.65 * dt / 20.0);
     }
+
+    // --- engine bay + body effects on the params ---------------------------
+    // Capture pristine bases once (cargo mass may also mutate paramsInOut).
+    if (!basesCaptured_) {
+        baseTorqueCurve_ = paramsInOut.drivetrain.torqueCurve;
+        baseCdA_ = paramsInOut.CdA;
+        basesCaptured_ = true;
+    }
+    paramsInOut.drivetrain.torqueCurve = baseTorqueCurve_;
+    if (const double derate = computeBayDerate(bay); derate > 0.0) {
+        for (auto& [rpmPt, tqPt] : paramsInOut.drivetrain.torqueCurve) {
+            tqPt *= (1.0 - derate);
+        }
+    }
+    paramsInOut.CdA = baseCdA_ * computeBodyDragFactor(body);
 
     // --- cockpit effects on the inputs -------------------------------------
     const sim::VehicleInputs in =
@@ -121,6 +148,18 @@ void JobSystem::step(const RoadNetwork& net, Weather& weather,
 
     // --- physics step (cockpit-interlocked inputs) --------------------------
     sim::stepVehicle(paramsInOut, st, in, dt);
+
+    // --- wear + dirt from the distance actually driven ----------------------
+    {
+        const double dx = st.x - prevX;
+        const double dy = st.y - prevY;
+        BayStress stress;
+        stress.distanceM = std::sqrt(dx * dx + dy * dy);
+        stress.rpm = std::max(st.drivetrain.rpm, 0.0);
+        stress.dust = body.dirt;
+        stepEngineBay(bay, stress, BayWearRates{}, dt);
+        stepBody(body, BodyCommands{}, weather, stress.distanceM, dt);
+    }
 
     // --- zones + job state machine ------------------------------------------
     const Zone* depot = nullptr;
@@ -182,9 +221,15 @@ void JobSystem::step(const RoadNetwork& net, Weather& weather,
     }
 
     // --- services (any time, standing in the zone) --------------------------
+    bool inGarageNow = false;
     for (const Zone& z : zones_) {
         const ZoneTrigger trig = zoneProbe(net, st, z);
+        if (z.type == ZoneType::Garage && !trig.entered && sessionPart_ >= 0) {
+            sessionPart_ = -1; // drove off mid-session
+            sessionProgress_ = 0.0;
+        }
         if (!trig.entered) continue;
+        if (z.type == ZoneType::Garage) inGarageNow = true;
         switch (z.type) {
         case ZoneType::Fuel: {
             const double want = cfg_.tankCapacityL - job_.fuelL;
@@ -195,10 +240,11 @@ void JobSystem::step(const RoadNetwork& net, Weather& weather,
             break;
         }
         case ZoneType::Wash:
-            if (!job_.washed) {
+            if (!job_.washed || body.dirt > 0.02) {
+                if (!job_.washed) ++job_.events;
                 job_.washed = true;
+                body.dirt = 0.0; // the wash also de-muds the body
                 job_.moneyEur -= cfg_.washCostEur;
-                ++job_.events;
             }
             break;
         case ZoneType::Garage: {
@@ -214,6 +260,29 @@ void JobSystem::step(const RoadNetwork& net, Weather& weather,
                 job_.blowoutsRepaired += blown;
                 ++job_.events;
             }
+            // Mechanic session: needs the hood open (the mechanic inspects
+            // the bay), worst part first, priced per part, real durations.
+            const bool hoodUp = body.open[static_cast<int>(BodyPart::Hood)] >=
+                                kBodyOpenThreshold;
+            if (!hoodUp || !bay.needsService()) {
+                sessionPart_ = -1;
+                sessionProgress_ = 0.0;
+                break;
+            }
+            if (sessionPart_ < 0 || bay.condition[sessionPart_] >= 1.0) {
+                sessionPart_ = bay.worstPart();
+                sessionProgress_ = 0.0;
+            }
+            if (sessionPart_ >= 0 &&
+                stepBayRepair(sessionProgress_, sessionPart_, dt)) {
+                const BayServiceSpec spec = bayServiceSpec(sessionPart_);
+                job_.moneyEur -= spec.costEur;
+                sessionSpent_ += spec.costEur;
+                bay.condition[sessionPart_] = 1.0;
+                ++job_.events;
+                sessionPart_ = bay.needsService() ? bay.worstPart() : -1;
+                sessionProgress_ = 0.0;
+            }
             break;
         }
         case ZoneType::Depot:
@@ -221,6 +290,8 @@ void JobSystem::step(const RoadNetwork& net, Weather& weather,
             break; // handled by the state machine
         }
     }
+    // Outside the garage: the visit is over, reset the visit bookkeeping.
+    if (!inGarageNow) sessionSpent_ = 0.0;
 }
 
 } // namespace aura::world

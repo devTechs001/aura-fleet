@@ -52,7 +52,10 @@ bool SimLoopBridge::loadWorld(const std::string& worldJsonPath,
         player_.y = sm.y;
         player_.yaw = sm.heading;
         cockpit_ = world::CockpitState{}; // parked: handbrake on, doors shut
+        body_ = world::BodyState{};       // clean, shut, styled by the def
+        body_.style = def.style;
         dash_ = world::computeDashboard(player_, cockpit_, cockpitView_);
+        job_.decorateDashboard(dash_, bay_, body_);
     }
     // Job zones come from the same world file.
     std::string zoneErr;
@@ -87,17 +90,19 @@ void SimLoopBridge::stepFrame(double frameDt) {
                                         a.agent, t_, dt);
                 a.distance += (a.st.u > 0.0 ? a.st.u : 0.0) * dt;
             }
-            // Player: cockpit -> interlocked inputs -> job/physics step.
+            // Player: cockpit -> body -> interlocked inputs -> job/physics.
             if (withPlayer_) {
                 cockpitView_ = world::stepCockpit(cockpit_, cockpitCmds_,
                                                   weather_, dt);
                 cockpitCmds_.clearToggles(); // targets latch, toggles are edges
+                world::stepBody(body_, bodyCmds_, weather_, 0.0, dt);
+                bodyCmds_.clearToggles(); // same latch/edge protocol
                 job_.step(net_, weather_, playerParams_, player_, cockpit_,
-                          cockpitView_, playerInputs_, dt);
+                          cockpitView_, body_, bay_, playerInputs_, dt);
                 playerDist_ += (player_.u > 0.0 ? player_.u : 0.0) * dt;
                 dash_ = world::computeDashboard(player_, cockpit_,
                                                 cockpitView_);
-                job_.decorateDashboard(dash_);
+                job_.decorateDashboard(dash_, bay_, body_);
             }
             t_ += dt;
         });
@@ -183,6 +188,55 @@ double SimLoopBridge::jobMoneyEur() const { return job_.state().moneyEur; }
 double SimLoopBridge::jobFuelFrac() const { return dash_.fuelFrac; }
 int SimLoopBridge::jobEvents() const { return job_.state().events; }
 
+void SimLoopBridge::setBodyTargets(double hood, double boot, double fuelFlap,
+                                   double batteryCover, bool toggleHood,
+                                   bool toggleBoot, bool toggleFuelFlap,
+                                   bool toggleBatteryCover) {
+    bodyCmds_.targets[static_cast<int>(world::BodyPart::Hood)] = hood;
+    bodyCmds_.targets[static_cast<int>(world::BodyPart::Boot)] = boot;
+    bodyCmds_.targets[static_cast<int>(world::BodyPart::FuelFlap)] = fuelFlap;
+    bodyCmds_.targets[static_cast<int>(world::BodyPart::BatteryCover)] =
+        batteryCover;
+    bodyCmds_.toggles[static_cast<int>(world::BodyPart::Hood)] = toggleHood;
+    bodyCmds_.toggles[static_cast<int>(world::BodyPart::Boot)] = toggleBoot;
+    bodyCmds_.toggles[static_cast<int>(world::BodyPart::FuelFlap)] =
+        toggleFuelFlap;
+    bodyCmds_.toggles[static_cast<int>(world::BodyPart::BatteryCover)] =
+        toggleBatteryCover;
+}
+
+const world::BodyState& SimLoopBridge::body() const { return body_; }
+
+double SimLoopBridge::bodyPart(int part) const {
+    if (part < 0 || part >= world::kBodyPartCount) return 0.0;
+    return body_.open[part];
+}
+
+double SimLoopBridge::bodyDirt() const { return body_.dirt; }
+
+int SimLoopBridge::paintR() const { return body_.style.paintRgb[0]; }
+int SimLoopBridge::paintG() const { return body_.style.paintRgb[1]; }
+int SimLoopBridge::paintB() const { return body_.style.paintRgb[2]; }
+double SimLoopBridge::paintMetallic() const { return body_.style.metallic; }
+double SimLoopBridge::paintRoughness() const {
+    return body_.style.roughness;
+}
+
+double SimLoopBridge::bayCondition(int part) const {
+    if (part < 0 || part >= world::kBayPartCount) return 1.0;
+    return bay_.condition[part];
+}
+
+double SimLoopBridge::bayDerate() const { return world::computeBayDerate(bay_); }
+
+int SimLoopBridge::garageSessionPart() const { return job_.sessionPart(); }
+double SimLoopBridge::garageSessionProgress() const {
+    return job_.sessionProgress();
+}
+double SimLoopBridge::garageSessionSpentEur() const {
+    return job_.sessionSpentEur();
+}
+
 int SimLoopBridge::laneCount() const {
     return static_cast<int>(net_.laneCount());
 }
@@ -233,6 +287,11 @@ std::uint64_t SimLoopBridge::stateHash() const {
     std::vector<double> vals;
     vals.reserve((agents_.size() + 2) * 8 + 4);
     vals.push_back(t_);
+    if (withPlayer_) {
+        vals.push_back(body_.open[0]);
+        vals.push_back(body_.dirt);
+        vals.push_back(bay_.minCondition());
+    }
     for (const BridgeAgent& a : agents_) {
         vals.push_back(a.st.x);
         vals.push_back(a.st.y);

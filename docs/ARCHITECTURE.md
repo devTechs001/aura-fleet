@@ -6,7 +6,7 @@
 
 ```
 ┌─────────────────────────────────────────────────────────────────────┐
-│ L5  GAME          career, economy, missions, fleet UI               │  (Phase 8)
+│ L5  GAME          career, economy, missions, fleet UI               │  (Phase 9)
 ├─────────────────────────────────────────────────────────────────────┤
 │ L4  PRESENTATION  renderer (UE5 plugin OR Godot GDExtension),       │  (Phase 6 gate)
 │                   cockpit interaction, audio, FFB                   │
@@ -337,11 +337,28 @@ lugged the engine in 6th at 3 m/s; the wheel spin DOF is substepped at
 ≤2 ms with backward-Euler tire coupling, stable at any frame dt; benchmark
 shift: 0–50 km/h 11.9 → **9.9 s**, 80→0 stop 35.7 → **35.0 m**.
 
-## 14. Testing Strategy
+## 14. Vehicle Bodies & Engine Bay (Phase 7)
+
+* **Body** (`world::vehicle_body`): hood/boot/fuel-flap/battery-cover open
+  fractions with per-part slew limits; latch/edge command protocol (same as
+  the cockpit); dirt accumulates per meter (dust dry, mud in rain) and the
+  wash zone cleans it; hood-open + dirt multiply `CdA` (real drag);
+  `BodyStyle` (paint name/RGB/metallic/roughness) is data-driven per vehicle
+  (`body.paint` in the vehicle JSON, parsed by `rt::loadVehicleDef`).
+* **Engine bay** (`world::engine_bay`): six parts with condition 0–1; wear
+  from distance/rpm/dust-intake (the filter breathes the body's dirt);
+  `computeBayDerate` scales the torque curve (≤15%, deterministic, base
+  curve captured once); the garage zone runs a **mechanic session** (hood
+  open required, worst-part-first, per-part cost + duration) with live
+  progress exposed on the Dashboard and through the bridge.
+* Data note: the Phase-6 garage zone sat past lane 2's end (600 m) and could
+  never trigger — moved to s 420–480 on lane 2 (both world copies).
+
+## 15. Testing Strategy
 
 1. **Unit** (`tests/`): math invariants, curve peaks, thermal blow-out, ABS lock prevention, shift hysteresis, ECS lifecycle, event dispatch, replay round-trips, JSON loader validation, Jolt raycasts/slope/patch-μ, grade load shift, hill-mode downshift, articulation stability / jackknife / reverse instability, 6-DOF chassis (settle / brake / step-steer / tilt-table rollover band, 6×2/8×4 settle
   + launch, split-μ diff lock, wall-crash damage / low-speed tap / rear crash /
-  engine + brake derates) (86 tests, < 6 s).
+  engine + brake derates) (95 tests, < 6 s).
 2. **Scenario bounds** (`aura_sim_cli`): physical plausibility windows (e.g. braking distance 22–60 m, grade climb/descent bounds) — run in CI.
 3. **Determinism** (`aura_sim_cli determinism`, `replay-check`): bit-identical replay, per-vehicle hash match — run in CI.
 4. **Data validation** (`aura_sim_cli vehicles`): every JSON definition parses and validates — run in CI.

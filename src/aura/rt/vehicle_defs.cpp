@@ -292,6 +292,44 @@ bool loadVehicleDef(const std::filesystem::path& path, VehicleDef& out, std::str
             loadDrivetrain(j.at("drivetrain"), p.drivetrain, c);
         }
 
+        // Optional body style (Phase 7): paint name/RGB + shell finish.
+        if (j.contains("body") && j.at("body").is_object()) {
+            const json& b = j.at("body");
+            c.path = "body.";
+            if (b.contains("paint") && b.at("paint").is_object()) {
+                const json& paint = b.at("paint");
+                if (paint.contains("name"))
+                    def.style.paintName = paint.value("name", def.style.paintName);
+                if (paint.contains("rgb")) {
+                    bool rgbOk = paint.at("rgb").is_array() &&
+                                 paint.at("rgb").size() == 3;
+                    if (rgbOk) {
+                        for (int i = 0; i < 3; ++i) {
+                            const json& e = paint.at("rgb")[i];
+                            if (!e.is_number_integer()) { rgbOk = false; break; }
+                            const int v = e.get<int>();
+                            if (v < 0 || v > 255) { rgbOk = false; break; }
+                            def.style.paintRgb[i] = v;
+                        }
+                    }
+                    if (!rgbOk)
+                        c.err("paint.rgb: must be an array of 3 integers 0..255");
+                }
+                if (paint.contains("metallic")) {
+                    const double mv = paint.value("metallic", def.style.metallic);
+                    if (mv < 0.0 || mv > 1.0)
+                        c.err("paint.metallic: must be in 0..1");
+                    else def.style.metallic = mv;
+                }
+                if (paint.contains("roughness")) {
+                    const double rv = paint.value("roughness", def.style.roughness);
+                    if (rv < 0.0 || rv > 1.0)
+                        c.err("paint.roughness: must be in 0..1");
+                    else def.style.roughness = rv;
+                }
+            }
+        }
+
         c.path = "";
 
         // Cross-field sanity after individual fields passed.

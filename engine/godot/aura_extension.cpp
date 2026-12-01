@@ -78,6 +78,32 @@ protected:
                              &AuraSimLoop::getCockpitWindow);
         ClassDB::bind_method(D_METHOD("get_cockpit_wiper"),
                              &AuraSimLoop::getCockpitWiper);
+        // vehicle body (Phase 7): real parts, dirt, paint
+        ClassDB::bind_method(D_METHOD("body_part", "part", "open"),
+                             &AuraSimLoop::bodyPart);
+        ClassDB::bind_method(D_METHOD("body_toggle", "part"),
+                             &AuraSimLoop::bodyToggle);
+        ClassDB::bind_method(D_METHOD("get_body_part", "part"),
+                             &AuraSimLoop::getBodyPart);
+        ClassDB::bind_method(D_METHOD("get_body_dirt"),
+                             &AuraSimLoop::getBodyDirt);
+        ClassDB::bind_method(D_METHOD("get_paint_color"),
+                             &AuraSimLoop::getPaintColor);
+        ClassDB::bind_method(D_METHOD("get_paint_metallic"),
+                             &AuraSimLoop::getPaintMetallic);
+        ClassDB::bind_method(D_METHOD("get_paint_roughness"),
+                             &AuraSimLoop::getPaintRoughness);
+        // engine bay (Phase 7): conditions + mechanic session
+        ClassDB::bind_method(D_METHOD("get_bay_condition", "part"),
+                             &AuraSimLoop::getBayCondition);
+        ClassDB::bind_method(D_METHOD("get_bay_derate"),
+                             &AuraSimLoop::getBayDerate);
+        ClassDB::bind_method(D_METHOD("get_garage_part"),
+                             &AuraSimLoop::getGaragePart);
+        ClassDB::bind_method(D_METHOD("get_garage_progress"),
+                             &AuraSimLoop::getGarageProgress);
+        ClassDB::bind_method(D_METHOD("get_garage_spent"),
+                             &AuraSimLoop::getGarageSpent);
         // dashboard
         ClassDB::bind_method(D_METHOD("get_dash_speed"),
                              &AuraSimLoop::getDashSpeed);
@@ -237,6 +263,43 @@ public:
                          : bridge_.cockpit().windowRight;
     }
     int getCockpitWiper() const { return bridge_.cockpit().wiper; }
+
+    // --- vehicle body (Phase 7) ----------------------------------------------
+    static constexpr int kPartHood = 0;
+    static constexpr int kPartBoot = 1;
+    static constexpr int kPartFlap = 2;
+    static constexpr int kPartBattery = 3;
+    void bodyPart(int part, double open) {
+        double t[4] = {-1.0, -1.0, -1.0, -1.0};
+        if (part >= 0 && part < 4) t[part] = open;
+        bridge_.setBodyTargets(t[0], t[1], t[2], t[3], false, false, false,
+                               false);
+    }
+    void bodyToggle(int part) {
+        bool t[4] = {false, false, false, false};
+        if (part >= 0 && part < 4) t[part] = true;
+        bridge_.setBodyTargets(-1.0, -1.0, -1.0, -1.0, t[0], t[1], t[2],
+                               t[3]);
+    }
+    double getBodyPart(int part) const { return bridge_.bodyPart(part); }
+    double getBodyDirt() const { return bridge_.bodyDirt(); }
+    Color getPaintColor() const {
+        return Color(bridge_.paintR() / 255.0, bridge_.paintG() / 255.0,
+                     bridge_.paintB() / 255.0);
+    }
+    double getPaintMetallic() const { return bridge_.paintMetallic(); }
+    double getPaintRoughness() const { return bridge_.paintRoughness(); }
+
+    // --- engine bay (Phase 7) ------------------------------------------------
+    double getBayCondition(int part) const {
+        return bridge_.bayCondition(part);
+    }
+    double getBayDerate() const { return bridge_.bayDerate(); }
+    int getGaragePart() const { return bridge_.garageSessionPart(); }
+    double getGarageProgress() const {
+        return bridge_.garageSessionProgress();
+    }
+    double getGarageSpent() const { return bridge_.garageSessionSpentEur(); }
 
     // --- dashboard --------------------------------------------------------------
     double getDashSpeed() const { return bridge_.dashboard().speedKmh; }

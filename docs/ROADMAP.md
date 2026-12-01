@@ -74,20 +74,68 @@
 - [x] **Physics hardening surfaced by the slice:** auto-shift decisions moved to road-referenced rpm (wheel-slip-inflated rpm cascaded phantom upshifts — the truck lugged at idle in 6th at 3 m/s and 60 s to 42 km/h); wheel spin DOF made stable at any dt (backward-Euler tire coupling + ≤2 ms substepping — explicit Euler limit-cycled ±15 m/s and rectified into reverse creep); bridge one-shot inputs consumed per frame instead of per 1 kHz substep (the player was fed zero throttle on 59/60 ticks)
 **Exit:** a stranger plays 30 minutes without docs and asks to play again — the demo is one command away (`./scripts/build_demo.sh` with a Godot 4.6 binary); the editor binary is not fetchable from this sandbox, so the playtest happens on the user's machine while the whole slice is headless-verified (86/86 tests incl. the shell's exact call sequence).
 
-## Phase 7 — Simulation Depth & Polish · ongoing
+## Phase 7 — Bodies, Garages & World Fidelity · ~6 weeks
+
+Real body work and a world that looks/feels/sounds physical — sim-side state
+first (headless-tested), shell rendering second. Research:
+`docs/research/body_world_fidelity_notes.md`.
+
+- [x] **7.1 Vehicle bodies v1 (sim-side)**: openable parts — hood (0.25/s
+  slew), boot (0.40/s), fuel flap, battery cover — latch/edge protocol like
+  the cockpit; hood-open + dirt add **real aerodynamic drag** (CdA
+  multiplier, measured in tests); body dirt accumulates per meter (dust dry,
+  mud in rain) and the **wash zone de-muds the body**; data-driven paint
+  (name/RGB/metallic/roughness) in the vehicle JSON (`body.paint`), parsed +
+  validated by the vehicle-def loader, exposed through the bridge/shim
+- [x] **7.2 Engine bay & garage mechanic sessions**: six serviceable parts
+  (oil, coolant, brake fluid, air filter, belt, battery) with condition 0–1;
+  wear driven by distance/rpm/**dust intake** (filter breathes what the body
+  collects); neglected bay → power derate (≤15%, deterministic); garage
+  trigger now runs a **real mechanic session** — requires the hood open,
+  repairs worst-part-first with per-part cost + real durations, live
+  progress on the dashboard/HUD; `SERVICE DUE` lamp; *fixed a latent Phase-6
+  data bug: the garage zone sat past lane 2's end (600 m) and could never
+  trigger — moved to s 420–480*
+- [ ] **7.3 Road surfaces v2**: per-lane surface tags (asphalt / sett /
+  gravel / dirt / mud) with measured mu + rolling resistance (asphalt
+  0.008–0.013, gravel 0.02–0.025, dirt 0.05; friction gravel 0.60, mud
+  0.30–0.40), weather→surface transitions (rain on dirt = mud), dust/spray
+  params; **bridges** as road-graph elements (elevation strips, rails)
+- [ ] **7.4 Environment**: grass/trees/forest/river placement tags in world
+  JSON; rivers via Waterways-style flow meshes; water = SSR (WorldEnvironment)
+  with the gd_planar_reflections addon as the planar upgrade path
+- [ ] **7.5 Day/night + lighting**: time-of-day model (sun elevation/azimuth,
+  ambient/dawn/dusk color bands, headlight auto-on, streetlight windows at
+  junctions, visibility factor into weather); wet-road night sheen (shell:
+  low-roughness + SSR)
+- [ ] **7.6 Audio flavours v2**: layered, physics-driven sound spec (firing
+  harmonics, load, turbo whine, gear whine, intake, road noise per surface,
+  event one-shots — doors/wipers/air brakes) + per-vehicle flavour profile
+  JSON; shell renders crossfaded loops or synthesis (industry pattern:
+  Project CARS/Forza layered sets; VNS constant-power crossfade)
+- [ ] **7.7 Camera rig v1**: sim-side rig state — steering sway from lateral
+  g, speed FOV widening, look-ahead head slide, suspension bob; ambient
+  lighting pass ties 7.5 together
+- [ ] **7.8 Textures/materials fidelity**: real textures, reflections, dirt
+  films (needs the on-screen shell; art pass follows the render slice)
+**Exit:** a stranger notices the body, the bay and the world: dirt is earned
+and washed off, garage visits feel like real workmanship, and time/weather/
+surface change how the truck looks, sounds and handles.
+
+## Phase 8 — Simulation Depth & Polish · ongoing
 
 - [ ] Tire wear, brake wear/fade, engine damage,-electrical faults; emergency scenarios (GDD hazards)
 - [ ] Bus route mode: passenger satisfaction tied to smoothness metrics (we already compute `ay`, jerk)
 - [ ] Advanced weather (snow accumulation, fog), night lighting
 - [ ] Photo mode, replays, ghost runs
 
-## Phase 8 — Career & Fleet · ~4 weeks
+## Phase 9 — Career & Fleet · ~4 weeks
 
 - [ ] Garage hub, AI drivers, contracts with cargo types/deadlines (GDD §6)
 - [ ] Economy balancing via telemetry (fuel, wear, wages)
 - [ ] Save/load (deterministic snapshots)
 
-## Phase 9 — Ship Early Access
+## Phase 10 — Ship Early Access
 
 - [ ] Steam page, demo build, performance budget pass (1 kHz sim LOD for AI vehicles)
 - [ ] Console port evaluation
