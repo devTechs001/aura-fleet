@@ -67,6 +67,10 @@ A **headless, deterministic vehicle simulation** in plain C++ (no engine, no GPU
   aware engine harmonics, turbo/intake/clatter, gear-mesh whine, surface
   road noise, skid/wind/wiper — plus gameplay one-shot events, all from
   per-vehicle flavour JSON (the truck is a 6-cyl turbo)
+- **Camera rig + real sounds (Phase 7.7)**: sim-side camera state (speed
+  FOV widening, g-sway, look-ahead, brake dive, roughness shake) and the
+  physical sounds — pneumatic brake-release hiss, jake-brake rasp, air
+  door hiss, gear shifts, blowouts
 - **Damage model v1**: crash impulses → component damage (engine, cooling,
   steering, suspension, brakes, structure) → handling effects (torque derate,
   steering pull, sag, weak brakes); `aura_sim_cli crash` demos a wall impact

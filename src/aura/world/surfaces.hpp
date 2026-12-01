@@ -33,6 +33,7 @@ struct SurfaceSpec {
     double rollResist; // dry rolling resistance coefficient (absolute Crr)
     double dust;       // particle feedback when dry 0..1
     double spray;      // particle feedback at full rain 0..1
+    double roughness;  // road-noise / camera-shake character 0..1
     double wetMuFactor;   // mu multiplier at full rain
     double wetRollFactor; // roll multiplier at full rain
 };
@@ -42,16 +43,20 @@ struct SurfaceSpec {
 constexpr double kAsphaltRollRef = 0.010;
 
 constexpr SurfaceSpec kSurfaceSpecs[kSurfaceTypeCount] = {
-    {"asphalt", 0.85, 0.010, 0.05, 0.70, 0.65, 1.15},
-    {"sett",    0.78, 0.015, 0.08, 0.75, 0.72, 1.10},
-    {"gravel",  0.60, 0.022, 0.85, 0.90, 0.83, 1.40},
-    {"dirt",    0.60, 0.050, 0.75, 1.00, 0.62, 1.60},
-    {"mud",     0.35, 0.100, 0.00, 1.00, 0.85, 1.20},
-    {"grass",   0.55, 0.120, 0.15, 0.20, 0.80, 1.30},
+    {"asphalt", 0.85, 0.010, 0.05, 0.70, 0.20, 0.65, 1.15},
+    {"sett",    0.78, 0.015, 0.08, 0.75, 0.65, 0.72, 1.10},
+    {"gravel",  0.60, 0.022, 0.85, 0.90, 0.85, 0.83, 1.40},
+    {"dirt",    0.60, 0.050, 0.75, 1.00, 0.75, 0.62, 1.60},
+    {"mud",     0.35, 0.100, 0.00, 1.00, 0.50, 0.85, 1.20},
+    {"grass",   0.55, 0.120, 0.15, 0.20, 0.90, 0.80, 1.30},
 };
 
 inline const SurfaceSpec& surfaceSpec(SurfaceType t) {
     return kSurfaceSpecs[static_cast<int>(t)];
+}
+
+inline double surfaceRoughness(SurfaceType t) {
+    return surfaceSpec(t).roughness;
 }
 
 inline const char* surfaceName(SurfaceType t) {
@@ -79,6 +84,7 @@ struct SurfacePoint {
     double rollScale{1.0};  // relative to the asphalt reference
     double dust{0.0};       // 0..1 particle intensity
     double spray{0.0};      // 0..1 particle intensity
+    double roughness{0.2};  // road-noise / camera-shake character 0..1
 };
 
 // Effective surface for a lane whose dry mu / roll scales / dust / spray
@@ -96,6 +102,7 @@ SurfacePoint effectiveSurface(const LaneLike& lane, double rain01) {
         p.rollScale = mud.rollResist / kAsphaltRollRef;
         p.dust = mud.dust;
         p.spray = mud.spray;
+        p.roughness = mud.roughness;
         return p;
     }
     const SurfaceSpec& spec = surfaceSpec(p.type);
@@ -104,6 +111,7 @@ SurfacePoint effectiveSurface(const LaneLike& lane, double rain01) {
                   (lane.rollScaleWet - lane.rollScaleDry) * r;
     p.dust = lane.dustDry * (1.0 - r);
     p.spray = spec.spray * r;
+    p.roughness = spec.roughness;
     return p;
 }
 

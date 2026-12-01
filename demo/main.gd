@@ -133,7 +133,13 @@ func _process(dt: float) -> void:
 		sim.body_toggle(3)
 	sim.step_seconds(dt)
 	var p := sim.get_player_position()
-	cam.position = Vector2(p.x, -p.y)
+	var shake := sim.get_camera_shake()
+	var jx := (randf() - 0.5) * shake * 6.0
+	var jy := (randf() - 0.5) * shake * 6.0
+	cam.position = Vector2(p.x + jx, -p.y + jy)
+	# Speed zoom = the FOV widening of the 3D rig, in top-down form.
+	cam.zoom = Vector2(2.2, 2.2).lerp(Vector2(1.7, 1.7),
+			clampf(sim.get_camera_fov_add() / 12.0, 0.0, 1.0))
 	_update_hud()
 	queue_redraw()
 	if smoke:

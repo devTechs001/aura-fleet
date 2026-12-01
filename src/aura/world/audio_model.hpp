@@ -128,14 +128,7 @@ inline RoadNoise computeRoadNoise(SurfaceType surface, double speed,
                                   double rain01) {
     RoadNoise n;
     const double v = std::clamp(speed, 0.0, 30.0);
-    switch (surface) {
-    case SurfaceType::Asphalt: n.roughness = 0.20; break;
-    case SurfaceType::Sett: n.roughness = 0.65; break;    // cobble rumble
-    case SurfaceType::Gravel: n.roughness = 0.85; break;  // crunch
-    case SurfaceType::Dirt: n.roughness = 0.75; break;
-    case SurfaceType::Mud: n.roughness = 0.50; break;
-    case SurfaceType::Grass: n.roughness = 0.90; break;   // soft tear
-    }
+    n.roughness = surfaceRoughness(surface); // single source of truth
     n.gain = std::clamp(v / 22.0, 0.0, 1.0) * (0.35 + 0.45 * n.roughness);
     // Rain adds hiss on smooth surfaces (water film + spray).
     if (surface == SurfaceType::Asphalt || surface == SurfaceType::Sett) {

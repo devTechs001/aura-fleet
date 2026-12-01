@@ -14,6 +14,7 @@
 
 #include "aura/sim/vehicle_sim.hpp"
 #include "aura/world/audio_model.hpp"
+#include "aura/world/camera_rig.hpp"
 #include "aura/world/cockpit.hpp"
 #include "aura/world/daylight.hpp"
 #include "aura/world/engine_bay.hpp"
@@ -169,6 +170,13 @@ public:
     double audioEventIntensity(int i) const;
     void clearAudioEvents();
 
+    // --- camera rig (Phase 7.7): sim-side camera state ------------------------
+    // Composed from the player state + the surface roughness under it.
+    world::CameraRigState cameraRig() const;
+    // Vehicle class of the player ("truck" | "coach" | "bus" | "car") —
+    // the shell picks cab models/sound sets from it.
+    const std::string& playerClass() const { return playerClass_; }
+
     // --- job ------------------------------------------------------------------
     int jobPhase() const;          // JobPhase as int
     double jobCargoKg() const;
@@ -224,6 +232,11 @@ private:
     int prevTreeHits_{0};
     int prevRailEvents_{0};
     int prevWaterEntries_{0};
+    double prevBrake_{0.0};
+    double prevThrottle_{0.0};
+    double prevDoorL_{0.0};
+    double prevDoorR_{0.0};
+    std::string playerClass_{"truck"};
     world::Dashboard dash_;
     world::JobSystem job_;
     world::JobConfig jobCfg_;

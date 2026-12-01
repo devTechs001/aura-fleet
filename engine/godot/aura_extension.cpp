@@ -140,6 +140,21 @@ protected:
                              &AuraSimLoop::getAudioEventIntensity);
         ClassDB::bind_method(D_METHOD("clear_audio_events"),
                              &AuraSimLoop::clearAudioEvents);
+        // camera rig (Phase 7.7)
+        ClassDB::bind_method(D_METHOD("get_camera_sway"),
+                             &AuraSimLoop::getCameraSway);
+        ClassDB::bind_method(D_METHOD("get_camera_fov_add"),
+                             &AuraSimLoop::getCameraFovAdd);
+        ClassDB::bind_method(D_METHOD("get_camera_lookahead_yaw"),
+                             &AuraSimLoop::getCameraLookAheadYaw);
+        ClassDB::bind_method(D_METHOD("get_camera_pitch_bob"),
+                             &AuraSimLoop::getCameraPitchBob);
+        ClassDB::bind_method(D_METHOD("get_camera_roll_sway"),
+                             &AuraSimLoop::getCameraRollSway);
+        ClassDB::bind_method(D_METHOD("get_camera_shake"),
+                             &AuraSimLoop::getCameraShake);
+        ClassDB::bind_method(D_METHOD("get_player_class"),
+                             &AuraSimLoop::getPlayerClass);
         ClassDB::bind_method(D_METHOD("step_seconds", "dt"),
                              &AuraSimLoop::stepSeconds);
         // player
@@ -383,6 +398,25 @@ public:
         return bridge_.audioEventIntensity(index);
     }
     void clearAudioEvents() { bridge_.clearAudioEvents(); }
+
+    // --- camera rig (Phase 7.7) ----------------------------------------------
+    double getCameraSway() const { return bridge_.cameraRig().lateralSway; }
+    double getCameraFovAdd() const {
+        return bridge_.cameraRig().fovAddDeg;
+    }
+    double getCameraLookAheadYaw() const {
+        return bridge_.cameraRig().lookAheadYaw;
+    }
+    double getCameraPitchBob() const {
+        return bridge_.cameraRig().pitchBob;
+    }
+    double getCameraRollSway() const {
+        return bridge_.cameraRig().rollSway;
+    }
+    double getCameraShake() const { return bridge_.cameraRig().shake; }
+    String getPlayerClass() const {
+        return String(bridge_.playerClass().c_str());
+    }
     PackedVector2Array getBridgePoly(int bridge) const {
         const std::vector<double> p = bridge_.bridgePoly(bridge);
         PackedVector2Array arr;

@@ -147,9 +147,20 @@ first (headless-tested), shell rendering second. Research:
   demo HUD shows live layer bars. Shell renders crossfaded RPM loops or
   synthesis (industry pattern: Project CARS/Forza layered sets; VNS
   constant-power crossfade) — hookup point documented in the demo.
-- [ ] **7.7 Camera rig v1**: sim-side rig state — steering sway from lateral
-  g, speed FOV widening, look-ahead head slide, suspension bob; ambient
-  lighting pass ties 7.5 together
+- [x] **7.7 Camera rig + real engine/brake sounds**: sim-side rig state
+  (`world::camera_rig` — pure math, headless-tested): **speed FOV widening**
+  (0..12°, research-backed speed-feel gain), **lateral-g sway** (cab lean,
+  capped ±0.35 m) + roll sway, **look-ahead head slide** (0.45 fraction of
+  the velocity angle), **acceleration pitch bob** (brake dive/launch lift),
+  **roughness shake** (surface character × speed + slip kick; the demo
+  applies it as camera jitter + speed zoom); ambient-lighting tie-in rides
+  the 7.5 sky bands. **Real sound events extended**: pneumatic **brake
+  release hiss** fires when the driver dumps a real application (>0.35 →
+  <0.10, priced by application depth) in addition to the stop-release;
+  **jake/engine-brake rasp** on throttle drop at >55% rpm while coasting;
+  **air door hiss** fires on the door-TARGET edge (trucks/coaches/buses);
+  the coach gets its flavour (6-cyl turbo, note 0.85); `playerClass()`
+  exposed so the shell picks cab models + sound sets per vehicle class
 - [ ] **7.8 Textures/materials fidelity**: real textures, reflections, dirt
   films (needs the on-screen shell; art pass follows the render slice)
 **Exit:** a stranger notices the body, the bay and the world: dirt is earned
