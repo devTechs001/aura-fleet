@@ -15,6 +15,7 @@
 #include "aura/sim/vehicle_sim.hpp"
 #include "aura/world/audio_model.hpp"
 #include "aura/world/camera_rig.hpp"
+#include "aura/world/vehicle_rig.hpp"
 #include "aura/world/cockpit.hpp"
 #include "aura/world/daylight.hpp"
 #include "aura/world/engine_bay.hpp"
@@ -177,6 +178,38 @@ public:
     // the shell picks cab models/sound sets from it.
     const std::string& playerClass() const { return playerClass_; }
 
+    // --- body rig (Phase 7.8): casing + parts at attachment points ------------
+    // Generic part introspection: the shell iterates parts and builds/poses
+    // meshes from the body-frame anchors + live mechanical state.
+    double shellLength() const { return rig_.length; }
+    double shellWidth() const { return rig_.width; }
+    double shellHeight() const { return rig_.height; }
+    const char* enginePosition() const { return rig_.enginePosition.c_str(); }
+    const char* engineModel() const { return rig_.engineModel.c_str(); }
+    double engineDisplacement() const { return rig_.engineDisplacementL; }
+    int seatCount() const { return rig_.seats; }
+    int instrumentCount() const {
+        return static_cast<int>(rig_.instruments.size());
+    }
+    const char* instrumentName(int i) const;
+    int bodyPartCount() const { return static_cast<int>(rig_.parts.size()); }
+    const char* bodyPartName(int i) const;
+    const char* bodyPartKind(int i) const;
+    const char* bodyPartAttach(int i) const;
+    const char* bodyPartMaterial(int i) const;
+    double bodyPartX(int i) const;
+    double bodyPartY(int i) const;
+    double bodyPartW(int i) const;
+    double bodyPartH(int i) const;
+    double bodyPartState(int i) const;
+    bool bodyPartBroken(int i) const;
+    double mirrorFold() const;
+    double windscreenCrack() const;
+    double holdOpen(int i) const;
+    // Commands: hold targets latch (-1 keep); mirror fold toggles on call.
+    void setHoldTarget(int i, double target);
+    void toggleMirrorFold();
+
     // --- job ------------------------------------------------------------------
     int jobPhase() const;          // JobPhase as int
     double jobCargoKg() const;
@@ -237,6 +270,9 @@ private:
     double prevDoorL_{0.0};
     double prevDoorR_{0.0};
     std::string playerClass_{"truck"};
+    world::VehicleRig rig_{};
+    world::RigCommands rigCmds_;
+    world::RigView rigView_{};
     world::Dashboard dash_;
     world::JobSystem job_;
     world::JobConfig jobCfg_;

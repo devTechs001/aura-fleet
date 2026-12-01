@@ -354,6 +354,138 @@ bool loadVehicleDef(const std::filesystem::path& path, VehicleDef& out, std::str
                     else def.style.roughness = rv;
                 }
             }
+
+            // Optional body.rig (Phase 7.8): casing, parts at attachment
+            // points, engine placement, dashboard instruments.
+            if (b.contains("rig") && b.at("rig").is_object()) {
+                const json& r = b.at("rig");
+                c.path = "body.rig.";
+                world::VehicleRig rig;
+                if (r.contains("shell") && r.at("shell").is_object()) {
+                    const json& sh = r.at("shell");
+                    const auto dim = [&](const char* k, double lo, double hi,
+                                         double& v) {
+                        if (sh.contains(k)) {
+                            const double x = sh.value(k, v);
+                            if (x < lo || x > hi)
+                                c.err(std::string(k) + ": must be in range");
+                            else v = x;
+                        }
+                    };
+                    dim("length", 3.0, 30.0, rig.length);
+                    dim("width", 1.5, 4.0, rig.width);
+                    dim("height", 1.5, 5.5, rig.height);
+                }
+                if (r.contains("engine") && r.at("engine").is_object()) {
+                    const json& e = r.at("engine");
+                    if (e.contains("position")) {
+                        const std::string pos = e.value("position", "front");
+                        if (pos != "front" && pos != "mid" && pos != "rear")
+                            c.err("engine.position: front|mid|rear");
+                        else rig.enginePosition = pos;
+                    }
+                    if (e.contains("model"))
+                        rig.engineModel = e.value("model", rig.engineModel);
+                    if (e.contains("displacementL")) {
+                        const double d = e.value("displacementL", 8.9);
+                        if (d < 1.0 || d > 20.0)
+                            c.err("engine.displacementL: must be 1..20");
+                        else rig.engineDisplacementL = d;
+                    }
+                }
+                if (r.contains("seats")) {
+                    const int s = r.value("seats", 2);
+                    if (s < 1 || s > 120)
+                        c.err("seats: must be 1..120");
+                    else rig.seats = s;
+                }
+                if (r.contains("instruments") && r.at("instruments").is_array()) {
+                    rig.instruments.clear();
+                    for (const json& inst : r.at("instruments")) {
+                        if (!inst.is_string() ||
+                            inst.get<std::string>().size() > 24) {
+                            c.err("instruments: must be short strings");
+                            rig.instruments.clear();
+                            break;
+                        }
+                        rig.instruments.push_back(inst.get<std::string>());
+                    }
+                    if (rig.instruments.size() > 12) {
+                        c.err("instruments: at most 12");
+                        rig.instruments.resize(12);
+                    }
+                }
+                if (r.contains("parts") && r.at("parts").is_array()) {
+                    static const char* kAttach[] = {"bolted", "welded",
+                        "hinged_front", "hinged_rear", "sliding", "latched",
+                        "arm", "bonded"};
+                    static const char* kMaterial[] = {"painted", "glass",
+                        "rubber", "alu_polished", "fabric", "chrome",
+                        "plastic", "matte_black"};
+                    int mirrorIdx = 0;
+                    for (const json& pj : r.at("parts")) {
+                        if (!pj.is_object()) {
+                            c.err("parts[]: must be objects");
+                            continue;
+                        }
+                        world::RigPart part;
+                        const std::string kind = pj.value("kind", "panel");
+                        bool kindOk = false;
+                        for (int k = 0; k < world::kRigKindCount; ++k)
+                            if (kind == world::rigKindName(
+                                             static_cast<world::RigKind>(k)))
+                                kindOk = true;
+                        if (!kindOk) {
+                            c.err("part.kind: unknown kind '" + kind + "'");
+                            continue;
+                        }
+                        for (int k = 0; k < world::kRigKindCount; ++k)
+                            if (kind == world::rigKindName(
+                                             static_cast<world::RigKind>(k)))
+                                part.kind = static_cast<world::RigKind>(k);
+                        part.name = pj.value("name", kind);
+                        part.x = pj.value("x", 0.0);
+                        part.y = pj.value("y", 0.0);
+                        part.w = pj.value("w", 0.0);
+                        part.h = pj.value("h", 0.0);
+                        if (!std::isfinite(part.x) || !std::isfinite(part.y) ||
+                            !std::isfinite(part.w) || !std::isfinite(part.h) ||
+                            part.w < 0.0 || part.h < 0.0) {
+                            c.err("part geometry: must be finite, w/h >= 0");
+                            continue;
+                        }
+                        if (part.kind == world::RigKind::Mirror) {
+                            if (mirrorIdx >= 2) {
+                                c.err("parts: at most 2 mirrors");
+                                continue;
+                            }
+                            ++mirrorIdx;
+                        }
+                        const std::string att = pj.value("attach", "bolted");
+                        bool attOk = false;
+                        for (const char* a : kAttach)
+                            if (att == a) attOk = true;
+                        if (!attOk) {
+                            c.err("part.attach: unknown attachment '" + att +
+                                  "'");
+                            continue;
+                        }
+                        part.attach = att;
+                        const std::string mat = pj.value("material", "painted");
+                        bool matOk = false;
+                        for (const char* m : kMaterial)
+                            if (mat == m) matOk = true;
+                        if (!matOk) {
+                            c.err("part.material: unknown material '" + mat +
+                                  "'");
+                            continue;
+                        }
+                        part.material = mat;
+                        rig.parts.push_back(part);
+                    }
+                }
+                def.rig = rig;
+            }
         }
 
         c.path = "";

@@ -71,6 +71,11 @@ A **headless, deterministic vehicle simulation** in plain C++ (no engine, no GPU
   FOV widening, g-sway, look-ahead, brake dive, roughness shake) and the
   physical sounds — pneumatic brake-release hiss, jake-brake rasp, air
   door hiss, gear shifts, blowouts
+- **Vehicle body rig (Phase 7.8, buses first)**: full casing/panel/door/
+  mirror/hold/wheel/windscreen/screen model at real attachment points,
+  engine placement (rear-engine coach), dashboard clusters, mechanical
+  folds/latches, impact damage — all data-driven from the vehicle JSON
+  and rendered generically
 - **Damage model v1**: crash impulses → component damage (engine, cooling,
   steering, suspension, brakes, structure) → handling effects (torque derate,
   steering pull, sag, weak brakes); `aura_sim_cli crash` demos a wall impact

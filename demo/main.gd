@@ -131,6 +131,11 @@ func _process(dt: float) -> void:
 		sim.body_toggle(2)
 	if Input.is_action_just_pressed("battery_cover"):
 		sim.body_toggle(3)
+	# Body rig (Phase 7.8): M folds mirrors, J toggles the first hold.
+	if Input.is_action_just_pressed("mirror_fold"):
+		sim.toggle_mirror_fold()
+	if Input.is_action_just_pressed("hold_toggle"):
+		sim.set_hold_target(0, 0.0 if sim.get_hold_open(0) > 0.5 else 1.0)
 	sim.step_seconds(dt)
 	var p := sim.get_player_position()
 	var shake := sim.get_camera_shake()
@@ -207,6 +212,7 @@ func _draw() -> void:
 		pos + fwd * (hl - 2.2) - right * hw, pos + fwd * (hl - 2.2) + right * hw,
 	])
 	draw_colored_polygon(cab, Color(0.35, 0.58, 0.85))
+	_draw_body_rig(pos, fwd, right)
 	# Wipers working? Draw the swept arc when it is raining and they run.
 	if sim.get_audio_wiper_hz() > 0.0:
 		draw_arc(pos + fwd * (hl - 1.0), TRUCK_W * 1.6,
@@ -363,3 +369,74 @@ func _smoke_tick(dt: float) -> void:
 				" phase=", sim.get_job_phase(), " fuel=",
 				sim.get_job_fuel())
 		get_tree().quit(0 if ok else 1)
+
+
+# Phase 7.8: generic body-rig rendering — every part drawn from its data
+# anchor + live state (doors swing, holds drop, mirrors fold, cracks show).
+func _draw_body_rig(pos: Vector2, fwd: Vector2, right: Vector2) -> void:
+	var n := sim.get_body_part_count()
+	for i in n:
+		var kind := sim.get_body_part_kind(i)
+		var bx := sim.get_body_part_x(i)
+		var by := sim.get_body_part_y(i)
+		var bw := sim.get_body_part_w(i)
+		var bh := sim.get_body_part_h(i)
+		var st := sim.get_body_part_state(i)
+		var brk := sim.get_body_part_broken(i)
+		# Rig frame: x measured from the REAR bumper -> centre offset.
+		var dx := bx - sim.get_shell_length() * 0.5
+		var anchor := pos + fwd * dx + right * (-by)
+		match kind:
+			"panel":
+				var wear := st
+				var pc := paint.lerp(Color(0.32, 0.30, 0.27), wear * 0.8)
+				_rot_rect(anchor, fwd, right, bw, bh, pc)
+			"wheel":
+				draw_circle(anchor, maxf(bw, bh) * 0.5,
+						Color(0.13, 0.13, 0.15))
+				draw_circle(anchor, maxf(bw, bh) * 0.22,
+						Color(0.62, 0.64, 0.70))
+			"door":
+				var swing := st * 0.9
+				var da := anchor + right * (-bh * 0.5 * signf(by)) \
+						+ fwd * (swing * 0.5)
+				_rot_rect(da, fwd, right, bw, bh,
+						Color(0.30, 0.52, 0.75).lerp(
+							Color(0.16, 0.30, 0.45), st))
+			"hold":
+				var drop := st * 0.55
+				var ha := anchor + right * (signf(by) * drop)
+				_rot_rect(ha, fwd, right, bw, bh,
+						Color(0.55, 0.58, 0.64).lerp(
+							Color(0.24, 0.26, 0.30), st))
+			"mirror":
+				var fold := sim.get_mirror_fold()
+				var ma := anchor + right * (-signf(by) * fold * 0.45)
+				if brk:
+					draw_circle(ma, 0.16, Color(0.35, 0.1, 0.1))
+				else:
+					_rot_rect(ma, fwd, right, bw, bh,
+							Color(0.18, 0.20, 0.24))
+			"windscreen":
+				var crack := sim.get_windscreen_crack()
+				var gc := Color(0.62, 0.78, 0.88, 0.55)
+				if crack > 0.01:
+					gc = gc.lerp(Color(0.85, 0.88, 0.92, 0.6), crack)
+				_rot_rect(anchor, fwd, right, bw, bh, gc)
+				if crack >= 0.33:
+					draw_line(anchor + fwd * -0.2, anchor + right * 0.5,
+							Color(0.95, 0.97, 1.0, 0.7), 0.06)
+					draw_line(anchor + fwd * -0.2, anchor + right * -0.6,
+							Color(0.95, 0.97, 1.0, 0.7), 0.06)
+			"screen":
+				var glow := 0.35 + 0.4 * sim.get_darkness()
+				draw_circle(anchor, 0.18, Color(0.35, 0.62, 0.95, glow))
+
+func _rot_rect(center: Vector2, fwd: Vector2, right: Vector2,
+		w: float, h: float, color: Color) -> void:
+	var fw := fwd * (w * 0.5)
+	var rh := right * (h * 0.5)
+	draw_colored_polygon(PackedVector2Array([
+		center + fw + rh, center + fw - rh,
+		center - fw - rh, center - fw + rh,
+	]), color)

@@ -8,6 +8,7 @@
 
 #include "aura/sim/vehicle_params.hpp"
 #include "aura/world/vehicle_body.hpp"
+#include "aura/world/vehicle_rig.hpp"
 
 namespace aura::rt {
 
@@ -17,6 +18,7 @@ struct VehicleDef {
     std::string description;   // free text
     sim::VehicleParams params; // fully populated (struct defaults for omitted fields)
     world::BodyStyle style;    // optional "body" section (paint/finish)
+    world::VehicleRig rig;     // optional "body"."rig" section (Phase 7.8)
 };
 
 // Loads and validates one definition file. On failure returns false and fills
