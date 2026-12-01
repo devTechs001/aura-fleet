@@ -27,6 +27,9 @@
 #include "aura/core/math.hpp"
 #include "aura/rt/paths.hpp"
 #include "aura/rt/scene.hpp"
+
+#include "aura/sim/chassis_6dof.hpp"
+#include "aura/sim/jolt_backend.hpp"
 #include "aura/rt/vehicle_defs.hpp"
 #include "aura/sim/combo_vehicle.hpp"
 #include "aura/sim/grade_scenario.hpp"
@@ -39,6 +42,7 @@ using namespace aura;
 namespace {
 
 constexpr double kSimHz = 1000.0; // vehicle substep rate
+constexpr double kG = 9.81;
 constexpr double kKmh = 1.0 / 3.6;
 
 struct Options {
@@ -672,6 +676,160 @@ int runCombo(const Options& opt) {
     return ok ? 0 : 1;
 }
 
+
+// ---------------------------------------------------------------- chassis6
+
+// Phase-3 dynamic 6-DOF chassis tour on the Jolt world: static settle,
+// 50 km/h ABS stop, steady step steer and the tilt-table rollover threshold
+// (loaded cargo cg) checked against published truck data.
+int runChassis6(const Options& opt) {
+    const sim::VehicleParams vp = sim::defaultRigidTruck();
+    sim::jolt::JoltEnv env;
+    sim::jolt::World world(env);
+    sim::jolt::PatchSpec flat;
+    flat.x0 = -50.0;
+    flat.x1 = 1200.0;
+    flat.mu = opt.surfaceMu > 0.0 ? opt.surfaceMu : 0.85;
+    flat.width = 60.0;
+    world.addPatch(flat);
+    world.build();
+
+    core::FixedStepClock clock(kSimHz);
+    const double frameDt = 1.0 / 60.0;
+    // Fresh world per phase: each phase spawns its own dynamic body, and
+    // wheel raycasts must never land on a previous phase's truck.
+    auto freshWorld = [&]() {
+        auto* w = new sim::jolt::World(env);
+        sim::jolt::PatchSpec p2 = flat;
+        w->addPatch(p2);
+        w->build();
+        return w;
+    };
+
+    // --- settle ---
+    const sim::ChassisParams cp = sim::defaultChassis(vp);
+    sim::jolt::World* wA = freshWorld();
+    sim::Chassis6dofState st = sim::makeChassis6dofState(cp, *wA, 0.0);
+    std::array<double, 4> fz0;
+    sim::staticWheelLoads(cp, fz0);
+    double settleFz[4] = {0, 0, 0, 0};
+    for (double t = 0.0; t < 3.0; t += frameDt) {
+        clock.advance(frameDt);
+        clock.tick([&](double dt) {
+            sim::VehicleInputs in;
+            in.brake = 1.0;
+            sim::stepChassis6dof(cp, st, *wA, in, dt);
+        });
+    }
+    for (int i = 0; i < 4; ++i) settleFz[i] = st.Fz[static_cast<std::size_t>(i)];
+    delete wA;
+
+    // --- brake from 50 km/h ---
+    sim::jolt::World* wB = freshWorld();
+    st = sim::makeChassis6dofState(cp, *wB, 50.0 * kKmh);
+    double xBrakeOn = -1, maxDive = 0.0, stopDist = -1;
+    for (double t = 0.0; t < 10.0 && stopDist < 0.0; t += frameDt) {
+        clock.advance(frameDt);
+        clock.tick([&](double dt) {
+            sim::VehicleInputs in;
+            in.enableAbs = !opt.noAbs;
+            if (t < 1.0) {
+                in.throttle = st.u < 50.0 * kKmh ? 0.8 : 0.0;
+            } else {
+                if (xBrakeOn < 0.0) xBrakeOn = st.x;
+                in.throttle = 0.0;
+                in.brake = 1.0;
+                maxDive = std::max(maxDive, -core::radToDeg(st.pitch));
+            }
+            sim::stepChassis6dof(cp, st, *wB, in, dt);
+        });
+        if (xBrakeOn >= 0.0 && st.u < 0.3 * kKmh) stopDist = st.x - xBrakeOn;
+    }
+    delete wB;
+
+    // --- steady step steer at 50 km/h ---
+    sim::jolt::World* wC = freshWorld();
+    st = sim::makeChassis6dofState(cp, *wC, 50.0 * kKmh);
+    double rollSum = 0, aSum = 0, fzIn = 0, fzOut = 0;
+    int n = 0;
+    for (double t = 0.0; t < 14.0; t += frameDt) {
+        clock.advance(frameDt);
+        clock.tick([&](double dt) {
+            sim::VehicleInputs in;
+            in.throttle = st.u < 50.0 * kKmh ? 0.6 : 0.2;
+            in.steer = t < 8.0 ? 0.0 : 0.06;
+            sim::stepChassis6dof(cp, st, *wC, in, dt);
+            if (t > 11.0 && t < 13.5) {
+                rollSum += core::radToDeg(st.roll);
+                aSum += std::fabs(st.r) * st.u / kG;
+                fzOut += st.Fz[0];
+                fzIn += st.Fz[1];
+                ++n;
+            }
+        });
+    }
+    const unsigned cornerEvents = st.rolloverEvents;
+    const double rollDeg = rollSum / n, ayG = aSum / n;
+    const double loadRatio = fzOut / fzIn;
+    delete wC;
+
+    // --- tilt table (loaded cargo) ---
+    const sim::ChassisParams loaded = sim::loadedBoxChassis(vp);
+    std::array<double, 4> fzL;
+    sim::staticWheelLoads(loaded, fzL);
+    sim::jolt::World* wD = freshWorld();
+    st = sim::makeChassis6dofState(loaded, *wD, 0.0);
+    double theta = 0.0, liftG = -1, tipG = -1;
+    const double dTheta = 0.30 * M_PI / 180.0;
+    for (double t = 0.0; t < 150.0 && tipG < 0.0; t += frameDt) {
+        clock.advance(frameDt);
+        clock.tick([&](double dt) {
+            theta += dTheta * dt;
+            const auto b = wD->getBodyState(st.bodyId);
+            wD->addForceAtPoint(st.bodyId, 0.0,
+                                -vp.mass * kG * (1.0 - std::cos(theta)),
+                                vp.mass * kG * std::sin(theta), b.x, b.y, b.z);
+            sim::VehicleInputs in;
+            in.brake = 1.0;
+            sim::stepChassis6dof(loaded, st, *wD, in, dt);
+        });
+        if (liftG < 0.0 && t > 5.0 &&
+            std::min(st.Fz[1], st.Fz[3]) < 0.05 * fzL[1]) {
+            liftG = std::sin(theta);
+        }
+        if (std::fabs(st.roll) > 10.0 * M_PI / 180.0) tipG = std::sin(theta);
+    }
+    delete wD;
+
+    if (!opt.quiet) {
+        std::printf("scenario: chassis6 (6-DOF Jolt tour, mu %.2f)\n", flat.mu);
+        std::printf("  settle:  Fz kN %.1f/%.1f/%.1f/%.1f (static %.1f/%.1f/%.1f/%.1f)\n",
+                    settleFz[0] / 1000.0, settleFz[1] / 1000.0,
+                    settleFz[2] / 1000.0, settleFz[3] / 1000.0,
+                    fz0[0] / 1000.0, fz0[1] / 1000.0, fz0[2] / 1000.0,
+                    fz0[3] / 1000.0);
+        std::printf("  brake:   stop %.1f m from 50 km/h, dive %.2f deg\n",
+                    stopDist, maxDive);
+        std::printf("  corner:  roll %+.2f deg, aY %.2f g, Fz outer/inner %.2f\n",
+                    rollDeg, ayG, loadRatio);
+        std::printf("  tilt:    inner lift %.3f g, tip %.3f g (published 0.45-0.55)\n",
+                    liftG, tipG);
+    }
+
+    bool ok = true;
+    for (int i = 0; i < 4; ++i) {
+        ok &= std::fabs(settleFz[i] - fz0[i]) < 0.05 * fz0[i];
+    }
+    ok &= stopDist > 0.0 && stopDist < 20.0 && maxDive < 2.0;
+    ok &= ayG > 0.05 && ayG < 0.25 && std::fabs(rollDeg) < 2.5;
+    ok &= loadRatio > 1.05 && loadRatio < 2.5;
+    ok &= cornerEvents == 0;
+    ok &= liftG > 0.25 && liftG < 0.45;
+    ok &= tipG > 0.38 && tipG < 0.65;
+    if (!opt.quiet) std::printf("  %s\n", ok ? "PASS" : "FAIL: bounds violated");
+    return ok ? 0 : 1;
+}
+
 void printHelp() {
     std::printf("AuraFleet 3D headless vehicle simulator (Phase 0-3)\n\n"
                 "scenarios:\n"
@@ -687,7 +845,8 @@ void printHelp() {
                 "  drive        run a data-defined scene (ECS spawn + scripts)\n"
                 "  replay-check record a scene drive, replay it, verify hashes\n"
                 "  grade        6% climb + descent with engine brake vs retarder\n"
-                "  combo        tractor + semitrailer articulation tour\n\n"
+                "  combo        tractor + semitrailer articulation tour\n"
+                "  chassis6     6-DOF Jolt chassis: settle/brake/steer/tilt-table\n\n"
                 "options:\n"
                 "  --surface MU     override surface friction\n"
                 "  --csv FILE       write telemetry CSV\n"
@@ -769,6 +928,7 @@ int main(int argc, char** argv) {
     if (s == "replay-check") return runReplayCheck(opt);
     if (s == "grade") return runGrade(opt);
     if (s == "combo") return runCombo(opt);
+    if (s == "chassis6") return runChassis6(opt);
     printHelp();
     return 0;
 }

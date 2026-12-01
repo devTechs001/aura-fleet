@@ -10,6 +10,7 @@
 #include <Jolt/Physics/PhysicsSettings.h>
 #include <Jolt/Physics/PhysicsSystem.h>
 #include <Jolt/Physics/Body/BodyCreationSettings.h>
+#include <Jolt/Physics/Body/BodyFilter.h>
 #include <Jolt/Physics/Body/BodyInterface.h>
 #include <Jolt/Physics/Body/BodyLock.h>
 #include <Jolt/Physics/Collision/CastResult.h>
@@ -22,18 +23,24 @@ namespace aura::sim::jolt {
 
 namespace {
 
-// Minimal layer setup: one broadphase + one object layer for static terrain.
+// Minimal layer setup: static terrain + dynamic chassis bodies.
 namespace Layers {
 constexpr JPH::BroadPhaseLayer BP_STATIC{0};
+constexpr JPH::BroadPhaseLayer BP_DYNAMIC{1};
 constexpr JPH::ObjectLayer OBJ_STATIC{0};
+constexpr JPH::ObjectLayer OBJ_MOVING{1};
 
 class BPLayerInterface final : public JPH::BroadPhaseLayerInterface {
 public:
-    JPH::uint GetNumBroadPhaseLayers() const override { return 1; }
+    JPH::uint GetNumBroadPhaseLayers() const override { return 2; }
     JPH::BroadPhaseLayer GetBroadPhaseLayer(JPH::ObjectLayer layer) const override {
-        (void)layer;
-        return BP_STATIC;
+        return layer == OBJ_MOVING ? BP_DYNAMIC : BP_STATIC;
     }
+#if defined(JPH_EXTERNAL_PROFILE) || defined(JPH_PROFILE_ENABLED)
+    const char* GetBroadPhaseLayerName(JPH::BroadPhaseLayer layer) const override {
+        return layer == BP_DYNAMIC ? "DYNAMIC" : "STATIC";
+    }
+#endif
 };
 
 class ObjectVsBPLayerFilter final : public JPH::ObjectVsBroadPhaseLayerFilter {
@@ -58,16 +65,19 @@ struct World::Impl {
     Layers::ObjectVsBPLayerFilter bpFilter;
     Layers::ObjectLayerPairFilter pairFilter;
     JPH::TempAllocatorMalloc tempAllocator;
-    JPH::JobSystemSingleThreaded jobSystem{4};
+    JPH::JobSystemSingleThreaded jobSystem{2048};
+    std::vector<JPH::BodyID> dynamicBodies;
 
     Impl() {
+        system.SetGravity(JPH::Vec3(0.0f, -9.81f, 0.0f));
         system.Init(1024 /*max bodies*/, 0 /*body mutexes*/, 1024 /*body pairs*/,
                     256 /*contact constraints*/, bpInterface, bpFilter, pairFilter);
     }
 
     void flushBroadphase() {
-        // Static-only world: one no-op physics step flushes pending broadphase
-        // insertions so subsequent raycasts see every patch.
+        // One no-op physics step flushes pending broadphase insertions so
+        // subsequent raycasts see every patch (called right after build();
+        // no dynamic bodies exist yet at that point).
         system.Update(1.0f / 60.0f, 1, &tempAllocator, &jobSystem);
     }
 };
@@ -123,7 +133,8 @@ void World::build() {
     impl_->flushBroadphase();
 }
 
-GroundHit World::raycastDown(double x, double yStart, double z, double maxDist) const {
+GroundHit World::raycastDown(double x, double yStart, double z, double maxDist,
+                             int ignoreBodyId) const {
     GroundHit out;
     const JPH::NarrowPhaseQuery& npq = impl_->system.GetNarrowPhaseQuery();
     JPH::RRayCast ray;
@@ -131,7 +142,12 @@ GroundHit World::raycastDown(double x, double yStart, double z, double maxDist) 
                              static_cast<float>(z)};
     ray.mDirection = JPH::Vec3{0.0f, static_cast<float>(-maxDist), 0.0f};
     JPH::RayCastResult hit;
-    if (!npq.CastRay(ray, hit)) return out;
+    const bool ignore = ignoreBodyId >= 0 &&
+                        static_cast<std::size_t>(ignoreBodyId) < impl_->dynamicBodies.size();
+    JPH::IgnoreSingleBodyFilter bodyFilter{
+        ignore ? impl_->dynamicBodies[static_cast<std::size_t>(ignoreBodyId)]
+               : JPH::BodyID()};
+    if (!npq.CastRay(ray, hit, {}, {}, bodyFilter)) return out;
 
     out.hit = true;
     out.distance = hit.mFraction * maxDist;
@@ -155,6 +171,122 @@ bool World::groundHeight(double x, double z, double maxDist, double& outY) const
     if (!h.hit) return false;
     outY = 500.0 - h.distance;
     return true;
+}
+
+// ------------------------------------------------- dynamic bodies (Phase 3)
+
+int World::createDynamicBody(const ChassisBodySpec& spec) {
+    JPH::BodyInterface& bi = impl_->system.GetBodyInterface();
+
+    JPH::Ref<JPH::Shape> shape = new JPH::BoxShape(
+        JPH::Vec3{static_cast<float>(spec.halfX), static_cast<float>(spec.halfY),
+                  static_cast<float>(spec.halfZ)},
+        0.02f);
+    JPH::BodyCreationSettings bcs(
+        shape,
+        JPH::RVec3{static_cast<float>(spec.x), static_cast<float>(spec.y),
+                   static_cast<float>(spec.z)},
+        JPH::Quat::sRotation(JPH::Vec3{0, 1, 0}, static_cast<float>(spec.yaw)),
+        JPH::EMotionType::Dynamic, Layers::OBJ_MOVING);
+    bcs.mAllowSleeping = false; // vehicle bodies are driven every step
+    bcs.mFriction = static_cast<float>(spec.friction);
+    bcs.mRestitution = 0.0f;
+    // Mass + diagonal inertia override (yaw consistent with the planar preset;
+    // roll/pitch from the real body silhouette, not the proxy box).
+    bcs.mOverrideMassProperties = JPH::EOverrideMassProperties::CalculateInertia;
+    bcs.mMassPropertiesOverride.mMass = static_cast<float>(spec.mass);
+    JPH::Mat44& I = bcs.mMassPropertiesOverride.mInertia;
+    I.SetDiagonal3(JPH::Vec3{static_cast<float>(spec.inertiaRoll),
+                             static_cast<float>(spec.inertiaYaw),
+                             static_cast<float>(spec.inertiaPitch)});
+
+    const JPH::BodyID id =
+        bi.CreateAndAddBody(bcs, JPH::EActivation::Activate);
+    impl_->dynamicBodies.push_back(id);
+    if (spec.vx != 0.0 || spec.vy != 0.0 || spec.vz != 0.0) {
+        bi.SetLinearVelocity(id, JPH::Vec3{static_cast<float>(spec.vx),
+                                           static_cast<float>(spec.vy),
+                                           static_cast<float>(spec.vz)});
+    }
+    return static_cast<int>(impl_->dynamicBodies.size()) - 1;
+}
+
+IChassisWorld::BodyState World::getBodyState(int id) const {
+    const JPH::BodyID& bid = impl_->dynamicBodies[static_cast<std::size_t>(id)];
+    JPH::BodyLockRead lock(impl_->system.GetBodyLockInterface(), bid);
+    IChassisWorld::BodyState out;
+    if (!lock.Succeeded()) return out;
+    const JPH::Body& body = lock.GetBody();
+    const JPH::RVec3 pos = body.GetPosition();
+    const JPH::Quat q = body.GetRotation();
+    const JPH::Vec3 lv = body.GetLinearVelocity();
+    const JPH::Vec3 av = body.GetAngularVelocity();
+    out.x = pos.GetX();
+    out.y = pos.GetY();
+    out.z = pos.GetZ();
+    out.qx = q.GetX();
+    out.qy = q.GetY();
+    out.qz = q.GetZ();
+    out.qw = q.GetW();
+    out.vx = lv.GetX();
+    out.vy = lv.GetY();
+    out.vz = lv.GetZ();
+    out.wx = av.GetX();
+    out.wy = av.GetY();
+    out.wz = av.GetZ();
+    return out;
+}
+
+Vec3 World::pointVelocity(int id, double x, double y, double z) const {
+    const JPH::BodyID& bid = impl_->dynamicBodies[static_cast<std::size_t>(id)];
+    JPH::BodyLockRead lock(impl_->system.GetBodyLockInterface(), bid);
+    Vec3 out;
+    if (!lock.Succeeded()) return out;
+    const JPH::Vec3 v = lock.GetBody().GetPointVelocity(
+        JPH::RVec3{static_cast<float>(x), static_cast<float>(y),
+                   static_cast<float>(z)});
+    out.x = v.GetX();
+    out.y = v.GetY();
+    out.z = v.GetZ();
+    return out;
+}
+
+void World::addForceAtPoint(int id, double fx, double fy, double fz,
+                            double px, double py, double pz) {
+    // Jolt has no AddForceAtPosition; convert to a force at the COM plus the
+    // equivalent torque r x F. Single WRITE lock (a read lock here plus a
+    // BodyInterface write call afterwards deadlocks on the same body).
+    const JPH::BodyID& bid = impl_->dynamicBodies[static_cast<std::size_t>(id)];
+    JPH::BodyLockWrite lock(impl_->system.GetBodyLockInterface(), bid);
+    if (!lock.Succeeded()) return;
+    JPH::Body& body = lock.GetBody();
+    const JPH::Vec3 force{static_cast<float>(fx), static_cast<float>(fy),
+                          static_cast<float>(fz)};
+    body.AddForce(force);
+    const JPH::RVec3 com = body.GetCenterOfMassPosition();
+    const double rx = px - com.GetX();
+    const double ry = py - com.GetY();
+    const double rz = pz - com.GetZ();
+    body.AddTorque(JPH::Vec3{static_cast<float>(ry * fz - rz * fy),
+                             static_cast<float>(rz * fx - rx * fz),
+                             static_cast<float>(rx * fy - ry * fx)});
+}
+
+void World::setLinearVelocity(int id, double vx, double vy, double vz) {
+    JPH::BodyInterface& bi = impl_->system.GetBodyInterface();
+    bi.SetLinearVelocity(impl_->dynamicBodies[static_cast<std::size_t>(id)],
+                         JPH::Vec3{static_cast<float>(vx), static_cast<float>(vy),
+                                   static_cast<float>(vz)});
+}
+
+GroundHit World::raycastDownIgnore(int ignoreId, double x, double yStart,
+                                   double z, double maxDist) const {
+    return raycastDown(x, yStart, z, maxDist, ignoreId);
+}
+
+void World::step(double dt) {
+    impl_->system.Update(static_cast<float>(dt), 1, &impl_->tempAllocator,
+                         &impl_->jobSystem);
 }
 
 } // namespace aura::sim::jolt

@@ -1,14 +1,18 @@
 #pragma once
-// Jolt-backed world services (Phase 2): static terrain strips + deterministic
-// downward raycast queries. Jolt is the *world/geometry authority*; the
-// vehicle dynamics remain in AuraSim (planar model receives slope + surface
-// mu from these queries). Dynamic chassis bodies arrive in Phase 3.
+// Jolt-backed world services (Phase 2 + 3): static terrain strips +
+// deterministic downward raycast queries, and since Phase 3 DYNAMIC rigid
+// bodies (6-DOF chassis: forces at points, point velocities, pose readback).
+// Jolt is the world/geometry/6-DOF authority; the tire, thermal, ABS/TC and
+// drivetrain authority stays in AuraSim. Jolt types never leak: this header
+// speaks doubles only and World implements the engine-agnostic IChassisWorld.
 //
 // Conventions: Jolt world is Y-up, the terrain strip runs along +X, lateral
-// is Z. All query inputs/outputs are in world (Jolt) coordinates.
+// is Z (+Z = left). All query inputs/outputs are in world (Jolt) coordinates.
 #include <cmath>
 #include <memory>
 #include <vector>
+
+#include "aura/sim/chassis_6dof.hpp"
 
 namespace aura::sim::jolt {
 
@@ -38,7 +42,7 @@ public:
     JoltEnv& operator=(const JoltEnv&) = delete;
 };
 
-class World {
+class World : public IChassisWorld {
 public:
     explicit World(JoltEnv& env);
     ~World();
@@ -50,10 +54,23 @@ public:
     void build();                           // materializes static bodies
 
     // Straight-down raycast from (x, yStart, z). Returns the closest hit.
-    GroundHit raycastDown(double x, double yStart, double z, double maxDist) const;
+    // ignoreBodyId: exclude a dynamic body (the chassis under the wheels).
+    GroundHit raycastDown(double x, double yStart, double z, double maxDist,
+                          int ignoreBodyId = -1) const;
 
     // Convenience: ground height directly below (x, z), or false when open.
     bool groundHeight(double x, double z, double maxDist, double& outY) const;
+
+    // --- IChassisWorld (Phase 3: dynamic 6-DOF chassis bodies) -------------
+    int createDynamicBody(const ChassisBodySpec& spec) override;
+    BodyState getBodyState(int id) const override;
+    Vec3 pointVelocity(int id, double x, double y, double z) const override;
+    void addForceAtPoint(int id, double fx, double fy, double fz,
+                         double px, double py, double pz) override;
+    void setLinearVelocity(int id, double vx, double vy, double vz) override;
+    jolt::GroundHit raycastDownIgnore(int ignoreId, double x, double yStart,
+                                      double z, double maxDist) const override;
+    void step(double dt) override;
 
     std::size_t patchCount() const { return patches_.size(); }
 

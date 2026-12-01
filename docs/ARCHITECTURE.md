@@ -133,7 +133,11 @@ authority**; the vehicle dynamics stay in AuraSim (planar integrator):
   raycast μ → `VehicleState::muAxle`.
 * `aura_jolt` links Jolt **PRIVATE**: Jolt types never leak into the
   engine-agnostic layers, keeping the Phase-5 engine gate reversible.
-* Dynamic 6-DOF chassis bodies are Phase 3 (see roadmap).
+* Phase 3 adds **dynamic bodies**: `createDynamicBody` (proxy box with explicit
+  inertia overrides), `pointVelocity` (world-point velocity incl. ω×r),
+  `addForceAtPoint` (single `BodyLockWrite` scope — never hold a read lock
+  across a write on the same body) and `raycastDownIgnore` (wheel rays skip the
+  chassis body they hang from).
 
 ## 8. Tractor-Trailer Articulation (Phase 3)
 
@@ -174,7 +178,36 @@ through a **fifth-wheel constraint solved as a 1-DOF Lagrange multiplier**
   rear axle); rollover needs the Phase-3 6-DOF chassis (below). TC is
   slip-direction-aware so reverse launches are governed like forward ones.
 
-## 9. Phase-0 → Phase-3 upgrade path (same interfaces)
+## 9. Dynamic 6-DOF Chassis (Phase 3)
+
+`sim::stepChassis6dof` replaces the planar axle model with a quaternion rigid
+body on the Jolt world plus four raycast suspensions:
+
+* **Body**: proxy box (mass, yaw inertia from the planar preset, roll/pitch
+  inertia from the real body silhouette) integrated by Jolt at 1 kHz.
+* **Suspension per wheel**: world-down raycast from the rotated attach corner
+  → compression `z = restLength − dist`, spring + damper + progressive bump
+  stop, force applied along the body `up` axis at the attach point. ARB couples
+  same-axle partners: `F_arb = k·(z_this − z_other)`. Standstill hold zeroes
+  wheel ω noise under brake, as in the planar model.
+* **Tires per wheel**: the proven Pacejka + Kamm `evalTire` runs on per-wheel
+  κ/α with camber (kinematic from compression + static toe), thermal/pressure
+  factors and blow-outs per wheel; forces apply at the ground contact point.
+  ABS and TC keep their planar policies but act per wheel.
+* **Rollover**: edge-counted events from body roll > 60° or up·world-up < 0.35.
+* **Exit criterion — rollover threshold**: the tilt-table equivalent (gravity
+  rotated by a lateral pseudo-force at the COM) tips the loaded rigid truck at
+  **0.54 g** with inner-wheel lift at **0.39 g** — inside the published
+  0.45–0.55 g static-tip band and the ~0.3–0.4 g lift band for laden
+  single-unit trucks (calibrated cargo cg 2.30 m; `aura_sim_cli chassis6`).
+  Steady cornering on flat ground is power-limited to ≈0.34 g, so a laden
+  truck cannot be tipped by flat-ground cornering alone — matching reality.
+* Known v1 approximations: kinematic camber (no structural roll steer),
+  suspension force along body `up` (no linkage geometry), fifth-wheel
+  articulation still via the planar combination model (constraint-body
+  coupling is the next slice).
+
+## 10. Phase-0 → Phase-3 upgrade path (same interfaces)
 
 | Now (planar axle model) | Phase 3 (rigid-body model) |
 |---|---|
@@ -186,7 +219,7 @@ through a **fifth-wheel constraint solved as a 1-DOF Lagrange multiplier**
 
 Because tests assert **physical bounds** (stopping distances, slip targets, grip ceilings) rather than bit-exact trajectories (except the determinism test), the upgrade path can rewrite internals without rewriting the test suite.
 
-## 10. Coding Standards
+## 11. Coding Standards
 
 * C++20, no exceptions outside allocation failure; no RTTI in sim.
 * Warnings: `-Wall -Wextra -Wpedantic` clean.
@@ -195,9 +228,9 @@ Because tests assert **physical bounds** (stopping distances, slip targets, grip
 * Every new physics behavior ships with (a) a unit test with physical bounds, (b) a CLI scenario demonstrating it, (c) a telemetry column if observable.
 * Commits: imperative mood, reference roadmap phase (`roadmap: P2 …`).
 
-## 11. Testing Strategy
+## 12. Testing Strategy
 
-1. **Unit** (`tests/`): math invariants, curve peaks, thermal blow-out, ABS lock prevention, shift hysteresis, ECS lifecycle, event dispatch, replay round-trips, JSON loader validation, Jolt raycasts/slope/patch-μ, grade load shift, hill-mode downshift, articulation stability / jackknife / reverse instability (57 tests, < 2 s).
+1. **Unit** (`tests/`): math invariants, curve peaks, thermal blow-out, ABS lock prevention, shift hysteresis, ECS lifecycle, event dispatch, replay round-trips, JSON loader validation, Jolt raycasts/slope/patch-μ, grade load shift, hill-mode downshift, articulation stability / jackknife / reverse instability, 6-DOF chassis (settle / brake / step-steer / tilt-table rollover band) (61 tests, < 4 s).
 2. **Scenario bounds** (`aura_sim_cli`): physical plausibility windows (e.g. braking distance 22–60 m, grade climb/descent bounds) — run in CI.
 3. **Determinism** (`aura_sim_cli determinism`, `replay-check`): bit-identical replay, per-vehicle hash match — run in CI.
 4. **Data validation** (`aura_sim_cli vehicles`): every JSON definition parses and validates — run in CI.
