@@ -15,6 +15,8 @@
 #include "aura/sim/vehicle_sim.hpp"
 #include "aura/world/audio_model.hpp"
 #include "aura/world/camera_rig.hpp"
+#include "aura/world/vehicle_rig.hpp"
+#include "aura/rt/vehicle_defs.hpp"
 #include "aura/world/cockpit.hpp"
 #include "aura/world/daylight.hpp"
 #include "aura/world/engine_bay.hpp"
@@ -69,6 +71,10 @@ public:
     double playerSpeed() const;
     double playerDistance() const;
     void playerPose(double& x, double& y, double& yaw) const;
+    // Telemetry for 3D shells (Phase 7.9): road-wheel angle + rear wheel
+    // angular velocity (wheel spin/roll animation).
+    double playerSteerAngle() const { return player_.steerAngle; }
+    double playerWheelOmega() const { return player_.omega[1]; }
 
     // --- interactive cockpit (real mechanics) --------------------------------
     // Targets are applied at the next step; -1 = keep current.
@@ -110,6 +116,7 @@ public:
     double surfaceDust() const { return surface_.dust; }
     double surfaceSpray() const { return surface_.spray; }
     bool onBridge() const;
+    double rain01() const { return weather_.rain01; }
     int railEvents() const { return railEvents_; }
 
     // --- environment (Phase 7.4): trees, forests, rivers ---------------------
@@ -177,6 +184,51 @@ public:
     // the shell picks cab models/sound sets from it.
     const std::string& playerClass() const { return playerClass_; }
 
+    // --- body rig (Phase 7.8): casing + parts at attachment points ------------
+    // Generic part introspection: the shell iterates parts and builds/poses
+    // meshes from the body-frame anchors + live mechanical state.
+    double shellLength() const { return rig_.length; }
+    double shellWidth() const { return rig_.width; }
+    double shellHeight() const { return rig_.height; }
+    const char* enginePosition() const { return rig_.enginePosition.c_str(); }
+    const char* engineModel() const { return rig_.engineModel.c_str(); }
+    double engineDisplacement() const { return rig_.engineDisplacementL; }
+    int seatCount() const { return rig_.seats; }
+    int instrumentCount() const {
+        return static_cast<int>(rig_.instruments.size());
+    }
+    const char* instrumentName(int i) const;
+    int bodyPartCount() const { return static_cast<int>(rig_.parts.size()); }
+    const char* bodyPartName(int i) const;
+    const char* bodyPartKind(int i) const;
+    const char* bodyPartAttach(int i) const;
+    const char* bodyPartMaterial(int i) const;
+    double bodyPartX(int i) const;
+    double bodyPartY(int i) const;
+    double bodyPartW(int i) const;
+    double bodyPartH(int i) const;
+    double bodyPartState(int i) const;
+    bool bodyPartBroken(int i) const;
+    double mirrorFold() const;
+    double windscreenCrack() const;
+    double holdOpen(int i) const;
+    // Commands: hold targets latch (-1 keep); mirror fold toggles on call.
+    void setHoldTarget(int i, double target);
+    void toggleMirrorFold();
+    // --- liveries (Phase 7.8b skin system, sim half) --------------------------
+    // Skins are data (paint/accent/plate/company/price); setLivery applies
+    // one to the paint. Presentation-only (never in the state hash).
+    int liveryCount() const { return static_cast<int>(liveries_.size()); }
+    const char* liveryName(int i) const;
+    double liveryPrice(int i) const;
+    void setLivery(int i);
+    int liveryIndex() const { return livery_; }
+    const char* paintPlate() const { return plate_.c_str(); }
+    const char* paintCompany() const { return company_.c_str(); }
+    int paintAccentR() const { return accent_[0]; }
+    int paintAccentG() const { return accent_[1]; }
+    int paintAccentB() const { return accent_[2]; }
+
     // --- job ------------------------------------------------------------------
     int jobPhase() const;          // JobPhase as int
     double jobCargoKg() const;
@@ -237,6 +289,14 @@ private:
     double prevDoorL_{0.0};
     double prevDoorR_{0.0};
     std::string playerClass_{"truck"};
+    world::VehicleRig rig_{};
+    world::RigCommands rigCmds_;
+    world::RigView rigView_{};
+    std::vector<rt::Livery> liveries_;
+    int livery_{0};
+    std::string plate_;
+    std::string company_;
+    int accent_[3]{40, 44, 52};
     world::Dashboard dash_;
     world::JobSystem job_;
     world::JobConfig jobCfg_;

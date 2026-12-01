@@ -450,11 +450,32 @@ shift: 0–50 km/h 11.9 → **9.9 s**, 80→0 stop 35.7 → **35.0 m**.
   moving), air door hiss (door-TARGET edge — the slew state changes every
   substep and would spam; the latch target is the driver's intent edge).
 
-## 20. Testing Strategy
+## 20. Vehicle Body Rig (Phase 7.8)
+
+* **Declarative rig** (`world::vehicle_rig`, parsed from `body.rig` in the
+  vehicle JSON): shell dims, engine placement/identity, seats, instrument
+  list, and parts — each with kind (panel/door/mirror/hold/wheel/
+  windscreen/screen), body-frame anchor + footprint, attachment type and
+  material. Schema-validated (kinds, attachments, materials, bounds,
+  ≤2 mirrors).
+* **Mechanics** (pure, headless-tested): holds slew to latched targets;
+  mirrors fold as a set toward a **latched target with an edge guard**
+  (a toggle seen across many substeps flips once — the flip-twice-in-one-
+  pass bug is exactly what the guard prevents); impacts break one mirror
+  per hit, step the windscreen toward shatter, dent panels; rigReset
+  restores.
+* **Shell contract**: the bridge exposes the whole rig generically
+  (get_body_part_count/name/kind/attach/material/x/y/w/h/state/broken +
+  shell/engine/seats/instruments); the demo renders every part from its
+  data anchor — nothing vehicle-specific is hard-coded in the renderer.
+* Body frame: +x from the REAR bumper, y LEFT (planar convention); the
+  demo subtracts length/2 for its centre-of-rotation rendering.
+
+## 21. Testing Strategy
 
 1. **Unit** (`tests/`): math invariants, curve peaks, thermal blow-out, ABS lock prevention, shift hysteresis, ECS lifecycle, event dispatch, replay round-trips, JSON loader validation, Jolt raycasts/slope/patch-μ, grade load shift, hill-mode downshift, articulation stability / jackknife / reverse instability, 6-DOF chassis (settle / brake / step-steer / tilt-table rollover band, 6×2/8×4 settle
   + launch, split-μ diff lock, wall-crash damage / low-speed tap / rear crash /
-  engine + brake derates) (126 tests, < 6 s).
+  engine + brake derates) (133 tests, < 6 s).
 2. **Scenario bounds** (`aura_sim_cli`): physical plausibility windows (e.g. braking distance 22–60 m, grade climb/descent bounds) — run in CI.
 3. **Determinism** (`aura_sim_cli determinism`, `replay-check`): bit-identical replay, per-vehicle hash match — run in CI.
 4. **Data validation** (`aura_sim_cli vehicles`): every JSON definition parses and validates — run in CI.

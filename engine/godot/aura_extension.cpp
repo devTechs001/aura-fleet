@@ -155,6 +155,57 @@ protected:
                              &AuraSimLoop::getCameraShake);
         ClassDB::bind_method(D_METHOD("get_player_class"),
                              &AuraSimLoop::getPlayerClass);
+        // body rig (Phase 7.8)
+        ClassDB::bind_method(D_METHOD("get_shell_length"),
+                             &AuraSimLoop::getShellLength);
+        ClassDB::bind_method(D_METHOD("get_shell_width"),
+                             &AuraSimLoop::getShellWidth);
+        ClassDB::bind_method(D_METHOD("get_shell_height"),
+                             &AuraSimLoop::getShellHeight);
+        ClassDB::bind_method(D_METHOD("get_engine_position"),
+                             &AuraSimLoop::getEnginePosition);
+        ClassDB::bind_method(D_METHOD("get_engine_model"),
+                             &AuraSimLoop::getEngineModel);
+        ClassDB::bind_method(D_METHOD("get_engine_displacement"),
+                             &AuraSimLoop::getEngineDisplacement);
+        ClassDB::bind_method(D_METHOD("get_seat_count"),
+                             &AuraSimLoop::getSeatCount);
+        ClassDB::bind_method(D_METHOD("get_instrument_count"),
+                             &AuraSimLoop::getInstrumentCount);
+        ClassDB::bind_method(D_METHOD("get_instrument_name", "index"),
+                             &AuraSimLoop::getInstrumentName);
+        ClassDB::bind_method(D_METHOD("get_body_part_count"),
+                             &AuraSimLoop::getBodyPartCount);
+        ClassDB::bind_method(D_METHOD("get_body_part_name", "index"),
+                             &AuraSimLoop::getBodyPartName);
+        ClassDB::bind_method(D_METHOD("get_body_part_kind", "index"),
+                             &AuraSimLoop::getBodyPartKind);
+        ClassDB::bind_method(D_METHOD("get_body_part_attach", "index"),
+                             &AuraSimLoop::getBodyPartAttach);
+        ClassDB::bind_method(D_METHOD("get_body_part_material", "index"),
+                             &AuraSimLoop::getBodyPartMaterial);
+        ClassDB::bind_method(D_METHOD("get_body_part_x", "index"),
+                             &AuraSimLoop::getBodyPartX);
+        ClassDB::bind_method(D_METHOD("get_body_part_y", "index"),
+                             &AuraSimLoop::getBodyPartY);
+        ClassDB::bind_method(D_METHOD("get_body_part_w", "index"),
+                             &AuraSimLoop::getBodyPartW);
+        ClassDB::bind_method(D_METHOD("get_body_part_h", "index"),
+                             &AuraSimLoop::getBodyPartH);
+        ClassDB::bind_method(D_METHOD("get_body_part_state", "index"),
+                             &AuraSimLoop::getBodyPartState);
+        ClassDB::bind_method(D_METHOD("get_body_part_broken", "index"),
+                             &AuraSimLoop::getBodyPartBroken);
+        ClassDB::bind_method(D_METHOD("get_mirror_fold"),
+                             &AuraSimLoop::getMirrorFold);
+        ClassDB::bind_method(D_METHOD("get_windscreen_crack"),
+                             &AuraSimLoop::getWindscreenCrack);
+        ClassDB::bind_method(D_METHOD("get_hold_open", "index"),
+                             &AuraSimLoop::getHoldOpen);
+        ClassDB::bind_method(D_METHOD("set_hold_target", "index", "target"),
+                             &AuraSimLoop::setHoldTarget);
+        ClassDB::bind_method(D_METHOD("toggle_mirror_fold"),
+                             &AuraSimLoop::toggleMirrorFold);
         ClassDB::bind_method(D_METHOD("step_seconds", "dt"),
                              &AuraSimLoop::stepSeconds);
         // player
@@ -417,6 +468,61 @@ public:
     String getPlayerClass() const {
         return String(bridge_.playerClass().c_str());
     }
+
+    // --- body rig (Phase 7.8) -------------------------------------------------
+    double getShellLength() const { return bridge_.shellLength(); }
+    double getShellWidth() const { return bridge_.shellWidth(); }
+    double getShellHeight() const { return bridge_.shellHeight(); }
+    String getEnginePosition() const {
+        return String(bridge_.enginePosition());
+    }
+    String getEngineModel() const { return String(bridge_.engineModel()); }
+    double getEngineDisplacement() const {
+        return bridge_.engineDisplacement();
+    }
+    int getSeatCount() const { return bridge_.seatCount(); }
+    int getInstrumentCount() const { return bridge_.instrumentCount(); }
+    String getInstrumentName(int index) const {
+        return String(bridge_.instrumentName(index));
+    }
+    int getBodyPartCount() const { return bridge_.bodyPartCount(); }
+    String getBodyPartName(int index) const {
+        return String(bridge_.bodyPartName(index));
+    }
+    String getBodyPartKind(int index) const {
+        return String(bridge_.bodyPartKind(index));
+    }
+    String getBodyPartAttach(int index) const {
+        return String(bridge_.bodyPartAttach(index));
+    }
+    String getBodyPartMaterial(int index) const {
+        return String(bridge_.bodyPartMaterial(index));
+    }
+    double getBodyPartX(int index) const {
+        return bridge_.bodyPartX(index);
+    }
+    double getBodyPartY(int index) const {
+        return bridge_.bodyPartY(index);
+    }
+    double getBodyPartW(int index) const {
+        return bridge_.bodyPartW(index);
+    }
+    double getBodyPartH(int index) const {
+        return bridge_.bodyPartH(index);
+    }
+    double getBodyPartState(int index) const {
+        return bridge_.bodyPartState(index);
+    }
+    bool getBodyPartBroken(int index) const {
+        return bridge_.bodyPartBroken(index);
+    }
+    double getMirrorFold() const { return bridge_.mirrorFold(); }
+    double getWindscreenCrack() const { return bridge_.windscreenCrack(); }
+    double getHoldOpen(int index) const { return bridge_.holdOpen(index); }
+    void setHoldTarget(int index, double target) {
+        bridge_.setHoldTarget(index, target);
+    }
+    void toggleMirrorFold() { bridge_.toggleMirrorFold(); }
     PackedVector2Array getBridgePoly(int bridge) const {
         const std::vector<double> p = bridge_.bridgePoly(bridge);
         PackedVector2Array arr;

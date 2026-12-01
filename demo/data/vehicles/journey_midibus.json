@@ -1,0 +1,137 @@
+{
+  "name": "Journey Midibus 8t",
+  "class": "bus",
+  "description": "GDD roster 'Isuzu Journey' class: light midibus for city routes, 6-speed, ~105 kW. Data-only addition in Phase 1 - no C++ preset needed.",
+  "chassis": {
+    "massKg": 8000.0,
+    "yawInertiaKgM2": 45000.0,
+    "cgToFrontAxleM": 2.6,
+    "cgToRearAxleM": 1.6,
+    "cgHeightM": 1.0,
+    "trackWidthM": 2.0
+  },
+  "wheels": {
+    "radiusM": 0.42,
+    "inertiaKgM2": 6.0,
+    "brakeTorqueFrontNm": 16000.0,
+    "brakeTorqueRearNm": 15000.0
+  },
+  "resistances": {
+    "dragAreaCdA": 4.5,
+    "rollingResistance": 0.008
+  },
+  "steering": {
+    "maxAngleDeg": 41.252961,
+    "rateDegPerS": 137.509871
+  },
+  "surface": {
+    "mu": 0.85
+  },
+  "safety": {
+    "absSlipTarget": 0.1,
+    "absSlipBand": 0.06,
+    "tcSlipTarget": 0.12,
+    "tcSlipBand": 0.06
+  },
+  "tires": {
+    "front": {
+      "nominalLoadN": 30000.0
+    },
+    "rear": {
+      "nominalLoadN": 48000.0
+    }
+  },
+  "thermal": {
+    "front": {
+      "thermalMassJPerK": 60000.0
+    },
+    "rear": {
+      "thermalMassJPerK": 70000.0
+    }
+  },
+  "drivetrain": {
+    "idleRpm": 600.0,
+    "maxRpm": 3200.0,
+    "shiftUpRpm": 2400.0,
+    "shiftDownRpm": 1300.0,
+    "shiftTimeS": 0.4,
+    "engineBrakeNm": 350.0,
+    "reverseRatio": 7.0,
+    "finalDrive": 5.375,
+    "efficiency": 0.92,
+    "gearRatios": [
+      7.2,
+      4.6,
+      3.0,
+      1.95,
+      1.35,
+      1.0
+    ],
+    "torqueCurve": [
+      [
+        600,
+        500
+      ],
+      [
+        1000,
+        650
+      ],
+      [
+        1400,
+        700
+      ],
+      [
+        1800,
+        680
+      ],
+      [
+        2200,
+        600
+      ],
+      [
+        2800,
+        450
+      ],
+      [
+        3200,
+        350
+      ]
+    ]
+  },
+  "body": {
+    "liveries": [
+      {
+        "name": "Nganya",
+        "rgb": [
+          122,
+          40,
+          180
+        ],
+        "accent": [
+          255,
+          210,
+          0
+        ],
+        "plate": "KDF 338H",
+        "company": "MAKONGE BOYS",
+        "price": 0
+      },
+      {
+        "name": "Sky Rider",
+        "rgb": [
+          0,
+          150,
+          190
+        ],
+        "accent": [
+          255,
+          255,
+          255
+        ],
+        "plate": "KDF 339J",
+        "company": "SKY RIDER",
+        "price": 8000
+      }
+    ]
+  }
+}

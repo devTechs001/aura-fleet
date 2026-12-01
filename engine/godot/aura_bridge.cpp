@@ -30,6 +30,24 @@ bool SimLoopBridge::loadWorld(const std::string& worldJsonPath,
     aiParams_ = def.params;
     playerParams_ = def.params;
     playerClass_ = def.vehicleClass;
+    rig_ = def.rig;
+    rigReset(rig_);
+    rigCmds_ = world::RigCommands{};
+    liveries_ = def.liveries;
+    if (liveries_.empty()) {
+        rt::Livery def0;
+        def0.name = def.style.paintName;
+        for (int i = 0; i < 3; ++i) def0.rgb[i] = def.style.paintRgb[i];
+        liveries_.push_back(def0);
+    }
+    livery_ = 0;
+    for (int i = 0; i < 3; ++i) {
+        body_.style.paintRgb[i] = liveries_[0].rgb[i];
+        accent_[i] = liveries_[0].accent[i];
+    }
+    body_.style.paintName = liveries_[0].name;
+    plate_ = liveries_[0].plate;
+    company_ = liveries_[0].company;
     agents_.clear();
     agents_.resize(static_cast<std::size_t>(agentCount));
     for (std::size_t i = 0; i < agents_.size(); ++i) {
@@ -299,12 +317,14 @@ void SimLoopBridge::stepFrame(double frameDt) {
                     prevBlown_[ax2] = player_.thermal[ax2].blown;
                 }
                 if (treeHits_ != prevTreeHits_) {
+                    (void)world::rigImpact(rig_, absUNow);
                     audioEvents_.push_back(
                         {"tree_impact",
                          std::clamp(absUNow / 15.0, 0.3, 1.0)});
                     prevTreeHits_ = treeHits_;
                 }
                 if (railEvents_ != prevRailEvents_) {
+                    (void)world::rigImpact(rig_, absUNow * 0.6);
                     audioEvents_.push_back({"rail_graze", 0.7});
                     prevRailEvents_ = railEvents_;
                 }
@@ -320,6 +340,10 @@ void SimLoopBridge::stepFrame(double frameDt) {
                         audioEvents_.begin() + static_cast<std::ptrdiff_t>(
                                                    audioEvents_.size() - 32));
                 }
+            }
+            if (withPlayer_) {
+                rigView_ = world::stepRig(rig_, rigCmds_, dt);
+                rigCmds_.clearToggles();
             }
             t_ += dt;
         });
@@ -418,6 +442,107 @@ double SimLoopBridge::audioEventIntensity(int i) const {
 }
 
 void SimLoopBridge::clearAudioEvents() { audioEvents_.clear(); }
+
+// --- body rig (Phase 7.8) --------------------------------------------------
+const char* SimLoopBridge::instrumentName(int i) const {
+    if (i < 0 || i >= static_cast<int>(rig_.instruments.size())) return "";
+    return rig_.instruments[static_cast<std::size_t>(i)].c_str();
+}
+
+static const world::RigPart* rigPart(const world::VehicleRig& rig, int i) {
+    if (i < 0 || i >= static_cast<int>(rig.parts.size())) return nullptr;
+    return &rig.parts[static_cast<std::size_t>(i)];
+}
+
+const char* SimLoopBridge::bodyPartName(int i) const {
+    const world::RigPart* p = rigPart(rig_, i);
+    return p ? p->name.c_str() : "";
+}
+
+const char* SimLoopBridge::bodyPartKind(int i) const {
+    const world::RigPart* p = rigPart(rig_, i);
+    return p ? world::rigKindName(p->kind) : "";
+}
+
+const char* SimLoopBridge::bodyPartAttach(int i) const {
+    const world::RigPart* p = rigPart(rig_, i);
+    return p ? p->attach.c_str() : "";
+}
+
+const char* SimLoopBridge::bodyPartMaterial(int i) const {
+    const world::RigPart* p = rigPart(rig_, i);
+    return p ? p->material.c_str() : "";
+}
+
+double SimLoopBridge::bodyPartX(int i) const {
+    const world::RigPart* p = rigPart(rig_, i);
+    return p ? p->x : 0.0;
+}
+
+double SimLoopBridge::bodyPartY(int i) const {
+    const world::RigPart* p = rigPart(rig_, i);
+    return p ? p->y : 0.0;
+}
+
+double SimLoopBridge::bodyPartW(int i) const {
+    const world::RigPart* p = rigPart(rig_, i);
+    return p ? p->w : 0.0;
+}
+
+double SimLoopBridge::bodyPartH(int i) const {
+    const world::RigPart* p = rigPart(rig_, i);
+    return p ? p->h : 0.0;
+}
+
+double SimLoopBridge::bodyPartState(int i) const {
+    const world::RigPart* p = rigPart(rig_, i);
+    return p ? p->state : 0.0;
+}
+
+bool SimLoopBridge::bodyPartBroken(int i) const {
+    const world::RigPart* p = rigPart(rig_, i);
+    return p ? p->broken : false;
+}
+
+double SimLoopBridge::mirrorFold() const { return rigView_.mirrorFold; }
+
+double SimLoopBridge::windscreenCrack() const {
+    return rigView_.crackLevel;
+}
+
+double SimLoopBridge::holdOpen(int i) const {
+    return (i >= 0 && i < 4) ? rigView_.holdOpen[i] : 0.0;
+}
+
+void SimLoopBridge::setHoldTarget(int i, double target) {
+    if (i >= 0 && i < 4) rigCmds_.holdTarget[i] = std::clamp(target, 0.0, 1.0);
+}
+
+void SimLoopBridge::toggleMirrorFold() { rigCmds_.toggleMirrorFold = true; }
+
+// --- liveries (Phase 7.8b) -------------------------------------------------
+const char* SimLoopBridge::liveryName(int i) const {
+    if (i < 0 || i >= static_cast<int>(liveries_.size())) return "";
+    return liveries_[static_cast<std::size_t>(i)].name.c_str();
+}
+
+double SimLoopBridge::liveryPrice(int i) const {
+    if (i < 0 || i >= static_cast<int>(liveries_.size())) return 0.0;
+    return liveries_[static_cast<std::size_t>(i)].price;
+}
+
+void SimLoopBridge::setLivery(int i) {
+    if (i < 0 || i >= static_cast<int>(liveries_.size())) return;
+    const rt::Livery& l = liveries_[static_cast<std::size_t>(i)];
+    livery_ = i;
+    for (int k = 0; k < 3; ++k) {
+        body_.style.paintRgb[k] = l.rgb[k];
+        accent_[k] = l.accent[k];
+    }
+    body_.style.paintName = l.name;
+    plate_ = l.plate;
+    company_ = l.company;
+}
 double SimLoopBridge::ffbTorque() const {
     return world::computeFfb(player_).torqueNm;
 }

@@ -161,8 +161,47 @@ first (headless-tested), shell rendering second. Research:
   **air door hiss** fires on the door-TARGET edge (trucks/coaches/buses);
   the coach gets its flavour (6-cyl turbo, note 0.85); `playerClass()`
   exposed so the shell picks cab models + sound sets per vehicle class
-- [ ] **7.8 Textures/materials fidelity**: real textures, reflections, dirt
-  films (needs the on-screen shell; art pass follows the render slice)
+- [x] **7.8 Vehicle body rig, bus/coach first** (sim/data half): the
+  declarative **body rig** in the vehicle JSON (`body.rig`) — casing shell
+  dims, **engine placement + identity** (coach: rear D2676LOH 12.8 L,
+  truck: front D2666OF 12.1 L), seats, dashboard **instrument cluster**
+  list (dual air gauges), and **parts anchored at real attachment points**
+  (bolted/welded/hinged_front/hinged_rear/sliding/latched/arm/bonded)
+  with footprints in the body frame: casing panels, doors, mirrors on
+  arms, luggage holds, wheels/tyres, bonded windscreen, cabin screens —
+  schema-validated. **Mechanical state** (headless-tested): holds drop on
+  gas struts (0.90/s slew, latched targets), mirrors fold as a set
+  (0.80/s slew, edge-guarded rocker latch), **impact damage** breaks one
+  mirror per hit, steps the windscreen toward shatter and dents panels
+  (rigReset restores). The coach is fully rigged (17 parts: 4 panels
+  incl. the rear engine hatch, 2 doors, 2 mirrors, 2 holds, 4 wheels,
+  windscreen, CCTV + infotainment screens); the truck is rigged too;
+  defs without a rig keep struct defaults. The bridge exposes generic
+  introspection (shell/engine/seats/instruments + per-part
+  name/kind/attach/material/pose/state/broken) and commands
+  (set_hold_target, toggle_mirror_fold); impact events drive rigImpact;
+  the demo renders every part generically from its data anchor (doors
+  swing, holds drop, mirrors fold on M, holds toggle on J, cracks show,
+  screens glow at night).
+- [ ] **7.8b Textures/materials fidelity**: real textures, reflections,
+  dirt films applied to the rig parts (needs the on-screen shell; the rig
+  is the manifest the art pass consumes)
+- [x] **7.8c Skin/livery system (sim half)**: liveries are data in the
+  vehicle JSON (`body.liveries` — name, base RGB, accent RGB, license
+  plate, operator/company branding, garage price); schema-validated;
+  every vehicle synthesizes a default skin from its base paint. The
+  bridge owns the roster (`liveryCount/Name/Price`, `setLivery` applies
+  paint + branding — presentation-only). Fleet roster for the East
+  African setting: **Transpares Kenya** Actros starter (plate KDB 287C),
+  **V8 Flagship R730** (8-cyl audio flavour, +20% torque, Blue & Gold
+  Eagle / Midnight V8 skins), **T-Series Motorsport** (Redspeed/Arctic
+  Silver), **TGX Heavy Hauler** (Construction Yellow/Deep Green), coach
+  skins (Intercity Express 0730 707 530 / Swiss Express / Night Owl
+  Sleeper), matatu midibus (Nganya/Sky Rider), Longline tractor.
+  Web client: livery picker bar, Kenyan license plates + operator
+  decals rendered as canvas textures, accent skirt stripes.
+  Remaining for the shell art pass: real UV texture atlases + normal/
+  roughness maps applied to the rig parts.
 **Exit:** a stranger notices the body, the bay and the world: dirt is earned
 and washed off, garage visits feel like real workmanship, and time/weather/
 surface change how the truck looks, sounds and handles.

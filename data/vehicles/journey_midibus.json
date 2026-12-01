@@ -28,7 +28,7 @@
     "mu": 0.85
   },
   "safety": {
-    "absSlipTarget": 0.10,
+    "absSlipTarget": 0.1,
     "absSlipBand": 0.06,
     "tcSlipTarget": 0.12,
     "tcSlipBand": 0.06
@@ -59,10 +59,79 @@
     "reverseRatio": 7.0,
     "finalDrive": 5.375,
     "efficiency": 0.92,
-    "gearRatios": [7.2, 4.6, 3.0, 1.95, 1.35, 1.0],
+    "gearRatios": [
+      7.2,
+      4.6,
+      3.0,
+      1.95,
+      1.35,
+      1.0
+    ],
     "torqueCurve": [
-      [600, 500], [1000, 650], [1400, 700], [1800, 680],
-      [2200, 600], [2800, 450], [3200, 350]
+      [
+        600,
+        500
+      ],
+      [
+        1000,
+        650
+      ],
+      [
+        1400,
+        700
+      ],
+      [
+        1800,
+        680
+      ],
+      [
+        2200,
+        600
+      ],
+      [
+        2800,
+        450
+      ],
+      [
+        3200,
+        350
+      ]
+    ]
+  },
+  "body": {
+    "liveries": [
+      {
+        "name": "Nganya",
+        "rgb": [
+          122,
+          40,
+          180
+        ],
+        "accent": [
+          255,
+          210,
+          0
+        ],
+        "plate": "KDF 338H",
+        "company": "MAKONGE BOYS",
+        "price": 0
+      },
+      {
+        "name": "Sky Rider",
+        "rgb": [
+          0,
+          150,
+          190
+        ],
+        "accent": [
+          255,
+          255,
+          255
+        ],
+        "plate": "KDF 339J",
+        "company": "SKY RIDER",
+        "price": 8000
+      }
     ]
   }
 }

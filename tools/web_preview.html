@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>aura-fleet — live sim preview</title>
+<style>
+  :root { color-scheme: dark; }
+  html, body { margin:0; height:100%; background:#10151c; overflow:hidden;
+      font: 13px/1.4 ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+      color:#cfd8e3; }
+  #world { position:absolute; inset:0; width:100%; height:100%; display:block; }
+  .panel { position:absolute; background:rgba(13,18,26,.82);
+      border:1px solid #2a3646; border-radius:8px; padding:8px 10px; }
+  #hud { left:10px; top:10px; min-width:230px; }
+  #hud .big { font-size:26px; font-weight:700; color:#f2f6fb; }
+  #hud .row { display:flex; gap:10px; justify-content:space-between; }
+  #env { right:10px; top:10px; min-width:210px; }
+  #audio { left:10px; bottom:10px; min-width:270px; }
+  #legend { right:10px; bottom:10px; max-width:260px; font-size:11px;
+      color:#9fb0c3; }
+  .bar { height:7px; background:#1d2836; border-radius:3px; overflow:hidden;
+      margin:2px 0 6px; }
+  .bar > div { height:100%; background:#4ea1ff; }
+  .lbl { color:#8fa1b5; font-size:10px; letter-spacing:.5px;
+      text-transform:uppercase; }
+  #events { min-height:16px; color:#ffd479; font-size:11px; }
+  #auto { color:#7ddc8a; } #auto.manual { color:#ffb46e; }
+  kbd { background:#24314180; border:1px solid #35485e; border-radius:4px;
+      padding:0 4px; color:#dfe9f4; }
+  #touch { position:absolute; right:14px; top:50%; transform:translateY(-50%);
+      display:grid; grid-template-columns:repeat(2,54px); gap:6px; }
+  #touch button { height:44px; border-radius:8px; border:1px solid #35485e;
+      background:#1a2330cc; color:#cfe0f2; font-size:15px; }
+  #touch button:active { background:#2d4059; }
+</style>
+</head>
+<body>
+<canvas id="world"></canvas>
+
+<div id="hud" class="panel">
+  <div class="row"><span class="lbl">speed</span><span id="auto">AUTOPILOT</span></div>
+  <div class="big"><span id="spd">0</span> <small style="font-size:12px">km/h</small>
+    <span style="font-size:14px;color:#8fa1b5">gear <b id="gear">1</b></span></div>
+  <div class="lbl">rpm <span id="rpmv">0</span></div>
+  <div class="bar"><div id="rpm" style="background:#66d17a"></div></div>
+  <div class="lbl">fuel <span id="fuelv">100</span>% · €<span id="money">0</span>
+    · <span id="cargo">0</span> kg · <span id="dist">0</span> km</div>
+  <div class="bar"><div id="fuel" style="background:#4ea1ff"></div></div>
+  <div id="dashflags" style="font-size:11px;color:#ffd479;min-height:14px"></div>
+</div>
+
+<div id="env" class="panel">
+  <div style="font-size:18px;font-weight:700" id="clock">08:00</div>
+  <div><span id="phase" style="color:#9fc6ff">DAY</span>
+    · rain <span id="rain">0</span>% · <span id="surface">asphalt</span>
+    (μ <span id="mu">0.85</span>)</div>
+  <div class="lbl">engine <span id="eng">—</span></div>
+  <div class="lbl">seats <span id="seats">—</span> · class <span id="class">—</span></div>
+</div>
+
+<div id="audio" class="panel">
+  <div class="lbl">engine layers — <span id="firehz">0</span> Hz</div>
+  <div class="bar"><div id="b_load"></div></div>
+  <div class="bar"><div id="b_turbo" style="background:#c792ea"></div></div>
+  <div class="bar"><div id="b_road" style="background:#e0a45e"></div></div>
+  <div id="events"></div>
+</div>
+
+<div id="legend" class="panel">
+  <b style="color:#cfe0f2">drive</b> (4 s override): <kbd>W</kbd><kbd>S</kbd>
+  <kbd>A</kbd><kbd>D</kbd> <kbd>SPACE</kbd> handbrake<br>
+  <kbd>L</kbd> lights <kbd>V</kbd> wipers <kbd>Q</kbd>/<kbd>E</kbd> doors
+  <kbd>R</kbd>/<kbd>T</kbd> windows<br>
+  <kbd>H</kbd> hood <kbd>B</kbd> boot <kbd>F</kbd> fuel <kbd>G</kbd> battery<br>
+  <kbd>M</kbd> mirrors <kbd>J</kbd> hold — or use the buttons →
+</div>
+
+<div id="touch">
+  <button data-a="hood">H hood</button><button data-a="boot">B boot</button>
+  <button data-a="fuel_flap">F fuel</button><button data-a="battery">G bat</button>
+  <button data-a="door_l">Q door</button><button data-a="door_r">E door</button>
+  <button data-a="win_l">R win</button><button data-a="win_r">T win</button>
+  <button data-a="wiper">V wipe</button><button data-a="lights">L light</button>
+  <button data-a="mirror">M mirr</button><button data-a="hold">J hold</button>
+</div>
+
+<script>
+"use strict";
+const cv = document.getElementById('world'), ctx = cv.getContext('2d');
+let world = null, state = null;
+const SCALE = 3.2; // px per metre
+const keys = {};
+const SURF_COL = ['#3c4650','#4c4a45','#a08a62','#6e5335','#4a3826','#4e6b33'];
+const ZONE_COL = ['#59d17a','#c678dd','#e0c45e','#5ea7e0','#e08a4e'];
+
+function resize(){ cv.width = innerWidth * devicePixelRatio;
+  cv.height = innerHeight * devicePixelRatio; }
+addEventListener('resize', resize); resize();
+
+fetch('/world').then(r=>r.json()).then(w=>{ world = w; });
+
+async function tick(){
+  try {
+    const r = await fetch('/state');
+    state = await r.json();
+  } catch(e) { /* transient */ }
+  draw();
+}
+setInterval(tick, 66); // ~15 Hz poll; sim steps server-side by wall clock
+
+addEventListener('keydown', e=>{
+  keys[e.code] = true; handleKey(e.code); });
+addEventListener('keyup', e=>{ keys[e.code] = false; });
+
+function post(url, body){
+  fetch(url, {method:'POST', body: body||'{}'});
+}
+function act(name){ post('/action', JSON.stringify({name})); }
+
+function handleKey(code){
+  const map = {Space:'handbrake', KeyL:'lights', KeyV:'wiper',
+    KeyQ:'door_l', KeyE:'door_r', KeyR:'win_l', KeyT:'win_r',
+    KeyH:'hood', KeyB:'boot', KeyF:'fuel_flap', KeyG:'battery',
+    KeyM:'mirror', KeyJ:'hold'};
+  if (map[code]) act(map[code]);
+}
+
+setInterval(()=>{ // manual drive override (server resumes AP after 4 s)
+  const th = (keys.KeyW||keys.ArrowUp) ? 1 : 0;
+  const br = (keys.KeyS||keys.ArrowDown) ? 1 : 0;
+  const st = ((keys.KeyA||keys.ArrowLeft)?1:0) - ((keys.KeyD||keys.ArrowRight)?1:0);
+  if (th||br||st) post('/input', JSON.stringify({th,br,st}));
+}, 100);
+
+document.querySelectorAll('#touch button').forEach(b=>{
+  b.addEventListener('click', ()=>act(b.dataset.a)); });
+
+function draw(){
+  const W = cv.width, H = cv.height;
+  ctx.fillStyle = '#20351f';
+  ctx.fillRect(0,0,W,H);
+  if (!world || !state) { return; }
+  const s = SCALE * devicePixelRatio;
+  const p = state.player;
+  const cx = W/2, cy = H/2;
+  const tx = (wx)=> cx + (wx - p.x)*s;
+  const ty = (wy)=> cy - (wy - p.y)*s; // world y LEFT-positive -> flip
+
+  // grass tint under daylight
+  const dark = state.tod.dark, sky = state.tod.sky;
+  ctx.fillStyle = `rgba(${20+35*sky[0]|0},${40+50*sky[1]|0},${25+60*sky[2]|0},1)`;
+  ctx.fillRect(0,0,W,H);
+
+  // rivers
+  for (const r of world.rivers){
+    ctx.strokeStyle = `rgba(${90-40*dark|0},${140-50*dark|0},${190-40*dark|0},0.85)`;
+    ctx.lineWidth = r[2]*s; ctx.lineCap='round'; ctx.beginPath();
+    for (let i=0;i+1<r.length;i+=2){
+      const X=tx(r[i]), Y=ty(r[i+1]);
+      i? ctx.lineTo(X,Y) : ctx.moveTo(X,Y);
+    }
+    ctx.stroke();
+  }
+  // lanes
+  for (const ln of world.lanes){
+    ctx.strokeStyle = SURF_COL[ln.surface] || SURF_COL[0];
+    ctx.lineWidth = Math.max(4, 2.4*s);
+    ctx.beginPath();
+    ln.pts.forEach((pt,i)=>{
+      const X=tx(pt[0]), Y=ty(pt[1]);
+      i? ctx.lineTo(X,Y) : ctx.moveTo(X,Y);
+    });
+    ctx.stroke();
+  }
+  // bridges: deck + rails on top
+  for (const b of world.bridges){
+    ctx.strokeStyle='#6b7078'; ctx.lineWidth = 3.4*s;
+    ctx.beginPath();
+    for (let i=0;i+1<b.deck.length;i+=2){
+      const X=tx(b.deck[i]), Y=ty(b.deck[i+1]);
+      i? ctx.lineTo(X,Y) : ctx.moveTo(X,Y);
+    }
+    ctx.stroke();
+    ctx.strokeStyle='#9aa3ad'; ctx.lineWidth = Math.max(1, .18*s);
+    ctx.beginPath();
+    for (let i=0;i+1<b.railL.length;i+=2){
+      const X=tx(b.railL[i]), Y=ty(b.railL[i+1]);
+      i? ctx.lineTo(X,Y) : ctx.moveTo(X,Y);
+    }
+    ctx.stroke();
+  }
+  // zones
+  world.zones.forEach((z,i)=>{
+    let mx=0,my=0,n=0;
+    for (let j=0;j+1<z.pts.length;j+=2){ mx+=z.pts[j]; my+=z.pts[j+1]; n++; }
+    mx/=n; my/=n;
+    ctx.fillStyle = (ZONE_COL[z.type]||'#888')+'55';
+    ctx.beginPath(); ctx.arc(tx(mx),ty(my),2.4*s,0,7); ctx.fill();
+    ctx.strokeStyle = (ZONE_COL[z.type]||'#888');
+    ctx.lineWidth = Math.max(2,.4*s);
+    ctx.beginPath();
+    z.pts.forEach((pt,j)=>{
+      const X=tx(pt[0]), Y=ty(pt[1]);
+      j? ctx.lineTo(X,Y) : ctx.moveTo(X,Y);
+    });
+    ctx.stroke();
+  });
+  // trees
+  for (const t of world.trees){
+    ctx.fillStyle = t[2]===2 ? '#5a5f66' : (t[2]===1 ? '#1d3a1f' : '#27542a');
+    ctx.beginPath(); ctx.arc(tx(t[0]),ty(t[1]), .9*s, 0, 7); ctx.fill();
+  }
+  // streetlights (glow at night)
+  if (dark > .35) for (const l of world.lights){
+    ctx.fillStyle='rgba(255,225,140,.35)';
+    ctx.beginPath(); ctx.arc(tx(l[0]),ty(l[1]), 1.6*s, 0, 7); ctx.fill();
+    ctx.fillStyle='#ffe9a8';
+    ctx.beginPath(); ctx.arc(tx(l[0]),ty(l[1]), .35*s, 0, 7); ctx.fill();
+  }
+  // AI agents
+  for (const a of state.agents) drawVehicle(a[0],a[1],a[2],null,'#7d8794');
+  // player: full rig
+  drawRig(p);
+  // darkness overlay
+  if (dark > .01){
+    ctx.fillStyle = `rgba(4,8,18,${dark*.78})`;
+    ctx.fillRect(0,0,W,H);
+  }
+  // headlight cone
+  if (state.dash.lights){
+    const yaw = p.yaw, fx = Math.cos(yaw), fy = -Math.sin(yaw);
+    const rx = Math.sin(yaw), ry = Math.cos(yaw);
+    ctx.fillStyle='rgba(255,244,200,.16)';
+    ctx.beginPath();
+    ctx.moveTo(tx(p.x)+fx*2*s, ty(p.y)+fy*2*s);
+    ctx.lineTo(tx(p.x)+(fx*16+rx*6)*s, ty(p.y)+(fy*16+ry*6)*s);
+    ctx.lineTo(tx(p.x)+(fx*16-rx*6)*s, ty(p.y)+(fy*16-ry*6)*s);
+    ctx.fill();
+  }
+  updateHud();
+}
+
+function drawVehicle(wx,wy,yaw,rig,color){
+  const s = SCALE * devicePixelRatio;
+  const X = cv.width/2 + (wx - state.player.x)*s;
+  const Y = cv.height/2 - (wy - state.player.y)*s;
+  ctx.save(); ctx.translate(X,Y); ctx.rotate(-yaw);
+  ctx.fillStyle = color;
+  const L = rig ? rig.len : 9.5, Wd = rig ? rig.wid : 2.5;
+  ctx.fillRect(-L/2*s, -Wd/2*s, L*s, Wd*s);
+  ctx.fillStyle = '#2c3947';
+  ctx.fillRect((L/2-2.2)*s, -Wd/2*s, 2.2*s, Wd*s);
+  ctx.restore();
+}
+
+function drawRig(p){
+  const s = SCALE * devicePixelRatio;
+  const rig = state.rig;
+  const paint = world.paint;
+  const dirt = p.dirt;
+  const X = cv.width/2, Y = cv.height/2;
+  ctx.save(); ctx.translate(X,Y); ctx.rotate(-p.yaw);
+  const dx = (bx)=> (bx - rig.len/2)*s;
+  const dy = (by)=> (-by)*s;
+  // shell base
+  const base = `rgb(${paint.r*(1-dirt*.55)|0},${paint.g*(1-dirt*.55)|0},${paint.b*(1-dirt*.55)|0})`;
+  ctx.fillStyle = base;
+  ctx.fillRect(-rig.len/2*s, -rig.wid/2*s, rig.len*s, rig.wid*s);
+  for (const pt of rig.parts){
+    const st = pt.st, brk = pt.brk;
+    if (pt.k==='panel'){
+      ctx.fillStyle = `rgba(40,38,35,${.35+.4*st})`;
+      ctx.fillRect(dx(pt.x - pt.w/2), dy(pt.y + pt.h/2), pt.w*s, pt.h*s);
+    } else if (pt.k==='wheel'){
+      ctx.fillStyle='#141519';
+      ctx.beginPath(); ctx.arc(dx(pt.x),dy(pt.y), Math.max(pt.w,pt.h)*.5*s, 0, 7); ctx.fill();
+      ctx.fillStyle='#8f96a2';
+      ctx.beginPath(); ctx.arc(dx(pt.x),dy(pt.y), Math.max(pt.w,pt.h)*.2*s, 0, 7); ctx.fill();
+    } else if (pt.k==='door'){
+      ctx.fillStyle = `rgb(${60-30*st|0},${110-40*st|0},${160-45*st|0})`;
+      const sw = st*.5;
+      ctx.fillRect(dx(pt.x - pt.w/2 + sw), dy(pt.y + pt.h/2), pt.w*s, pt.h*s);
+    } else if (pt.k==='hold'){
+      const drop = st*.5;
+      ctx.fillStyle = `rgb(${150-90*st|0},${155-95*st|0},${165-100*st|0})`;
+      ctx.fillRect(dx(pt.x - pt.w/2), dy(pt.y + pt.h/2 + Math.sign(pt.y)*drop), pt.w*s, pt.h*s);
+    } else if (pt.k==='mirror'){
+      const fold = rig.fold * Math.sign(pt.y) * .4;
+      ctx.fillStyle = brk ? '#5c2626' : '#2e3540';
+      ctx.fillRect(dx(pt.x - pt.w/2), dy(pt.y + pt.h/2 - fold), pt.w*s, pt.h*s);
+    } else if (pt.k==='windscreen'){
+      const cr = rig.crack;
+      ctx.fillStyle = `rgba(${150+60*cr|0},${190+30*cr|0},${215+25*cr|0},${.55+.15*cr})`;
+      ctx.fillRect(dx(pt.x - pt.w/2), dy(pt.y + pt.h/2), Math.max(2,pt.w*s), pt.h*s);
+    } else if (pt.k==='screen'){
+      ctx.fillStyle = `rgba(90,165,255,${.4+.4*state.tod.dark})`;
+      ctx.beginPath(); ctx.arc(dx(pt.x),dy(pt.y), .22*s, 0, 7); ctx.fill();
+    }
+  }
+  // dirt film outline when filthy
+  if (dirt > .25){
+    ctx.strokeStyle = `rgba(84,66,42,${dirt*.6})`;
+    ctx.lineWidth = Math.max(1, .3*s);
+    ctx.strokeRect(-rig.len/2*s, -rig.wid/2*s, rig.len*s, rig.wid*s);
+  }
+  ctx.restore();
+}
+
+function updateHud(){
+  const d = state.dash, a = state.audio, t = state.tod, j = state.job;
+  document.getElementById('spd').textContent = Math.round(d.speed);
+  document.getElementById('gear').textContent = d.gear;
+  const rpmF = Math.min(1, d.rpm / 2300);
+  document.getElementById('rpm').style.width = (rpmF*100)+'%';
+  document.getElementById('rpmv').textContent = Math.round(d.rpm);
+  document.getElementById('fuel').style.width = (j.fuel*100)+'%';
+  document.getElementById('fuelv').textContent = Math.round(j.fuel*100);
+  document.getElementById('money').textContent = Math.round(j.money);
+  document.getElementById('cargo').textContent = Math.round(j.cargo);
+  document.getElementById('dist').textContent = (j.dist/1000).toFixed(1);
+  const autoEl = document.getElementById('auto');
+  autoEl.textContent = state.auto ? 'AUTOPILOT' : 'MANUAL';
+  autoEl.className = state.auto ? '' : 'manual';
+  const hh = String(state.tod.h|0).padStart(2,'0');
+  const mm = String(state.tod.mm|0).padStart(2,'0');
+  document.getElementById('clock').textContent = hh+':'+mm;
+  const ph = document.getElementById('phase');
+  ph.textContent = t.phase; ph.style.color = t.phase==='DAY' ? '#9fc6ff'
+    : t.phase==='NIGHT' ? '#8f9bff' : '#ffbc6e';
+  document.getElementById('rain').textContent = Math.round(state.weather.rain*100);
+  document.getElementById('surface').textContent = state.surf.n;
+  document.getElementById('mu').textContent = state.surf.mu.toFixed(2);
+  document.getElementById('eng').textContent =
+    state.rig.engModel + ' ' + state.rig.disp.toFixed(1) + 'L ' + state.rig.engPos;
+  document.getElementById('seats').textContent = state.rig.seats;
+  document.getElementById('class').textContent = state.class;
+  document.getElementById('firehz').textContent = a.fire.toFixed(0);
+  document.getElementById('b_load').style.width = (a.load*100)+'%';
+  document.getElementById('b_turbo').style.width = (a.turbo*100)+'%';
+  document.getElementById('b_road').style.width = (a.road*100)+'%';
+  const ev = document.getElementById('events');
+  ev.textContent = a.events.map(e=>e.n).join('  ·  ');
+  const flags = [];
+  if (d.warn) flags.push('⚠ warning');
+  if (d.handbrake) flags.push('handbrake');
+  if (d.doorAjar) flags.push('door ajar');
+  if (d.hoodOpen) flags.push('hood open');
+  if (d.garagePart >= 0) flags.push('garage: part '+(d.garagePart+1)+
+    ' '+Math.round(d.garageProgress*100)+'%');
+  document.getElementById('dashflags').textContent = flags.join(' · ');
+}
+</script>
+</body>
+</html>

@@ -41,6 +41,12 @@ The engine bay wears with distance, rpm and dust: a clogged filter or a tired
 belt derates the engine (SERVICE DUE lamp). Open the hood to inspect the
 bay (worst part shown in the HUD).
 
+**Body rig** (Phase 7.8): the vehicle is drawn entirely from its data
+rig — casing panels, doors (swing as they open), mirrors (fold with **M**,
+break on impacts), luggage holds (drop with **J**), wheels, windscreen
+(cracks show after hits), cabin screens (glow at night) — all anchored at
+the attachment points declared in the vehicle JSON.
+
 **Audio** (Phase 7.6): the sim exposes a layered, physics-driven mix —
 cylinder-aware engine firing + harmonic bank + load depth, turbo whine
 (the truck is a 6-cyl turbo per its JSON flavour), intake roar, mechanical
