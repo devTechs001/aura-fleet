@@ -66,6 +66,21 @@ double buildingRadius(const Building& b) {
 
 } // namespace
 
+const MudPatch* mudAt(const EnvironmentWorld& env, double x, double y) {
+    for (const MudPatch& m : env.mudPatches) {
+        const double dx = x - m.x, dy = y - m.y;
+        if (dx * dx + dy * dy < m.r * m.r) return &m;
+    }
+    return nullptr;
+}
+
+const Ford* fordAt(const EnvironmentWorld& env, int lane, double s) {
+    for (const Ford& f : env.fords) {
+        if (f.lane == lane && s >= f.s0 && s <= f.s1) return &f;
+    }
+    return nullptr;
+}
+
 const Building* buildingAt(const EnvironmentWorld& env, double x, double y,
                            double vehicleRadius) {
     for (const Building& b : env.buildings) {
@@ -84,14 +99,18 @@ void generateBuildings(const RoadNetwork& net,
     out.buildings.clear();
     auto fits = [&](double x, double y, double r) {
         if (std::sqrt(x * x + y * y) > 1200.0) return false;
-        // Road corridor: keep clear of every carriageway (wide city roads
-        // push structures further out than the 10 m rural minimum).
+        // Road corridor: keep clear of every carriageway — buildings sit
+        // at least 9 m beyond the road edge (off-road driving + wide
+        // multi-lane roads made the old 3 m margin a wall trap).
         for (std::size_t li = 0; li < net.lanes.size(); ++li) {
             const LaneProjection p =
                 net.projectToLane(static_cast<int>(li), x, y);
             const double clearance =
-                std::max(10.0, 0.5 * net.lanes[li].width + 3.0);
-            if (p.distance >= 0.0 && p.distance < clearance) return false;
+                std::max(15.0, 0.5 * net.lanes[li].width + 9.0);
+            // The EDGE must clear the corridor, not just the centre:
+            // grow the check by the footprint's conservative radius.
+            if (p.distance >= 0.0 && p.distance < clearance + r)
+                return false;
         }
         // Never in water.
         for (const RiverPath& rv : out.rivers) {
@@ -163,7 +182,7 @@ void generateBuildings(const RoadNetwork& net,
              s += cfg.roadsideStride) {
             const LaneSample sm = net.sampleLane(static_cast<int>(li), s);
             const double side = (i % 2 == 0) ? 1.0 : -1.0;
-            const double off = side * ((0.5 * lane.width + 4.0) +
+            const double off = side * ((0.5 * lane.width + 14.0) +
                                        7.0 * j01(i, li * 2.7 + 1.0));
             const double x = sm.x - std::sin(sm.heading) * off;
             const double y = sm.y + std::cos(sm.heading) * off;
@@ -193,6 +212,8 @@ bool loadEnvironment(const std::filesystem::path& path,
     out.rivers.clear();
     out.streetlights.clear();
     out.buildings.clear();
+    out.mudPatches.clear();
+    out.fords.clear();
     // Streetlights: deterministic 45 m grid on paved city lanes (sett),
     // alternating sides — placed regardless of the optional section.
     // NOTE: sampleLane indexes the lane VECTOR; JSON ids may skip (10, 11),
@@ -231,6 +252,38 @@ bool loadEnvironment(const std::filesystem::path& path,
         std::string zerr;
         if (world::JobSystem::loadZones(path, zones, zerr)) {
             generateBuildings(net, zones, bcfg, out);
+        }
+    }
+
+    // Off-road terrain (Phase 7.9d): mud pits + fords. Authored arrays.
+    if (j.contains("environment") && j.at("environment").is_object()) {
+        const json& env = j.at("environment");
+        try {
+            if (env.contains("mudpits") && env.at("mudpits").is_array()) {
+                for (const json& mj : env.at("mudpits")) {
+                    MudPatch m;
+                    m.x = mj.at("x").get<double>();
+                    m.y = mj.at("y").get<double>();
+                    m.r = mj.value("r", 8.0);
+                    if (m.r > 1.0) out.mudPatches.push_back(m);
+                }
+            }
+            if (env.contains("fords") && env.at("fords").is_array()) {
+                for (const json& fj : env.at("fords")) {
+                    Ford f;
+                    f.lane = fj.value("lane", -1);
+                    f.s0 = fj.value("s0", 0.0);
+                    f.s1 = fj.value("s1", 0.0);
+                    if (f.lane >= 0 &&
+                        f.lane < static_cast<int>(net.lanes.size()) &&
+                        f.s1 > f.s0) {
+                        out.fords.push_back(f);
+                    }
+                }
+            }
+        } catch (const std::exception& e) {
+            error = std::string("off-road terrain JSON error: ") + e.what();
+            return false;
         }
     }
 

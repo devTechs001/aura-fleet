@@ -116,6 +116,12 @@ protected:
         ClassDB::bind_method(D_METHOD("get_streetlight_pose", "index"),
                              &AuraSimLoop::getStreetlightPose);
         // buildings (Phase 7.9b)
+        ClassDB::bind_method(D_METHOD("get_mud_count"),
+                             &AuraSimLoop::getMudCount);
+        ClassDB::bind_method(D_METHOD("get_mud_pose", "index"),
+                             &AuraSimLoop::getMudPose);
+        ClassDB::bind_method(D_METHOD("get_mud_radius", "index"),
+                             &AuraSimLoop::getMudRadius);
         ClassDB::bind_method(D_METHOD("get_lane_width", "lane"),
                              &AuraSimLoop::getLaneWidth);
         ClassDB::bind_method(D_METHOD("get_lane_lanes", "lane"),
@@ -433,6 +439,16 @@ public:
     void setHeadlightAuto(bool on) { bridge_.setHeadlightAuto(on); }
     bool isHeadlightAuto() const { return bridge_.headlightAuto(); }
     int getStreetlightCount() const { return bridge_.streetlightCount(); }
+    int getMudCount() const { return bridge_.mudCount(); }
+    Vector2 getMudPose(int index) const {
+        double x = 0, y = 0;
+        bridge_.mudPose(index, x, y);
+        return Vector2(x, y);
+    }
+    float getMudRadius(int index) const {
+        return static_cast<float>(bridge_.mudRadius(index));
+    }
+
     double getLaneWidth(int lane) const {
         return bridge_.laneWidth(lane);
     }

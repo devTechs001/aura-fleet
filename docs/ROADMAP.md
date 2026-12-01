@@ -230,6 +230,21 @@ first (headless-tested), shell rendering second. Research:
   width-aware (wide city roads push everything out). Clients render the
   carriageway width + sub-lane divider markings (3D) and per-lane widths
   (top-down demo).
+- [x] **7.9d Off-road terrain**: **rivers expanded** (4 on the loop) with
+  two **fords** — authored shallow crossings where a river cuts a
+  connector lane (kFordMu 0.70 / roll ×3 / light drag: the truck wades
+  through with a splash instead of drowning; deep water off the ford is
+  unchanged grip-collapse); **six mud pits** off-road (kMudMu 0.35
+  dry-scaled by rain, roll ×6+, extra forward drag, spray, mud_splash
+  one-shot + entries edge-counted); placement audited geometrically
+  (rivers cross ONLY their intended lanes; pits ≥ r+6 m from every
+  lane). **Building corridor made edge-aware** (centre-distance allowed
+  footprints to overhang the road; now the footprint radius grows the
+  clearance — max(15, halfWidth+9) + radius, roadside offset bumped) —
+  caught by the mud drive-in test: a depot wall sat 3 m off the highway
+  shoulder. Sim probes mudAt/fordAt are public + headless-tested;
+  bridge applies the surface overrides + events; clients render mud
+  pools + ford strips (3D) and mud pools (top-down).
 **Exit:** a stranger notices the body, the bay and the world: dirt is earned
 and washed off, garage visits feel like real workmanship, and time/weather/
 surface change how the truck looks, sounds and handles.

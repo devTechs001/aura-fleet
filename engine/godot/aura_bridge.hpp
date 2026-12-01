@@ -135,6 +135,20 @@ public:
     int buildingCount() const {
         return static_cast<int>(env_.buildings.size());
     }
+    // Off-road terrain (Phase 7.9d).
+    int mudCount() const {
+        return static_cast<int>(env_.mudPatches.size());
+    }
+    void mudPose(int i, double& x, double& y) const;
+    double mudRadius(int i) const;
+    int fordCount() const { return static_cast<int>(env_.fords.size()); }
+    int fordLane(int i) const;
+    double fordS0(int i) const;
+    double fordS1(int i) const;
+    // Flat [x0, y0, ...] lane polyline across the ford window.
+    std::vector<double> fordPoly(int i, double stepM = 3.0) const;
+    int mudEntries() const { return mudEntries_; }
+    int fordCrossings() const { return fordCrossings_; }
     void buildingPose(int i, double& x, double& y) const;
     void buildingDims(int i, double& w, double& h) const;
     int buildingFloors(int i) const;
@@ -284,6 +298,11 @@ private:
     world::EnvironmentWorld env_;
     int treeHits_{0};
     int buildingHits_{0};
+    int mudEntries_{0};
+    int fordCrossings_{0};
+    bool mudContact_{false};
+    int prevMudEntries_{0};
+    int prevFordCrossings_{0};
     bool waterContact_{false};
     int waterEntries_{0};
     world::TimeOfDay tod_{};

@@ -98,6 +98,11 @@ bool SimLoopBridge::loadWorld(const std::string& worldJsonPath,
     treeHits_ = 0;
     buildingHits_ = 0;
     waterContact_ = false;
+    mudEntries_ = 0;
+    fordCrossings_ = 0;
+    mudContact_ = false;
+    prevMudEntries_ = false;
+    prevFordCrossings_ = 0;
     waterEntries_ = 0;
     railEvents_ = 0;
     railContact_ = false;
@@ -287,6 +292,20 @@ void SimLoopBridge::stepFrame(double frameDt) {
                         ++buildingHits_;
                     }
                 }
+                // Mud pits (Phase 7.9d): heavy rolling, low grip, spray,
+                // extra forward drag — off-road has consequences.
+                if (world::mudAt(env_, player_.x, player_.y) != nullptr) {
+                    player_.muAxle[0] =
+                        world::kMudMu * (1.0 - 0.25 * weather_.rain01);
+                    player_.muAxle[1] = player_.muAxle[0];
+                    player_.rollResistScale =
+                        world::kMudRollScale + 2.0 * weather_.rain01;
+                    player_.u *= (1.0 - world::kMudDragPerS * dt);
+                    if (!mudContact_) ++mudEntries_;
+                    mudContact_ = true;
+                } else {
+                    mudContact_ = false;
+                }
                 bool inWater = false;
                 const bool onDeck =
                     span != nullptr &&
@@ -301,12 +320,24 @@ void SimLoopBridge::stepFrame(double frameDt) {
                     }
                 }
                 if (inWater) {
-                    // Flooded contact patch: grip collapse + deep drag.
-                    player_.muAxle[0] = world::kWaterMu;
-                    player_.muAxle[1] = world::kWaterMu;
-                    player_.rollResistScale = world::kWaterRollScale;
-                    player_.u *= (1.0 - world::kWaterDragPerS * dt);
-                    if (!waterContact_) ++waterEntries_;
+                    // Fords (7.9d): authored shallow crossings keep most of
+                    // the grip — deep water floods the contact patch.
+                    const world::LaneProjection fp = net_.projectToLane(
+                        playerLane_, player_.x, player_.y);
+                    if (world::fordAt(env_, playerLane_, fp.s) != nullptr) {
+                        player_.muAxle[0] = world::kFordMu;
+                        player_.muAxle[1] = world::kFordMu;
+                        player_.rollResistScale = world::kFordRollScale;
+                        player_.u *= (1.0 - world::kFordDragPerS * dt);
+                        if (!waterContact_) ++fordCrossings_; // entry edge
+                    } else {
+                        // Deep water: grip collapse + strong drag.
+                        player_.muAxle[0] = world::kWaterMu;
+                        player_.muAxle[1] = world::kWaterMu;
+                        player_.rollResistScale = world::kWaterRollScale;
+                        player_.u *= (1.0 - world::kWaterDragPerS * dt);
+                        if (!waterContact_) ++waterEntries_;
+                    }
                     waterContact_ = true;
                 } else {
                     waterContact_ = false;
@@ -378,6 +409,16 @@ void SimLoopBridge::stepFrame(double frameDt) {
                         {"building_hit",
                          std::clamp(absUNow / 12.0, 0.4, 1.0)});
                     prevBuildingHits_ = buildingHits_;
+                }
+                if (mudEntries_ != prevMudEntries_) {
+                    audioEvents_.push_back(
+                        {"mud_splash", std::clamp(absUNow / 10.0, 0.3, 1.0)});
+                    prevMudEntries_ = mudEntries_;
+                }
+                if (fordCrossings_ != prevFordCrossings_) {
+                    audioEvents_.push_back(
+                        {"ford_cross", std::clamp(absUNow / 8.0, 0.3, 1.0)});
+                    prevFordCrossings_ = fordCrossings_;
                 }
                 if (railEvents_ != prevRailEvents_) {
                     (void)world::rigImpact(rig_, absUNow * 0.6);
@@ -592,6 +633,46 @@ void SimLoopBridge::buildingDims(int i, double& w, double& h) const {
 int SimLoopBridge::buildingFloors(int i) const {
     if (i < 0 || i >= static_cast<int>(env_.buildings.size())) return 0;
     return env_.buildings[static_cast<std::size_t>(i)].floors;
+}
+
+// --- off-road terrain (Phase 7.9d) -----------------------------------------
+void SimLoopBridge::mudPose(int i, double& x, double& y) const {
+    if (i < 0 || i >= static_cast<int>(env_.mudPatches.size())) return;
+    x = env_.mudPatches[static_cast<std::size_t>(i)].x;
+    y = env_.mudPatches[static_cast<std::size_t>(i)].y;
+}
+
+double SimLoopBridge::mudRadius(int i) const {
+    if (i < 0 || i >= static_cast<int>(env_.mudPatches.size())) return 0.0;
+    return env_.mudPatches[static_cast<std::size_t>(i)].r;
+}
+
+int SimLoopBridge::fordLane(int i) const {
+    if (i < 0 || i >= static_cast<int>(env_.fords.size())) return -1;
+    return env_.fords[static_cast<std::size_t>(i)].lane;
+}
+
+double SimLoopBridge::fordS0(int i) const {
+    if (i < 0 || i >= static_cast<int>(env_.fords.size())) return 0.0;
+    return env_.fords[static_cast<std::size_t>(i)].s0;
+}
+
+double SimLoopBridge::fordS1(int i) const {
+    if (i < 0 || i >= static_cast<int>(env_.fords.size())) return 0.0;
+    return env_.fords[static_cast<std::size_t>(i)].s1;
+}
+
+std::vector<double> SimLoopBridge::fordPoly(int i, double stepM) const {
+    std::vector<double> out;
+    if (i < 0 || i >= static_cast<int>(env_.fords.size()) || stepM <= 0)
+        return out;
+    const world::Ford& f = env_.fords[static_cast<std::size_t>(i)];
+    for (double s = f.s0; s <= f.s1 + 1e-9; s += stepM) {
+        const world::LaneSample p = net_.sampleLane(f.lane, s);
+        out.push_back(p.x);
+        out.push_back(p.y);
+    }
+    return out;
 }
 
 int SimLoopBridge::buildingKind(int i) const {

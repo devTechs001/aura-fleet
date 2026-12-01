@@ -71,6 +71,9 @@ A **headless, deterministic vehicle simulation** in plain C++ (no engine, no GPU
   FOV widening, g-sway, look-ahead, brake dive, roughness shake) and the
   physical sounds — pneumatic brake-release hiss, jake-brake rasp, air
   door hiss, gear shifts, blowouts
+- **Off-road terrain (Phase 7.9d)**: four rivers with two forded
+  shallow crossings (wade through, splash, keep most grip), six mud
+  pits that drag you down off-road — deep water still drowns you
 - **Multi-lane roads (Phase 7.9c)**: carriageways with 1–8 sub-lanes
   (city up to 8 × 3.5 m, forest single-track), divider markings, AI
   traffic keeping to the right lane with smooth drift-in

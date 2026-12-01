@@ -313,6 +313,25 @@ struct GameServer {
             }
             o << "]}";
         }
+        o << "],\"mudpits\":[";
+        for (int m = 0; m < bridge.mudCount(); ++m) {
+            double mx2 = 0.0, my2 = 0.0;
+            bridge.mudPose(m, mx2, my2);
+            if (m) o << ",";
+            o << "[" << mx2 << "," << my2 << "," << bridge.mudRadius(m)
+              << "]";
+        }
+        o << "],\"fords\":[";
+        for (int f = 0; f < bridge.fordCount(); ++f) {
+            const std::vector<double> fp = bridge.fordPoly(f, 3.0);
+            if (f) o << ",";
+            o << "[";
+            for (std::size_t k = 0; k < fp.size(); ++k) {
+                if (k) o << ",";
+                o << fp[k];
+            }
+            o << "]";
+        }
         o << "],\"buildings\":[";
         for (int b2 = 0; b2 < bridge.buildingCount(); ++b2) {
             double bx = 0.0, by = 0.0, bw = 0.0, bh = 0.0;

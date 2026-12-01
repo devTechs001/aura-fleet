@@ -36,7 +36,7 @@ AURA_TEST(buildings_generate_deterministically_near_zones_and_roads) {
         "worlds/four_biome_loop.json");
     // Deterministic: identical placement across loads.
     EXPECT_TRUE(a.buildings.size() == b.buildings.size());
-    EXPECT_TRUE(a.buildings.size() > 40); // 6 zones x ~7 + roadside
+    EXPECT_TRUE(a.buildings.size() > 28); // zones + roadside (edge-clear)
     double sum = 0.0;
     for (const world::Building& bl : a.buildings)
         sum += bl.x + bl.y + bl.w + bl.h;
@@ -59,7 +59,7 @@ AURA_TEST(buildings_clear_the_road_corridor_water_and_each_other) {
             const world::LaneProjection p =
                 net.projectToLane(static_cast<int>(li), bl.x, bl.y);
             if (p.distance >= 0.0)
-                EXPECT_TRUE(p.distance >= 9.99);
+                EXPECT_TRUE(p.distance >= 14.99);
         }
         // Not in water.
         for (const world::RiverPath& rv : env.rivers) {

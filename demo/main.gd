@@ -227,6 +227,11 @@ func _draw() -> void:
 			pos + fwd * (hl + 14.0) + right * 5.0,
 		])
 		draw_colored_polygon(cone, Color(1.0, 0.97, 0.85, 0.22))
+	# Mud pits (7.9d).
+	for mi in sim.get_mud_count():
+		var mp := sim.get_mud_pose(mi)
+		draw_circle(Vector2(mp.x, -mp.y), sim.get_mud_radius(mi),
+				Color(0.28, 0.22, 0.15))
 	# Buildings (7.9b): footprints by kind, windows lit at night.
 	for bi in sim.get_building_count():
 		var bp := sim.get_building_pose(bi)

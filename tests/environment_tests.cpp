@@ -33,8 +33,8 @@ AURA_TEST(environment_parses_and_generates_deterministically) {
         EXPECT_NEAR(a.trees[i].x, b.trees[i].x, 1e-12);
         EXPECT_NEAR(a.trees[i].y, b.trees[i].y, 1e-12);
     }
-    // Two rivers under the two bridges.
-    EXPECT_NEAR(static_cast<double>(a.rivers.size()), 2.0, 1e-9);
+    // Two rivers under the two bridges + two forded rivers (7.9d).
+    EXPECT_NEAR(static_cast<double>(a.rivers.size()), 4.0, 1e-9);
     EXPECT_NEAR(a.rivers[0].width, 6.0, 1e-9);
 }
 
@@ -173,6 +173,11 @@ AURA_TEST(bridge_deck_crosses_the_creek_staying_dry) {
             sawBridge = true;
             if (br.waterContact()) waterOnDeck += 1.0 / 60.0;
         }
+        // Stop once the Creek crossing is behind us: this simple
+        // wrap-aiming controller overshoots the lane-0 seam, and the
+        // (intentional) forded rivers now live out there — this test is
+        // about the deck, not the seam.
+        if (sawBridge && pj.s > 800.0) break;
     }
     EXPECT_TRUE(sawBridge);
     // The deck keeps the truck dry for the whole crossing.
