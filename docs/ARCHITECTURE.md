@@ -376,11 +376,31 @@ shift: 0–50 km/h 11.9 → **9.9 s**, 80→0 stop 35.7 → **35.0 m**.
 * Test note: stop-distance comparisons must step at 1 kHz — coarse 60 Hz
   frames break the ABS/thermal interplay (locked-wheel slip power spikes).
 
-## 16. Testing Strategy
+## 16. Environment: Trees, Forests & Rivers (Phase 7.4)
+
+* **Placement** (`world::environment`): world JSON `environment` — forest
+  cluster specs (lane, s-window, side, count, offsets, spread, kind) expand
+  deterministically along the network (irrational golden-ratio longitudinal
+  step + sinusoidal lateral jitter, **no RNG** — reload byte-identical);
+  explicit landmark trees; rivers as width polylines generated to pass
+  under the bridges.
+* **Mechanics**: trunk discs (`treeAt`) — the bridge adapter pushes the
+  player out of the disc and reflects the velocity component toward the
+  trunk (restitution −0.10), edge-counted `treeHits`; rivers
+  (`riverAt`) flood the contact patch (μ 0.25, roll ×20, extra u decay,
+  edge-counted `waterEntries`) — **suppressed while on a bridge deck**
+  (span s-window AND |lateral| ≤ deck half-extent), which is how decks
+  carry the lane over the water; off-lane ground resolves to
+  `SurfaceType::Grass` (field Crr 0.12, μ 0.55 from the measured table).
+* Player-only: AI agents follow lanes and never query the environment.
+* 3D rendering (SSR water, tree billboards/meshes) belongs to the shell
+  slice; the sim exposes poses, kinds, flow polylines and contact state.
+
+## 17. Testing Strategy
 
 1. **Unit** (`tests/`): math invariants, curve peaks, thermal blow-out, ABS lock prevention, shift hysteresis, ECS lifecycle, event dispatch, replay round-trips, JSON loader validation, Jolt raycasts/slope/patch-μ, grade load shift, hill-mode downshift, articulation stability / jackknife / reverse instability, 6-DOF chassis (settle / brake / step-steer / tilt-table rollover band, 6×2/8×4 settle
   + launch, split-μ diff lock, wall-crash damage / low-speed tap / rear crash /
-  engine + brake derates) (102 tests, < 6 s).
+  engine + brake derates) (108 tests, < 6 s).
 2. **Scenario bounds** (`aura_sim_cli`): physical plausibility windows (e.g. braking distance 22–60 m, grade climb/descent bounds) — run in CI.
 3. **Determinism** (`aura_sim_cli determinism`, `replay-check`): bit-identical replay, per-vehicle hash match — run in CI.
 4. **Data validation** (`aura_sim_cli vehicles`): every JSON definition parses and validates — run in CI.

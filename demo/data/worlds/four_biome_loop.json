@@ -994,5 +994,84 @@
       "name": "River bridge",
       "railOffset": 2.75
     }
-  ]
+  ],
+  "environment": {
+    "forests": [
+      {
+        "lane": 6,
+        "s0": 60,
+        "s1": 560,
+        "side": 1,
+        "count": 14,
+        "spread": 8,
+        "minOffset": 7,
+        "maxOffset": 22,
+        "kind": 1
+      },
+      {
+        "lane": 6,
+        "s0": 60,
+        "s1": 560,
+        "side": -1,
+        "count": 14,
+        "spread": 8,
+        "minOffset": 7,
+        "maxOffset": 22,
+        "kind": 1
+      },
+      {
+        "lane": 4,
+        "s0": 100,
+        "s1": 900,
+        "side": 1,
+        "count": 12,
+        "spread": 10,
+        "minOffset": 6,
+        "maxOffset": 20,
+        "kind": 0
+      },
+      {
+        "lane": 0,
+        "s0": 120,
+        "s1": 900,
+        "side": 1,
+        "count": 10,
+        "spread": 12,
+        "minOffset": 8,
+        "maxOffset": 26,
+        "kind": 0
+      }
+    ],
+    "trees": [],
+    "rivers": [
+      {
+        "name": "Creek",
+        "width": 6.0,
+        "points": [
+          [
+            240.0,
+            -480.0
+          ],
+          [
+            240.0,
+            -720.0
+          ]
+        ]
+      },
+      {
+        "name": "River",
+        "width": 12.0,
+        "points": [
+          [
+            149.99999999999997,
+            440.0
+          ],
+          [
+            150.00000000000003,
+            760.0
+          ]
+        ]
+      }
+    ]
+  }
 }

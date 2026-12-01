@@ -109,9 +109,16 @@ first (headless-tested), shell rendering second. Research:
   graze speed scrub, edge-counted rail-hit events), deck + rail polylines
   exposed for the shell; the demo colors roads by surface and renders the
   two loop bridges (Creek/River) with rails
-- [ ] **7.4 Environment**: grass/trees/forest/river placement tags in world
-  JSON; rivers via Waterways-style flow meshes; water = SSR (WorldEnvironment)
-  with the gd_planar_reflections addon as the planar upgrade path
+- [x] **7.4 Environment**: `environment` section in world JSON — forest
+  clusters along lanes (deterministic golden-ratio placement, no RNG; same
+  JSON → same world, verified) + explicit landmark trees + rivers as width
+  polylines; **trees are solid** (trunk-disc collision: push-out + velocity
+  reflection with restitution, edge-counted hits); **rivers flood the
+  contact patch** (grip 0.25 + deep drag, edge-counted entries) but **the
+  bridge decks carry the lane over them** (deck suppression within its
+  lateral extent); off-lane ground is **Grass** (measured field Crr 0.12,
+  μ 0.55 — off-road is punishing); demo draws grass/rivers/trees; shell
+  water rendering (SSR / gd_planar_reflections) noted for the 3D slice
 - [ ] **7.5 Day/night + lighting**: time-of-day model (sun elevation/azimuth,
   ambient/dawn/dusk color bands, headlight auto-on, streetlight windows at
   junctions, visibility factor into weather); wet-road night sheen (shell:

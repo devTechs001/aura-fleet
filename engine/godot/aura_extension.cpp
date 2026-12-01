@@ -73,6 +73,23 @@ protected:
                              &AuraSimLoop::getBridgePoly);
         ClassDB::bind_method(D_METHOD("get_bridge_rail", "bridge", "side"),
                              &AuraSimLoop::getBridgeRail);
+        // environment (Phase 7.4): trees, rivers, water
+        ClassDB::bind_method(D_METHOD("get_tree_count"),
+                             &AuraSimLoop::getTreeCount);
+        ClassDB::bind_method(D_METHOD("get_tree_pose", "tree"),
+                             &AuraSimLoop::getTreePose);
+        ClassDB::bind_method(D_METHOD("get_tree_kind", "tree"),
+                             &AuraSimLoop::getTreeKind);
+        ClassDB::bind_method(D_METHOD("get_river_count"),
+                             &AuraSimLoop::getRiverCount);
+        ClassDB::bind_method(D_METHOD("get_river_poly", "river"),
+                             &AuraSimLoop::getRiverPoly);
+        ClassDB::bind_method(D_METHOD("get_tree_hits"),
+                             &AuraSimLoop::getTreeHits);
+        ClassDB::bind_method(D_METHOD("is_in_water"),
+                             &AuraSimLoop::isInWater);
+        ClassDB::bind_method(D_METHOD("get_water_entries"),
+                             &AuraSimLoop::getWaterEntries);
         ClassDB::bind_method(D_METHOD("step_seconds", "dt"),
                              &AuraSimLoop::stepSeconds);
         // player
@@ -238,6 +255,28 @@ public:
     bool isOnBridge() const { return bridge_.onBridge(); }
     int getRailEvents() const { return bridge_.railEvents(); }
     int getBridgeCount() const { return bridge_.bridgeCount(); }
+
+    // --- environment (Phase 7.4) ---------------------------------------------
+    int getTreeCount() const { return bridge_.treeCount(); }
+    Vector2 getTreePose(int tree) const {
+        double x = 0, y = 0;
+        bridge_.treePose(tree, x, y);
+        return Vector2(x, y);
+    }
+    int getTreeKind(int tree) const { return bridge_.treeKind(tree); }
+    int getRiverCount() const { return bridge_.riverCount(); }
+    PackedVector2Array getRiverPoly(int river) const {
+        const std::vector<double> p = bridge_.riverPoly(river);
+        PackedVector2Array arr;
+        arr.resize(p.size() / 2);
+        for (std::size_t i = 0; i + 1 < p.size(); i += 2) {
+            arr.set(i / 2, Vector2(p[i], p[i + 1]));
+        }
+        return arr;
+    }
+    int getTreeHits() const { return bridge_.treeHits(); }
+    bool isInWater() const { return bridge_.waterContact(); }
+    int getWaterEntries() const { return bridge_.waterEntries(); }
     PackedVector2Array getBridgePoly(int bridge) const {
         const std::vector<double> p = bridge_.bridgePoly(bridge);
         PackedVector2Array arr;
