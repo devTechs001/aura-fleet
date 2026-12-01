@@ -28,8 +28,10 @@
 #include "aura/rt/paths.hpp"
 #include "aura/rt/scene.hpp"
 #include "aura/rt/vehicle_defs.hpp"
+#include "aura/sim/combo_vehicle.hpp"
 #include "aura/sim/grade_scenario.hpp"
 #include "aura/sim/telemetry.hpp"
+#include "aura/sim/trailer_params.hpp"
 #include "aura/sim/vehicle_sim.hpp"
 
 using namespace aura;
@@ -531,8 +533,147 @@ int runGrade(const Options& opt) {
     return ok ? 0 : 1;
 }
 
+// ------------------------------------------------------- phase-3: combo
+
+// Tractor + semitrailer articulation tour: cruise stability, a steady
+// corner (dynamic articulation vs the kinematic reference, off-tracking),
+// then a reversing maneuver. Demonstrates the fifth-wheel constraint and
+// its emergent behaviors end-to-end.
+int runCombo(const Options& opt) {
+    sim::CombinationParams p;
+    p.tractor = sim::defaultRigidTruck();
+    p.trailer = sim::defaultSemitrailer();
+    p.hitchCh = p.tractor.b;
+    if (opt.surfaceMu > 0.0) p.tractor.muSurface = opt.surfaceMu;
+
+    sim::CombinationState st = sim::makeCombinationState(p);
+    core::FixedStepClock clock(kSimHz);
+
+    sim::ComboCsvWriter* csv = nullptr;
+    sim::ComboCsvWriter csvWriter{opt.csv};
+    if (opt.csv && csvWriter.ok()) csv = &csvWriter;
+
+    const double frameDt = 1.0 / 60.0;
+    std::uint64_t stepCount = 0;
+    const int decimate = 5; // 200 Hz telemetry rows
+
+    // Metrics (sampled from the step loop; printed at the end).
+    double maxBetaCruiseDeg = 0.0;
+    double betaCornerDeg = 0.0, kinCornerDeg = 0.0, offtrackCorner = 0.0;
+    double betaReverseDeg = 0.0, backedM = 0.0;
+    bool reverseGateSampled = false;
+    int reverseGear = 0;
+    int jackknifeEvents = 0;
+
+    enum class Phase { Cruise, Corner, BrakeToStop, Reverse };
+    Phase phase = Phase::Cruise;
+    const double tCorner = 35.0; // steer-on time
+    double cornerEndT = 0.0;     // sampled when cornering ends
+    double x0 = st.tractor.x;
+
+    for (double t = 0.0; t < 95.0; t += frameDt) {
+        clock.advance(frameDt);
+        clock.tick([&](double dt) {
+            sim::CombinationInputs in;
+            if (phase == Phase::Cruise) {
+                in.tractor.throttle =
+                    st.tractor.u < 50.0 * kKmh
+                        ? std::clamp((50.0 * kKmh - st.tractor.u) * 0.4, 0.0, 1.0)
+                        : 0.15;
+            } else if (phase == Phase::Corner) {
+                in.tractor.steer = 0.06; // ~3.6 deg: inside the grip limit
+                in.tractor.throttle = 0.35;
+            } else if (phase == Phase::BrakeToStop) {
+                in.tractor.brake = 0.6;
+            } else {
+                in.tractor.reverse = true;
+                in.tractor.steer = 0.03;
+                backedM = std::fabs(st.tractor.x - x0);
+                // Sample the articulation at the 12 m gate: braking to a stop
+                // afterwards kinematically amplifies beta as u -> 0 (the rig
+                // pivots about the hitch), which is not the quantity we test.
+                if (!reverseGateSampled && backedM >= 12.0) {
+                    reverseGateSampled = true;
+                    betaReverseDeg = core::radToDeg(st.beta);
+                }
+                // Reverse ~12 m (the instability grows with distance), then
+                // hold with the brake like a driver completing the maneuver.
+                if (backedM < 12.0) {
+                    in.tractor.throttle = st.tractor.u < -2.0 ? 0.0 : 0.5;
+                } else {
+                    in.tractor.throttle = 0.0;
+                    in.tractor.brake = st.tractor.u < -0.05 ? 0.6 : 0.3;
+                }
+            }
+            sim::stepCombination(p, st, in, dt);
+            if (csv && (stepCount % static_cast<std::uint64_t>(decimate)) == 0) {
+                sim::ComboTelemetryRow row;
+                sim::captureComboTelemetry(st, row);
+                csv->write(row);
+            }
+            ++stepCount;
+        });
+
+        if (phase == Phase::Cruise && t > tCorner - 5.0) {
+            maxBetaCruiseDeg =
+                std::max(maxBetaCruiseDeg, std::fabs(core::radToDeg(st.beta)));
+        }
+        if (phase == Phase::Corner) {
+            betaCornerDeg = core::radToDeg(st.beta);
+            kinCornerDeg = core::radToDeg(sim::steadyStateArticulation(
+                st.tractor.u, st.tractor.r, p.tractor.b, p.hitchCh,
+                p.trailer.hitchToAxleM));
+            const double vh = st.tractor.v - st.tractor.r * p.hitchCh;
+            const double ut = st.tractor.u * std::cos(st.beta) + vh * std::sin(st.beta);
+            const double rT = st.tractor.r + st.betaRate;
+            if (std::fabs(st.tractor.r) > 1e-4 && std::fabs(rT) > 1e-4 &&
+                st.tractor.u * ut > 0.0) {
+                offtrackCorner = st.tractor.u / st.tractor.r - ut / rT;
+            }
+        }
+        if (phase == Phase::Cruise && t >= tCorner) {
+            phase = Phase::Corner;
+            cornerEndT = t; // stamped once at entry (sampling must not refresh it)
+        } else if (phase == Phase::Corner && t >= cornerEndT + 27.0) {
+            phase = Phase::BrakeToStop;
+        } else if (phase == Phase::BrakeToStop && std::fabs(st.tractor.u) < 0.05) {
+            phase = Phase::Reverse;
+            jackknifeEvents = st.jackknifeEvents;
+            x0 = st.tractor.x;
+        }
+    }
+    reverseGear = st.tractor.drivetrain.gear;
+    if (!reverseGateSampled) betaReverseDeg = core::radToDeg(st.beta);
+    jackknifeEvents = st.jackknifeEvents; // count everything for reporting
+
+    if (!opt.quiet) {
+        std::printf("scenario: combo (19 t tractor + 26 t semitrailer, mu %.2f)\n",
+                    p.tractor.muSurface);
+        std::printf("  cruise 50 km/h straight: max |articulation| %.2f deg\n",
+                    maxBetaCruiseDeg);
+        std::printf("  corner (3.6 deg steer): articulation %+.2f deg "
+                    "(kinematic %+.2f deg), off-tracking %.2f m\n",
+                    betaCornerDeg, kinCornerDeg, offtrackCorner);
+        std::printf("  reverse: backed %.1f m, articulation %+.2f deg, gear %d\n",
+                    backedM, betaReverseDeg, reverseGear);
+        std::printf("  jackknife events: %d\n", jackknifeEvents);
+    }
+
+    bool ok = true;
+    ok &= maxBetaCruiseDeg < 1.0;
+    ok &= betaCornerDeg < 0.0;
+    ok &= std::fabs(betaCornerDeg / kinCornerDeg - 1.0) <= 0.30;
+    ok &= offtrackCorner > 0.05;
+    ok &= reverseGear == -1;
+    ok &= backedM >= 10.0 && backedM < 20.0;
+    ok &= betaReverseDeg < -1.0 && betaReverseDeg > -12.0;
+    ok &= st.jackknifeEvents == 0; // tour stays inside the grip envelope
+    if (!opt.quiet) std::printf("  %s\n", ok ? "PASS" : "FAIL: bounds violated");
+    return ok ? 0 : 1;
+}
+
 void printHelp() {
-    std::printf("AuraFleet 3D headless vehicle simulator (Phase 0-1)\n\n"
+    std::printf("AuraFleet 3D headless vehicle simulator (Phase 0-3)\n\n"
                 "scenarios:\n"
                 "  accel        full-throttle acceleration benchmark\n"
                 "  brake        80 km/h emergency stop with ABS\n"
@@ -545,7 +686,8 @@ void printHelp() {
                 "  vehicles     validate data/vehicle JSON definitions\n"
                 "  drive        run a data-defined scene (ECS spawn + scripts)\n"
                 "  replay-check record a scene drive, replay it, verify hashes\n"
-                "  grade        6% climb + descent with engine brake vs retarder\n\n"
+                "  grade        6% climb + descent with engine brake vs retarder\n"
+                "  combo        tractor + semitrailer articulation tour\n\n"
                 "options:\n"
                 "  --surface MU     override surface friction\n"
                 "  --csv FILE       write telemetry CSV\n"
@@ -626,6 +768,7 @@ int main(int argc, char** argv) {
     if (s == "drive") return runDrive(opt);
     if (s == "replay-check") return runReplayCheck(opt);
     if (s == "grade") return runGrade(opt);
+    if (s == "combo") return runCombo(opt);
     printHelp();
     return 0;
 }

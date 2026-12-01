@@ -47,7 +47,7 @@ aura-fleet/
 │                               blowout, traction, coach, tire-curve,
 │                               determinism, vehicles, drive, replay-check,
 │                               grade
-├── tests/                  49 unit tests (core + sim + rt + jolt)
+├── tests/                  57 unit tests (core + sim + combo + rt + jolt)
 ├── tools/                  Python: tire_curves.py, plot_run.py
 ├── data/                   vehicle defs (JSON), scenes, schema docs
 ├── third_party/nlohmann/   vendored single-header JSON (v3.11.3, MIT)
@@ -135,7 +135,46 @@ authority**; the vehicle dynamics stay in AuraSim (planar integrator):
   engine-agnostic layers, keeping the Phase-5 engine gate reversible.
 * Dynamic 6-DOF chassis bodies are Phase 3 (see roadmap).
 
-## 8. Phase-0 → Phase-3 upgrade path (same interfaces)
+## 8. Tractor-Trailer Articulation (Phase 3)
+
+`sim::stepCombination` couples the proven planar tractor model to a semitrailer
+through a **fifth-wheel constraint solved as a 1-DOF Lagrange multiplier**
+(`src/aura/sim/combo_vehicle.cpp`, ~1 kHz, deterministic):
+
+* **Kinematics.** The hitch sits `ch` behind the tractor CG; hitch velocity in
+  the trailer frame gives the trailer axle slip
+  `alphaT = atan2(w_h - r_t*da, |u_t|)` with `r_t = r + beta_dot`. The trailer
+  yaw inertia is `Iz2` with the kingpin `d2` ahead of the trailer CG and the
+  axle `da` behind the hitch.
+* **Constraint force.** Matching the hitch-point lateral acceleration on both
+  sides gives a closed form for the kingpin lateral force
+  `Fhy = (K1 - cos(b)*Fyt*C3) / (C1 + cos(b)^2 * C2)` with the effective-mass
+  compliance terms `C1 = 1/m1 + ch^2/Iz1`, `C2 = 1/m2 + d2^2/Iz2`,
+  `C3 = 1/m2 - d2*(da-d2)/Iz2` and `K1` the free (no-hitch-force) tractor-side
+  hitch acceleration. The tractor feels `-Fhy` and a `+ch*Fhy` yaw moment; the
+  trailer yaw responds through `d2*Fhy_t - (da-d2)*Fyt`. Push/pull, off-tracking
+  and the articulation angle all EMERGE from this one force — nothing is
+  scripted.
+* **Implicit articulation solve.** The trailer-tire ↔ articulation-rate loop is
+  numerically stiff at 1 kHz (slip → force → yaw rate → slip, loop gain ≫ 1).
+  Each step bisects for the articulation rate `beta_dot` that closes the trailer
+  yaw dynamics on themselves *within* the step (the residual is strictly
+  monotone, so the root is unique). This removes a step-scale limit cycle in
+  `Fyt`/`Fhy` that otherwise winds the articulation angle.
+* **Emergent behaviors (tested):** steady articulation tracks the kinematic
+  reference `atan(r*(b-ch-da)/u)` within ±20% at moderate steer; off-tracking is
+  positive and grows with steer; hard steer at 50 km/h exceeds the loaded rear
+  axle's grip (load sensitivity!) and the combination **spins into a jackknife**
+  (`beta` past ±45°, `jackknifeEvents` edge-counted); reversing articulates the
+  other way and is **inherently unstable** — articulation grows exponentially
+  with reversed distance (2× distance ⇒ ~3× angle).
+* **Documented v1 approximations:** lateral/yaw hitch coupling exact,
+  longitudinal hitch force neglected (trailer axle free-rolling, unbraked);
+  quasi-static loads (static kingpin transfer `m2*g*(da-d2)/da` onto the tractor
+  rear axle); rollover needs the Phase-3 6-DOF chassis (below). TC is
+  slip-direction-aware so reverse launches are governed like forward ones.
+
+## 9. Phase-0 → Phase-3 upgrade path (same interfaces)
 
 | Now (planar axle model) | Phase 3 (rigid-body model) |
 |---|---|
@@ -147,7 +186,7 @@ authority**; the vehicle dynamics stay in AuraSim (planar integrator):
 
 Because tests assert **physical bounds** (stopping distances, slip targets, grip ceilings) rather than bit-exact trajectories (except the determinism test), the upgrade path can rewrite internals without rewriting the test suite.
 
-## 9. Coding Standards
+## 10. Coding Standards
 
 * C++20, no exceptions outside allocation failure; no RTTI in sim.
 * Warnings: `-Wall -Wextra -Wpedantic` clean.
@@ -156,9 +195,9 @@ Because tests assert **physical bounds** (stopping distances, slip targets, grip
 * Every new physics behavior ships with (a) a unit test with physical bounds, (b) a CLI scenario demonstrating it, (c) a telemetry column if observable.
 * Commits: imperative mood, reference roadmap phase (`roadmap: P2 …`).
 
-## 10. Testing Strategy
+## 11. Testing Strategy
 
-1. **Unit** (`tests/`): math invariants, curve peaks, thermal blow-out, ABS lock prevention, shift hysteresis, ECS lifecycle, event dispatch, replay round-trips, JSON loader validation, Jolt raycasts/slope/patch-μ, grade load shift, hill-mode downshift (49 tests, < 1 s).
+1. **Unit** (`tests/`): math invariants, curve peaks, thermal blow-out, ABS lock prevention, shift hysteresis, ECS lifecycle, event dispatch, replay round-trips, JSON loader validation, Jolt raycasts/slope/patch-μ, grade load shift, hill-mode downshift, articulation stability / jackknife / reverse instability (57 tests, < 2 s).
 2. **Scenario bounds** (`aura_sim_cli`): physical plausibility windows (e.g. braking distance 22–60 m, grade climb/descent bounds) — run in CI.
 3. **Determinism** (`aura_sim_cli determinism`, `replay-check`): bit-identical replay, per-vehicle hash match — run in CI.
 4. **Data validation** (`aura_sim_cli vehicles`): every JSON definition parses and validates — run in CI.

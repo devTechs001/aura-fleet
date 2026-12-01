@@ -26,7 +26,9 @@ add_library(aura_sim
     src/aura/sim/drivetrain.cpp
     src/aura/sim/tire_thermal.cpp
     src/aura/sim/vehicle_params.cpp
+    src/aura/sim/trailer_params.cpp
     src/aura/sim/vehicle_sim.cpp
+    src/aura/sim/combo_vehicle.cpp
     src/aura/sim/telemetry.cpp
 )
 target_link_libraries(aura_sim PUBLIC aura_core)
@@ -84,6 +86,7 @@ add_executable(aura_tests
     tests/main.cpp
     tests/core_tests.cpp
     tests/sim_tests.cpp
+    tests/combo_tests.cpp
     tests/rt_tests.cpp
     tests/jolt_tests.cpp
 )

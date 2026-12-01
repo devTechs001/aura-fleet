@@ -16,6 +16,11 @@ double effectiveLoadFactor(double Fz, double Fz0, double loadSensitivity) {
     return std::clamp(1.0 - loadSensitivity * (Fz / Fz0 - 1.0), 0.45, 1.30);
 }
 
+double slidingLateralFactor(double kappa) {
+    const double s = std::clamp((std::fabs(kappa) - 0.6) / 0.35, 0.0, 1.0);
+    return 1.0 - 0.85 * s;
+}
+
 TireOutput evalTire(const TireParams& p, const TireInput& ti) {
     TireOutput out;
     if (ti.Fz <= 200.0) {
@@ -37,8 +42,9 @@ TireOutput evalTire(const TireParams& p, const TireInput& ti) {
                                    (Fy0 * Fy0) / (Dy * Dy + 1e-9));
     const double scale = denom > 1.0 ? 1.0 / denom : 1.0;
 
+    const double slide = slidingLateralFactor(ti.kappa);
     out.Fx = Fx0 * scale;
-    out.Fy = Fy0 * scale;
+    out.Fy = Fy0 * scale * slide;
     out.FxMax = Dx;
     out.FyMax = Dy;
     out.combinedScale = scale;
