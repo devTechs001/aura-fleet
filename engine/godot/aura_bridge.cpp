@@ -29,6 +29,7 @@ bool SimLoopBridge::loadWorld(const std::string& worldJsonPath,
     }
     aiParams_ = def.params;
     playerParams_ = def.params;
+    playerClass_ = def.vehicleClass;
     agents_.clear();
     agents_.resize(static_cast<std::size_t>(agentCount));
     for (std::size_t i = 0; i < agents_.size(); ++i) {
@@ -247,6 +248,78 @@ void SimLoopBridge::stepFrame(double frameDt) {
                 dash_ = world::computeDashboard(player_, cockpit_,
                                                 cockpitView_);
                 job_.decorateDashboard(dash_, bay_, body_);
+                // Audio one-shots (Phase 7.6): edges across this substep.
+                const int shiftsNow = player_.drivetrain.shifts;
+                if (shiftsNow != prevShifts_) {
+                    audioEvents_.push_back({"gear_shift", 0.5});
+                    prevShifts_ = shiftsNow;
+                }
+                const double absUNow = std::fabs(player_.u);
+                if (prevAbsU_ >= 0.25 && absUNow < 0.25 && lastBrake_ > 0.5) {
+                    audioEvents_.push_back({"air_brake_release", 0.8});
+                }
+                // Pneumatic brake RELEASE hiss: the driver lets go of a real
+                // application (air dumps from the service line).
+                if (prevBrake_ > 0.35 && lastBrake_ < 0.10) {
+                    audioEvents_.push_back(
+                        {"air_brake_release", 0.4 + 0.4 * prevBrake_});
+                }
+                prevBrake_ = lastBrake_;
+                const double lastThrottle_ = playerInputs_.throttle;
+                // Jake/engine brake rasp: throttle dropped at revs while
+                // coasting (compression release engages).
+                if (prevThrottle_ > 0.30 && lastThrottle_ < 0.05 &&
+                    player_.drivetrain.rpm >
+                        0.55 * playerParams_.drivetrain.maxRpm &&
+                    std::fabs(player_.u) > 3.0) {
+                    audioEvents_.push_back(
+                        {"jake_brake",
+                         std::clamp(player_.drivetrain.rpm /
+                                        playerParams_.drivetrain.maxRpm,
+                                    0.4, 1.0)});
+                }
+                prevThrottle_ = lastThrottle_;
+                // Air-powered door hiss (trucks, coaches, buses): fires on
+                // the door-TARGET edge (the latch change), not per slew
+                // substep — the state changes every substep while moving.
+                const double tgtL = cockpitCmds_.doorLeftTarget;
+                const double tgtR = cockpitCmds_.doorRightTarget;
+                if ((tgtL >= 0.0 && tgtL != prevDoorL_) ||
+                    (tgtR >= 0.0 && tgtR != prevDoorR_)) {
+                    audioEvents_.push_back({"door_air", 0.5});
+                }
+                prevDoorL_ = tgtL;
+                prevDoorR_ = tgtR;
+                prevAbsU_ = absUNow;
+                lastBrake_ = playerInputs_.brake;
+                for (int ax2 = 0; ax2 < 2; ++ax2) {
+                    if (player_.thermal[ax2].blown && !prevBlown_[ax2]) {
+                        audioEvents_.push_back({"tire_blowout", 1.0});
+                    }
+                    prevBlown_[ax2] = player_.thermal[ax2].blown;
+                }
+                if (treeHits_ != prevTreeHits_) {
+                    audioEvents_.push_back(
+                        {"tree_impact",
+                         std::clamp(absUNow / 15.0, 0.3, 1.0)});
+                    prevTreeHits_ = treeHits_;
+                }
+                if (railEvents_ != prevRailEvents_) {
+                    audioEvents_.push_back({"rail_graze", 0.7});
+                    prevRailEvents_ = railEvents_;
+                }
+                if (waterEntries_ != prevWaterEntries_) {
+                    audioEvents_.push_back(
+                        {"water_splash",
+                         std::clamp(absUNow / 12.0, 0.4, 1.0)});
+                    prevWaterEntries_ = waterEntries_;
+                }
+                if (audioEvents_.size() > 32) {
+                    audioEvents_.erase(
+                        audioEvents_.begin(),
+                        audioEvents_.begin() + static_cast<std::ptrdiff_t>(
+                                                   audioEvents_.size() - 32));
+                }
             }
             t_ += dt;
         });
@@ -318,8 +391,33 @@ void SimLoopBridge::setCockpitTargets(double doorL, double doorR, double winL,
 const world::CockpitState& SimLoopBridge::cockpit() const { return cockpit_; }
 const world::Dashboard& SimLoopBridge::dashboard() const { return dash_; }
 world::AudioMix SimLoopBridge::audioMix() const {
-    return world::computeAudioMix(player_, cockpit_, playerParams_);
+    world::AudioMix m =
+        world::computeAudioMix(player_, cockpit_, playerParams_);
+    // Road-noise layer from the surface under the truck (Phase 7.6).
+    m.road = world::computeRoadNoise(
+        surface_.type, std::fabs(player_.u), weather_.rain01);
+    return m;
 }
+
+world::CameraRigState SimLoopBridge::cameraRig() const {
+    return world::computeCameraRig(player_, surface_.roughness);
+}
+
+int SimLoopBridge::audioEventCount() const {
+    return static_cast<int>(audioEvents_.size());
+}
+
+const char* SimLoopBridge::audioEventName(int i) const {
+    if (i < 0 || i >= static_cast<int>(audioEvents_.size())) return "";
+    return audioEvents_[static_cast<std::size_t>(i)].name.c_str();
+}
+
+double SimLoopBridge::audioEventIntensity(int i) const {
+    if (i < 0 || i >= static_cast<int>(audioEvents_.size())) return 0.0;
+    return audioEvents_[static_cast<std::size_t>(i)].intensity;
+}
+
+void SimLoopBridge::clearAudioEvents() { audioEvents_.clear(); }
 double SimLoopBridge::ffbTorque() const {
     return world::computeFfb(player_).torqueNm;
 }

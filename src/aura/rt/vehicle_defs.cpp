@@ -292,6 +292,32 @@ bool loadVehicleDef(const std::filesystem::path& path, VehicleDef& out, std::str
             loadDrivetrain(j.at("drivetrain"), p.drivetrain, c);
         }
 
+        // Optional audio flavour (Phase 7.6): cylinders/turbo/exhaust note.
+        if (j.contains("audio") && j.at("audio").is_object()) {
+            const json& a = j.at("audio");
+            c.path = "audio.";
+            if (a.contains("cylinders")) {
+                if (!a.at("cylinders").is_number_integer() ||
+                    a.at("cylinders").get<int>() < 1 ||
+                    a.at("cylinders").get<int>() > 16) {
+                    c.err("audio.cylinders: must be an integer 1..16");
+                } else {
+                    p.audio.cylinders = a.at("cylinders").get<int>();
+                }
+            }
+            if (a.contains("turbo")) {
+                p.audio.turbo = a.value("turbo", false);
+            }
+            if (a.contains("exhaustNote")) {
+                const double ev = a.value("exhaustNote", 1.0);
+                if (ev < 0.5 || ev > 1.5) {
+                    c.err("audio.exhaustNote: must be in 0.5..1.5");
+                } else {
+                    p.audio.exhaustNote = ev;
+                }
+            }
+        }
+
         // Optional body style (Phase 7): paint name/RGB + shell finish.
         if (j.contains("body") && j.at("body").is_object()) {
             const json& b = j.at("body");

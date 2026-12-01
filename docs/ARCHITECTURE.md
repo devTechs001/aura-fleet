@@ -414,11 +414,47 @@ shift: 0–50 km/h 11.9 → **9.9 s**, 80→0 stop 35.7 → **35.0 m**.
   the lane vector — environment lookups iterate by index; documented so
   future consumers never pass JSON ids ≥ lane count.
 
-## 18. Testing Strategy
+## 18. Audio Flavours (Phase 7.6)
+
+* **Mix** (`world::audio_model` v2): pure functions of sim + cockpit +
+  surface state — `AudioMix` carries the engine (cylinder-aware firing Hz,
+  harmonic bank, load), turbo/intake/clatter gains, gear-mesh whine
+  (frequency + gain), road noise (gain + roughness per surface, rain hiss
+  only on smooth roads), skid/wind/wiper. The shell maps layers onto
+  crossfaded RPM loops or synthesis; the sim never touches an audio API.
+* **Flavour** (`sim::AudioFlavour` in VehicleParams, `audio` section in the
+  vehicle JSON): cylinders (1–16), turbo flag, exhaust note 0.5–1.5;
+  schema-validated by the vehicle-def loader.
+* **Event one-shots**: the bridge edge-detects gameplay sounds (gear
+  shifts, air-brake release at the stop threshold with brake input, tree
+  impact, rail graze, water entry, blowout) into a capped 32-event queue;
+  presentation-only (never in the state hash); shell polls names/
+  intensities and clears.
+* Parser lesson (recurring): a python `.replace()` on drifted source
+  silently no-ops — every bulk edit must assert its anchor (two edits this
+  slice landed only after assertion caught them; one wrote to the wrong
+  variable and was clobbered by `def.params = p`).
+
+## 19. Camera Rig (Phase 7.7)
+
+* **Rig** (`world::camera_rig`): pure function of the vehicle state +
+  surface roughness — speed FOV widening (0..12°, capped), lateral-g sway
+  (capped ±0.35 m) + roll sway, velocity-fraction look-ahead yaw
+  (0.45), acceleration pitch bob (brake dive / launch lift), roughness
+  shake (surface character × speed + slip kick). The shell applies these
+  to any camera; the top-down demo maps FOV→zoom and shake→jitter.
+* **Surface roughness** moved into the `SurfaceSpec` table (single source
+  of truth shared by road noise + camera shake) and rides `SurfacePoint`.
+* **Real sound events**: pneumatic brake release (application dump >0.35 →
+  <0.10 + stop-release), jake brake (throttle drop at >55% max rpm while
+  moving), air door hiss (door-TARGET edge — the slew state changes every
+  substep and would spam; the latch target is the driver's intent edge).
+
+## 20. Testing Strategy
 
 1. **Unit** (`tests/`): math invariants, curve peaks, thermal blow-out, ABS lock prevention, shift hysteresis, ECS lifecycle, event dispatch, replay round-trips, JSON loader validation, Jolt raycasts/slope/patch-μ, grade load shift, hill-mode downshift, articulation stability / jackknife / reverse instability, 6-DOF chassis (settle / brake / step-steer / tilt-table rollover band, 6×2/8×4 settle
   + launch, split-μ diff lock, wall-crash damage / low-speed tap / rear crash /
-  engine + brake derates) (114 tests, < 6 s).
+  engine + brake derates) (126 tests, < 6 s).
 2. **Scenario bounds** (`aura_sim_cli`): physical plausibility windows (e.g. braking distance 22–60 m, grade climb/descent bounds) — run in CI.
 3. **Determinism** (`aura_sim_cli determinism`, `replay-check`): bit-identical replay, per-vehicle hash match — run in CI.
 4. **Data validation** (`aura_sim_cli vehicles`): every JSON definition parses and validates — run in CI.

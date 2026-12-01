@@ -133,14 +133,34 @@ first (headless-tested), shell rendering second. Research:
   roughness + SSR) belongs to the 3D slice. *Fixed a latent out-of-bounds:
   lane ids skip (10, 11) but sampleLane indexes the vector — environment
   lookups now iterate by index.*
-- [ ] **7.6 Audio flavours v2**: layered, physics-driven sound spec (firing
-  harmonics, load, turbo whine, gear whine, intake, road noise per surface,
-  event one-shots — doors/wipers/air brakes) + per-vehicle flavour profile
-  JSON; shell renders crossfaded loops or synthesis (industry pattern:
-  Project CARS/Forza layered sets; VNS constant-power crossfade)
-- [ ] **7.7 Camera rig v1**: sim-side rig state — steering sway from lateral
-  g, speed FOV widening, look-ahead head slide, suspension bob; ambient
-  lighting pass ties 7.5 together
+- [x] **7.6 Audio flavours v2**: layered, physics-driven mix — engine
+  firing **cylinder-aware** (rpm/60·cyl/2), harmonic bank (fundamental +
+  4 overtones, load-scaled, exhaust-note flavoured), turbo spool layer
+  (flavour-gated), intake roar, mechanical clatter, gear-mesh whine
+  (ω·ratio·final·18 teeth, silent at standstill); **road noise per
+  surface** (sett rumble 0.65, gravel crunch 0.85, rain hiss on smooth
+  roads only); **event one-shot queue** (gear shifts, air-brake release,
+  tree impact, rail graze, water splash, blowout — edge-detected in the
+  bridge, presentation-only, capped 32, shell polls + clears);
+  per-vehicle flavour in the vehicle JSON (`audio.cylinders/turbo/
+  exhaustNote`, schema-validated — the truck is a 6-cyl turbo, note 0.9);
+  demo HUD shows live layer bars. Shell renders crossfaded RPM loops or
+  synthesis (industry pattern: Project CARS/Forza layered sets; VNS
+  constant-power crossfade) — hookup point documented in the demo.
+- [x] **7.7 Camera rig + real engine/brake sounds**: sim-side rig state
+  (`world::camera_rig` — pure math, headless-tested): **speed FOV widening**
+  (0..12°, research-backed speed-feel gain), **lateral-g sway** (cab lean,
+  capped ±0.35 m) + roll sway, **look-ahead head slide** (0.45 fraction of
+  the velocity angle), **acceleration pitch bob** (brake dive/launch lift),
+  **roughness shake** (surface character × speed + slip kick; the demo
+  applies it as camera jitter + speed zoom); ambient-lighting tie-in rides
+  the 7.5 sky bands. **Real sound events extended**: pneumatic **brake
+  release hiss** fires when the driver dumps a real application (>0.35 →
+  <0.10, priced by application depth) in addition to the stop-release;
+  **jake/engine-brake rasp** on throttle drop at >55% rpm while coasting;
+  **air door hiss** fires on the door-TARGET edge (trucks/coaches/buses);
+  the coach gets its flavour (6-cyl turbo, note 0.85); `playerClass()`
+  exposed so the shell picks cab models + sound sets per vehicle class
 - [ ] **7.8 Textures/materials fidelity**: real textures, reflections, dirt
   films (needs the on-screen shell; art pass follows the render slice)
 **Exit:** a stranger notices the body, the bay and the world: dirt is earned

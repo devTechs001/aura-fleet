@@ -41,6 +41,14 @@ The engine bay wears with distance, rpm and dust: a clogged filter or a tired
 belt derates the engine (SERVICE DUE lamp). Open the hood to inspect the
 bay (worst part shown in the HUD).
 
+**Audio** (Phase 7.6): the sim exposes a layered, physics-driven mix —
+cylinder-aware engine firing + harmonic bank + load depth, turbo whine
+(the truck is a 6-cyl turbo per its JSON flavour), intake roar, mechanical
+clatter, gear-mesh whine, surface road noise (sett rumble, gravel crunch,
+rain hiss on asphalt) — plus one-shot events (gear shifts, air-brake
+release, tree impact, rail graze, water splash, blowout) that the shell
+plays as it polls. The HUD shows the live layer bars.
+
 Roads now have **real surfaces** — asphalt, city cobblestones (sett), forest
 gravel, village dirt (which turns to **mud in the rain**): grip and rolling
 resistance change per surface (watch the HUD readout; braking on gravel is
