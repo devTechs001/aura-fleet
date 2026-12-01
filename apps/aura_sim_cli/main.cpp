@@ -15,7 +15,9 @@
 #include <cmath>
 #include <cstdio>
 #include <cstring>
+#include <filesystem>
 #include <functional>
+#include <map>
 #include <string>
 #include <vector>
 
@@ -23,6 +25,9 @@
 #include "aura/core/hash.hpp"
 #include "aura/core/log.hpp"
 #include "aura/core/math.hpp"
+#include "aura/rt/paths.hpp"
+#include "aura/rt/scene.hpp"
+#include "aura/rt/vehicle_defs.hpp"
 #include "aura/sim/telemetry.hpp"
 #include "aura/sim/vehicle_sim.hpp"
 
@@ -39,6 +44,12 @@ struct Options {
     bool noAbs{false};
     bool noTc{false};
     bool quiet{false};
+    // Phase-1 options
+    std::string scene;
+    std::string csvPrefix;
+    std::string replayDir{"build/replays"};
+    std::string positional; // free argument (e.g. vehicle dir)
+    double seconds{-1.0};
 };
 
 struct RunStats {
@@ -358,8 +369,127 @@ int runDeterminism(const Options& opt) {
     return ok ? 0 : 1;
 }
 
+// --------------------------------------------------- phase-1: data-driven
+
+int runVehicles(const Options& opt) {
+    const std::filesystem::path dir = opt.positional.empty()
+                                          ? rt::paths::resolveData("vehicles")
+                                          : rt::paths::resolveData(opt.positional);
+    const std::vector<std::filesystem::path> files = rt::findVehicleDefs(dir);
+    if (files.empty()) {
+        std::printf("no vehicle definitions found in %s\n", dir.string().c_str());
+        return 1;
+    }
+    int failures = 0;
+    for (const auto& f : files) {
+        rt::VehicleDef def;
+        std::string err;
+        if (rt::loadVehicleDef(f, def, err)) {
+            std::printf("OK   %-28s %s\n", f.filename().string().c_str(),
+                        rt::summarizeVehicleDef(def).c_str());
+        } else {
+            std::printf("FAIL %-28s %s\n", f.filename().string().c_str(), err.c_str());
+            ++failures;
+        }
+    }
+    std::printf("%zu vehicle definitions, %d invalid\n", files.size(), failures);
+    return failures == 0 ? 0 : 1;
+}
+
+int runDrive(const Options& opt) {
+    if (opt.scene.empty()) {
+        LOG_ERROR("drive requires --scene PATH");
+        return 1;
+    }
+    rt::Scene scene;
+    std::string err;
+    if (!rt::loadScene(rt::paths::resolveData(opt.scene), scene, err)) {
+        LOG_ERROR("%s", err.c_str());
+        return 1;
+    }
+    const double duration = opt.seconds > 0 ? opt.seconds : scene.durationS;
+    const rt::SceneRunResult res =
+        rt::runScene(scene, duration, nullptr, nullptr, opt.csvPrefix);
+    if (!opt.quiet) {
+        std::printf("scene: drive (%s, %.1f s)\n", scene.name.c_str(), duration);
+        for (const rt::SceneVehicleResult& v : res.vehicles) {
+            std::printf("  %-10s speed %6.1f km/h  distance %7.1f m  t %5.1f s  "
+                        "blowouts %d  hash %016llx\n",
+                        v.name.c_str(), v.finalSpeedKmh, v.distanceM, v.simTime,
+                        v.blowoutEvents, static_cast<unsigned long long>(v.stateHash));
+        }
+    }
+    return res.vehicles.empty() ? 1 : 0;
+}
+
+int runReplayCheck(const Options& opt) {
+    if (opt.scene.empty()) {
+        LOG_ERROR("replay-check requires --scene PATH");
+        return 1;
+    }
+    rt::Scene scene;
+    std::string err;
+    if (!rt::loadScene(rt::paths::resolveData(opt.scene), scene, err)) {
+        LOG_ERROR("%s", err.c_str());
+        return 1;
+    }
+    const double duration = opt.seconds > 0 ? opt.seconds : scene.durationS;
+
+    // Run 1: scripted drive with input recording.
+    std::map<std::string, rt::InputRecorder> recorders;
+    const rt::SceneRunResult live = rt::runScene(scene, duration, &recorders);
+    if (recorders.empty()) {
+        LOG_ERROR("no vehicles recorded; scene has no vehicles?");
+        return 1;
+    }
+
+    // Persist recordings, then reload them from disk.
+    std::map<std::string, rt::ReplaySchedule> loaded;
+    std::filesystem::create_directories(opt.replayDir);
+    for (auto& [name, rec] : recorders) {
+        rt::ReplaySchedule s = rec.finish();
+        s.vehicleName = name;
+        const std::filesystem::path path =
+            std::filesystem::path(opt.replayDir) /
+            (rt::sanitizeFileName(name) + ".json");
+        if (!rt::saveSchedule(path, s, err)) {
+            LOG_ERROR("%s", err.c_str());
+            return 1;
+        }
+        rt::ReplaySchedule rl;
+        if (!rt::loadSchedule(path, rl, err)) {
+            LOG_ERROR("%s", err.c_str());
+            return 1;
+        }
+        loaded[name] = rl;
+    }
+
+    // Run 2: replay from the loaded files must match bit-for-bit.
+    const rt::SceneRunResult replayed = rt::runScene(scene, duration, nullptr, &loaded);
+    bool ok = live.vehicles.size() == replayed.vehicles.size();
+    for (std::size_t i = 0; ok && i < live.vehicles.size(); ++i) {
+        ok = live.vehicles[i].stateHash == replayed.vehicles[i].stateHash;
+    }
+
+    if (!opt.quiet) {
+        std::printf("scenario: replay-check (%s, %.1f s)\n", scene.name.c_str(), duration);
+        for (std::size_t i = 0; i < live.vehicles.size() && i < replayed.vehicles.size(); ++i) {
+            std::printf("  %-10s live %016llx  replay %016llx  %s\n",
+                        live.vehicles[i].name.c_str(),
+                        static_cast<unsigned long long>(live.vehicles[i].stateHash),
+                        static_cast<unsigned long long>(replayed.vehicles[i].stateHash),
+                        live.vehicles[i].stateHash == replayed.vehicles[i].stateHash
+                            ? "MATCH"
+                            : "DIFF");
+        }
+        std::printf("  %s (%zu replays saved to %s)\n", ok ? "PASS: bit-identical replay" : "FAIL",
+                    loaded.size(), opt.replayDir.c_str());
+    }
+    return ok ? 0 : 1;
+}
+
 void printHelp() {
-    std::printf("AuraFleet 3D headless vehicle simulator (Phase 0)\n\n"
+    std::printf("AuraFleet 3D headless vehicle simulator (Phase 0-1)\n\n"
                 "scenarios:\n"
                 "  accel        full-throttle acceleration benchmark\n"
                 "  brake        80 km/h emergency stop with ABS\n"
@@ -368,13 +498,20 @@ void printHelp() {
                 "  traction     low-mu launch with traction control\n"
                 "  tire-curve   dump Pacejka tire curves to CSV\n"
                 "  determinism  bit-identical replay check\n"
-                "  coach        coach (bus) 0-80 km/h benchmark\n\n"
+                "  coach        coach (bus) 0-80 km/h benchmark\n"
+                "  vehicles     validate data/vehicle JSON definitions\n"
+                "  drive        run a data-defined scene (ECS spawn + scripts)\n"
+                "  replay-check record a scene drive, replay it, verify hashes\n\n"
                 "options:\n"
-                "  --surface MU   override surface friction\n"
-                "  --csv FILE     write telemetry CSV\n"
-                "  --no-abs       disable ABS\n"
-                "  --no-tc        disable traction control\n"
-                "  --quiet        suppress summary output\n");
+                "  --surface MU     override surface friction\n"
+                "  --csv FILE       write telemetry CSV\n"
+                "  --csv-prefix P   drive: per-vehicle CSVs <P>_<vehicle>.csv\n"
+                "  --scene PATH     scene JSON (relative paths resolve under data/)\n"
+                "  --seconds T      override scene duration\n"
+                "  --replay-dir DIR where replay-check saves recordings\n"
+                "  --no-abs         disable ABS\n"
+                "  --no-tc          disable traction control\n"
+                "  --quiet          suppress summary output\n");
 }
 
 int runCoach(const Options& opt) {
@@ -413,12 +550,22 @@ int main(int argc, char** argv) {
             opt.surfaceMu = std::atof(argv[++i]);
         } else if (std::strcmp(a, "--csv") == 0 && i + 1 < argc) {
             opt.csv = argv[++i];
+        } else if (std::strcmp(a, "--csv-prefix") == 0 && i + 1 < argc) {
+            opt.csvPrefix = argv[++i];
+        } else if (std::strcmp(a, "--scene") == 0 && i + 1 < argc) {
+            opt.scene = argv[++i];
+        } else if (std::strcmp(a, "--replay-dir") == 0 && i + 1 < argc) {
+            opt.replayDir = argv[++i];
+        } else if (std::strcmp(a, "--seconds") == 0 && i + 1 < argc) {
+            opt.seconds = std::atof(argv[++i]);
         } else if (std::strcmp(a, "--no-abs") == 0) {
             opt.noAbs = true;
         } else if (std::strcmp(a, "--no-tc") == 0) {
             opt.noTc = true;
         } else if (std::strcmp(a, "--quiet") == 0) {
             opt.quiet = true;
+        } else if (a[0] != '-') {
+            opt.positional = a;
         }
     }
 
@@ -431,6 +578,9 @@ int main(int argc, char** argv) {
     if (s == "tire-curve") return runTireCurve(opt);
     if (s == "determinism") return runDeterminism(opt);
     if (s == "coach") return runCoach(opt);
+    if (s == "vehicles") return runVehicles(opt);
+    if (s == "drive") return runDrive(opt);
+    if (s == "replay-check") return runReplayCheck(opt);
     printHelp();
     return 0;
 }

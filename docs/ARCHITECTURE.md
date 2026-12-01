@@ -14,12 +14,12 @@
 │ L3  WORLD         road network (splines), traffic AI, weather→μ,    │  (Phase 4-5)
 │                   world streaming, scenario scripting               │
 ├─────────────────────────────────────────────────────────────────────┤
-│ L2  SIMULATION    AuraSim: tire model, thermal/pressure, drivetrain,│  ✅ Phase 0-3
+│ L2  SIMULATION    AuraSim: tire model, thermal/pressure, drivetrain,│  ✅ Phase 0 ✅
 │                   ABS/TC, vehicle integrator, articulation,         │
 │                   telemetry/replay                                  │
 ├─────────────────────────────────────────────────────────────────────┤
-│ L1  RUNTIME       deterministic scheduler, ECS-lite, events,        │  ✅ Phase 0-2
-│                   config, resource handles                          │
+│ L1  RUNTIME       ECS-lite, deferred event bus, replay schedules,   │  ✅ Phase 1 ✅
+│                   data-driven vehicle defs, scene assembly, paths   │
 ├─────────────────────────────────────────────────────────────────────┤
 │ L0  CORE          math (Vec3/Quat), hashing, fixed-step clock,      │  ✅ Phase 0 ✅
 │                   arena allocator, logging, test framework          │
@@ -37,14 +37,19 @@ aura-fleet/
 │                               arena.hpp, log.hpp/.cpp, test.hpp
 ├── src/aura/sim/           L2: tire_model, tire_thermal, drivetrain,
 │                               abs_tc, vehicle_params, vehicle_sim,
-│                               telemetry
-├── apps/aura_sim_cli/      headless scenario runner (accel, brake,
-│                               stepsteer, blowout, traction, coach,
-│                               tire-curve, determinism)
-├── tests/                  30 unit tests (core + sim, dependency-free)
+│                               telemetry, vehicleStateHash()
+├── src/aura/rt/            L1: ecs.hpp, events.hpp, replay (schedules +
+│                               recorder), vehicle_defs (JSON loader),
+│                               scene (assembly + systems), paths
+├── apps/aura_sim_cli/      headless runner: accel, brake, stepsteer,
+│                               blowout, traction, coach, tire-curve,
+│                               determinism, vehicles, drive, replay-check
+├── tests/                  41 unit tests (core + sim + rt)
 ├── tools/                  Python: tire_curves.py, plot_run.py
+├── data/                   vehicle defs (JSON), scenes, schema docs
+├── third_party/nlohmann/   vendored single-header JSON (v3.11.3, MIT)
 ├── docs/                   GDD, research, architecture, roadmap, assets/
-└── .github/workflows/ci.yml  build + ctest + determinism smoke
+└── .github/workflows/ci.yml  build + ctest + scenario + data/scene smoke
 ```
 
 ## 3. Determinism Policy (the contract)
@@ -90,7 +95,27 @@ driver inputs (throttle, brake, steer)
 
 **Load transfer** feeds back one step later (quasi-static), stable at 1 kHz.
 
-## 5. Phase-0 → Phase-3 upgrade path (same interfaces)
+## 6. Data-Driven Vehicles & Scenes (Phase 1)
+
+Everything the roster needs to become content lives in `data/`:
+
+* **`data/vehicles/*.json` → `VehicleParams`** via the validated loader
+  (`aura::rt::loadVehicleDef`): schema ranges, ratio/torque-curve ordering and
+  cross-field checks fail loudly. Omitted optional fields fall back to struct
+  defaults. `rigid_truck.json` and `coach.json` are parameter-for-parameter
+  matches of the C++ presets (test-enforced); `journey_midibus.json` proves a
+  roster vehicle can be added as pure data.
+* **`data/scenes/*.json` → ECS entities** (name, transform, params, sim state)
+  plus per-vehicle **driver scripts** (piecewise-constant input schedules).
+* **Replay = data.** `aura::rt::InputRecorder` folds observed inputs into a
+  schedule; `saveSchedule`/`loadSchedule` round-trip through JSON; replaying a
+  loaded schedule reproduces the original run **bit-identically**
+  (`aura_sim_cli replay-check`, hash-checked in CI).
+* **Events:** `vehicleSystem` publishes `BlowoutEvent` on blown-tire
+  transitions; consumers subscribe/dispatch via `aura::rt::EventBus` (deferred,
+  re-entrancy safe).
+
+## 7. Phase-0 → Phase-3 upgrade path (same interfaces)
 
 | Now (planar axle model) | Phase 3 (rigid-body model) |
 |---|---|
@@ -102,7 +127,7 @@ driver inputs (throttle, brake, steer)
 
 Because tests assert **physical bounds** (stopping distances, slip targets, grip ceilings) rather than bit-exact trajectories (except the determinism test), the upgrade path can rewrite internals without rewriting the test suite.
 
-## 6. Coding Standards
+## 8. Coding Standards
 
 * C++20, no exceptions outside allocation failure; no RTTI in sim.
 * Warnings: `-Wall -Wextra -Wpedantic` clean.
@@ -111,9 +136,10 @@ Because tests assert **physical bounds** (stopping distances, slip targets, grip
 * Every new physics behavior ships with (a) a unit test with physical bounds, (b) a CLI scenario demonstrating it, (c) a telemetry column if observable.
 * Commits: imperative mood, reference roadmap phase (`roadmap: P2 …`).
 
-## 7. Testing Strategy
+## 9. Testing Strategy
 
-1. **Unit** (`tests/`): math invariants, curve peaks, thermal blow-out, ABS lock prevention, shift hysteresis — 30 tests, < 2 s.
+1. **Unit** (`tests/`): math invariants, curve peaks, thermal blow-out, ABS lock prevention, shift hysteresis, ECS lifecycle, event dispatch, replay round-trips, JSON loader validation (41 tests, < 1 s).
 2. **Scenario bounds** (`aura_sim_cli`): physical plausibility windows (e.g. braking distance 22–60 m) — run in CI.
-3. **Determinism** (`aura_sim_cli determinism`): bit-identical replay — run in CI.
-4. **Tuning review**: Python plots from telemetry CSVs (tire curves, brake/blowout traces in `docs/assets/`).
+3. **Determinism** (`aura_sim_cli determinism`, `replay-check`): bit-identical replay, per-vehicle hash match — run in CI.
+4. **Data validation** (`aura_sim_cli vehicles`): every JSON definition parses and validates — run in CI.
+5. **Tuning review**: Python plots from telemetry CSVs (tire curves, brake/blowout/scene traces in `docs/assets/`).

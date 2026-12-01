@@ -18,13 +18,14 @@
 
 **Effort reference:** ~1 focused week for 1 engineer.
 
-## Phase 1 — Runtime Services (L1) · ~1–2 weeks
+## Phase 1 — Runtime Services (L1) ✅ **(this commit)**
 
-- [ ] ECS-lite (entity handles, sparse-set storage, system scheduler on the fixed clock)
-- [ ] Event bus + replay recorder (input schedules as data)
-- [ ] Data-driven vehicle definitions (JSON/glTF-sidecar → `VehicleParams` loader, schema-validated)
-- [ ] Config/asset path resolution; scene assembly from data
-**Exit:** two vehicles (truck + coach) instantiated purely from data files; replay of a scripted session is bit-identical.
+- [x] ECS-lite (generational entity handles, sparse-set storage, `each<T>()` iteration)
+- [x] Deferred event bus + input recorder / replay schedules (JSON round-trip)
+- [x] Data-driven vehicle definitions (schema-validated JSON → `VehicleParams`): rigid truck + coach mirror the C++ presets exactly; **Journey-class midibus added as a data-only roster entry** (no C++ changes)
+- [x] Config/asset path resolution (`AURA_DATA_DIR` → build-time root → `./data`); scene assembly from JSON (`data/scenes/`) spawning entities, systems, CSV telemetry
+
+**Exit criteria met:** vehicles instantiated purely from data files (`aura_sim_cli drive`); scripted session recorded → serialized → reloaded → replayed **bit-identically** (`aura_sim_cli replay-check`, hashes match per vehicle). 41/41 tests green.
 
 ## Phase 2 — Jolt Integration · ~2 weeks
 

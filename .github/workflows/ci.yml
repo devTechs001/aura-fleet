@@ -25,3 +25,9 @@ jobs:
           ./build/aura_sim_cli determinism
           ./build/aura_sim_cli brake
           ./build/aura_sim_cli accel
+
+      - name: Data-driven vehicles & scenes (Phase 1)
+        run: |
+          ./build/aura_sim_cli vehicles
+          ./build/aura_sim_cli drive --scene data/scenes/two_vehicle_cruise.json --quiet
+          ./build/aura_sim_cli replay-check --scene data/scenes/two_vehicle_cruise.json

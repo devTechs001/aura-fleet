@@ -1,0 +1,363 @@
+#include "aura/rt/vehicle_defs.hpp"
+
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+#include <fstream>
+#include <sstream>
+
+#include <nlohmann/json.hpp>
+
+#include "aura/core/math.hpp"
+
+namespace aura::rt {
+
+namespace {
+
+using json = nlohmann::json;
+
+struct Ctx {
+    std::vector<std::string> errors;
+    std::string path; // current object path prefix, e.g. "chassis."
+
+    void err(std::string msg) { errors.push_back(path + msg); }
+    bool ok() const { return errors.empty(); }
+};
+
+bool numField(const json& j, const char* key, double& out, Ctx& c,
+              bool required, double lo, double hi) {
+    const std::string k(key);
+    if (!j.contains(key)) {
+        if (required) c.err(k + ": missing required number");
+        return false;
+    }
+    const json& v = j.at(key);
+    if (!v.is_number()) {
+        c.err(k + ": must be a number");
+        return false;
+    }
+    const double val = v.get<double>();
+    if (!std::isfinite(val)) {
+        c.err(k + ": must be finite");
+        return false;
+    }
+    if (val < lo || val > hi) {
+        char buf[160];
+        std::snprintf(buf, sizeof(buf), "%s: value %.5g outside range [%g, %g]", k.c_str(),
+                      val, lo, hi);
+        c.err(buf);
+        return false;
+    }
+    out = val;
+    return true;
+}
+
+void loadTire(const json& j, sim::TireParams& t, Ctx& c) {
+    numField(j, "stiffnessFactorBx", t.Bx, c, false, 4.0, 40.0);
+    numField(j, "shapeFactorCx", t.Cx, c, false, 1.0, 2.5);
+    numField(j, "curvatureFactorEx", t.Ex, c, false, -3.0, 1.0);
+    numField(j, "peakMuLongitudinal", t.muX0, c, false, 0.2, 2.0);
+    numField(j, "stiffnessFactorBy", t.By, c, false, 4.0, 40.0);
+    numField(j, "shapeFactorCy", t.Cy, c, false, 1.0, 2.5);
+    numField(j, "curvatureFactorEy", t.Ey, c, false, -3.0, 1.0);
+    numField(j, "peakMuLateral", t.muY0, c, false, 0.2, 2.0);
+    numField(j, "nominalLoadN", t.Fz0, c, true, 1000.0, 300000.0);
+    numField(j, "loadSensitivity", t.loadSensitivity, c, false, 0.0, 1.0);
+}
+
+void loadThermal(const json& j, sim::ThermalParams& t, Ctx& c) {
+    numField(j, "ambientC", t.ambientC, c, false, -40.0, 60.0);
+    numField(j, "optimalC", t.optimalC, c, false, 40.0, 150.0);
+    numField(j, "windowC", t.windowC, c, false, 10.0, 100.0);
+    numField(j, "heatEfficiency", t.heatEfficiency, c, false, 0.001, 1.0);
+    numField(j, "thermalMassJPerK", t.thermalMassJPerK, c, false, 1000.0, 1.0e6);
+    numField(j, "coolingWPerK", t.coolingWPerK, c, false, 1.0, 5000.0);
+    numField(j, "basePressureKPa", t.basePressureKPa, c, false, 100.0, 1600.0);
+    numField(j, "baseTempC", t.baseTempC, c, false, -30.0, 60.0);
+    numField(j, "blowoutPressureKPa", t.blowoutPressureKPa, c, false, 200.0, 3000.0);
+    numField(j, "blowoutTempC", t.blowoutTempC, c, false, 80.0, 400.0);
+    numField(j, "muMinAfterBlow", t.muMinAfterBlow, c, false, 0.05, 0.9);
+}
+
+void loadDrivetrain(const json& j, sim::DrivetrainParams& d, Ctx& c) {
+    numField(j, "idleRpm", d.idleRpm, c, true, 300.0, 1200.0);
+    numField(j, "maxRpm", d.maxRpm, c, true, 1200.0, 4000.0);
+    numField(j, "shiftUpRpm", d.shiftUpRpm, c, false, 800.0, 4000.0);
+    numField(j, "shiftDownRpm", d.shiftDownRpm, c, false, 300.0, 4000.0);
+    numField(j, "shiftTimeS", d.shiftTime, c, false, 0.05, 3.0);
+    numField(j, "engineBrakeNm", d.engineBrakeNm, c, false, 0.0, 8000.0);
+    numField(j, "reverseRatio", d.reverseRatio, c, false, 1.0, 30.0);
+    numField(j, "finalDrive", d.finalDrive, c, true, 1.0, 12.0);
+    numField(j, "efficiency", d.efficiency, c, false, 0.5, 1.0);
+
+    if (!j.contains("gearRatios")) {
+        c.err("gearRatios: missing required array");
+    } else {
+        const json& g = j.at("gearRatios");
+        if (!g.is_array() || g.size() < 3 || g.size() > 20) {
+            c.err("gearRatios: must be an array of 3..20 numbers");
+        } else {
+            d.gearRatios.clear();
+            double prev = 1.0e9;
+            bool descending = true;
+            bool valuesOk = true;
+            for (const auto& e : g) {
+                if (!e.is_number()) {
+                    c.err("gearRatios: entries must be numbers");
+                    valuesOk = false;
+                    break;
+                }
+                const double r = e.get<double>();
+                if (!(r > 0.05 && r < 40.0)) {
+                    char buf[96];
+                    std::snprintf(buf, sizeof(buf), "gearRatios: ratio %.4g outside (0.05, 40)",
+                                  r);
+                    c.err(buf);
+                    valuesOk = false;
+                    break;
+                }
+                if (r >= prev) descending = false;
+                prev = r;
+                d.gearRatios.push_back(r);
+            }
+            if (valuesOk && !descending) c.err("gearRatios: must be strictly descending (1st gear first)");
+        }
+    }
+
+    if (!j.contains("torqueCurve")) {
+        c.err("torqueCurve: missing required array");
+    } else {
+        const json& tc = j.at("torqueCurve");
+        if (!tc.is_array() || tc.size() < 2) {
+            c.err("torqueCurve: must be an array of [rpm, Nm] pairs (>= 2 knots)");
+        } else {
+            d.torqueCurve.clear();
+            double prevRpm = -1.0;
+            bool ascending = true;
+            bool valuesOk = true;
+            for (const auto& knot : tc) {
+                if (!knot.is_array() || knot.size() != 2 || !knot[0].is_number() ||
+                    !knot[1].is_number()) {
+                    c.err("torqueCurve: each knot must be [rpm, Nm]");
+                    valuesOk = false;
+                    break;
+                }
+                const double rpm = knot[0].get<double>();
+                const double nm = knot[1].get<double>();
+                if (!(rpm >= 0.0 && rpm <= 5000.0) || !(nm >= 0.0 && nm <= 6000.0)) {
+                    c.err("torqueCurve: knot values out of range (rpm 0..5000, Nm 0..6000)");
+                    valuesOk = false;
+                    break;
+                }
+                if (rpm <= prevRpm) ascending = false;
+                prevRpm = rpm;
+                d.torqueCurve.emplace_back(rpm, nm);
+            }
+            if (valuesOk && !ascending) c.err("torqueCurve: rpm knots must be strictly ascending");
+        }
+    }
+}
+
+} // namespace
+
+bool loadVehicleDef(const std::filesystem::path& path, VehicleDef& out, std::string& error) {
+    std::ifstream f(path);
+    if (!f) {
+        error = "cannot open " + path.string();
+        return false;
+    }
+    std::stringstream buf;
+    buf << f.rdbuf();
+
+    json j;
+    try {
+        j = json::parse(buf.str());
+    } catch (const std::exception& e) {
+        error = path.filename().string() + ": invalid JSON (" + e.what() + ")";
+        return false;
+    }
+    if (!j.is_object()) {
+        error = path.filename().string() + ": root must be an object";
+        return false;
+    }
+
+    Ctx c;
+    VehicleDef def;
+    try {
+        def.name = j.value("name", "");
+        def.vehicleClass = j.value("class", "");
+        def.description = j.value("description", "");
+        if (def.name.empty()) c.err("name: missing required string");
+        static const char* kClasses[] = {"truck", "coach", "bus", "car"};
+        bool classOk = false;
+        for (const char* k : kClasses)
+            if (def.vehicleClass == k) classOk = true;
+        if (!classOk)
+            c.err("class: must be one of truck|coach|bus|car (got '" + def.vehicleClass + "')");
+
+        sim::VehicleParams p;
+
+        if (!j.contains("chassis") || !j.at("chassis").is_object()) {
+            c.err("chassis: missing required object");
+        } else {
+            const json& ch = j.at("chassis");
+            c.path = "chassis.";
+            numField(ch, "massKg", p.mass, c, true, 500.0, 100000.0);
+            numField(ch, "yawInertiaKgM2", p.Iz, c, false, 1000.0, 5.0e6);
+            numField(ch, "cgToFrontAxleM", p.a, c, true, 0.5, 10.0);
+            numField(ch, "cgToRearAxleM", p.b, c, true, 0.5, 10.0);
+            numField(ch, "cgHeightM", p.hcg, c, false, 0.1, 3.0);
+            numField(ch, "trackWidthM", p.trackWidth, c, false, 0.8, 4.0);
+        }
+
+        if (!j.contains("wheels") || !j.at("wheels").is_object()) {
+            c.err("wheels: missing required object");
+        } else {
+            const json& wh = j.at("wheels");
+            c.path = "wheels.";
+            numField(wh, "radiusM", p.wheelRadius, c, false, 0.2, 1.2);
+            numField(wh, "inertiaKgM2", p.wheelInertia, c, false, 0.5, 200.0);
+            numField(wh, "brakeTorqueFrontNm", p.brakeTorqueFront, c, true, 500.0, 800000.0);
+            numField(wh, "brakeTorqueRearNm", p.brakeTorqueRear, c, true, 500.0, 800000.0);
+        }
+
+        if (j.contains("resistances") && j.at("resistances").is_object()) {
+            const json& rs = j.at("resistances");
+            c.path = "resistances.";
+            numField(rs, "dragAreaCdA", p.CdA, c, false, 1.0, 20.0);
+            numField(rs, "rollingResistance", p.rollResist, c, false, 0.001, 0.05);
+        }
+
+        if (j.contains("steering") && j.at("steering").is_object()) {
+            const json& st = j.at("steering");
+            c.path = "steering.";
+            double deg = core::radToDeg(p.maxSteerAngle);
+            double rateDeg = core::radToDeg(p.steerRate);
+            numField(st, "maxAngleDeg", deg, c, false, 10.0, 80.0);
+            numField(st, "rateDegPerS", rateDeg, c, false, 20.0, 400.0);
+            p.maxSteerAngle = core::degToRad(deg);
+            p.steerRate = core::degToRad(rateDeg);
+        }
+
+        if (j.contains("surface") && j.at("surface").is_object()) {
+            c.path = "surface.";
+            numField(j.at("surface"), "mu", p.muSurface, c, false, 0.1, 1.5);
+        }
+
+        if (j.contains("safety") && j.at("safety").is_object()) {
+            const json& sf = j.at("safety");
+            c.path = "safety.";
+            numField(sf, "absSlipTarget", p.absSlipTarget, c, false, 0.01, 0.5);
+            numField(sf, "absSlipBand", p.absSlipBand, c, false, 0.005, 0.5);
+            numField(sf, "tcSlipTarget", p.tcSlipTarget, c, false, 0.01, 0.5);
+            numField(sf, "tcSlipBand", p.tcSlipBand, c, false, 0.005, 0.5);
+        }
+
+        if (j.contains("tires") && j.at("tires").is_object()) {
+            const json& tr = j.at("tires");
+            for (const auto& [key, idx] : std::initializer_list<std::pair<const char*, int>>{
+                     {"front", 0}, {"rear", 1}}) {
+                if (tr.contains(key)) {
+                    if (!tr.at(key).is_object()) {
+                        c.path = std::string("tires.") + key + ".";
+                        c.err("must be an object");
+                    } else {
+                        c.path = std::string("tires.") + key + ".";
+                        loadTire(tr.at(key), p.tires[idx], c);
+                    }
+                }
+            }
+        }
+
+        if (j.contains("thermal") && j.at("thermal").is_object()) {
+            const json& th = j.at("thermal");
+            for (const auto& [key, idx] : std::initializer_list<std::pair<const char*, int>>{
+                     {"front", 0}, {"rear", 1}}) {
+                if (th.contains(key)) {
+                    if (!th.at(key).is_object()) {
+                        c.path = std::string("thermal.") + key + ".";
+                        c.err("must be an object");
+                    } else {
+                        c.path = std::string("thermal.") + key + ".";
+                        loadThermal(th.at(key), p.thermal[idx], c);
+                    }
+                }
+            }
+        }
+
+        if (!j.contains("drivetrain") || !j.at("drivetrain").is_object()) {
+            c.err("drivetrain: missing required object");
+        } else {
+            c.path = "drivetrain.";
+            loadDrivetrain(j.at("drivetrain"), p.drivetrain, c);
+        }
+
+        c.path = "";
+
+        // Cross-field sanity after individual fields passed.
+        if (c.ok()) {
+            if (p.drivetrain.idleRpm >= p.drivetrain.maxRpm)
+                c.err("drivetrain: idleRpm must be below maxRpm");
+            if (p.drivetrain.shiftUpRpm >= p.drivetrain.maxRpm)
+                c.err("drivetrain: shiftUpRpm must be below maxRpm");
+            if (p.drivetrain.shiftDownRpm >= p.drivetrain.shiftUpRpm)
+                c.err("drivetrain: shiftDownRpm must be below shiftUpRpm");
+            for (int i = 0; i < 2; ++i) {
+                if (p.thermal[i].blowoutPressureKPa <= p.thermal[i].basePressureKPa * 1.05)
+                    c.err("thermal: blowoutPressureKPa must exceed basePressureKPa by >5%");
+                if (p.thermal[i].blowoutTempC <= p.thermal[i].optimalC)
+                    c.err("thermal: blowoutTempC must exceed optimalC");
+            }
+        }
+        c.path = "";
+
+        if (!c.ok()) {
+            std::string joined;
+            for (std::size_t i = 0; i < c.errors.size(); ++i) {
+                if (i) joined += "; ";
+                joined += c.errors[i];
+            }
+            error = path.filename().string() + ": " + joined;
+            return false;
+        }
+
+        def.params = p;
+        out = std::move(def);
+        return true;
+    } catch (const std::exception& e) {
+        error = path.filename().string() + ": parse error (" + std::string(e.what()) + ")";
+        return false;
+    }
+}
+
+std::vector<std::filesystem::path> findVehicleDefs(const std::filesystem::path& dir) {
+    std::vector<std::filesystem::path> out;
+    std::error_code ec;
+    if (!std::filesystem::is_directory(dir, ec)) return out;
+    for (const auto& entry : std::filesystem::directory_iterator(dir, ec)) {
+        if (entry.is_regular_file() && entry.path().extension() == ".json")
+            out.push_back(entry.path());
+    }
+    std::sort(out.begin(), out.end());
+    return out;
+}
+
+std::string summarizeVehicleDef(const VehicleDef& def) {
+    const sim::DrivetrainParams& d = def.params.drivetrain;
+    double peakNm = 0.0;
+    double peakPowerW = 0.0;
+    for (const auto& [rpm, nm] : d.torqueCurve) {
+        peakNm = std::max(peakNm, nm);
+        peakPowerW = std::max(peakPowerW, nm * rpm * core::kTwoPi / 60.0);
+    }
+    char buf[192];
+    std::snprintf(buf, sizeof(buf),
+                  "%s | %s | %.0f kg | %d-speed | peak %.0f Nm / %.0f kW | brakes F/R %.0f/%.0f Nm",
+                  def.name.c_str(), def.vehicleClass.c_str(), def.params.mass,
+                  static_cast<int>(d.gearRatios.size()), peakNm,
+                  peakPowerW * d.efficiency / 1000.0, def.params.brakeTorqueFront,
+                  def.params.brakeTorqueRear);
+    return buf;
+}
+
+} // namespace aura::rt

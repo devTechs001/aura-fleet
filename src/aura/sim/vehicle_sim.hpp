@@ -10,6 +10,7 @@
 // Upgrade path (ROADMAP Phase 3): full 6-DOF rigid body (quaternion), kinematic
 // suspension, per-wheel raycast tires on a rigid-body engine (Jolt), tractor-
 // trailer articulation via a fifth-wheel constraint.
+#include "aura/core/hash.hpp"
 #include "aura/sim/abs_tc.hpp"
 #include "aura/sim/drivetrain.hpp"
 #include "aura/sim/tire_thermal.hpp"
@@ -68,5 +69,24 @@ VehicleState makeVehicleState(const VehicleParams& p);
 // core::FixedStepClock so runs are deterministic and replayable.
 void stepVehicle(const VehicleParams& p, VehicleState& s,
                  const VehicleInputs& in, double dt);
+
+// Stable 64-bit state fingerprint (FNV-1a over key double bits). Equal hashes
+// across two runs of the same schedule prove bit-identical replay; the hash is
+// platform-local by design (see docs/ARCHITECTURE.md "Determinism policy").
+inline std::uint64_t vehicleStateHash(const VehicleState& s) {
+    return core::hashDoubles({
+        s.time, s.x, s.y, s.yaw, s.u, s.v, s.r, s.ax, s.ay,
+        s.omega[0], s.omega[1], s.steerAngle,
+        s.drivetrain.rpm, static_cast<double>(s.drivetrain.gear),
+        s.lastKappa[0], s.lastKappa[1], s.lastAlpha[0], s.lastAlpha[1],
+        s.lastFz[0], s.lastFz[1],
+        s.tireFx[0], s.tireFx[1], s.tireFy[0], s.tireFy[1],
+        s.lastFxMax[0], s.lastFxMax[1],
+        s.thermal[0].tempC, s.thermal[1].tempC,
+        s.thermal[0].pressureKPa, s.thermal[1].pressureKPa,
+        s.thermal[0].blown ? 1.0 : 0.0, s.thermal[1].blown ? 1.0 : 0.0,
+        static_cast<double>(s.blownSide[0]), static_cast<double>(s.blownSide[1]),
+    });
+}
 
 } // namespace aura::sim
