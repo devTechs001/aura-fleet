@@ -71,6 +71,9 @@ A **headless, deterministic vehicle simulation** in plain C++ (no engine, no GPU
   FOV widening, g-sway, look-ahead, brake dive, roughness shake) and the
   physical sounds — pneumatic brake-release hiss, jake-brake rasp, air
   door hiss, gear shifts, blowouts
+- **Web preview UI (Phase 7.9 tooling)**: `aura_web_preview` serves the
+  live sim to a browser — canvas world + body rig, HUD, audio layers,
+  keyboard/touch controls, autopilot haul loop (no Godot binary needed)
 - **Vehicle body rig (Phase 7.8, buses first)**: full casing/panel/door/
   mirror/hold/wheel/windscreen/screen model at real attachment points,
   engine placement (rear-engine coach), dashboard clusters, mechanical

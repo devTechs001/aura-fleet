@@ -111,6 +111,7 @@ public:
     double surfaceDust() const { return surface_.dust; }
     double surfaceSpray() const { return surface_.spray; }
     bool onBridge() const;
+    double rain01() const { return weather_.rain01; }
     int railEvents() const { return railEvents_; }
 
     // --- environment (Phase 7.4): trees, forests, rivers ---------------------

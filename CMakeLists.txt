@@ -104,6 +104,15 @@ target_link_libraries(aura_sim_cli PRIVATE aura_sim aura_rt aura_jolt)
 target_compile_options(aura_sim_cli PRIVATE
     $<$<NOT:$<CXX_COMPILER_ID:MSVC>>:-Wall -Wextra -Wpedantic>)
 
+# Web preview UI (Phase 7.9 tooling): drives the real bridge, serves JSON
+# + a single-page canvas UI on 0.0.0.0 (AURA_WEB_PORT, default 8080).
+add_executable(aura_web_preview
+    tools/web_preview.cpp
+)
+target_link_libraries(aura_web_preview PRIVATE aura_sim aura_rt aura_jolt)
+target_compile_options(aura_web_preview PRIVATE
+    $<$<NOT:$<CXX_COMPILER_ID:MSVC>>:-Wall -Wextra>)
+
 # Unit tests (dependency-free mini test framework in aura/core/test.hpp).
 add_executable(aura_tests
     tests/main.cpp
