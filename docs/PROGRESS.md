@@ -104,6 +104,31 @@ executive summary._
 - Live server checks per slice (curl `/world` + `/state` asserts) + a
   full-client node harness (render + update + career panel + peds).
 
+### 9.3 — contact refinement + brake/impact sounds (this branch)
+- **Errors found & fixed**: `building_hit` and `pothole_thud` never had
+  client sound handlers — building crashes and pothole slams were
+  SILENT in the browser; impact intensity used the vehicle's forward
+  speed (grazing a wall sideways at 15 m/s "louder" than a head-on at
+  4 m/s — backwards).
+- **Contact refinement (researched)**: normal impulse through a
+  disc-like CG gives no torque — the friction impulse AT the contact
+  point is what scrubs the vehicle around. Implemented: Coulomb
+  friction impulse (mu 0.42) at the contact + contactYawKick()
+  (cross(lever, impulse)/Iz, clamped ±1.5 rad/s), spin retention 0.3→0.55;
+  pure function headless-tested (lever/sign/clamp).
+- **Impact intensity now from the NORMAL impact velocity** (vn captured
+  at the contact), tree/building events re-driven by it.
+- **Brake squeal layer** (AudioMix.brakeGain: decel-driven, speed-gated,
+  physics-only) + client synth: two detuned saws through a narrow
+  bandpass, gain from brake, pitch wobble; verified by drive test
+  (rises under braking from speed, silent standing on the pedal at a
+  stop).
+- **Impact sound layering per research**: tree = sub oomph (45 Hz) +
+  crunch + rustle; building = sub (42 Hz) + hollow crunch + debris
+  tinkle + clang; pothole = low thud + short crunch; the sub-harmonic
+  layer adds the "thickness" laptops cannot reproduce.
+- Tests: **162/162** (contactYawKick math, brake squeal drive test).
+
 ## Next steps (ordered) — updated after 9.2
 1. **Toll charging** (career charge at the gantries + barrier animation)
    and **border-checkpoint zone type** (customs, per the route research).

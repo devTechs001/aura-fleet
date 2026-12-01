@@ -293,6 +293,13 @@ first (headless-tested), shell rendering second. Research:
   puffs, warm low-sun tint morning/evening; **scene flicker fixed**
   (client interpolates player/agent/ped poses between the 100 ms state
   polls). Tests 159/159.
+- [x] **9.3 Contact refinement + brake/impact sounds**: fixed SILENT
+  building/pothole impacts (no client handlers), impact intensity from
+  the normal impact velocity (was forward speed), friction-impulse
+  contact torque (contactYawKick, mu 0.42, clamped), spin retention
+  0.55; brake squeal layer (decel-driven brakeGain + detuned-saw bandpass
+  synth); researched layering: sub oomph + crunch + debris for crashes.
+  Tests 162/162.
 - [x] **9.2 Construction, signals, officers, fixes**: **traffic lights
   rendered + live** (6 junction posts, 3 lamps per head, phase from
   /state tl[0..1]; sim cycles existed since 7.x, agents already stop for

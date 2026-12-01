@@ -188,4 +188,15 @@ constexpr double kPotholeMuScale = 0.82;
 constexpr double kSiteMuScale = 0.80;
 constexpr double kSiteRollBump = 2.5;
 
+// Contact refinement (9.3): the NORMAL impulse passes through a
+// disc-like vehicle CG (no torque); the friction impulse AT the contact
+// point is what scrubs the vehicle around. Returns the yaw-rate delta
+// from cross(lever, impulse)/Iz (Iz folded into kContactYaw).
+constexpr double kContactFrictionMu = 0.42;
+constexpr double kContactYaw = 0.30; // 1/izFactor lumped
+inline double contactYawKick(double rPx, double rPy, double jx,
+                             double jy) {
+    return std::clamp(kContactYaw * (rPx * jy - rPy * jx), -1.5, 1.5);
+}
+
 } // namespace aura::world

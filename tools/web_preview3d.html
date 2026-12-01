@@ -161,6 +161,7 @@ const AudioSys = (() => {
   let roadSrc = null, roadFilt = null, roadGain = null;
   let windSrc = null, windFilt = null, windGain = null;
   let skidSrc = null, skidFilt = null, skidGain = null;
+  let squealOscs = [], squealFilt = null, squealGain = null;
 
   function makeNoise() {
     const len = ctx.sampleRate * 2;
@@ -198,6 +199,20 @@ const AudioSys = (() => {
     subOsc = ctx.createOscillator(); subOsc.type = 'sine';
     subGain = ctx.createGain(); subGain.gain.value = 0;
     subOsc.connect(subGain); subGain.connect(master); subOsc.start();
+    // Brake squeal (9.3): two detuned saws through a narrow bandpass —
+    // the pad/rotor resonance screech under hard deceleration.
+    squealFilt = ctx.createBiquadFilter();
+    squealFilt.type = 'bandpass'; squealFilt.frequency.value = 2000;
+    squealFilt.Q.value = 9;
+    squealGain = ctx.createGain(); squealGain.gain.value = 0;
+    squealFilt.connect(squealGain); squealGain.connect(master);
+    for (const f0 of [1690, 2350]) {
+      const o = ctx.createOscillator(); o.type = 'sawtooth';
+      o.frequency.value = f0;
+      const g = ctx.createGain(); g.gain.value = 0.5;
+      o.connect(g); g.connect(squealFilt); o.start();
+      squealOscs.push(o);
+    }
     turboOsc = ctx.createOscillator(); turboOsc.type = 'sine';
     turboOsc.frequency.value = 1400;
     turboGain = ctx.createGain(); turboGain.gain.value = 0;
@@ -291,6 +306,16 @@ const AudioSys = (() => {
     roadGain.gain.setTargetAtTime(0.35 * a.road, ctx.currentTime, 0.12);
     windGain.gain.setTargetAtTime(0.22 * a.wind, ctx.currentTime, 0.15);
     skidGain.gain.setTargetAtTime(0.30 * a.skid, ctx.currentTime, 0.05);
+    // Brake squeal: gain from decel layer, pitch wanders with speed
+    // (pad stick-slip is not a fixed tone).
+    const sq = a.brake || 0;
+    squealGain.gain.setTargetAtTime(0.16 * sq, ctx.currentTime, 0.06);
+    const wob = 1.0 + 0.05 * Math.sin(ctx.currentTime * 13.0) *
+                Math.min(1, (a.road || 0));
+    squealOscs.forEach((o, k) => {
+      o.frequency.setTargetAtTime((k ? 2350 : 1690) * wob,
+          ctx.currentTime, 0.08);
+    });
   }
   function event(n, i) {
     if (n === 'air_brake_release') burst(1300, 1.4, 0.65, 0.28 * i);
@@ -300,7 +325,26 @@ const AudioSys = (() => {
     else if (n === 'water_splash') burst(500, 0.7, 0.9, 0.4 * i, 'lowpass');
     else if (n === 'mud_splash') burst(260, 0.8, 0.7, 0.45 * i, 'lowpass');
     else if (n === 'ford_cross') burst(420, 0.9, 1.1, 0.3 * i, 'lowpass');
-    else if (n === 'tree_impact') { burst(180, 0.8, 0.4, 0.5 * i, 'lowpass'); tone(70, 0.3, 0.25 * i, 'triangle', 0.5); }
+    else if (n === 'tree_impact') {
+      // Layered per contact-sound research: sub thud + wood crunch +
+      // canopy rustle.
+      burst(180, 0.8, 0.4, 0.5 * i, 'lowpass');
+      tone(70, 0.3, 0.25 * i, 'triangle', 0.5);
+      tone(45, 0.35, 0.5 * i, 'sine', 0.7); // sub "oomph"
+      burst(900, 0.12, 0.8, 0.3 * i);       // crunch mid
+    }
+    else if (n === 'building_hit') {
+      // Metal crash: sub oomph + hollow crunch + debris tinkle.
+      tone(42, 0.45, 0.6 * i, 'sine', 0.8);
+      burst(700, 0.22, 0.9, 0.55 * i, 'lowpass');
+      burst(3200, 0.5, 0.5, 0.22 * i);      // debris
+      tone(180, 0.5, 0.2 * i, 'square', 0.4); // hollow clang
+    }
+    else if (n === 'pothole_thud') {
+      // Suspension slam: low thud + short crunch, no debris.
+      tone(85, 0.18, 0.55 * i, 'sine', 0.7);
+      burst(300, 0.1, 0.7, 0.35 * i, 'lowpass');
+    }
     else if (n === 'rail_graze') burst(2200, 8, 0.5, 0.18 * i);
     else if (n === 'tire_blowout') { burst(300, 0.6, 1.2, 0.6 * i, 'lowpass'); tone(90, 0.9, 0.2 * i, 'sawtooth', 0.4); }
   }

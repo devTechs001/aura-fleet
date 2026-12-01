@@ -514,6 +514,7 @@ struct GameServer {
           << "\",\"mu\":" << bridge.surfaceMu() << "},\"audio\":{\"cls\":\""
           << jsonEscape(bridge.playerClass()) << "\",\"fire\":"
           << a.engine.firingHz << ",\"load\":" << a.engine.load
+          << ",\"brake\":" << a.brakeGain
           << ",\"turbo\":" << a.turboGain << ",\"intake\":" << a.intakeGain
           << ",\"clat\":" << a.clatterGain << ",\"gHz\":" << a.gearWhineHz
           << ",\"gG\":" << a.gearWhineGain << ",\"road\":" << a.road.gain
