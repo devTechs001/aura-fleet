@@ -326,7 +326,9 @@ function ribbon(pts, width, color, y, opts) {
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setIndex(idx);
   g.computeVertexNormals();
-  const m = new THREE.MeshLambertMaterial(Object.assign({ color }, opts || {}));
+  const m = opts && opts.material
+      ? opts.material
+      : new THREE.MeshLambertMaterial(Object.assign({ color }, opts || {}));
   return new THREE.Mesh(g, m);
 }
 
@@ -344,9 +346,25 @@ function buildWorld(w) {
     for (let i = 0; i + 1 < r.length; i += 2) pts.push([r[i], r[i + 1]]);
     scene.add(ribbon(pts, 7.5, 0x2e5f8f, -0.12, { }));
   }
-  // lanes by surface
+  // lanes by surface: carriageway width + sub-lane dividers (7.9c)
+  const markMat = new THREE.MeshBasicMaterial({ color: 0xd8dde2,
+      transparent: true, opacity: 0.45 });
+  function offsetPts(pts, off) {
+    return pts.map((p, i) => {
+      const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)];
+      let dx = b[0] - a[0], dy = b[1] - a[1];
+      const L = Math.hypot(dx, dy) || 1;
+      return [p[0] + (-dy / L) * off, p[1] + (dx / L) * off];
+    });
+  }
   for (const ln of w.lanes) {
-    scene.add(ribbon(ln.pts, 4.4, SURF_COL[ln.surface] || 0x3c4650, 0.0, {}));
+    scene.add(ribbon(ln.pts, ln.w, SURF_COL[ln.surface] || 0x3c4650, 0.0, {}));
+    const n = Math.max(1, ln.n | 0);
+    for (let k = 1; k < n; k++) {
+      const off = -0.5 * ln.w + k * (ln.w / n);
+      scene.add(ribbon(offsetPts(ln.pts, off), 0.14, 0xffffff, 0.02,
+          { material: markMat }));
+    }
   }
   // bridges: deck + rails
   for (const b of w.bridges) {

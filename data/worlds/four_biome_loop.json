@@ -5,7 +5,7 @@
     {
       "id": 0,
       "closed": false,
-      "width": 3.6,
+      "width": 14.0,
       "speedLimit": 25.0,
       "mu": 0.85,
       "biome": "highway",
@@ -98,12 +98,13 @@
       "next": [
         1
       ],
-      "surface": "asphalt"
+      "surface": "asphalt",
+      "lanes": 4
     },
     {
       "id": 1,
       "closed": false,
-      "width": 3.6,
+      "width": 10.5,
       "speedLimit": 16.0,
       "mu": 0.85,
       "biome": "connector",
@@ -180,12 +181,13 @@
       "next": [
         2
       ],
-      "surface": "asphalt"
+      "surface": "asphalt",
+      "lanes": 3
     },
     {
       "id": 2,
       "closed": false,
-      "width": 3.6,
+      "width": 28.0,
       "speedLimit": 13.9,
       "mu": 0.9,
       "biome": "city",
@@ -284,12 +286,13 @@
       "next": [
         3
       ],
-      "surface": "sett"
+      "surface": "sett",
+      "lanes": 8
     },
     {
       "id": 3,
       "closed": false,
-      "width": 3.6,
+      "width": 10.5,
       "speedLimit": 16.0,
       "mu": 0.85,
       "biome": "connector",
@@ -366,12 +369,13 @@
       "next": [
         4
       ],
-      "surface": "asphalt"
+      "surface": "asphalt",
+      "lanes": 3
     },
     {
       "id": 4,
       "closed": false,
-      "width": 3.6,
+      "width": 7.0,
       "speedLimit": 12.5,
       "mu": 0.8,
       "biome": "village",
@@ -464,12 +468,13 @@
       "next": [
         5
       ],
-      "surface": "dirt"
+      "surface": "dirt",
+      "lanes": 2
     },
     {
       "id": 5,
       "closed": false,
-      "width": 3.6,
+      "width": 10.5,
       "speedLimit": 16.0,
       "mu": 0.85,
       "biome": "connector",
@@ -546,7 +551,8 @@
       "next": [
         6
       ],
-      "surface": "asphalt"
+      "surface": "asphalt",
+      "lanes": 3
     },
     {
       "id": 6,
@@ -644,12 +650,13 @@
       "next": [
         7
       ],
-      "surface": "gravel"
+      "surface": "gravel",
+      "lanes": 1
     },
     {
       "id": 7,
       "closed": false,
-      "width": 3.6,
+      "width": 10.5,
       "speedLimit": 16.0,
       "mu": 0.85,
       "biome": "connector",
@@ -726,12 +733,13 @@
       "next": [
         0
       ],
-      "surface": "asphalt"
+      "surface": "asphalt",
+      "lanes": 3
     },
     {
       "id": 10,
       "closed": false,
-      "width": 3.6,
+      "width": 28.0,
       "speedLimit": 11.1,
       "mu": 0.9,
       "biome": "city",
@@ -828,12 +836,13 @@
         }
       ],
       "next": [],
-      "surface": "sett"
+      "surface": "sett",
+      "lanes": 8
     },
     {
       "id": 11,
       "closed": false,
-      "width": 3.6,
+      "width": 28.0,
       "speedLimit": 11.1,
       "mu": 0.9,
       "biome": "city",
@@ -930,7 +939,8 @@
         }
       ],
       "next": [],
-      "surface": "sett"
+      "surface": "sett",
+      "lanes": 8
     }
   ],
   "lights": [

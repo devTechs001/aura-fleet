@@ -66,6 +66,7 @@ func _ready() -> void:
 	for lane in sim.get_lane_count():
 		lane_polys.append(sim.get_lane_poly(lane))
 		lane_surfaces.append(sim.get_lane_surface(lane))
+		lane_widths.append(sim.get_lane_width(lane))
 	for b in sim.get_bridge_count():
 		bridge_decks.append(sim.get_bridge_poly(b))
 		bridge_rails.append([sim.get_bridge_rail(b, 0), sim.get_bridge_rail(b, 1)])
@@ -175,7 +176,7 @@ func _draw() -> void:
 		var road := Color(0.24, 0.26, 0.30)
 		if st_i >= 0 and st_i < SURFACE_COLORS.size():
 			road = SURFACE_COLORS[st_i]
-		draw_polyline(lane_polys[i], road, 7.0)
+		draw_polyline(lane_polys[i], road, lane_widths[i])
 	# Bridge decks (thick) + rails on both sides.
 	for d in bridge_decks.size():
 		if bridge_decks[d].size() >= 2:

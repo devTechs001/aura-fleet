@@ -71,6 +71,9 @@ A **headless, deterministic vehicle simulation** in plain C++ (no engine, no GPU
   FOV widening, g-sway, look-ahead, brake dive, roughness shake) and the
   physical sounds — pneumatic brake-release hiss, jake-brake rasp, air
   door hiss, gear shifts, blowouts
+- **Multi-lane roads (Phase 7.9c)**: carriageways with 1–8 sub-lanes
+  (city up to 8 × 3.5 m, forest single-track), divider markings, AI
+  traffic keeping to the right lane with smooth drift-in
 - **World structures (Phase 7.9b)**: deterministic buildings — city
   blocks at the service zones (workshops at garages, warehouses at
   depots, towers downtown) and roadside sheds/warehouses — with hard

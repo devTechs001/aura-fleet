@@ -252,7 +252,9 @@ struct GameServer {
         for (int l = 0; l < bridge.laneCount(); ++l) {
             const std::vector<double> poly = bridge.lanePoly(l, 6.0);
             if (l) o << ",";
-            o << "{\"surface\":" << bridge.laneSurface(l) << ",\"pts\":[";
+            o << "{\"surface\":" << bridge.laneSurface(l)
+              << ",\"w\":" << bridge.laneWidth(l)
+              << ",\"n\":" << bridge.laneLanes(l) << ",\"pts\":[";
             for (std::size_t i = 0; i + 1 < poly.size(); i += 2) {
                 if (i) o << ",";
                 o << "[" << poly[i] << "," << poly[i + 1] << "]";

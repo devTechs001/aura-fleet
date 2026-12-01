@@ -84,11 +84,14 @@ void generateBuildings(const RoadNetwork& net,
     out.buildings.clear();
     auto fits = [&](double x, double y, double r) {
         if (std::sqrt(x * x + y * y) > 1200.0) return false;
-        // Road corridor: keep 10 m clear of every lane centerline.
+        // Road corridor: keep clear of every carriageway (wide city roads
+        // push structures further out than the 10 m rural minimum).
         for (std::size_t li = 0; li < net.lanes.size(); ++li) {
             const LaneProjection p =
                 net.projectToLane(static_cast<int>(li), x, y);
-            if (p.distance >= 0.0 && p.distance < 10.0) return false;
+            const double clearance =
+                std::max(10.0, 0.5 * net.lanes[li].width + 3.0);
+            if (p.distance >= 0.0 && p.distance < clearance) return false;
         }
         // Never in water.
         for (const RiverPath& rv : out.rivers) {
@@ -160,7 +163,8 @@ void generateBuildings(const RoadNetwork& net,
              s += cfg.roadsideStride) {
             const LaneSample sm = net.sampleLane(static_cast<int>(li), s);
             const double side = (i % 2 == 0) ? 1.0 : -1.0;
-            const double off = side * (13.0 + 7.0 * j01(i, li * 2.7 + 1.0));
+            const double off = side * ((0.5 * lane.width + 4.0) +
+                                       7.0 * j01(i, li * 2.7 + 1.0));
             const double x = sm.x - std::sin(sm.heading) * off;
             const double y = sm.y + std::cos(sm.heading) * off;
             const int kind = (i % 3 == 0) ? 1 : (i % 3 == 1) ? 2 : 0;
@@ -199,7 +203,8 @@ bool loadEnvironment(const std::filesystem::path& path,
         bool side = true;
         for (double s = 30.0; s < lane.length; s += 45.0) {
             const LaneSample sm = net.sampleLane(static_cast<int>(li), s);
-            const double off = side ? 5.5 : -5.5;
+            const double off = (side ? 1.0 : -1.0) *
+                               (0.5 * lane.width + 1.5);
             Streetlight sl;
             sl.lane = static_cast<int>(li); // vector index (ids may skip)
             sl.s = s;

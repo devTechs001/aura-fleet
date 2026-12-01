@@ -217,6 +217,19 @@ first (headless-tested), shell rendering second. Research:
   windows glow at night) and the top-down demo (footprints by kind).
   49 buildings on the loop world (16 blocks / 14 warehouses / 15 sheds /
   4 towers, floors 1–8).
+- [x] **7.9c Multi-lane roads**: every lane is a carriageway with a
+  **sub-lane count** (1–8, JSON `lanes`), width = sub-lanes × 3.5 m —
+  the biome roster: **city up to 8 (28 m)**, highway 4 (14 m),
+  connector 3 (10.5 m), village 2 (7 m), forest 1 (3.6 m single-track);
+  loader validates the widened range (2.5–30 m). **Traffic keeps to the
+  rightmost sub-lane**: per-agent `lateralTarget` = −(width/2 − 1.75),
+  drift-rate limited to 1 m/s so carriageway entries are smooth lane
+  changes; the bridge test asserts the settled offset after a lap
+  (guarded convergence wait) instead of a mid-transient instant.
+  Streetlights, roadside structures and building clearance are all
+  width-aware (wide city roads push everything out). Clients render the
+  carriageway width + sub-lane divider markings (3D) and per-lane widths
+  (top-down demo).
 **Exit:** a stranger notices the body, the bay and the world: dirt is earned
 and washed off, garage visits feel like real workmanship, and time/weather/
 surface change how the truck looks, sounds and handles.

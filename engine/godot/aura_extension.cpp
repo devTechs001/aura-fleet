@@ -116,6 +116,10 @@ protected:
         ClassDB::bind_method(D_METHOD("get_streetlight_pose", "index"),
                              &AuraSimLoop::getStreetlightPose);
         // buildings (Phase 7.9b)
+        ClassDB::bind_method(D_METHOD("get_lane_width", "lane"),
+                             &AuraSimLoop::getLaneWidth);
+        ClassDB::bind_method(D_METHOD("get_lane_lanes", "lane"),
+                             &AuraSimLoop::getLaneLanes);
         ClassDB::bind_method(D_METHOD("get_building_count"),
                              &AuraSimLoop::getBuildingCount);
         ClassDB::bind_method(D_METHOD("get_building_pose", "index"),
@@ -429,6 +433,13 @@ public:
     void setHeadlightAuto(bool on) { bridge_.setHeadlightAuto(on); }
     bool isHeadlightAuto() const { return bridge_.headlightAuto(); }
     int getStreetlightCount() const { return bridge_.streetlightCount(); }
+    double getLaneWidth(int lane) const {
+        return bridge_.laneWidth(lane);
+    }
+    int getLaneLanes(int lane) const {
+        return bridge_.laneLanes(lane);
+    }
+
     int getBuildingCount() const { return bridge_.buildingCount(); }
     Vector2 getBuildingPose(int index) const {
         double x = 0, y = 0;

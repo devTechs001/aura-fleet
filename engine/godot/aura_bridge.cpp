@@ -146,6 +146,16 @@ void SimLoopBridge::stepFrame(double frameDt) {
             // AI traffic.
             for (std::size_t i = 0; i < agents_.size(); ++i) {
                 BridgeAgent& a = agents_[i];
+                // Keep to the rightmost sub-lane of the carriageway
+                // (left-positive convention; auto-follows lane switches).
+                // The target DRIFTS at 1 m/s so carriageway entries are a
+                // smooth lane change and steering error stays bounded.
+                const double laneTgt =
+                    -(0.5 * net_.lane(a.agent.lane).width - 1.75);
+                const double maxStep = 1.0 * dt;
+                a.agent.lateralTarget +=
+                    std::clamp(laneTgt - a.agent.lateralTarget, -maxStep,
+                               maxStep);
                 world::stepTrafficAgent(net_, weather_, tune_, views,
                                         static_cast<int>(i), aiParams_, a.st,
                                         a.agent, t_, dt);
@@ -801,6 +811,19 @@ int SimLoopBridge::zoneType(int zone) const {
     const auto& zs = job_.zones();
     if (zone < 0 || zone >= static_cast<int>(zs.size())) return -1;
     return static_cast<int>(zs[static_cast<std::size_t>(zone)].type);
+}
+
+int SimLoopBridge::agentLane(int i) const {
+    if (i < 0 || i >= static_cast<int>(agents_.size())) return -1;
+    return agents_[static_cast<std::size_t>(i)].agent.lane;
+}
+
+double SimLoopBridge::laneWidth(int lane) const {
+    return net_.lane(lane).width;
+}
+
+int SimLoopBridge::laneLanes(int lane) const {
+    return net_.lane(lane).lanes;
 }
 
 std::vector<double> SimLoopBridge::zonePoly(int zone, double stepM) const {

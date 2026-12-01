@@ -64,6 +64,7 @@ public:
     double agentDistance(int i) const;
     double agentLateral(int i) const;
     int agentLaneSwitches(int i) const;
+    int agentLane(int i) const; // current lane index (vector order)
     int agentRedViolations(int i) const;
 
     // --- player -------------------------------------------------------------
@@ -160,6 +161,8 @@ public:
     int bridgeCount() const { return static_cast<int>(net_.bridges.size()); }
     // static_cast<int>(world::SurfaceType) for a lane's base surface.
     int laneSurface(int lane) const;
+    double laneWidth(int lane) const;
+    int laneLanes(int lane) const; // sub-lane count (carriageway)
     // Flat [x0, y0, ...] deck polyline for bridge `bridge`.
     std::vector<double> bridgePoly(int bridge, double stepM = 8.0) const;
     // Flat rail polyline (side 0 = left, 1 = right).
