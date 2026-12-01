@@ -1,0 +1,72 @@
+#pragma once
+// Vehicle simulator, Phase 0 scope:
+//   * 3-DOF planar chassis (longitudinal, lateral, yaw) at CG
+//   * quasi-static longitudinal + lateral load transfer
+//   * per-axle "virtual tire" (wheel-pair merged) with Pacejka + Kamm ellipse
+//   * per-axle wheel-spin DOF with ABS / TC slip control
+//   * torque-curve drivetrain with auto gearbox and engine braking
+//   * tire thermal + inflation model with blow-out events and side asymmetry
+//
+// Upgrade path (ROADMAP Phase 3): full 6-DOF rigid body (quaternion), kinematic
+// suspension, per-wheel raycast tires on a rigid-body engine (Jolt), tractor-
+// trailer articulation via a fifth-wheel constraint.
+#include "aura/sim/abs_tc.hpp"
+#include "aura/sim/drivetrain.hpp"
+#include "aura/sim/tire_thermal.hpp"
+#include "aura/sim/vehicle_params.hpp"
+
+namespace aura::sim {
+
+struct VehicleInputs {
+    double throttle{0}; // 0..1
+    double brake{0};    // 0..1
+    double steer{0};    // -1..1 (right positive)
+    bool enableAbs{true};
+    bool enableTc{true};
+};
+
+struct VehicleState {
+    double time{0};
+
+    // World pose
+    double x{0}, y{0}, yaw{0};
+
+    // Body-frame planar velocity (SAE: x forward, y right, yaw rate right+)
+    double u{0}, v{0}, r{0};
+
+    // Last-step accelerations (used for quasi-static load transfer)
+    double ax{0}, ay{0};
+
+    // Per-axle wheel spin [rad/s] (front=0 free rolling, rear=1 driven)
+    double omega[2]{0, 0};
+    double steerAngle{0}; // road-wheel angle [rad], rate-limited
+
+    DrivetrainState drivetrain{};
+    TireThermalState thermal[2]{};
+
+    // Blow-out bookkeeping: which side blew (0 none, -1 left, +1 right)
+    int blownSide[2]{0, 0};
+
+    // Last-step tire outputs (for telemetry + thermal power feedback)
+    double tireFx[2]{0, 0};
+    double tireFy[2]{0, 0};
+    double lastFxMax[2]{0, 0}; // friction ellipse axis (for ABS/TC torque caps)
+    double lastKappa[2]{0, 0};
+    double lastAlpha[2]{0, 0};
+    double lastFz[2]{0, 0};
+    double asymMoment[2]{0, 0};
+
+    SlipControllerState abs[2]{};
+    SlipControllerState tc{};
+
+    int blowoutEvents{0};
+};
+
+VehicleState makeVehicleState(const VehicleParams& p);
+
+// One fixed simulation step. Never call with variable dt - feed through
+// core::FixedStepClock so runs are deterministic and replayable.
+void stepVehicle(const VehicleParams& p, VehicleState& s,
+                 const VehicleInputs& in, double dt);
+
+} // namespace aura::sim
