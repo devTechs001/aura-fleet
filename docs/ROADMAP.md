@@ -96,11 +96,19 @@ first (headless-tested), shell rendering second. Research:
   progress on the dashboard/HUD; `SERVICE DUE` lamp; *fixed a latent Phase-6
   data bug: the garage zone sat past lane 2's end (600 m) and could never
   trigger — moved to s 420–480*
-- [ ] **7.3 Road surfaces v2**: per-lane surface tags (asphalt / sett /
-  gravel / dirt / mud) with measured mu + rolling resistance (asphalt
-  0.008–0.013, gravel 0.02–0.025, dirt 0.05; friction gravel 0.60, mud
-  0.30–0.40), weather→surface transitions (rain on dirt = mud), dust/spray
-  params; **bridges** as road-graph elements (elevation strips, rails)
+- [x] **7.3 Road surfaces v2 + bridges**: per-lane `surface` tags (asphalt /
+  sett / gravel / dirt / mud) with the measured tables (asphalt Crr 0.010,
+  gravel 0.022 μ 0.60, dirt 0.05, mud μ 0.35; wet factors per surface);
+  `effectiveSurface()` blends rain continuously and **flips dirt to mud**
+  above rain 0.35; effects reach the physics through the existing paths
+  (`muAxle` + new `rollResistScale` in VehicleState — nothing hard-coded);
+  AI and the player both pick surfaces up; **dust/spray feedback** for
+  particles/audio (dry gravel dust 0.85, wet asphalt spray 0.70);
+  **bridges as road-graph elements** (world JSON `bridges` array): rail
+  containment on spans (lateral clamp at railOffset − half truck width,
+  graze speed scrub, edge-counted rail-hit events), deck + rail polylines
+  exposed for the shell; the demo colors roads by surface and renders the
+  two loop bridges (Creek/River) with rails
 - [ ] **7.4 Environment**: grass/trees/forest/river placement tags in world
   JSON; rivers via Waterways-style flow meshes; water = SSR (WorldEnvironment)
   with the gd_planar_reflections addon as the planar upgrade path

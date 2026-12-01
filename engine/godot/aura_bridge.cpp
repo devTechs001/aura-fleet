@@ -52,6 +52,8 @@ bool SimLoopBridge::loadWorld(const std::string& worldJsonPath,
         player_.y = sm.y;
         player_.yaw = sm.heading;
         cockpit_ = world::CockpitState{}; // parked: handbrake on, doors shut
+        playerLane_ = 0;
+        surface_ = world::effectiveSurface(net_.lane(0), weather_.rain01);
         body_ = world::BodyState{};       // clean, shut, styled by the def
         body_.style = def.style;
         dash_ = world::computeDashboard(player_, cockpit_, cockpitView_);
@@ -73,6 +75,23 @@ bool SimLoopBridge::loadWorld(const std::string& worldJsonPath,
 }
 
 void SimLoopBridge::stepFrame(double frameDt) {
+    // Per-frame: nearest lane under the player + the surface blended with
+    // the current weather (cheap enough at 60 Hz; applied at 1 kHz below).
+    if (withPlayer_ && net_.laneCount() > 0) {
+        double bestD = 1e30;
+        int bestLane = playerLane_;
+        for (int l = 0; l < static_cast<int>(net_.laneCount()); ++l) {
+            const world::LaneProjection pr =
+                net_.projectToLane(l, player_.x, player_.y);
+            if (pr.distance < bestD) {
+                bestD = pr.distance;
+                bestLane = l;
+            }
+        }
+        playerLane_ = bestLane;
+        surface_ = world::effectiveSurface(net_.lane(playerLane_),
+                                           weather_.rain01);
+    }
     core::FixedStepClock clock(1000.0);
     for (double f = 0.0; f < frameDt; f += 1.0 / 60.0) {
         clock.advance(1.0 / 60.0);
@@ -97,8 +116,50 @@ void SimLoopBridge::stepFrame(double frameDt) {
                 cockpitCmds_.clearToggles(); // targets latch, toggles are edges
                 world::stepBody(body_, bodyCmds_, weather_, 0.0, dt);
                 bodyCmds_.clearToggles(); // same latch/edge protocol
+                // Surface under the truck (friction + rolling resistance).
+                player_.muAxle[0] = surface_.mu;
+                player_.muAxle[1] = surface_.mu;
+                player_.rollResistScale = surface_.rollScale;
                 job_.step(net_, weather_, playerParams_, player_, cockpit_,
                           cockpitView_, body_, bay_, playerInputs_, dt);
+                // Bridge rails: lateral containment while on a span (planar
+                // v1 — graze scrub + inward bounce, event edge-counted).
+                if (net_.laneCount() > 0) {
+                    const world::LaneProjection proj =
+                        net_.projectToLane(playerLane_, player_.x, player_.y);
+                    const world::BridgeSpan* span = nullptr;
+                    for (const world::BridgeSpan& b : net_.bridges) {
+                        if (b.lane == playerLane_ && proj.s >= b.s0 &&
+                            proj.s <= b.s1) {
+                            span = &b;
+                            break;
+                        }
+                    }
+                    if (span != nullptr) {
+                        const double halfW = 0.5 * playerParams_.trackWidth;
+                        const double clampLat = span->railOffset - halfW;
+                        const double excess =
+                            proj.lateral -
+                            std::clamp(proj.lateral, -clampLat, clampLat);
+                        if (excess != 0.0) {
+                            const world::LaneSample sm =
+                                net_.sampleLane(playerLane_, proj.s);
+                            const double nlx = -std::sin(sm.heading);
+                            const double nly = std::cos(sm.heading);
+                            player_.x -= excess * nlx;
+                            player_.y -= excess * nly;
+                            player_.v *= -0.3;  // small inward bounce
+                            player_.r *= 0.5;
+                            player_.u *= (1.0 - 1.0 * dt); // graze scrub
+                            if (!railContact_) {
+                                ++railEvents_;
+                                railContact_ = true;
+                            }
+                        }
+                    } else {
+                        railContact_ = false;
+                    }
+                }
                 playerDist_ += (player_.u > 0.0 ? player_.u : 0.0) * dt;
                 dash_ = world::computeDashboard(player_, cockpit_,
                                                 cockpitView_);
@@ -237,6 +298,57 @@ double SimLoopBridge::garageSessionSpentEur() const {
     return job_.sessionSpentEur();
 }
 
+bool SimLoopBridge::onBridge() const {
+    if (net_.laneCount() == 0) return false;
+    const world::LaneProjection proj =
+        net_.projectToLane(playerLane_, player_.x, player_.y);
+    for (const world::BridgeSpan& b : net_.bridges) {
+        if (b.lane == playerLane_ && proj.s >= b.s0 && proj.s <= b.s1) {
+            return true;
+        }
+    }
+    return false;
+}
+
+std::vector<double> SimLoopBridge::bridgePoly(int bridge, double stepM) const {
+    std::vector<double> out;
+    if (bridge < 0 || bridge >= static_cast<int>(net_.bridges.size()) ||
+        stepM <= 0) {
+        return out;
+    }
+    const world::BridgeSpan& b = net_.bridges[static_cast<std::size_t>(bridge)];
+    for (double s = b.s0; s <= b.s1; s += stepM) {
+        const world::LaneSample p = net_.sampleLane(b.lane, s);
+        out.push_back(p.x);
+        out.push_back(p.y);
+    }
+    return out;
+}
+
+std::vector<double> SimLoopBridge::bridgeRail(int bridge, int side,
+                                              double stepM) const {
+    std::vector<double> out;
+    if (bridge < 0 || bridge >= static_cast<int>(net_.bridges.size()) ||
+        stepM <= 0) {
+        return out;
+    }
+    const world::BridgeSpan& b = net_.bridges[static_cast<std::size_t>(bridge)];
+    const double off = (side == 0 ? 1.0 : -1.0) * b.railOffset;
+    for (double s = b.s0; s <= b.s1; s += stepM) {
+        const world::LaneSample p = net_.sampleLane(b.lane, s);
+        out.push_back(p.x - std::sin(p.heading) * off);
+        out.push_back(p.y + std::cos(p.heading) * off);
+    }
+    return out;
+}
+
+int SimLoopBridge::laneSurface(int lane) const {
+    if (lane < 0 || lane >= static_cast<int>(net_.laneCount())) {
+        return static_cast<int>(world::SurfaceType::Asphalt);
+    }
+    return static_cast<int>(net_.lane(lane).surface);
+}
+
 int SimLoopBridge::laneCount() const {
     return static_cast<int>(net_.laneCount());
 }
@@ -291,6 +403,7 @@ std::uint64_t SimLoopBridge::stateHash() const {
         vals.push_back(body_.open[0]);
         vals.push_back(body_.dirt);
         vals.push_back(bay_.minCondition());
+        vals.push_back(static_cast<double>(railEvents_));
     }
     for (const BridgeAgent& a : agents_) {
         vals.push_back(a.st.x);

@@ -38,6 +38,16 @@ var smoke := false
 var smoke_t := 0.0
 var smoke_phase := 0
 var paint := Color(0.93, 0.66, 0.23)
+var lane_surfaces: Array = []
+var bridge_decks: Array = []
+var bridge_rails: Array = []
+const SURFACE_COLORS := [
+	Color(0.24, 0.26, 0.30), # asphalt
+	Color(0.42, 0.40, 0.36), # sett (cobbles)
+	Color(0.55, 0.48, 0.36), # gravel
+	Color(0.45, 0.35, 0.24), # dirt
+	Color(0.30, 0.24, 0.18), # mud
+]
 
 func _ready() -> void:
 	smoke = OS.get_environment("AURA_SMOKETEST") != ""
@@ -50,6 +60,10 @@ func _ready() -> void:
 		return
 	for lane in sim.get_lane_count():
 		lane_polys.append(sim.get_lane_poly(lane))
+		lane_surfaces.append(sim.get_lane_surface(lane))
+	for b in sim.get_bridge_count():
+		bridge_decks.append(sim.get_bridge_poly(b))
+		bridge_rails.append([sim.get_bridge_rail(b, 0), sim.get_bridge_rail(b, 1)])
 	for z in sim.get_zone_count():
 		zone_polys.append(sim.get_zone_poly(z))
 		zone_types.append(sim.get_zone_type(z))
@@ -116,10 +130,19 @@ func _process(dt: float) -> void:
 func _draw() -> void:
 	if not loaded:
 		return
-	# Road centerlines.
-	var road := Color(0.24, 0.26, 0.30)
-	for poly_v in lane_polys:
-		draw_polyline(poly_v, road, 7.0)
+	# Road centerlines, colored by surface type (asphalt/sett/gravel/dirt).
+	for i in lane_polys.size():
+		var st_i: int = lane_surfaces[i]
+		var road := Color(0.24, 0.26, 0.30)
+		if st_i >= 0 and st_i < SURFACE_COLORS.size():
+			road = SURFACE_COLORS[st_i]
+		draw_polyline(lane_polys[i], road, 7.0)
+	# Bridge decks (thick) + rails on both sides.
+	for d in bridge_decks.size():
+		if bridge_decks[d].size() >= 2:
+			draw_polyline(bridge_decks[d], Color(0.35, 0.36, 0.40), 16.0)
+			for rail in bridge_rails[d]:
+				draw_polyline(rail, Color(0.80, 0.82, 0.85), 2.5)
 	# Service zones, drawn wider on top.
 	for i in zone_polys.size():
 		var zt: int = zone_types[i]
@@ -192,6 +215,18 @@ func _update_hud() -> void:
 		bar, int(round(sim.get_dash_fuel() * 100.0)), sim.get_job_money()]
 	var phase := sim.get_job_phase()
 	hud["job"].text = PHASE_TEXT[clampi(phase, 0, PHASE_TEXT.size() - 1)]
+	# Surface readout (Phase 7.3): type, grip, dust/spray, bridge warning.
+	var surf_line := "Surface: %s  mu %.2f" % [
+		sim.get_surface_name().to_upper(), sim.get_surface_mu()]
+	if sim.get_surface_dust() > 0.3:
+		surf_line += "  dust %d%%" % int(round(sim.get_surface_dust() * 100.0))
+	if sim.get_surface_spray() > 0.3:
+		surf_line += "  spray %d%%" % int(round(sim.get_surface_spray() * 100.0))
+	if sim.is_on_bridge():
+		surf_line += "   [BRIDGE - rails!]"
+	if sim.get_rail_events() > 0:
+		surf_line += "   rail hits: %d" % sim.get_rail_events()
+	hud["warn"].text = surf_line + ("   " + hud["warn"].text if hud["warn"].text != "" else "")
 	var warn := ""
 	if sim.get_dash_handbrake():
 		warn += "  (P) HANDBRAKE"

@@ -50,6 +50,11 @@ A **headless, deterministic vehicle simulation** in plain C++ (no engine, no GPU
   car-following gap profiles and light obedience; rain shifts braking
   distances through the tire model (`aura_sim_cli traffic` runs the 5.1 km
   four-biome loop)
+- **Real road surfaces (Phase 7.3)**: asphalt / sett / gravel / dirt / mud
+  with measured friction + rolling resistance (weather blends them; rain
+  turns dirt to mud) reaching physics via muAxle + rollResistScale —
+  **bridges with rail containment** (graze scrub, rail-hit events) and
+  dust/spray feedback for the shell
 - **Damage model v1**: crash impulses → component damage (engine, cooling,
   steering, suspension, brakes, structure) → handling effects (torque derate,
   steering pull, sag, weak brakes); `aura_sim_cli crash` demos a wall impact

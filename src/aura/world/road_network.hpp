@@ -1,4 +1,6 @@
 #pragma once
+
+#include "aura/world/surfaces.hpp"
 // Road network: a directed lane graph with per-lane surface mu, speed limits,
 // biome tags and signalized stop lines (Phase 4, World Data & Traffic).
 //
@@ -30,7 +32,13 @@ struct Lane {
     bool closed{false};           // closed circuit (last point joins first)
     double width{3.5};            // lane width [m]
     double speedLimit{13.9};      // m/s
-    double mu{0.85};              // surface friction of this lane
+    double mu{0.85};              // dry surface friction of this lane
+    // Phase 7.3 surface (default asphalt): resolved per-lane constants from
+    // world JSON "surface" tags; effectiveSurface() blends them with rain.
+    SurfaceType surface{SurfaceType::Asphalt};
+    double rollScaleDry{1.0};  // roll multiplier relative to asphalt, dry
+    double rollScaleWet{1.0};  // ... at full rain
+    double dustDry{0.05};      // dust particle intensity when dry
     std::string biome;            // highway | city | village | forest | connector
     std::vector<double> px, py;   // authored polyline
     std::vector<StopLine> stops;
@@ -40,6 +48,17 @@ struct Lane {
     std::vector<double> sx, sy;   // station points
     std::vector<double> ss;       // cumulative arclength per station
     double length{0};
+};
+
+// Phase 7.3: bridge spans — road-graph elements with RAIL CONTAINMENT.
+// The planar sim has no elevation; a span constrains lateral offset to the
+// rails (with graze decel + an event) and exposes its deck polyline for the
+// shell to render raised. Elevation strips come with the 3D chassis slice.
+struct BridgeSpan {
+    int lane{-1};
+    double s0{0.0}, s1{0.0}; // arclength window on the lane
+    std::string name;
+    double railOffset{2.75}; // centerline -> rail [m]
 };
 
 struct TrafficLightGroup {
@@ -74,6 +93,7 @@ class RoadNetwork {
 public:
     std::vector<Lane> lanes;
     std::vector<TrafficLightGroup> lights;
+    std::vector<BridgeSpan> bridges;
 
     // Resample polylines into stations; validates topology. Returns false +
     // error message on a broken graph (dangling next, bad stop groups...).

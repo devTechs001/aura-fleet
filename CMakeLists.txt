@@ -114,6 +114,7 @@ add_executable(aura_tests
     tests/godot_bridge_tests.cpp
     tests/job_tests.cpp
     tests/body_tests.cpp
+    tests/surface_tests.cpp
     tests/jolt_tests.cpp
 )
 target_link_libraries(aura_tests PRIVATE aura_sim aura_rt aura_jolt aura_core aura_world)

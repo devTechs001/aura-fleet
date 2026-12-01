@@ -43,6 +43,10 @@ struct VehicleState {
     // (0 = use VehicleParams::muSurface).
     double slopeAngle{0};
     double muAxle[2]{0, 0};
+    // Phase 7.3: surface rolling-resistance scale (1 = VehicleParams value,
+    // i.e. asphalt reference). Set by the world adapter from the lane
+    // surface; stepVehicle multiplies rolling resistance by it.
+    double rollResistScale{1.0};
 
     // Last-step accelerations (used for quasi-static load transfer)
     double ax{0}, ay{0};
