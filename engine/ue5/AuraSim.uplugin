@@ -1,0 +1,17 @@
+{
+	"FileVersion": 3,
+	"FriendlyName": "AuraSim",
+	"Description": "AuraFleet vehicle simulation: engine-agnostic C++ sim core (AuraCore/AuraSim/AuraWorld static libs) exposed as an actor component. Presentation-gate spike A.",
+	"Version": 1,
+	"VersionName": "0.1",
+	"EngineVersion": "5.4.0",
+	"Category": "Simulation",
+	"CanContainContent": true,
+	"Modules": [
+		{
+			"Name": "AuraSim",
+			"Type": "Runtime",
+			"LoadingPhase": "Default"
+		}
+	]
+}

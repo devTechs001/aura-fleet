@@ -55,10 +55,11 @@ add_library(aura_rt
     src/aura/rt/vehicle_defs.cpp
     src/aura/rt/scene.cpp
     src/aura/rt/traffic_system.cpp
+    engine/godot/aura_bridge.cpp
     src/aura/rt/ecs.hpp
     src/aura/rt/events.hpp
 )
-target_include_directories(aura_rt PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_include_directories(aura_rt PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_CURRENT_SOURCE_DIR})
 target_include_directories(aura_rt SYSTEM PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/third_party)
 target_compile_definitions(aura_rt PRIVATE
     AURA_BUILD_DATA_DIR="${CMAKE_SOURCE_DIR}/data")
@@ -102,6 +103,7 @@ add_executable(aura_tests
     tests/rt_tests.cpp
     tests/chassis_6dof_tests.cpp
     tests/traffic_tests.cpp
+    tests/godot_bridge_tests.cpp
     tests/jolt_tests.cpp
 )
 target_link_libraries(aura_tests PRIVATE aura_sim aura_rt aura_jolt aura_core aura_world)

@@ -16,3 +16,7 @@ __pycache__/
 # Scratch telemetry dumps (kept under build/ by default)
 *.csv
 !docs/**/*.csv
+
+# Phase-5 spike: godot-cpp is cloned (pinned commit in
+# docs/research/presentation_gate_adr.md), never vendored
+third_party/godot-cpp/
