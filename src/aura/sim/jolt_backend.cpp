@@ -1,6 +1,7 @@
 #include "aura/sim/jolt_backend.hpp"
 
 #include <cmath>
+#include <vector>
 
 #include <Jolt/Jolt.h>
 #include <Jolt/RegisterTypes.h>
@@ -14,6 +15,7 @@
 #include <Jolt/Physics/Body/BodyInterface.h>
 #include <Jolt/Physics/Body/BodyLock.h>
 #include <Jolt/Physics/Collision/CastResult.h>
+#include <Jolt/Physics/Collision/ContactListener.h>
 #include <Jolt/Physics/Collision/RayCast.h>
 #include <Jolt/Physics/Collision/Shape/BoxShape.h>
 #include <Jolt/Physics/Collision/BroadPhase/BroadPhaseLayer.h>
@@ -59,6 +61,50 @@ public:
 
 // World::Impl must live in the namespace enclosing World (not an anonymous
 // one), so it is declared after the helper layer classes above.
+// Records chassis-vs-world impacts when a contact manifold is created.
+// OnContactAdded fires during collision detection (pre-solve), so the
+// recorded velocities are pre-impulse - the crash "closing speed" the damage
+// model wants. Deterministic under the single-threaded job system.
+class ImpactListener : public JPH::ContactListener {
+public:
+    // (body, record) pairs; body -> chassis index resolved at drain time.
+    std::vector<std::pair<JPH::BodyID, ImpactRecord>> pendingRaw;
+
+    void OnContactAdded(const JPH::Body& inBody1, const JPH::Body& inBody2,
+                        const JPH::ContactManifold& inManifold,
+                        JPH::ContactSettings&) override {
+        const JPH::Body* dyn =
+            inBody1.IsDynamic() ? &inBody1
+                                : (inBody2.IsDynamic() ? &inBody2 : nullptr);
+        if (dyn == nullptr) return;
+        const JPH::Body& other = dyn == &inBody1 ? inBody2 : inBody1;
+        const JPH::Vec3 n = inManifold.mWorldSpaceNormal; // body2 -> body1
+        // Belly/ground contacts (near-vertical normal) are not crashes; the
+        // damage model v1 scopes to obstacle impacts.
+        if (std::fabs(n.GetY()) > 0.6) return;
+        const JPH::RVec3 point = inManifold.GetWorldSpaceContactPointOn1(0);
+        JPH::Vec3 vOther = JPH::Vec3::sZero();
+        if (other.IsDynamic()) {
+            vOther = other.GetPointVelocity(point);
+        }
+        const JPH::Vec3 vRel = dyn->GetPointVelocity(point) - vOther;
+        const double closing = std::fabs(static_cast<double>(vRel.Dot(n)));
+        if (closing < 0.5) return; // touch, not an impact
+        ImpactRecord rec;
+        rec.x = static_cast<double>(point.GetX());
+        rec.y = static_cast<double>(point.GetY());
+        rec.z = static_cast<double>(point.GetZ());
+        rec.speed = closing;
+        rec.vx = static_cast<double>(vRel.GetX());
+        rec.vy = static_cast<double>(vRel.GetY());
+        rec.vz = static_cast<double>(vRel.GetZ());
+        rec.nx = static_cast<double>(n.GetX());
+        rec.ny = static_cast<double>(n.GetY());
+        rec.nz = static_cast<double>(n.GetZ());
+        pendingRaw.emplace_back(dyn->GetID(), rec);
+    }
+};
+
 struct World::Impl {
     JPH::PhysicsSystem system;
     Layers::BPLayerInterface bpInterface;
@@ -67,9 +113,11 @@ struct World::Impl {
     JPH::TempAllocatorMalloc tempAllocator;
     JPH::JobSystemSingleThreaded jobSystem{2048};
     std::vector<JPH::BodyID> dynamicBodies;
+    ImpactListener impactListener;
 
     Impl() {
         system.SetGravity(JPH::Vec3(0.0f, -9.81f, 0.0f));
+        system.SetContactListener(&impactListener);
         system.Init(1024 /*max bodies*/, 0 /*body mutexes*/, 1024 /*body pairs*/,
                     256 /*contact constraints*/, bpInterface, bpFilter, pairFilter);
     }
@@ -98,6 +146,37 @@ World::World(JoltEnv& /*env*/) : impl_(std::make_unique<Impl>()) {}
 World::~World() = default;
 
 void World::addPatch(const PatchSpec& patch) { patches_.push_back(patch); }
+
+void World::addWall(double x, double zCenter, double halfX, double halfZ,
+                    double height, double mu) {
+    JPH::BodyInterface& bi = impl_->system.GetBodyInterface();
+    JPH::Ref<JPH::Shape> shape = new JPH::BoxShape(
+        JPH::Vec3{static_cast<float>(halfX), static_cast<float>(height * 0.5),
+                  static_cast<float>(halfZ)},
+        0.02f);
+    JPH::BodyCreationSettings bcs(
+        shape,
+        JPH::RVec3{static_cast<float>(x), static_cast<float>(height * 0.5),
+                   static_cast<float>(zCenter)},
+        JPH::Quat::sIdentity(), JPH::EMotionType::Static, Layers::OBJ_STATIC);
+    bi.CreateAndAddBody(bcs, JPH::EActivation::DontActivate);
+    // mu unused for walls (no tire raycasts should land here in crash tests).
+    (void)mu;
+}
+
+std::vector<ImpactRecord> World::drainImpacts(int bodyId) {
+    std::vector<ImpactRecord> out;
+    const std::size_t idx = static_cast<std::size_t>(bodyId);
+    for (const auto& [bid, rec] : impl_->impactListener.pendingRaw) {
+        if (idx < impl_->dynamicBodies.size() &&
+            impl_->dynamicBodies[idx] == bid) {
+            out.push_back(rec);
+        }
+    }
+    (void)bodyId;
+    impl_->impactListener.pendingRaw.clear();
+    return out;
+}
 
 void World::build() {
     JPH::BodyInterface& bi = impl_->system.GetBodyInterface();

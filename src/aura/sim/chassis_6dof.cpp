@@ -13,6 +13,51 @@ namespace {
 constexpr double kG = 9.81;
 constexpr double kRolloverRad = 1.05; // ~60 deg body tilt = rolled over
 constexpr double kUpDot = 0.35;       // ...or up-vector dropped below this
+
+// Impact severity 0..1 from closing speed: zero below 1 m/s (curb kisses),
+// saturated at 8 m/s (~29 km/h wall impact).
+double impactSeverity(double closingSpeed) {
+    return std::clamp((closingSpeed - 1.0) / 7.0, 0.0, 1.0);
+}
+
+double clamp01(double v) { return std::clamp(v, 0.0, 1.0); }
+
+// Map one impact onto component damage. Hit location comes from the
+// pre-impact contact velocity in body frame (+fwd = front hit, +left = side
+// hit on the left). Vertical contacts never reach here (backend gates).
+void applyImpact(DamageState& d, const ImpactRecord& imp,
+                 const Vec3& fwd, const Vec3& leftv, double yaw) {
+    const double sev = impactSeverity(imp.speed);
+    if (sev <= 0.05) return;
+    ++d.impactEvents;
+    // World -> body-frame velocity direction at the contact.
+    (void)yaw; // classification uses the body axes directly
+    const double vf = imp.vx * fwd.x + imp.vy * fwd.y + imp.vz * fwd.z;
+    const double vl = imp.vx * leftv.x + imp.vy * leftv.y + imp.vz * leftv.z;
+    const double speed = std::max(imp.speed, 1e-6);
+    const double frontness = clamp01(vf / speed);
+    const double rearness = clamp01(-vf / speed);
+    const double sidedness = clamp01(1.0 - std::fabs(vf) / speed);
+    const int side = vl >= 0.0 ? 0 : 1; // 0 = left wheels, 1 = right wheels
+    for (int a = 0; a < kMaxAxles; ++a) {
+        // Side impacts bend suspension on the hit side (worst-side v1:
+        // the whole axle suspension takes the damage).
+        d.suspPerAxle[static_cast<std::size_t>(a)] =
+            clamp01(d.suspPerAxle[static_cast<std::size_t>(a)] +
+                    0.75 * sev * sidedness);
+    }
+    // Front crumple: engine + cooling + steering box live up front.
+    d.engine = clamp01(d.engine + 0.85 * sev * frontness);
+    d.cooling = clamp01(d.cooling + 0.95 * sev * frontness);
+    d.steering = clamp01(d.steering + 0.45 * sev * frontness);
+    // Rear hits batter the structure and the brake hardware back there.
+    for (int a = 0; a < kMaxAxles; ++a) {
+        d.brakesPerAxle[static_cast<std::size_t>(a)] =
+            clamp01(d.brakesPerAxle[static_cast<std::size_t>(a)] +
+                    0.5 * sev * rearness);
+    }
+    d.structure = clamp01(d.structure + 0.5 * sev);
+}
 } // namespace
 
 ChassisParams defaultChassis(const VehicleParams& v) {
@@ -193,7 +238,9 @@ void stepChassis6dof(const ChassisParams& p, Chassis6dofState& s,
     const int wheelCount = 2 * p.axleCount;
 
     // --- 1. steering rate limit (same policy as the planar model) ----------
-    const double steerTarget = in.steer * v.maxSteerAngle;
+    // Crash damage: reduced achievable lock + constant misalignment pull.
+    const double steerTarget =
+        in.steer * v.maxSteerAngle * (1.0 - 0.4 * s.damage.steering);
     const double maxDSteer = v.steerRate * dt;
     s.steerAngle += std::clamp(steerTarget - s.steerAngle, -maxDSteer, maxDSteer);
 
@@ -221,7 +268,8 @@ void stepChassis6dof(const ChassisParams& p, Chassis6dofState& s,
                        : (drivenWheels > 0 ? drivenOmega : 0.0);
     stepDrivetrain(v.drivetrain, s.drivetrain, drivenOmega, roadOmega,
                    in.throttle, 0.0, in.reverse, dt);
-    double driveTorque = s.drivetrain.wheelTorque;
+    double driveTorque = s.drivetrain.wheelTorque *
+                         (1.0 - 0.7 * s.damage.engine);
     // Inter-axle split: driven axles share the prop-shaft torque equally;
     // within an axle the (open or locked) differential halves it per wheel.
     const double drivePerWheel =
@@ -266,8 +314,10 @@ void stepChassis6dof(const ChassisParams& p, Chassis6dofState& s,
     std::array<double, kMaxWheels> groundMu{};
     std::array<double, kMaxWheels> brakeTq{};
     for (int i = 0; i < wheelCount; ++i) {
+        const int ax = chassisAxle(i);
         brakeTq[static_cast<std::size_t>(i)] =
-            in.brake * p.axles[chassisAxle(i)].brakeTorquePerWheel;
+            in.brake * p.axles[static_cast<std::size_t>(ax)].brakeTorquePerWheel *
+            (1.0 - 0.6 * s.damage.brakesPerAxle[static_cast<std::size_t>(ax)]);
     }
 
     for (int i = 0; i < wheelCount; ++i) {
@@ -288,6 +338,7 @@ void stepChassis6dof(const ChassisParams& p, Chassis6dofState& s,
         attachZ[static_cast<std::size_t>(i)] =
             b.z + lz + qw * tz + (qx * ty - qy * tx);
 
+        const double suspDmg = s.damage.suspPerAxle[static_cast<std::size_t>(ax)];
         const double maxDist = sp.restLengthM + sp.travelM + 0.30;
         const jolt::GroundHit hit = world.raycastDownIgnore(
             s.bodyId, attachX[static_cast<std::size_t>(i)],
@@ -310,7 +361,8 @@ void stepChassis6dof(const ChassisParams& p, Chassis6dofState& s,
         s.suspZ[static_cast<std::size_t>(i)] = z;
         const Vec3 va = world.pointVelocity(s.bodyId, attachX[i], attachY[i], attachZ[i]);
         const double zRate = -(va.x * up.x + va.y * up.y + va.z * up.z);
-        double f = sp.stiffnessNPerM * z + sp.dampingNsPerM * zRate;
+        double f = sp.stiffnessNPerM * (1.0 - 0.6 * suspDmg) * z +
+                   sp.dampingNsPerM * (1.0 - 0.5 * suspDmg) * zRate;
         if (z > sp.travelM) { // bump stop
             f += sp.bumpStiffnessNPerM * (z - sp.travelM);
         }
@@ -326,13 +378,15 @@ void stepChassis6dof(const ChassisParams& p, Chassis6dofState& s,
         }
         const int ax = chassisAxle(i);
         const int tset = p.axles[static_cast<std::size_t>(ax)].tireSet;
+        const double suspDmg = s.damage.suspPerAxle[static_cast<std::size_t>(ax)];
         const int j = i ^ 1; // ARB partner (same axle, other side)
         const SuspensionParams& sp = p.axles[static_cast<std::size_t>(ax)].susp;
         const double zOther = s.contact[static_cast<std::size_t>(j)]
                                   ? zRaw[static_cast<std::size_t>(j)]
                                   : zRaw[static_cast<std::size_t>(i)];
         double Fs = baseF[static_cast<std::size_t>(i)] +
-                    sp.antiRollNPerM * (zRaw[static_cast<std::size_t>(i)] - zOther);
+                    sp.antiRollNPerM * (1.0 - 0.6 * suspDmg) *
+                        (zRaw[static_cast<std::size_t>(i)] - zOther);
         Fs = std::max(Fs, 0.0);
         s.suspF[static_cast<std::size_t>(i)] = Fs;
         s.Fz[static_cast<std::size_t>(i)] = Fs;
@@ -515,9 +569,14 @@ void stepChassis6dof(const ChassisParams& p, Chassis6dofState& s,
         s.r = 0.0;
     }
 
-    // --- 8. step the world --------------------------------------------------
+    // --- 8. step the world, then harvest crash impacts ----------------------
     world.step(dt);
     s.time += dt;
+    for (const ImpactRecord& imp : world.drainImpacts(s.bodyId)) {
+        applyImpact(s.damage, imp, fwd, leftv, s.yaw);
+    }
+    // Cooling damage creeps engine damage up (v1 stand-in for engine temps).
+    s.damage.engine = clamp01(s.damage.engine + 0.02 * s.damage.cooling * dt);
 
     // --- 9. rollover detection (edge-counted, like jackknife) ---------------
     const bool rolled = std::fabs(s.roll) > kRolloverRad || up.y < kUpDot;
