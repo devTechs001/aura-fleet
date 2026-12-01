@@ -711,7 +711,8 @@ function updateHud() {
   $('surface').textContent = state.surf.n;
   $('mu').textContent = state.surf.mu.toFixed(2);
   $('rain').textContent = Math.round(state.weather.rain * 100) + '%';
-  $('eng').textContent = rig.engModel + ' ' + rig.disp.toFixed(1) + 'L ' + rig.engPos;
+  $('eng').textContent = state.rig.engModel + ' ' + state.rig.disp.toFixed(1) +
+      'L ' + state.rig.engPos;
   $('seats').textContent = state.rig.seats;
   $('job').textContent = ['idle', 'loading', 'hauling', 'delivery'][j.phase] || j.phase;
   const hh = String(t.h | 0).padStart(2, '0'), mm = String(t.mm | 0).padStart(2, '0');
