@@ -1,0 +1,436 @@
+// AuraFleet headless simulation CLI.
+// Runs deterministic scenario tests of the Phase-0 vehicle model and dumps
+// CSV telemetry for the Python tuning tools. No GPU, no window - this is the
+// "bottom-up" validation harness for the simulation core.
+//
+//   aura_sim_cli accel       0-50/80/100 km/h, full throttle, auto gearbox
+//   aura_sim_cli brake       80 km/h -> full brake, ABS on, stopping distance
+//   aura_sim_cli stepsteer   60 km/h step steer input, grip-limit response
+//   aura_sim_cli blowout     front-right blow-out at 80 km/h
+//   aura_sim_cli traction    low-mu launch with traction control
+//   aura_sim_cli tire-curve  dump Pacejka curves to CSV
+//   aura_sim_cli determinism bit-identical replay check
+//
+// Options: --surface MU  --csv FILE  --no-abs  --no-tc  --quiet
+#include <cmath>
+#include <cstdio>
+#include <cstring>
+#include <functional>
+#include <string>
+#include <vector>
+
+#include "aura/core/fixed_step.hpp"
+#include "aura/core/hash.hpp"
+#include "aura/core/log.hpp"
+#include "aura/core/math.hpp"
+#include "aura/sim/telemetry.hpp"
+#include "aura/sim/vehicle_sim.hpp"
+
+using namespace aura;
+
+namespace {
+
+constexpr double kSimHz = 1000.0; // vehicle substep rate
+constexpr double kKmh = 1.0 / 3.6;
+
+struct Options {
+    double surfaceMu{-1.0};
+    const char* csv{nullptr};
+    bool noAbs{false};
+    bool noTc{false};
+    bool quiet{false};
+};
+
+struct RunStats {
+    double t{0};
+    std::vector<double> marks; // free-form scenario metrics
+};
+
+using DriverFn = std::function<void(double t, sim::VehicleInputs& in, sim::VehicleState& st)>;
+
+sim::VehicleState runScenario(const sim::VehicleParams& p, double duration,
+                              const DriverFn& driver, const Options& opt,
+                              bool emitCsv) {
+    sim::VehicleState st = sim::makeVehicleState(p);
+    core::FixedStepClock clock(kSimHz);
+
+    sim::CsvTelemetryWriter* csv = nullptr;
+    sim::CsvTelemetryWriter csvWriter{opt.csv};
+    if (emitCsv && opt.csv && csvWriter.ok()) csv = &csvWriter;
+
+    const double frameDt = 1.0 / 60.0;
+    std::uint64_t stepCount = 0;
+    const int decimate = 5; // 200 Hz telemetry rows
+
+    for (double t = 0.0; t < duration; t += frameDt) {
+        clock.advance(frameDt);
+        clock.tick([&](double dt) {
+            sim::VehicleInputs in;
+            in.enableAbs = !opt.noAbs;
+            in.enableTc = !opt.noTc;
+            if (driver) driver(st.time, in, st);
+            sim::stepVehicle(p, st, in, dt);
+            if (csv && (stepCount % static_cast<std::uint64_t>(decimate)) == 0) {
+                sim::VehicleTelemetryRow row;
+                sim::captureVehicleTelemetry(st, row);
+                csv->write(row);
+            }
+            ++stepCount;
+        });
+    }
+    return st;
+}
+
+void applySurface(sim::VehicleParams& p, const Options& opt) {
+    if (opt.surfaceMu > 0.0) p.muSurface = opt.surfaceMu;
+}
+
+// ---------------------------------------------------------------- scenarios
+
+double crossTime(const std::vector<std::pair<double, double>>& events) {
+    return events.empty() ? -1.0 : events.front().second;
+}
+
+int runAccel(const Options& opt) {
+    sim::VehicleParams p = sim::defaultRigidTruck();
+    applySurface(p, opt);
+
+    std::vector<std::pair<double, double>> crossings; // (speed m/s, t)
+    const double marks[3] = {50.0 * kKmh, 80.0 * kKmh, 100.0 * kKmh};
+
+    DriverFn driver = [&](double, sim::VehicleInputs& in, const sim::VehicleState& st) {
+        in.throttle = 1.0;
+        for (int i = static_cast<int>(crossings.size()); i < 3; ++i) {
+            if (st.u >= marks[i]) crossings.push_back({marks[i], st.time});
+        }
+    };
+
+    const sim::VehicleState st = runScenario(p, 90.0, driver, opt, true);
+    const double kmh = st.u / kKmh;
+    if (!opt.quiet) {
+        std::printf("scenario: accel (mass %.0f kg, surface mu %.2f)\n", p.mass, p.muSurface);
+        std::printf("  0-50  km/h : %8.2f s\n", crossings.size() > 0 ? crossings[0].second : -1.0);
+        std::printf("  0-80  km/h : %8.2f s\n", crossings.size() > 1 ? crossings[1].second : -1.0);
+        std::printf("  0-100 km/h : %8.2f s\n", crossings.size() > 2 ? crossings[2].second : -1.0);
+        std::printf("  final speed: %8.1f km/h after 90 s (gear %d, %d shifts)\n",
+                    kmh, st.drivetrain.gear, st.drivetrain.shifts);
+    }
+    return 0;
+}
+
+int runBrake(const Options& opt) {
+    sim::VehicleParams p = sim::defaultRigidTruck();
+    applySurface(p, opt);
+
+    bool braking = false;
+    double tBrake = 0, xBrake = 0, u0 = 0;
+    double tStop = -1, xStop = 0;
+    double peakDecel = 0;
+    double absFAccum = 0, absRAccum = 0;
+    long steps = 0;
+
+    DriverFn driver = [&](double t, sim::VehicleInputs& in, sim::VehicleState& st) {
+        if (!braking) {
+            in.throttle = 1.0;
+            if (st.u >= 80.0 * kKmh) {
+                braking = true;
+                tBrake = t;
+                xBrake = st.x;
+                u0 = st.u;
+            }
+        } else {
+            in.throttle = 0.0;
+            in.brake = 1.0;
+            peakDecel = std::max(peakDecel, -st.ax);
+            absFAccum += (1.0 - st.abs[0].scale);
+            absRAccum += (1.0 - st.abs[1].scale);
+            ++steps;
+            if (tStop < 0.0 && st.u < 0.05) {
+                tStop = t - tBrake;
+                xStop = st.x - xBrake;
+            }
+        }
+    };
+
+    const sim::VehicleState st = runScenario(p, 45.0, driver, opt, true);
+    if (!opt.quiet) {
+        const double meanDecel = tStop > 0 ? u0 / tStop : 0;
+        std::printf("scenario: brake (surface mu %.2f)\n", p.muSurface);
+        std::printf("  brake start: %.1f km/h at t=%.2f s\n", u0 / kKmh, tBrake);
+        std::printf("  stopping time: %6.2f s   distance: %6.1f m\n", tStop, xStop);
+        std::printf("  mean decel: %.2f m/s^2   peak: %.2f m/s^2\n", meanDecel, peakDecel);
+        if (steps > 0)
+            std::printf("  ABS modulation: front %.0f%%  rear %.0f%%\n",
+                        100.0 * absFAccum / steps, 100.0 * absRAccum / steps);
+        std::printf("  final: u=%.2f m/s  blownF=%d blownR=%d\n",
+                    st.u, st.thermal[0].blown ? 1 : 0, st.thermal[1].blown ? 1 : 0);
+    }
+    return 0;
+}
+
+int runStepSteer(const Options& opt) {
+    sim::VehicleParams p = sim::defaultRigidTruck();
+    applySurface(p, opt);
+
+    bool steered = false;
+    double tSteer = 0;
+    double maxAy = 0, maxR = 0, maxCentripetal = 0, maxSlipRatio = 0;
+
+    DriverFn driver = [&](double t, sim::VehicleInputs& in, const sim::VehicleState& st) {
+        if (t < 12.0) {
+            // reach ~60 km/h (full-throttle ramp, a 19 t truck needs ~13 s)
+            in.throttle = std::clamp(0.3 + (60.0 * kKmh - st.u) * 0.15, 0.0, 1.0);
+        } else {
+            in.throttle = std::clamp(0.15 + (16.67 - st.u) * 0.10, 0.0, 1.0);
+            if (!steered && st.u >= 50.0 * kKmh) {
+                steered = true;
+                tSteer = t;
+            }
+            if (steered) {
+                in.steer = 0.30;
+                maxAy = std::max(maxAy, std::fabs(st.ay));
+                maxR = std::max(maxR, std::fabs(st.r));
+                maxCentripetal = std::max(maxCentripetal, std::fabs(st.u * st.r));
+                maxSlipRatio = std::max(maxSlipRatio, std::fabs(st.lastKappa[1]));
+            }
+        }
+    };
+
+    const sim::VehicleState st = runScenario(p, 20.0, driver, opt, true);
+    if (!opt.quiet) {
+        std::printf("scenario: stepsteer (surface mu %.2f)\n", p.muSurface);
+        std::printf("  steer input 0.30 (17 deg) at t=%.2f s, %.1f km/h\n", tSteer,
+                    st.u / kKmh);
+        std::printf("  peak centripetal accel: %.2f m/s^2 (grip limit ~ %.2f)\n",
+                    maxCentripetal, p.muSurface * 9.81);
+        std::printf("  peak yaw rate: %.3f rad/s   peak rear slip: %.3f\n", maxR, maxSlipRatio);
+        std::printf("  lateral offset after maneuver: %.2f m   heading %.1f deg\n", st.y,
+                    core::radToDeg(st.yaw));
+    }
+    return 0;
+}
+
+int runBlowout(const Options& opt) {
+    sim::VehicleParams p = sim::defaultRigidTruck();
+    applySurface(p, opt);
+
+    bool injected = false;
+    double tInject = 15.0;
+    double y0 = 0, yaw0 = 0;
+    double maxYawRate = 0;
+
+    DriverFn driver = [&](double t, sim::VehicleInputs& in, sim::VehicleState& st) {
+        // cruise control to ~80 km/h
+        in.throttle = std::clamp(0.3 + (80.0 * kKmh - st.u) * 0.08, 0.0, 1.0);
+        if (!injected && t >= tInject) {
+            injected = true;
+            st.thermal[0].blown = true;           // front-right blow-out
+            st.blownSide[0] = 1;
+            st.thermal[0].pressureKPa *= 0.55;
+            y0 = st.y;
+            yaw0 = st.yaw;
+            LOG_WARN("injected front-right blow-out at t=%.2f", t);
+        }
+        if (injected) {
+            maxYawRate = std::max(maxYawRate, std::fabs(st.r));
+            in.throttle = 0.2; // driver keeps partial throttle
+        }
+    };
+
+    const sim::VehicleState st = runScenario(p, 21.0, driver, opt, true);
+    if (!opt.quiet) {
+        std::printf("scenario: blowout (surface mu %.2f)\n", p.muSurface);
+        std::printf("  front-right blow-out injected at t=%.2f s\n", tInject);
+        std::printf("  peak yaw rate after blow-out: %.3f rad/s\n", maxYawRate);
+        std::printf("  lateral deviation after 6 s: %.2f m\n", st.y - y0);
+        std::printf("  heading change: %.1f deg\n", core::radToDeg(st.yaw - yaw0));
+        std::printf("  final speed: %.1f km/h (drag + blown-rolling-resistance decel)\n",
+                    st.u / kKmh);
+    }
+    return 0;
+}
+
+int runTraction(const Options& opt) {
+    sim::VehicleParams p = sim::defaultRigidTruck();
+    p.muSurface = opt.surfaceMu > 0.0 ? opt.surfaceMu : 0.35; // loose gravel
+
+    double slipAccum = 0, maxSlip = 0, tcActiveAccum = 0;
+    long steps = 0;
+
+    DriverFn driver = [&](double, sim::VehicleInputs& in, const sim::VehicleState&) {
+        in.throttle = 1.0;
+    };
+
+    const sim::VehicleState st = runScenario(p, 30.0, driver, opt, true);
+    // Recompute stats from a second quiet run is wasteful; instead do a quick
+    // inline sampling run with TC state visible via final summary.
+    {
+        sim::VehicleState s2 = sim::makeVehicleState(p);
+        core::FixedStepClock clock(kSimHz);
+        for (double t = 0.0; t < 30.0; t += 1.0 / 60.0) {
+            clock.advance(1.0 / 60.0);
+            clock.tick([&](double dt) {
+                sim::VehicleInputs in;
+                in.throttle = 1.0;
+                sim::stepVehicle(p, s2, in, dt);
+                if (s2.time > 2.0) {
+                    slipAccum += std::fabs(s2.lastKappa[1]);
+                    maxSlip = std::max(maxSlip, std::fabs(s2.lastKappa[1]));
+                    tcActiveAccum += s2.tc.active ? 1.0 : 0.0;
+                    ++steps;
+                }
+            });
+        }
+    }
+    if (!opt.quiet) {
+        std::printf("scenario: traction (surface mu %.2f, TC %s)\n", p.muSurface,
+                    opt.noTc ? "OFF" : "ON");
+        std::printf("  mean rear slip ratio: %.3f   max: %.3f (target %.2f + band %.2f)\n",
+                    steps ? slipAccum / steps : 0.0, maxSlip, p.tcSlipTarget, p.tcSlipBand);
+        std::printf("  TC active: %.0f%% of steps\n", steps ? 100.0 * tcActiveAccum / steps : 0.0);
+        std::printf("  final speed: %.1f km/h after 30 s\n", st.u / kKmh);
+    }
+    return 0;
+}
+
+int runTireCurve(const Options& opt) {
+    sim::VehicleParams p = sim::defaultRigidTruck();
+    const double mu = opt.surfaceMu > 0.0 ? opt.surfaceMu : p.muSurface;
+    const double Fz = p.tires[0].Fz0;
+
+    const char* path = opt.csv ? opt.csv : "tire_curve.csv";
+    std::FILE* f = std::fopen(path, "w");
+    if (!f) {
+        LOG_ERROR("cannot open %s", path);
+        return 1;
+    }
+    std::fprintf(f, "kind,slip,Fz,mu,Fx,Fy,FxMax,FyMax\n");
+
+    sim::TireInput ti;
+    ti.Fz = Fz;
+    ti.muSurface = mu;
+    for (int i = 0; i <= 200; ++i) {
+        const double a = -0.35 + 0.70 * i / 200.0; // slip angle sweep
+        ti.kappa = 0.0;
+        ti.slipAngle = a;
+        const sim::TireOutput o = sim::evalTire(p.tires[0], ti);
+        std::fprintf(f, "lateral,%.5f,%.0f,%.2f,%.1f,%.1f,%.1f,%.1f\n", a, Fz, mu,
+                     o.Fx, o.Fy, o.FxMax, o.FyMax);
+    }
+    for (int i = 0; i <= 200; ++i) {
+        const double k = -0.40 + 0.80 * i / 200.0; // slip ratio sweep
+        ti.kappa = k;
+        ti.slipAngle = 0.0;
+        const sim::TireOutput o = sim::evalTire(p.tires[0], ti);
+        std::fprintf(f, "longitudinal,%.5f,%.0f,%.2f,%.1f,%.1f,%.1f,%.1f\n", k, Fz, mu,
+                     o.Fx, o.Fy, o.FxMax, o.FyMax);
+    }
+    std::fclose(f);
+    if (!opt.quiet) std::printf("tire curves written to %s (Fz=%.0f N, mu=%.2f)\n", path, Fz, mu);
+    return 0;
+}
+
+int runDeterminism(const Options& opt) {
+    sim::VehicleParams p = sim::defaultRigidTruck();
+    applySurface(p, opt);
+
+    DriverFn driver = [](double, sim::VehicleInputs& in, const sim::VehicleState&) {
+        in.throttle = 1.0;
+    };
+
+    const double seed = core::kFnvSeed;
+    const sim::VehicleState a = runScenario(p, 25.0, driver, opt, false);
+    const sim::VehicleState b = runScenario(p, 25.0, driver, opt, false);
+
+    const std::uint64_t ha = core::hashDoubles({a.x, a.y, a.yaw, a.u, a.v, a.r,
+                                                a.omega[0], a.omega[1],
+                                                a.drivetrain.rpm, a.ax, a.ay}, seed);
+    const std::uint64_t hb = core::hashDoubles({b.x, b.y, b.yaw, b.u, b.v, b.r,
+                                                b.omega[0], b.omega[1],
+                                                b.drivetrain.rpm, b.ax, b.ay}, seed);
+    const bool ok = ha == hb;
+    if (!opt.quiet) {
+        std::printf("scenario: determinism (25 s full-throttle run, twice)\n");
+        std::printf("  run A hash: %016llx\n", static_cast<unsigned long long>(ha));
+        std::printf("  run B hash: %016llx\n", static_cast<unsigned long long>(hb));
+        std::printf("  %s\n", ok ? "PASS: bit-identical replay" : "FAIL: diverged");
+    }
+    return ok ? 0 : 1;
+}
+
+void printHelp() {
+    std::printf("AuraFleet 3D headless vehicle simulator (Phase 0)\n\n"
+                "scenarios:\n"
+                "  accel        full-throttle acceleration benchmark\n"
+                "  brake        80 km/h emergency stop with ABS\n"
+                "  stepsteer    60 km/h step-steer handling check\n"
+                "  blowout      front-right tire blow-out at 80 km/h\n"
+                "  traction     low-mu launch with traction control\n"
+                "  tire-curve   dump Pacejka tire curves to CSV\n"
+                "  determinism  bit-identical replay check\n"
+                "  coach        coach (bus) 0-80 km/h benchmark\n\n"
+                "options:\n"
+                "  --surface MU   override surface friction\n"
+                "  --csv FILE     write telemetry CSV\n"
+                "  --no-abs       disable ABS\n"
+                "  --no-tc        disable traction control\n"
+                "  --quiet        suppress summary output\n");
+}
+
+int runCoach(const Options& opt) {
+    sim::VehicleParams p = sim::defaultCoach();
+    applySurface(p, opt);
+    std::vector<std::pair<double, double>> crossings;
+    const double mark = 80.0 * kKmh;
+
+    DriverFn driver = [&](double, sim::VehicleInputs& in, const sim::VehicleState& st) {
+        in.throttle = 1.0;
+        if (crossings.empty() && st.u >= mark) crossings.push_back({mark, st.time});
+    };
+    const sim::VehicleState st = runScenario(p, 90.0, driver, opt, true);
+    if (!opt.quiet) {
+        std::printf("scenario: coach 0-80 km/h (mass %.0f kg)\n", p.mass);
+        std::printf("  time: %.2f s   final %.1f km/h (gear %d)\n",
+                    crossings.empty() ? -1.0 : crossings[0].second, st.u / kKmh,
+                    st.drivetrain.gear);
+    }
+    return 0;
+}
+
+} // namespace
+
+int main(int argc, char** argv) {
+    if (argc < 2) {
+        printHelp();
+        return 0;
+    }
+
+    Options opt;
+    const char* scenario = argv[1];
+    for (int i = 2; i < argc; ++i) {
+        const char* a = argv[i];
+        if (std::strcmp(a, "--surface") == 0 && i + 1 < argc) {
+            opt.surfaceMu = std::atof(argv[++i]);
+        } else if (std::strcmp(a, "--csv") == 0 && i + 1 < argc) {
+            opt.csv = argv[++i];
+        } else if (std::strcmp(a, "--no-abs") == 0) {
+            opt.noAbs = true;
+        } else if (std::strcmp(a, "--no-tc") == 0) {
+            opt.noTc = true;
+        } else if (std::strcmp(a, "--quiet") == 0) {
+            opt.quiet = true;
+        }
+    }
+
+    const std::string s(scenario);
+    if (s == "accel") return runAccel(opt);
+    if (s == "brake") return runBrake(opt);
+    if (s == "stepsteer") return runStepSteer(opt);
+    if (s == "blowout") return runBlowout(opt);
+    if (s == "traction") return runTraction(opt);
+    if (s == "tire-curve") return runTireCurve(opt);
+    if (s == "determinism") return runDeterminism(opt);
+    if (s == "coach") return runCoach(opt);
+    printHelp();
+    return 0;
+}

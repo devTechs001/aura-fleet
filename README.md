@@ -1,1 +1,68 @@
-# aura-fleet
+# AuraFleet 3D
+
+**Realistic heavy-vehicle simulation** — trucks, coaches, and a logistics career in a seamless world. Built bottom-up: an owned, deterministic C++ vehicle-dynamics core first; the rendering engine (UE5 or Godot) is a replaceable shell chosen later.
+
+| Docs | |
+|---|---|
+| [Game Design Document](docs/GDD_v1.md) | the game we are building |
+| [Technology Research & Stack Decision](docs/research/technology_choices.md) | why C++ core / Python tools / Jolt / engine gate |
+| [Architecture](docs/ARCHITECTURE.md) | layers, determinism policy, data flow |
+| [Roadmap](docs/ROADMAP.md) | Phase 0 (done) → Early Access |
+
+## What works today (Phase 0)
+
+A **headless, deterministic vehicle simulation** in plain C++ (no engine, no GPU):
+
+- Pacejka Magic-Formula tires with load sensitivity + Kamm combined slip
+- Tire **thermal + pressure model with blow-outs** (drag-asymmetry pull, grip collapse)
+- Torque-curve diesel, anti-flap auto gearbox, engine braking
+- **ABS / traction control** you can toggle, built on feed-forward grip caps
+- Scenario CLI with physical-bounds tests and **bit-identical replay verification**
+- Python tuning tools that plot CSVs emitted by the C++ core
+
+Benchmarks (19 t rigid truck, dry): 0–50 km/h **11.9 s**, 0–100 km/h **35.5 s**, 80→0 km/h stop **35.7 m**, top speed **138 km/h**.
+
+![Tire curves](docs/assets/tire_curves.png)
+
+## Build & Run
+
+Requirements: CMake ≥ 3.20, C++20 compiler (GCC 12+/Clang 15+/MSVC 2022).
+
+```bash
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build -j
+ctest --test-dir build --output-on-failure     # 30 tests
+```
+
+Scenarios:
+
+```bash
+./build/aura_sim_cli accel          # 0-50/80/100 km/h benchmark
+./build/aura_sim_cli brake          # 80 km/h ABS emergency stop
+./build/aura_sim_cli stepsteer      # grip-limited handling check
+./build/aura_sim_cli blowout        # front-right blow-out at 80 km/h
+./build/aura_sim_cli traction       # low-mu launch with TC
+./build/aura_sim_cli coach          # bus preset benchmark
+./build/aura_sim_cli determinism    # bit-identical replay check
+./build/aura_sim_cli tire-curve --csv tire.csv
+
+# telemetry → plots (needs Python + matplotlib)
+./build/aura_sim_cli brake --csv run.csv
+python3 tools/plot_run.py run.csv brake.png
+python3 tools/tire_curves.py tire.csv tire_curves.png
+```
+
+Options: `--surface MU`, `--no-abs`, `--no-tc`, `--csv FILE`, `--quiet`.
+
+## Layout
+
+```
+src/aura/core/    math, fixed-step clock, arena, log, hash, test fwk
+src/aura/sim/     tire model, thermal, drivetrain, ABS/TC, vehicle sim
+apps/aura_sim_cli/  headless scenario runner
+tests/            unit tests (physical bounds + determinism)
+tools/            Python tuning/plotting
+docs/             GDD, research, architecture, roadmap
+```
+
+CI (GitHub Actions) builds, runs the test suite, and verifies replay determinism on every push.

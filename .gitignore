@@ -1,0 +1,18 @@
+# Build artifacts
+build/
+build-*/
+out/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Editor / OS
+.vscode/
+.idea/
+.DS_Store
+
+# Scratch telemetry dumps (kept under build/ by default)
+*.csv
+!docs/**/*.csv
