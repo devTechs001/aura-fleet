@@ -53,13 +53,18 @@ Scenarios:
 ./build/aura_sim_cli determinism    # bit-identical replay check
 ./build/aura_sim_cli tire-curve --csv tire.csv
 
+./build/aura_sim_cli vehicles       # validate data/vehicles/*.json
+./build/aura_sim_cli drive --scene data/scenes/two_vehicle_cruise.json
+./build/aura_sim_cli replay-check --scene data/scenes/two_vehicle_cruise.json
+
 # telemetry → plots (needs Python + matplotlib)
 ./build/aura_sim_cli brake --csv run.csv
 python3 tools/plot_run.py run.csv brake.png
 python3 tools/tire_curves.py tire.csv tire_curves.png
 ```
 
-Options: `--surface MU`, `--no-abs`, `--no-tc`, `--csv FILE`, `--quiet`.
+Options: `--surface MU`, `--no-abs`, `--no-tc`, `--csv FILE`, `--csv-prefix P`,
+`--seconds T`, `--replay-dir DIR`, `--quiet`.
 
 ## Layout
 
