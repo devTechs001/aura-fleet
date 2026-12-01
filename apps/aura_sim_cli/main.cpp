@@ -710,7 +710,7 @@ int runChassis6(const Options& opt) {
     const sim::ChassisParams cp = sim::defaultChassis(vp);
     sim::jolt::World* wA = freshWorld();
     sim::Chassis6dofState st = sim::makeChassis6dofState(cp, *wA, 0.0);
-    std::array<double, 4> fz0;
+    std::array<double, sim::kMaxWheels> fz0;
     sim::staticWheelLoads(cp, fz0);
     double settleFz[4] = {0, 0, 0, 0};
     for (double t = 0.0; t < 3.0; t += frameDt) {
@@ -775,7 +775,7 @@ int runChassis6(const Options& opt) {
 
     // --- tilt table (loaded cargo) ---
     const sim::ChassisParams loaded = sim::loadedBoxChassis(vp);
-    std::array<double, 4> fzL;
+    std::array<double, sim::kMaxWheels> fzL;
     sim::staticWheelLoads(loaded, fzL);
     sim::jolt::World* wD = freshWorld();
     st = sim::makeChassis6dofState(loaded, *wD, 0.0);
@@ -830,6 +830,139 @@ int runChassis6(const Options& opt) {
     return ok ? 0 : 1;
 }
 
+
+// ---------------------------------------------------------------- axles
+
+// Phase-3 axle-configuration tour: static settle for 4x2 / 6x2 / 8x4 against
+// the affine closed-form solution, the split-mu diff-lock pull (TC off) and a
+// low-mu 8x4 launch with TC.
+int runAxles(const Options& opt) {
+    sim::jolt::JoltEnv env;
+    const sim::VehicleParams vp = sim::defaultRigidTruck();
+    const sim::ChassisParams c42 = sim::defaultChassis(vp);
+    const sim::ChassisParams c62 = sim::rigid6x2Chassis(vp);
+    const sim::ChassisParams c84 = sim::rigid8x4Chassis(vp);
+    const double mu = opt.surfaceMu > 0.0 ? opt.surfaceMu : 0.85;
+    core::FixedStepClock clock(kSimHz);
+    const double frameDt = 1.0 / 60.0;
+    auto freshWorld = [&](double width, double xEnd = 1500.0) {
+        auto* w = new sim::jolt::World(env);
+        sim::jolt::PatchSpec f;
+        f.x0 = -50.0;
+        f.x1 = xEnd;
+        f.mu = mu;
+        f.width = width;
+        w->addPatch(f);
+        w->build();
+        return w;
+    };
+
+    bool ok = true;
+    double settleMaxErr = 0.0;
+    const sim::ChassisParams* configs[3] = {&c42, &c62, &c84};
+    const char* names[3] = {"4x2", "6x2", "8x4"};
+    if (!opt.quiet) {
+        std::printf("scenario: axles (6-DOF axle configurations, mu %.2f)\n", mu);
+    }
+    for (int ci = 0; ci < 3; ++ci) {
+        const sim::ChassisParams& cp = *configs[ci];
+        sim::jolt::World* w = freshWorld(30.0);
+        sim::Chassis6dofState st = sim::makeChassis6dofState(cp, *w, 0.0);
+        std::array<double, sim::kMaxWheels> fz0;
+        sim::staticWheelLoads(cp, fz0);
+        for (double t = 0.0; t < 4.0; t += frameDt) {
+            clock.advance(frameDt);
+            clock.tick([&](double dt) {
+                sim::VehicleInputs in;
+                in.brake = 1.0;
+                sim::stepChassis6dof(cp, st, *w, in, dt);
+            });
+        }
+        double worst = 0.0;
+        double sum = 0.0, sumRef = 0.0;
+        for (int i = 0; i < 2 * cp.axleCount; ++i) {
+            const double err =
+                std::fabs(st.Fz[static_cast<std::size_t>(i)] - fz0[i]) /
+                std::max(fz0[i], 1.0);
+            worst = std::max(worst, err);
+            sum += st.Fz[static_cast<std::size_t>(i)];
+            sumRef += fz0[i];
+        }
+        if (!opt.quiet) {
+            std::printf("  %s settle:", names[ci]);
+            for (int a = 0; a < cp.axleCount; ++a) {
+                std::printf(" %.1f/%.1f kN", st.Fz[static_cast<std::size_t>(2 * a)] / 1000.0,
+                            fz0[static_cast<std::size_t>(2 * a)] / 1000.0);
+            }
+            std::printf("  (worst %.1f%%)\n", worst * 100.0);
+        }
+        ok &= worst < 0.05;
+        ok &= std::fabs(sum - sumRef) < 0.01 * sumRef;
+        settleMaxErr = std::max(settleMaxErr, worst);
+        delete w;
+    }
+
+    // Split-mu diff-lock pull (TC off): left strip mu 0.15, right strip 0.60.
+    double xOpen = -1, xLock = -1;
+    for (int run = 0; run < 2; ++run) {
+        sim::jolt::World* w = new sim::jolt::World(env);
+        sim::jolt::PatchSpec lo;
+        lo.x0 = -50.0;
+        lo.x1 = 1500.0;
+        lo.mu = 0.15;
+        lo.width = 5.2;
+        lo.zCenter = 2.6;
+        sim::jolt::PatchSpec hi = lo;
+        hi.mu = 0.60;
+        hi.zCenter = -2.6;
+        w->addPatch(lo);
+        w->addPatch(hi);
+        w->build();
+        sim::Chassis6dofState st = sim::makeChassis6dofState(c42, *w, 0.0);
+        for (double t = 0.0; t < 12.0; t += frameDt) {
+            clock.advance(frameDt);
+            clock.tick([&](double dt) {
+                sim::VehicleInputs in;
+                in.throttle = 1.0;
+                in.enableTc = false;
+                in.diffLock = run != 0;
+                sim::stepChassis6dof(c42, st, *w, in, dt);
+            });
+        }
+        if (run == 0) xOpen = st.x; else xLock = st.x;
+        delete w;
+    }
+    if (!opt.quiet) {
+        std::printf("  split-mu launch (TC off): open %.1f m, diff lock %.1f m\n",
+                    xOpen, xLock);
+    }
+    ok &= xOpen > 3.0;
+    ok &= xLock > 1.8 * xOpen;
+
+    // 8x4 low-mu launch with TC.
+    sim::jolt::World* w = freshWorld(40.0);
+    sim::Chassis6dofState st = sim::makeChassis6dofState(c84, *w, 0.0);
+    for (double t = 0.0; t < 20.0; t += frameDt) {
+        clock.advance(frameDt);
+        clock.tick([&](double dt) {
+            sim::VehicleInputs in;
+            in.throttle = 1.0;
+            in.enableTc = true;
+            sim::stepChassis6dof(c84, st, *w, in, dt);
+        });
+    }
+    if (!opt.quiet) {
+        std::printf("  8x4 launch mu %.2f: %.1f km/h at t=20 s, events %d\n",
+                    mu, st.u / kKmh, st.rolloverEvents);
+    }
+    ok &= st.u > 25.0 * kKmh;
+    ok &= st.rolloverEvents == 0;
+    delete w;
+
+    if (!opt.quiet) std::printf("  %s\n", ok ? "PASS" : "FAIL: bounds violated");
+    return ok ? 0 : 1;
+}
+
 void printHelp() {
     std::printf("AuraFleet 3D headless vehicle simulator (Phase 0-3)\n\n"
                 "scenarios:\n"
@@ -846,7 +979,8 @@ void printHelp() {
                 "  replay-check record a scene drive, replay it, verify hashes\n"
                 "  grade        6% climb + descent with engine brake vs retarder\n"
                 "  combo        tractor + semitrailer articulation tour\n"
-                "  chassis6     6-DOF Jolt chassis: settle/brake/steer/tilt-table\n\n"
+                "  chassis6     6-DOF Jolt chassis: settle/brake/steer/tilt-table\n"
+                "  axles        4x2/6x2/8x4 settle, split-mu diff lock, 8x4 launch\n\n"
                 "options:\n"
                 "  --surface MU     override surface friction\n"
                 "  --csv FILE       write telemetry CSV\n"
@@ -929,6 +1063,7 @@ int main(int argc, char** argv) {
     if (s == "grade") return runGrade(opt);
     if (s == "combo") return runCombo(opt);
     if (s == "chassis6") return runChassis6(opt);
+    if (s == "axles") return runAxles(opt);
     printHelp();
     return 0;
 }

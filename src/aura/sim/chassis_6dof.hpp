@@ -12,6 +12,13 @@
 // Rollover, brake dive, per-wheel load transfer and asymmetric blow-out pull
 // all EMERGE - nothing is scripted.
 //
+// Axle configurations: 4x2 (2 axles), 6x2 (front steer + drive + tag) and
+// 8x4 (double steer + twin drive) share one engine: per-axle layout entries
+// (position, steered, driven, lockable) and 2*axleCount wheels in axle-major
+// order (axle 0 L/R, axle 1 L/R, ...). A driven axle with diff lock engaged
+// couples its left/right wheel speeds (mean after integration) and TC acts on
+// the axle-mean slip.
+//
 // The engine-agnostic layers never see a Jolt type: this header defines the
 // IChassisWorld interface (doubles only) that aura_jolt implements on top of
 // sim::jolt::World. Conventions (matching sim::jolt::World): Y-up, +X forward,
@@ -29,6 +36,9 @@ struct GroundHit;
 
 namespace aura::sim {
 
+constexpr int kMaxAxles = 4;                     // 8x4 double-steer twin-drive
+constexpr int kMaxWheels = 2 * kMaxAxles;        // wheel index = axle*2 + side
+
 // Per-corner kinematic suspension (independent left/right wheels).
 struct SuspensionParams {
     double stiffnessNPerM{520e3};   // spring, per corner
@@ -42,13 +52,26 @@ struct SuspensionParams {
     double camberDegPerM{0.0};      // kinematic camber per compression
 };
 
+// One axle of the chassis layout. Positions are offsets from the body CG
+// (forward +); wheels sit at +/- half track on the axle centerline.
+struct AxleParams {
+    double xM{0.0};                 // axle centerline offset from CG
+    bool steered{false};            // follows the steer input
+    bool driven{false};             // receives drive torque + retarder drag
+    bool diffLockable{false};       // differential can be locked (driven only)
+    double brakeTorquePerWheel{120e3}; // at full pedal, per wheel
+    int tireSet{1};                 // 0 = steer-tire params, 1 = drive-tire
+    SuspensionParams susp;
+};
+
 struct ChassisParams {
-    VehicleParams vehicle;      // tires (per axle), brakes, drivetrain, ABS/TC
+    VehicleParams vehicle;      // tires (per tireSet), brakes, drivetrain, ABS/TC
     double cgHeightM{1.10};     // body CG above ground (box center)
     double bodyLengthM{7.0};    // collision proxy box
     double bodyHeightM{1.30};   // proxy box height (bottom at underside)
     double undersideClearanceM{0.45}; // box bottom above ground
-    SuspensionParams susp[2];   // [0] front axle, [1] rear axle
+    int axleCount{2};           // 2 (4x2) .. 4 (8x4)
+    AxleParams axles[kMaxAxles];
 };
 
 // Abstract physics-world services the 6-DOF step needs (doubles only; the
@@ -93,9 +116,10 @@ public:
     virtual void step(double dt) = 0;
 };
 
-// Wheel order everywhere: 0 = front-left, 1 = front-right,
-// 2 = rear-left, 3 = rear-right. side(i): +1 left, -1 right.
-inline int chassisAxle(int i) { return i < 2 ? 0 : 1; }
+// Wheel order everywhere (axle-major): axle 0 left = 0, axle 0 right = 1,
+// axle 1 left = 2, ... For 4x2: 0 = FL, 1 = FR, 2 = RL, 3 = RR.
+// side(i): +1 left, -1 right; axle(i): i / 2.
+inline int chassisAxle(int i) { return i / 2; }
 inline double chassisSide(int i) { return (i % 2 == 0) ? 1.0 : -1.0; }
 
 struct Chassis6dofState {
@@ -110,22 +134,22 @@ struct Chassis6dofState {
     double u{0}, v{0};        // CG velocity: forward / left, body frame
     double p{0}, q{0}, r{0};  // body rates: roll / pitch / yaw (r left-positive)
 
-    // Per-wheel state.
-    std::array<double, 4> omega{};
-    std::array<double, 4> suspZ{};
-    std::array<double, 4> suspF{};
-    std::array<double, 4> Fz{};
-    std::array<double, 4> kappa{};
-    std::array<double, 4> alpha{};
-    std::array<double, 4> tireFx{};
-    std::array<double, 4> tireFy{};
-    std::array<double, 4> lastFxMax{};
-    std::array<bool, 4> contact{};
-    std::array<TireThermalState, 4> thermal{};
-    std::array<bool, 4> blown{};
+    // Per-wheel state (first 2*axleCount entries used).
+    std::array<double, kMaxWheels> omega{};
+    std::array<double, kMaxWheels> suspZ{};
+    std::array<double, kMaxWheels> suspF{};
+    std::array<double, kMaxWheels> Fz{};
+    std::array<double, kMaxWheels> kappa{};
+    std::array<double, kMaxWheels> alpha{};
+    std::array<double, kMaxWheels> tireFx{};
+    std::array<double, kMaxWheels> tireFy{};
+    std::array<double, kMaxWheels> lastFxMax{};
+    std::array<bool, kMaxWheels> contact{};
+    std::array<TireThermalState, kMaxWheels> thermal{};
+    std::array<bool, kMaxWheels> blown{};
     int blowoutEvents{0};
-    std::array<SlipControllerState, 4> abs{};
-    std::array<SlipControllerState, 2> tc{}; // driven (rear) wheels only
+    std::array<SlipControllerState, kMaxWheels> abs{};
+    std::array<SlipControllerState, kMaxWheels> tc{}; // driven wheels only
 
     int rolloverEvents{0};   // body tilt past the rollover angle (edge-counted)
     bool beyondPrev{false};
@@ -136,6 +160,10 @@ ChassisParams defaultChassis(const VehicleParams& v);
 // Same, riding on a cargo body whose CG sits high (loaded box body) - the
 // published rollover-threshold regime.
 ChassisParams loadedBoxChassis(const VehicleParams& v);
+// 6x2 rigid: front steer + drive + tag (dead) axle, ~26 t European layout.
+ChassisParams rigid6x2Chassis(const VehicleParams& v);
+// 8x4 rigid: double steer + twin drive, ~32 t heavy hauler layout.
+ChassisParams rigid8x4Chassis(const VehicleParams& v);
 
 Chassis6dofState makeChassis6dofState(const ChassisParams& p, IChassisWorld& world,
                                       double u0 = 0.0);
@@ -144,7 +172,11 @@ Chassis6dofState makeChassis6dofState(const ChassisParams& p, IChassisWorld& wor
 void stepChassis6dof(const ChassisParams& p, Chassis6dofState& s,
                      IChassisWorld& world, const VehicleInputs& in, double dt);
 
-// Static per-wheel loads (front pair = m*g*b/L split, rear = m*g*a/L).
-void staticWheelLoads(const ChassisParams& p, std::array<double, 4>& out);
+// Static per-wheel loads at rest: closed-form affine-compression solution
+// F_axle = k * m*g * (C - x*B) / (A*C - B^2) with A = sum k, B = sum k*x,
+// C = sum k*x^2 over axle positions. Exact for any axle count on flat ground
+// (reduces to the geometric split for 2 axles; compression is affine in x
+// because raycast suspensions take their compression from the body pose).
+void staticWheelLoads(const ChassisParams& p, std::array<double, kMaxWheels>& out);
 
 } // namespace aura::sim

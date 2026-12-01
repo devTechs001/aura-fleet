@@ -56,6 +56,25 @@ ChassisRun runChassis(const sim::ChassisParams& p, sim::jolt::World& world,
     return run;
 }
 
+// Split-mu world: left strip (z > 0) low friction, right strip (z < 0) grip.
+sim::jolt::World* makeSplitMuWorld(sim::jolt::JoltEnv& env, double muLow,
+                                   double muHigh) {
+    auto* world = new sim::jolt::World(env);
+    sim::jolt::PatchSpec lo;
+    lo.x0 = -50.0;
+    lo.x1 = 1500.0;
+    lo.mu = muLow;
+    lo.width = 5.2;
+    lo.zCenter = 2.6;
+    sim::jolt::PatchSpec hi = lo;
+    hi.mu = muHigh;
+    hi.zCenter = -2.6;
+    world->addPatch(lo);
+    world->addPatch(hi);
+    world->build();
+    return world;
+}
+
 } // namespace
 
 // ------------------------------------------------------------ static settle
@@ -69,7 +88,7 @@ AURA_TEST(chassis6dof_static_settle_matches_wheel_loads) {
                           [](double, sim::VehicleInputs& in, sim::Chassis6dofState&) {
                               in.brake = 1.0;
                           });
-    std::array<double, 4> fz0;
+    std::array<double, sim::kMaxWheels> fz0;
     sim::staticWheelLoads(cp, fz0);
     for (int i = 0; i < 4; ++i) {
         EXPECT_NEAR(run.st.Fz[static_cast<std::size_t>(i)],
@@ -83,7 +102,8 @@ AURA_TEST(chassis6dof_static_settle_matches_wheel_loads) {
     for (int i = 0; i < 4; ++i) {
         const std::size_t ax = static_cast<std::size_t>(sim::chassisAxle(i));
         const double sag =
-            run.st.Fz[static_cast<std::size_t>(i)] / cp.susp[ax].stiffnessNPerM;
+            run.st.Fz[static_cast<std::size_t>(i)] /
+            cp.axles[ax].susp.stiffnessNPerM;
         EXPECT_NEAR(run.st.suspZ[static_cast<std::size_t>(i)], sag, 0.01);
     }
     EXPECT_LT(run.st.rolloverEvents, 1u);
@@ -161,7 +181,7 @@ AURA_TEST(chassis6dof_tilt_table_rollover_matches_published_band) {
     const sim::VehicleParams vp = sim::defaultRigidTruck();
     const sim::ChassisParams cp = sim::loadedBoxChassis(vp);
     sim::Chassis6dofState s = sim::makeChassis6dofState(cp, *world, 0.0);
-    std::array<double, 4> fz0;
+    std::array<double, sim::kMaxWheels> fz0;
     sim::staticWheelLoads(cp, fz0);
     sim::VehicleInputs in;
     in.brake = 1.0;
@@ -197,4 +217,110 @@ AURA_TEST(chassis6dof_tilt_table_rollover_matches_published_band) {
     EXPECT_TRUE(tipG > 0.38 && tipG < 0.65);
     EXPECT_TRUE(tipG - liftG < 0.25); // lift precedes tip, cascade is short
     delete world;
+}
+
+// ------------------------------------------------------- axle configurations
+
+AURA_TEST(chassis6dof_6x2_and_8x4_settle_match_affine_solution) {
+    const sim::VehicleParams vp = sim::defaultRigidTruck();
+    const sim::ChassisParams c62 = sim::rigid6x2Chassis(vp);
+    const sim::ChassisParams c84 = sim::rigid8x4Chassis(vp);
+    for (const sim::ChassisParams* cp : {&c62, &c84}) {
+        sim::jolt::JoltEnv env;
+        sim::jolt::World* world = makeFlatWorld(env, 30.0);
+        sim::Chassis6dofState s = sim::makeChassis6dofState(*cp, *world, 0.0);
+        std::array<double, sim::kMaxWheels> fz0;
+        sim::staticWheelLoads(*cp, fz0);
+        core::FixedStepClock clock(kSimHz);
+        for (double t = 0.0; t < 4.0; t += 1.0 / 60.0) {
+            clock.advance(1.0 / 60.0);
+            clock.tick([&](double dt) {
+                sim::VehicleInputs in;
+                in.brake = 1.0;
+                sim::stepChassis6dof(*cp, s, *world, in, dt);
+            });
+        }
+        double sum = 0.0, sumRef = 0.0;
+        for (int i = 0; i < 2 * cp->axleCount; ++i) {
+            EXPECT_TRUE(s.contact[static_cast<std::size_t>(i)]);
+            EXPECT_NEAR(s.Fz[static_cast<std::size_t>(i)],
+                        fz0[static_cast<std::size_t>(i)],
+                        0.04 * fz0[static_cast<std::size_t>(i)]);
+            sum += s.Fz[static_cast<std::size_t>(i)];
+            sumRef += fz0[static_cast<std::size_t>(i)];
+        }
+        EXPECT_NEAR(sum, cp->vehicle.mass * kG, 0.01 * cp->vehicle.mass * kG);
+        EXPECT_LT(std::fabs(core::radToDeg(s.pitch)), 0.5);
+        EXPECT_LT(std::fabs(core::radToDeg(s.roll)), 0.1);
+        EXPECT_LT(s.rolloverEvents, 1u);
+        delete world;
+    }
+}
+
+AURA_TEST(chassis6dof_8x4_launches_on_low_mu_with_tc) {
+    sim::jolt::JoltEnv env;
+    sim::jolt::World* world = makeFlatWorld(env, 40.0, 1500.0);
+    const sim::VehicleParams vp = sim::defaultRigidTruck();
+    const sim::ChassisParams cp = sim::rigid8x4Chassis(vp);
+    auto run = runChassis(
+        cp, *world, 20.0, 0.0,
+        [](double, sim::VehicleInputs& in, sim::Chassis6dofState&) {
+            in.throttle = 1.0;
+            in.enableTc = true;
+        });
+    // Twin driven axles on mu 0.30: heavy 8x4 still pulls away briskly.
+    EXPECT_TRUE(run.st.u > 25.0 * kKmh);
+    EXPECT_LT(run.st.rolloverEvents, 1u);
+    delete world;
+}
+
+AURA_TEST(chassis6dof_6x2_steady_steer_stable) {
+    sim::jolt::JoltEnv env;
+    sim::jolt::World* world = makeFlatWorld(env, 60.0, 1000.0);
+    const sim::VehicleParams vp = sim::defaultRigidTruck();
+    const sim::ChassisParams cp = sim::rigid6x2Chassis(vp);
+    auto run = runChassis(
+        cp, *world, 14.0, 50.0 * kKmh,
+        [](double t, sim::VehicleInputs& in, sim::Chassis6dofState&) {
+            in.throttle = 0.2;
+            in.steer = t < 8.0 ? 0.0 : 0.06;
+        });
+    EXPECT_LT(run.st.rolloverEvents, 1u);
+    EXPECT_LT(std::fabs(core::radToDeg(run.st.roll)), 2.0);
+    delete world;
+}
+
+// --------------------------------------------------------------- diff lock
+
+AURA_TEST(chassis6dof_diff_lock_pulls_open_diff_out_of_split_mu) {
+    const sim::VehicleParams vp = sim::defaultRigidTruck();
+    const sim::ChassisParams cp = sim::defaultChassis(vp);
+    double x[2] = {0.0, 0.0};
+    for (int run = 0; run < 2; ++run) {
+        sim::jolt::JoltEnv env;
+        sim::jolt::World* world = makeSplitMuWorld(env, 0.15, 0.60);
+        sim::Chassis6dofState s = sim::makeChassis6dofState(cp, *world, 0.0);
+        core::FixedStepClock clock(kSimHz);
+        for (double t = 0.0; t < 12.0; t += 1.0 / 60.0) {
+            clock.advance(1.0 / 60.0);
+            clock.tick([&](double dt) {
+                sim::VehicleInputs in;
+                in.throttle = 1.0;
+                in.enableTc = false; // lock earns its keep without TC
+                in.diffLock = run != 0;
+                sim::stepChassis6dof(cp, s, *world, in, dt);
+            });
+        }
+        x[run] = s.x;
+        // Locked axle: left/right wheel speeds are rigidly coupled.
+        if (run != 0) {
+            EXPECT_NEAR(s.omega[2], s.omega[3], 1e-9);
+            EXPECT_LT(std::fabs(s.kappa[2]), 0.5);
+        }
+        delete world;
+    }
+    // Locked: torque transfers through the axle to the grippy wheel - several
+    // times the open-diff distance; open still creeps forward on the grip side.
+    EXPECT_TRUE(x[0] > 3.0);
+    EXPECT_TRUE(x[1] > 1.8 * x[0]);
 }

@@ -25,6 +25,10 @@ A **headless, deterministic vehicle simulation** in plain C++ (no engine, no GPU
   suspension, ARBs, per-wheel Pacejka tires with thermal/blow-outs; tilt-table
   rollover threshold matches published laden-truck data (0.45–0.55 g band)
   (`aura_sim_cli chassis6` runs the settle/brake/steer/tilt tour)
+- **Axle configurations on the 6-DOF chassis**: 4×2 / 6×2 / 8×4 from one
+  per-axle layout engine (double steer, twin drive, dead tag), **differential
+  lock** as a rigid spin axle — `aura_sim_cli axles` runs the settle/diff-lock/
+  launch tour
 - **Tractor-trailer articulation**: fifth-wheel constraint with emergent
   off-tracking, jackknife at the grip limit, and the reverse instability
   (`aura_sim_cli combo` runs the full cruise/corner/reverse tour)
@@ -91,7 +95,7 @@ src/aura/sim/jolt_* Jolt world (terrain + dynamic bodies) + grade scenario
 src/aura/rt/        ECS-lite, events, replay schedules, vehicle-def
                     loader, scene assembly, paths
 apps/aura_sim_cli/  headless scenario runner
-tests/              61 unit tests (physics + articulation + 6-DOF chassis +
+tests/              65 unit tests (physics + articulation + 6-DOF chassis +
                     determinism + data + Jolt)
 tools/              Python tuning/plotting
 data/               vehicle definitions, scenes (JSON, schema-validated)
