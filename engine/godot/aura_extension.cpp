@@ -90,6 +90,31 @@ protected:
                              &AuraSimLoop::isInWater);
         ClassDB::bind_method(D_METHOD("get_water_entries"),
                              &AuraSimLoop::getWaterEntries);
+        // day/night (Phase 7.5)
+        ClassDB::bind_method(D_METHOD("get_time_of_day"),
+                             &AuraSimLoop::getTimeOfDay);
+        ClassDB::bind_method(D_METHOD("get_darkness"),
+                             &AuraSimLoop::getDarkness);
+        ClassDB::bind_method(D_METHOD("get_sun_elevation"),
+                             &AuraSimLoop::getSunElevation);
+        ClassDB::bind_method(D_METHOD("get_visibility"),
+                             &AuraSimLoop::getVisibility);
+        ClassDB::bind_method(D_METHOD("get_sky_color"),
+                             &AuraSimLoop::getSkyColor);
+        ClassDB::bind_method(D_METHOD("get_sun_color"),
+                             &AuraSimLoop::getSunColor);
+        ClassDB::bind_method(D_METHOD("get_ambient_color"),
+                             &AuraSimLoop::getAmbientColor);
+        ClassDB::bind_method(D_METHOD("get_ambient_energy"),
+                             &AuraSimLoop::getAmbientEnergy);
+        ClassDB::bind_method(D_METHOD("set_headlight_auto", "on"),
+                             &AuraSimLoop::setHeadlightAuto);
+        ClassDB::bind_method(D_METHOD("is_headlight_auto"),
+                             &AuraSimLoop::isHeadlightAuto);
+        ClassDB::bind_method(D_METHOD("get_streetlight_count"),
+                             &AuraSimLoop::getStreetlightCount);
+        ClassDB::bind_method(D_METHOD("get_streetlight_pose", "index"),
+                             &AuraSimLoop::getStreetlightPose);
         ClassDB::bind_method(D_METHOD("step_seconds", "dt"),
                              &AuraSimLoop::stepSeconds);
         // player
@@ -277,6 +302,36 @@ public:
     int getTreeHits() const { return bridge_.treeHits(); }
     bool isInWater() const { return bridge_.waterContact(); }
     int getWaterEntries() const { return bridge_.waterEntries(); }
+
+    // --- day/night (Phase 7.5) ----------------------------------------------
+    double getTimeOfDay() const { return bridge_.timeOfDayHours(); }
+    double getDarkness() const { return bridge_.darkness01(); }
+    double getSunElevation() const { return bridge_.sunElevation(); }
+    double getVisibility() const { return bridge_.visibility01(); }
+    Color getSkyColor() const {
+        double c[3];
+        bridge_.skyColor(c);
+        return Color(c[0], c[1], c[2]);
+    }
+    Color getSunColor() const {
+        double c[3];
+        bridge_.sunColor(c);
+        return Color(c[0], c[1], c[2]);
+    }
+    Color getAmbientColor() const {
+        double c[3];
+        bridge_.ambientColor(c);
+        return Color(c[0], c[1], c[2]);
+    }
+    double getAmbientEnergy() const { return bridge_.ambientEnergy(); }
+    void setHeadlightAuto(bool on) { bridge_.setHeadlightAuto(on); }
+    bool isHeadlightAuto() const { return bridge_.headlightAuto(); }
+    int getStreetlightCount() const { return bridge_.streetlightCount(); }
+    Vector2 getStreetlightPose(int index) const {
+        double x = 0, y = 0;
+        bridge_.streetlightPose(index, x, y);
+        return Vector2(x, y);
+    }
     PackedVector2Array getBridgePoly(int bridge) const {
         const std::vector<double> p = bridge_.bridgePoly(bridge);
         PackedVector2Array arr;

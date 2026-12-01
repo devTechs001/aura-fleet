@@ -86,6 +86,11 @@ bool SimLoopBridge::loadWorld(const std::string& worldJsonPath,
 }
 
 void SimLoopBridge::stepFrame(double frameDt) {
+    // Per-frame: advance the clock + compute the sky (drives darkness for
+    // auto headlights, AI night speed, visibility; shell lighting rig).
+    world::stepTimeOfDay(tod_, todCfg_, frameDt);
+    sky_ = world::computeSky(tod_, weather_.rain01);
+    weather_.darkness01 = sky_.darkness;
     // Per-frame: nearest lane under the player + the surface blended with
     // the current weather (cheap enough at 60 Hz; applied at 1 kHz below).
     if (withPlayer_ && net_.laneCount() > 0) {
@@ -420,6 +425,30 @@ std::vector<double> SimLoopBridge::bridgeRail(int bridge, int side,
     return out;
 }
 
+void SimLoopBridge::skyColor(double out[3]) const {
+    for (int i = 0; i < 3; ++i) out[i] = sky_.sky[i];
+}
+
+void SimLoopBridge::sunColor(double out[3]) const {
+    for (int i = 0; i < 3; ++i) out[i] = sky_.sun[i];
+}
+
+void SimLoopBridge::ambientColor(double out[3]) const {
+    for (int i = 0; i < 3; ++i) out[i] = sky_.ambient[i];
+}
+
+void SimLoopBridge::setHeadlightAuto(bool on) {
+    cockpit_.lightsAuto = on;
+}
+
+void SimLoopBridge::streetlightPose(int i, double& x, double& y) const {
+    if (i < 0 || i >= static_cast<int>(env_.streetlights.size())) return;
+    const world::Streetlight& sl =
+        env_.streetlights[static_cast<std::size_t>(i)];
+    x = sl.x;
+    y = sl.y;
+}
+
 void SimLoopBridge::treePose(int tree, double& x, double& y) const {
     if (tree < 0 || tree >= static_cast<int>(env_.trees.size())) return;
     const world::TreeObstacle& t = env_.trees[static_cast<std::size_t>(tree)];
@@ -510,6 +539,8 @@ std::uint64_t SimLoopBridge::stateHash() const {
         vals.push_back(static_cast<double>(railEvents_));
         vals.push_back(static_cast<double>(treeHits_));
         vals.push_back(static_cast<double>(waterEntries_));
+        vals.push_back(tod_.hours);
+        vals.push_back(sky_.darkness);
     }
     for (const BridgeAgent& a : agents_) {
         vals.push_back(a.st.x);

@@ -44,6 +44,7 @@ var bridge_rails: Array = []
 var tree_poses: Array = []
 var tree_kinds: Array = []
 var river_polys: Array = []
+var streetlights: Array = []
 const SURFACE_COLORS := [
 	Color(0.24, 0.26, 0.30), # asphalt
 	Color(0.42, 0.40, 0.36), # sett (cobbles)
@@ -73,6 +74,8 @@ func _ready() -> void:
 		tree_kinds.append(sim.get_tree_kind(t))
 	for r in sim.get_river_count():
 		river_polys.append(sim.get_river_poly(r))
+	for sl in sim.get_streetlight_count():
+		streetlights.append(sim.get_streetlight_pose(sl))
 	for z in sim.get_zone_count():
 		zone_polys.append(sim.get_zone_poly(z))
 		zone_types.append(sim.get_zone_type(z))
@@ -202,6 +205,28 @@ func _draw() -> void:
 	if sim.get_audio_wiper_hz() > 0.0:
 		draw_arc(pos + fwd * (hl - 1.0), TRUCK_W * 1.6,
 				-0.6 + yaw, 0.6 + yaw, 12, Color(1, 1, 1, 0.25), 2.0)
+	# Headlight cone when the (effective) lamps are on.
+	if sim.get_dash_lights():
+		var cone := PackedVector2Array([
+			pos + fwd * (hl - 0.2) + right * 0.9,
+			pos + fwd * (hl - 0.2) - right * 0.9,
+			pos + fwd * (hl + 14.0) - right * 5.0,
+			pos + fwd * (hl + 14.0) + right * 5.0,
+		])
+		draw_colored_polygon(cone, Color(1.0, 0.97, 0.85, 0.22))
+	# Streetlight glows at night (ON below the sim threshold).
+	var dark := sim.get_darkness()
+	if dark > 0.35:
+		for slp in streetlights:
+			var gp := Vector2(slp.x, -slp.y)
+			draw_circle(gp, 2.0, Color(1.0, 0.9, 0.55, 0.5))
+			draw_circle(gp, 0.7, Color(1.0, 0.95, 0.7, 0.9))
+	# Night overlay: the sky darkness dims the whole top-down world.
+	if dark > 0.01:
+		var sky := sim.get_sky_color()
+		draw_rect(Rect2(-1400, -1100, 2600, 2100),
+				Color(1.0 - sky[0], 1.0 - sky[1], 1.0 - sky[2],
+						dark * 0.55))
 
 func _build_hud() -> void:
 	var layer := CanvasLayer.new()
@@ -230,8 +255,13 @@ func _build_hud() -> void:
 func _update_hud() -> void:
 	var gear := sim.get_dash_gear()
 	var gear_txt := "R" if gear < 0 else ("N" if gear == 0 else str(gear))
-	hud["speed"].text = "%5.1f km/h   Gear %s   %4d rpm" % [
-		sim.get_dash_speed(), gear_txt, int(sim.get_dash_rpm())]
+	var tod := sim.get_time_of_day()
+	var hh := int(floor(tod)) % 24
+	var mm := int(floor(fmod(tod, 1.0) * 60.0))
+	var phase := "DAY" if sim.get_darkness() < 0.35 else ("NIGHT" if sim.get_darkness() > 0.85 else "DUSK")
+	hud["speed"].text = "%02d:%02d %s  %5.1f km/h  Gear %s  %4d rpm" % [
+		hh, mm, phase, sim.get_dash_speed(), gear_txt,
+		int(sim.get_dash_rpm())]
 	var tanks := int(round(sim.get_dash_fuel() * 10.0))
 	var bar := ""
 	for i in 10:
@@ -240,22 +270,7 @@ func _update_hud() -> void:
 		bar, int(round(sim.get_dash_fuel() * 100.0)), sim.get_job_money()]
 	var phase := sim.get_job_phase()
 	hud["job"].text = PHASE_TEXT[clampi(phase, 0, PHASE_TEXT.size() - 1)]
-	# Surface readout (Phase 7.3): type, grip, dust/spray, bridge warning.
-	var surf_line := "Surface: %s  mu %.2f" % [
-		sim.get_surface_name().to_upper(), sim.get_surface_mu()]
-	if sim.get_surface_dust() > 0.3:
-		surf_line += "  dust %d%%" % int(round(sim.get_surface_dust() * 100.0))
-	if sim.get_surface_spray() > 0.3:
-		surf_line += "  spray %d%%" % int(round(sim.get_surface_spray() * 100.0))
-	if sim.is_on_bridge():
-		surf_line += "   [BRIDGE - rails!]"
-	if sim.get_rail_events() > 0:
-		surf_line += "   rail hits: %d" % sim.get_rail_events()
-	if sim.is_in_water():
-		surf_line += "   IN THE WATER!"
-	if sim.get_tree_hits() > 0:
-		surf_line += "   tree hits: %d" % sim.get_tree_hits()
-	hud["warn"].text = surf_line + ("   " + hud["warn"].text if hud["warn"].text != "" else "")
+	# Surface + environment + daylight readout (Phases 7.3-7.5).
 	var warn := ""
 	if sim.get_dash_handbrake():
 		warn += "  (P) HANDBRAKE"
@@ -271,7 +286,22 @@ func _update_hud() -> void:
 		warn += "  SERVICE DUE"
 	if sim.get_dash_lights():
 		warn += "  | lights on"
-	hud["warn"].text = warn.strip_edges()
+	if sim.is_on_bridge():
+		warn += "  [BRIDGE rails]"
+	if sim.get_rail_events() > 0:
+		warn += "  rail hits: %d" % sim.get_rail_events()
+	if sim.is_in_water():
+		warn += "  IN THE WATER!"
+	if sim.get_tree_hits() > 0:
+		warn += "  tree hits: %d" % sim.get_tree_hits()
+	if sim.get_surface_dust() > 0.3:
+		warn += "  dust %d%%" % int(round(sim.get_surface_dust() * 100.0))
+	if sim.get_surface_spray() > 0.3:
+		warn += "  spray %d%%" % int(round(sim.get_surface_spray() * 100.0))
+	hud["warn"].text = ("Surface: %s mu %.2f vis %3d%%" % [
+		sim.get_surface_name().to_upper(), sim.get_surface_mu(),
+		int(round(sim.get_visibility() * 100.0))]) + \
+		("   " + warn if warn.strip_edges() != "" else "")
 	var wmode := "auto" if sim.get_cockpit_wiper() > 0 else "off"
 	hud["help"].text = ("W/S drive  A/D steer  SPACE handbrake\n" +
 		"Q/E doors  R/T windows  V wipers(%s)  L lights\n" +

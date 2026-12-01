@@ -15,6 +15,7 @@
 #include "aura/sim/vehicle_sim.hpp"
 #include "aura/world/audio_model.hpp"
 #include "aura/world/cockpit.hpp"
+#include "aura/world/daylight.hpp"
 #include "aura/world/engine_bay.hpp"
 #include "aura/world/environment.hpp"
 #include "aura/world/ffb_model.hpp"
@@ -121,6 +122,24 @@ public:
     int treeHits() const { return treeHits_; }
     bool waterContact() const { return waterContact_; }
     int waterEntries() const { return waterEntries_; }
+
+    // --- day/night (Phase 7.5) ----------------------------------------------
+    double timeOfDayHours() const { return tod_.hours; }
+    double darkness01() const { return sky_.darkness; }
+    double sunElevation() const { return sky_.sunElevation; }
+    double visibility01() const { return sky_.visibility; }
+    // Sky/sun/ambient RGB [0..1] into out[3] arrays (shell lighting rig).
+    void skyColor(double out[3]) const;
+    void sunColor(double out[3]) const;
+    void ambientColor(double out[3]) const;
+    double ambientEnergy() const { return sky_.ambientEnergy; }
+    // Auto headlights on/off (default on; manual switch still overrides).
+    void setHeadlightAuto(bool on);
+    bool headlightAuto() const { return cockpit_.lightsAuto; }
+    int streetlightCount() const {
+        return static_cast<int>(env_.streetlights.size());
+    }
+    void streetlightPose(int i, double& x, double& y) const;
     int bridgeCount() const { return static_cast<int>(net_.bridges.size()); }
     // static_cast<int>(world::SurfaceType) for a lane's base surface.
     int laneSurface(int lane) const;
@@ -178,6 +197,9 @@ private:
     int treeHits_{0};
     bool waterContact_{false};
     int waterEntries_{0};
+    world::TimeOfDay tod_{};
+    world::DaylightConfig todCfg_{};
+    world::SkyState sky_{};
     world::Dashboard dash_;
     world::JobSystem job_;
     world::JobConfig jobCfg_;
