@@ -133,11 +133,20 @@ first (headless-tested), shell rendering second. Research:
   roughness + SSR) belongs to the 3D slice. *Fixed a latent out-of-bounds:
   lane ids skip (10, 11) but sampleLane indexes the vector — environment
   lookups now iterate by index.*
-- [ ] **7.6 Audio flavours v2**: layered, physics-driven sound spec (firing
-  harmonics, load, turbo whine, gear whine, intake, road noise per surface,
-  event one-shots — doors/wipers/air brakes) + per-vehicle flavour profile
-  JSON; shell renders crossfaded loops or synthesis (industry pattern:
-  Project CARS/Forza layered sets; VNS constant-power crossfade)
+- [x] **7.6 Audio flavours v2**: layered, physics-driven mix — engine
+  firing **cylinder-aware** (rpm/60·cyl/2), harmonic bank (fundamental +
+  4 overtones, load-scaled, exhaust-note flavoured), turbo spool layer
+  (flavour-gated), intake roar, mechanical clatter, gear-mesh whine
+  (ω·ratio·final·18 teeth, silent at standstill); **road noise per
+  surface** (sett rumble 0.65, gravel crunch 0.85, rain hiss on smooth
+  roads only); **event one-shot queue** (gear shifts, air-brake release,
+  tree impact, rail graze, water splash, blowout — edge-detected in the
+  bridge, presentation-only, capped 32, shell polls + clears);
+  per-vehicle flavour in the vehicle JSON (`audio.cylinders/turbo/
+  exhaustNote`, schema-validated — the truck is a 6-cyl turbo, note 0.9);
+  demo HUD shows live layer bars. Shell renders crossfaded RPM loops or
+  synthesis (industry pattern: Project CARS/Forza layered sets; VNS
+  constant-power crossfade) — hookup point documented in the demo.
 - [ ] **7.7 Camera rig v1**: sim-side rig state — steering sway from lateral
   g, speed FOV widening, look-ahead head slide, suspension bob; ambient
   lighting pass ties 7.5 together

@@ -1,27 +1,54 @@
 #pragma once
-// Audio v1: everything the shell's audio mixer needs, computed from sim
-// state (deterministic, headless-tested). The shell maps these onto audio
-// nodes; nothing here touches an audio API.
-//   engine: diesel firing frequency (6-cylinder 4-stroke: rpm/60 * 3) and a
-//           load timbre factor - the shell picks the sample/synthesis layer
-//   skid:   tire slip energy -> skid-loop gain
-//   wind:   speed + open windows -> cabin wind noise gain
-//   wiper:  level -> motor sweep rate (cadence for the shell)
+// Audio v2 (Phase 7.6): everything the shell's audio mixer needs, computed
+// from sim state (deterministic, headless-tested). The shell maps these onto
+// audio nodes (crossfaded RPM loops per the industry pattern, or synthesis);
+// nothing here touches an audio API.
+//
+// Layers (Project CARS/Forza pattern — physics parameters drive the mix):
+//   engine:   firing frequency (cylinder-count aware) + harmonic bank gains
+//             + load timbre depth
+//   turbo:    spool gain when the flavour declares a turbo (load × rpm)
+//   intake:   throttle-proportional intake roar
+//   clatter:  rpm-proportional mechanical clatter
+//   gearWhine: transmission mesh frequency + gain (whine under load)
+//   skid:     tire slip energy -> skid-loop gain
+//   wind:     speed + open windows -> cabin wind noise gain
+//   wiper:    level -> motor sweep rate (cadence for the shell)
+//   road:     surface class + speed -> rolling noise gain + roughness
+//             (sett rumble, gravel crunch, asphalt hiss; rain adds hiss)
+// Event one-shots (bridge queue): gear shifts, air-brake release, tree
+// impact, rail graze, water entry, tire blowout.
 #include <algorithm>
 #include <cmath>
 
+#include "aura/sim/vehicle_params.hpp"
 #include "aura/sim/vehicle_sim.hpp"
 #include "aura/world/cockpit.hpp"
+#include "aura/world/surfaces.hpp"
 
 namespace aura::world {
 
 struct EngineAudio {
-    double firingHz{30.0};  // idle 600 rpm -> 30 Hz (6-cyl 4-stroke)
-    double load{0.0};       // 0..1 engine load (timbre/depth)
+    double firingHz{30.0}; // idle 600 rpm 6-cyl -> 30 Hz (rpm/60 * cyl/2)
+    double load{0.0};      // 0..1 engine load (timbre/depth)
+    // Harmonic bank: gain of the k-th multiple of the firing frequency
+    // (k = 0 fundamental .. 4). The shell synthesizes or matches samples.
+    double harmonics[5]{1.0, 0.40, 0.25, 0.15, 0.10};
+};
+
+struct RoadNoise {
+    double gain{0.0};      // 0..1 rolling-noise layer volume
+    double roughness{0.0}; // 0 smooth .. 1 (rumble/crunch character)
 };
 
 struct AudioMix {
     EngineAudio engine;
+    double turboGain{0.0};  // 0..1 turbo whine (0 when flavour has none)
+    double intakeGain{0.0}; // 0..1 intake roar
+    double clatterGain{0.0};
+    double gearWhineHz{0.0};
+    double gearWhineGain{0.0};
+    RoadNoise road;
     double skidGain{0.0};   // 0..1 tire slip skid loops
     double windGain{0.0};   // 0..1 cabin wind noise
     double wiperHz{0.0};    // wiper motor sweep rate (0 = off)
@@ -36,7 +63,10 @@ inline AudioMix computeAudioMix(const sim::VehicleState& st,
     // engine audibly never exceeds its governed band.
     const double rpm =
         std::clamp(st.drivetrain.rpm, 0.0, p.drivetrain.maxRpm);
-    m.engine.firingHz = rpm / 60.0 * 3.0;
+    const double revFrac = std::clamp(rpm / p.drivetrain.maxRpm, 0.0, 1.0);
+    // Cylinder-aware firing frequency (4-stroke: cyl/2 firing events/rev).
+    m.engine.firingHz =
+        rpm / 60.0 * std::max(p.audio.cylinders, 1) * 0.5;
     // Load: wheel torque vs the engine's peak torque (dash-grade estimate).
     double peakTq = 1.0;
     for (const auto& [rpmPt, tqPt] : p.drivetrain.torqueCurve) {
@@ -45,6 +75,37 @@ inline AudioMix computeAudioMix(const sim::VehicleState& st,
     m.engine.load = std::clamp(std::fabs(st.drivetrain.wheelTorque) /
                                    (peakTq * p.drivetrain.finalDrive + 1.0),
                                0.0, 1.0);
+    // Harmonic bank: deeper under load (combustion pressure excites the
+    // exhaust resonances), scaled by the exhaust timbre flavour.
+    const double depth = 0.55 + 0.45 * m.engine.load;
+    const double note = std::clamp(p.audio.exhaustNote, 0.5, 1.5);
+    for (int k = 0; k < 5; ++k) {
+        m.engine.harmonics[k] =
+            std::clamp(1.0 / std::pow(static_cast<double>(k + 1), 1.3) *
+                           depth * note,
+                       0.0, 2.0);
+    }
+    // Turbo: spool follows load and revs (no dedicated model — the layer is
+    // present only when the flavour declares a turbo).
+    m.turboGain = p.audio.turbo
+                      ? std::clamp(m.engine.load * std::min(revFrac * 1.3, 1.0),
+                                   0.0, 1.0)
+                      : 0.0;
+    // Intake roar: throttle-proportional (load proxy) with revs.
+    m.intakeGain = std::clamp(m.engine.load * 0.5 * (0.4 + 0.6 * revFrac),
+                              0.0, 1.0);
+    // Mechanical clatter: rpm-proportional, present even at idle.
+    m.clatterGain = std::clamp(0.10 + 0.20 * revFrac, 0.0, 1.0);
+    // Gear whine: mesh frequency of the driven gear pair (teeth proxy 18).
+    const double ratio = st.drivetrain.gear >= 1
+                             ? p.drivetrain.gearRatios[static_cast<
+                                   std::size_t>(st.drivetrain.gear - 1)]
+                             : p.drivetrain.reverseRatio;
+    m.gearWhineHz = std::fabs(st.omega[1]) * ratio * p.drivetrain.finalDrive *
+                    18.0 / (2.0 * 3.14159265358979323846);
+    m.gearWhineGain =
+        std::clamp(0.15 + 0.45 * m.engine.load, 0.0, 1.0) *
+        (std::fabs(st.u) > 0.5 ? 1.0 : 0.0); // no whine standing still
     // Skid: combined slip beyond the grip envelope (per axle, worst wins).
     const double slip = std::max(std::fabs(st.lastKappa[0]),
                                  std::fabs(st.lastKappa[1]));
@@ -59,6 +120,30 @@ inline AudioMix computeAudioMix(const sim::VehicleState& st,
     constexpr double kWiperHz[4] = {0.0, 0.42, 0.95, 1.55};
     m.wiperHz = kWiperHz[std::clamp(c.wiper, 0, 3)];
     return m;
+}
+
+// Road noise layer: surface class + speed + rain (pure; the bridge feeds
+// the surface under the player).
+inline RoadNoise computeRoadNoise(SurfaceType surface, double speed,
+                                  double rain01) {
+    RoadNoise n;
+    const double v = std::clamp(speed, 0.0, 30.0);
+    switch (surface) {
+    case SurfaceType::Asphalt: n.roughness = 0.20; break;
+    case SurfaceType::Sett: n.roughness = 0.65; break;    // cobble rumble
+    case SurfaceType::Gravel: n.roughness = 0.85; break;  // crunch
+    case SurfaceType::Dirt: n.roughness = 0.75; break;
+    case SurfaceType::Mud: n.roughness = 0.50; break;
+    case SurfaceType::Grass: n.roughness = 0.90; break;   // soft tear
+    }
+    n.gain = std::clamp(v / 22.0, 0.0, 1.0) * (0.35 + 0.45 * n.roughness);
+    // Rain adds hiss on smooth surfaces (water film + spray).
+    if (surface == SurfaceType::Asphalt || surface == SurfaceType::Sett) {
+        n.gain = std::clamp(n.gain + 0.15 * std::clamp(rain01, 0.0, 1.0) *
+                                      std::clamp(v / 22.0, 0.0, 1.0),
+                            0.0, 1.0);
+    }
+    return n;
 }
 
 } // namespace aura::world

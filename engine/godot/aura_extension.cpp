@@ -115,6 +115,31 @@ protected:
                              &AuraSimLoop::getStreetlightCount);
         ClassDB::bind_method(D_METHOD("get_streetlight_pose", "index"),
                              &AuraSimLoop::getStreetlightPose);
+        // audio flavours (Phase 7.6): layered mix + event one-shots
+        ClassDB::bind_method(D_METHOD("get_audio_harmonic", "k"),
+                             &AuraSimLoop::getAudioHarmonic);
+        ClassDB::bind_method(D_METHOD("get_turbo_gain"),
+                             &AuraSimLoop::getTurboGain);
+        ClassDB::bind_method(D_METHOD("get_intake_gain"),
+                             &AuraSimLoop::getIntakeGain);
+        ClassDB::bind_method(D_METHOD("get_clatter_gain"),
+                             &AuraSimLoop::getClatterGain);
+        ClassDB::bind_method(D_METHOD("get_gear_whine_hz"),
+                             &AuraSimLoop::getGearWhineHz);
+        ClassDB::bind_method(D_METHOD("get_gear_whine_gain"),
+                             &AuraSimLoop::getGearWhineGain);
+        ClassDB::bind_method(D_METHOD("get_road_noise_gain"),
+                             &AuraSimLoop::getRoadNoiseGain);
+        ClassDB::bind_method(D_METHOD("get_road_noise_roughness"),
+                             &AuraSimLoop::getRoadNoiseRoughness);
+        ClassDB::bind_method(D_METHOD("get_audio_event_count"),
+                             &AuraSimLoop::getAudioEventCount);
+        ClassDB::bind_method(D_METHOD("get_audio_event_name", "index"),
+                             &AuraSimLoop::getAudioEventName);
+        ClassDB::bind_method(D_METHOD("get_audio_event_intensity", "index"),
+                             &AuraSimLoop::getAudioEventIntensity);
+        ClassDB::bind_method(D_METHOD("clear_audio_events"),
+                             &AuraSimLoop::clearAudioEvents);
         ClassDB::bind_method(D_METHOD("step_seconds", "dt"),
                              &AuraSimLoop::stepSeconds);
         // player
@@ -332,6 +357,32 @@ public:
         bridge_.streetlightPose(index, x, y);
         return Vector2(x, y);
     }
+
+    // --- audio flavours (Phase 7.6) ------------------------------------------
+    double getAudioHarmonic(int k) const {
+        const aura::world::AudioMix m = bridge_.audioMix();
+        if (k < 0 || k >= 5) return 0.0;
+        return m.engine.harmonics[k];
+    }
+    double getTurboGain() const { return bridge_.audioMix().turboGain; }
+    double getIntakeGain() const { return bridge_.audioMix().intakeGain; }
+    double getClatterGain() const { return bridge_.audioMix().clatterGain; }
+    double getGearWhineHz() const { return bridge_.audioMix().gearWhineHz; }
+    double getGearWhineGain() const {
+        return bridge_.audioMix().gearWhineGain;
+    }
+    double getRoadNoiseGain() const { return bridge_.audioMix().road.gain; }
+    double getRoadNoiseRoughness() const {
+        return bridge_.audioMix().road.roughness;
+    }
+    int getAudioEventCount() const { return bridge_.audioEventCount(); }
+    String getAudioEventName(int index) const {
+        return String(bridge_.audioEventName(index));
+    }
+    double getAudioEventIntensity(int index) const {
+        return bridge_.audioEventIntensity(index);
+    }
+    void clearAudioEvents() { bridge_.clearAudioEvents(); }
     PackedVector2Array getBridgePoly(int bridge) const {
         const std::vector<double> p = bridge_.bridgePoly(bridge);
         PackedVector2Array arr;

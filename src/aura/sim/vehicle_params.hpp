@@ -11,6 +11,15 @@
 
 namespace aura::sim {
 
+// Per-vehicle audio flavour (Phase 7.6): the shell's sound engine reads
+// these to shape the layered engine model (firing frequency from cylinder
+// count, turbo layer presence, exhaust timbre scale).
+struct AudioFlavour {
+    int cylinders{6};        // firing events per 2 revolutions
+    bool turbo{false};       // turbo whine layer present
+    double exhaustNote{1.0}; // exhaust timbre scale (0.5 deep .. 1.5 raspy)
+};
+
 struct VehicleParams {
     // Chassis
     double mass{19000.0};   // kg
@@ -42,6 +51,7 @@ struct VehicleParams {
     TireParams tires[2];
     ThermalParams thermal[2];
     DrivetrainParams drivetrain;
+    AudioFlavour audio; // per-vehicle sound flavour (Phase 7.6)
 };
 
 // Fleet presets (GDD section 3). Truck: 4x2 rigid ~19 t, 10-speed, ~380 kW.

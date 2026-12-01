@@ -119,6 +119,7 @@ add_executable(aura_tests
     tests/surface_tests.cpp
     tests/environment_tests.cpp
     tests/daylight_tests.cpp
+    tests/audio_tests.cpp
     tests/jolt_tests.cpp
 )
 target_link_libraries(aura_tests PRIVATE aura_sim aura_rt aura_jolt aura_core aura_world)

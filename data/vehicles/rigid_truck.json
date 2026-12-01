@@ -14,6 +14,11 @@
       "roughness": 0.55
     }
   },
+  "audio": {
+    "cylinders": 6,
+    "turbo": true,
+    "exhaustNote": 0.9
+  },
   "chassis": {
     "massKg": 19000.0,
     "yawInertiaKgM2": 120000.0,

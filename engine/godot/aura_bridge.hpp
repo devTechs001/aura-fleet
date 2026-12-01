@@ -150,8 +150,24 @@ public:
                                    double stepM = 8.0) const;
 
     // --- audio + FFB ----------------------------------------------------------
+    // Composed mix: engine/turbo/intake/clatter/gearWhine/skid/wind/wiper
+    // from the player state + the road-noise layer from the surface under
+    // the truck.
     world::AudioMix audioMix() const;
     double ffbTorque() const;
+
+    // Audio event one-shots (Phase 7.6): short queue of gameplay sounds
+    // (gear shifts, air brake, tree impact, rail graze, water entry,
+    // blowout). Presentation-only (not in the state hash); the shell polls,
+    // plays and clears.
+    struct AudioEvent {
+        std::string name;
+        double intensity{1.0};
+    };
+    int audioEventCount() const;
+    const char* audioEventName(int i) const;
+    double audioEventIntensity(int i) const;
+    void clearAudioEvents();
 
     // --- job ------------------------------------------------------------------
     int jobPhase() const;          // JobPhase as int
@@ -200,6 +216,14 @@ private:
     world::TimeOfDay tod_{};
     world::DaylightConfig todCfg_{};
     world::SkyState sky_{};
+    std::vector<AudioEvent> audioEvents_;
+    int prevShifts_{0};
+    double prevAbsU_{0.0};
+    double lastBrake_{0.0};
+    bool prevBlown_[2]{false, false};
+    int prevTreeHits_{0};
+    int prevRailEvents_{0};
+    int prevWaterEntries_{0};
     world::Dashboard dash_;
     world::JobSystem job_;
     world::JobConfig jobCfg_;

@@ -303,10 +303,24 @@ func _update_hud() -> void:
 		int(round(sim.get_visibility() * 100.0))]) + \
 		("   " + warn if warn.strip_edges() != "" else "")
 	var wmode := "auto" if sim.get_cockpit_wiper() > 0 else "off"
+	var eng := sim.get_audio_firing_hz()
+	var bars := "▁▂▃▄▅▆▇"
+	var h := clampi(int(round(sim.get_audio_load() * 6.0)), 0, 6)
+	var road := clampi(int(round(sim.get_road_noise_gain() * 6.0)), 0, 6)
 	hud["help"].text = ("W/S drive  A/D steer  SPACE handbrake\n" +
 		"Q/E doors  R/T windows  V wipers(%s)  L lights\n" +
 		"H hood  B boot  F fuel flap  G battery cover\n" +
-		"Zones: GREEN load  PURPLE deliver  YELLOW fuel  BLUE wash  ORANGE garage") % wmode
+		"Zones: GREEN load  PURPLE deliver  YELLOW fuel  BLUE wash  ORANGE garage\n" +
+		"audio: %3dHz %s turbo %3d%% road %s  events %d") % [
+			wmode, int(round(eng)), bars.substr(0, h + 1),
+			int(round(sim.get_turbo_gain() * 100.0)), bars.substr(0, road + 1),
+			sim.get_audio_event_count()]
+	# Play the one-shots (shell-side sounds; consume the queue).
+	for e in sim.get_audio_event_count():
+		var name := sim.get_audio_event_name(e)
+		if name == "gear_shift" or name == "air_brake_release":
+			pass  # hook up AudioStreamPlayer one-shots here
+	sim.clear_audio_events()
 	# Engine bay readout while the hood is up; mechanic session progress.
 	var gp := sim.get_garage_part()
 	if gp >= 0:
