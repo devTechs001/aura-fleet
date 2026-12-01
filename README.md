@@ -21,6 +21,10 @@ A **headless, deterministic vehicle simulation** in plain C++ (no engine, no GPU
   per-patch surface μ; grade physics (slope gravity, static load shift)
 - AMT **engine-brake hill mode** (downshifts into the braking band on descents)
   + overspeed protection — no runaway on 6% grades
+- **Dynamic 6-DOF chassis on Jolt**: quaternion body + per-wheel raycast
+  suspension, ARBs, per-wheel Pacejka tires with thermal/blow-outs; tilt-table
+  rollover threshold matches published laden-truck data (0.45–0.55 g band)
+  (`aura_sim_cli chassis6` runs the settle/brake/steer/tilt tour)
 - **Tractor-trailer articulation**: fifth-wheel constraint with emergent
   off-tracking, jackknife at the grip limit, and the reverse instability
   (`aura_sim_cli combo` runs the full cruise/corner/reverse tour)
@@ -83,11 +87,12 @@ Options: `--surface MU`, `--no-abs`, `--no-tc`, `--csv FILE`, `--csv-prefix P`,
 ```
 src/aura/core/      math, fixed-step clock, arena, log, hash, test fwk
 src/aura/sim/       tire model, thermal, drivetrain, ABS/TC, vehicle sim
-src/aura/sim/jolt_* Jolt terrain world + grade scenario (Jolt PRIVATE)
+src/aura/sim/jolt_* Jolt world (terrain + dynamic bodies) + grade scenario
 src/aura/rt/        ECS-lite, events, replay schedules, vehicle-def
                     loader, scene assembly, paths
 apps/aura_sim_cli/  headless scenario runner
-tests/              57 unit tests (physics + articulation + determinism + data + Jolt)
+tests/              61 unit tests (physics + articulation + 6-DOF chassis +
+                    determinism + data + Jolt)
 tools/              Python tuning/plotting
 data/               vehicle definitions, scenes (JSON, schema-validated)
 third_party/        vendored nlohmann/json v3.11.3, Jolt Physics v5.7.0

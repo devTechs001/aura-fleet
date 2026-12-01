@@ -1,0 +1,200 @@
+// Phase-3 tests: dynamic 6-DOF chassis on Jolt (per-wheel raycast suspension,
+// per-wheel Pacejka tires + ARB). Static settle, braking, steady cornering and
+// the tilt-table rollover threshold against published truck data (0.45-0.55 g
+// static tip, ~0.3-0.4 g inner-wheel lift for laden single-unit trucks).
+#include <cmath>
+#include <functional>
+
+#include "aura/core/fixed_step.hpp"
+#include "aura/core/math.hpp"
+#include "aura/core/test.hpp"
+#include "aura/sim/chassis_6dof.hpp"
+#include "aura/sim/jolt_backend.hpp"
+
+using namespace aura;
+
+namespace {
+
+constexpr double kSimHz = 1000.0;
+constexpr double kKmh = 1.0 / 3.6;
+constexpr double kG = 9.81;
+
+sim::jolt::World* makeFlatWorld(sim::jolt::JoltEnv& env, double width,
+                                double xEnd = 500.0) {
+    auto* world = new sim::jolt::World(env);
+    sim::jolt::PatchSpec flat;
+    flat.x0 = -50.0;
+    flat.x1 = xEnd;
+    flat.mu = 0.85;
+    flat.width = width;
+    world->addPatch(flat);
+    world->build();
+    return world;
+}
+
+// Drives one 6-DOF scenario; `driver` receives simulation time and fills the
+// inputs (called at 60 Hz framing like the CLI loop, physics at 1 kHz).
+struct ChassisRun {
+    sim::Chassis6dofState st;
+};
+
+ChassisRun runChassis(const sim::ChassisParams& p, sim::jolt::World& world,
+                      double duration, double u0,
+                      const std::function<void(double, sim::VehicleInputs&,
+                                               sim::Chassis6dofState&)>& driver) {
+    ChassisRun run;
+    run.st = sim::makeChassis6dofState(p, world, u0);
+    core::FixedStepClock clock(kSimHz);
+    for (double t = 0.0; t < duration; t += 1.0 / 60.0) {
+        clock.advance(1.0 / 60.0);
+        clock.tick([&](double dt) {
+            sim::VehicleInputs in;
+            driver(run.st.time, in, run.st);
+            sim::stepChassis6dof(p, run.st, world, in, dt);
+        });
+    }
+    return run;
+}
+
+} // namespace
+
+// ------------------------------------------------------------ static settle
+
+AURA_TEST(chassis6dof_static_settle_matches_wheel_loads) {
+    sim::jolt::JoltEnv env;
+    sim::jolt::World* world = makeFlatWorld(env, 30.0);
+    const sim::VehicleParams vp = sim::defaultRigidTruck();
+    const sim::ChassisParams cp = sim::defaultChassis(vp);
+    auto run = runChassis(cp, *world, 3.0, 0.0,
+                          [](double, sim::VehicleInputs& in, sim::Chassis6dofState&) {
+                              in.brake = 1.0;
+                          });
+    std::array<double, 4> fz0;
+    sim::staticWheelLoads(cp, fz0);
+    for (int i = 0; i < 4; ++i) {
+        EXPECT_NEAR(run.st.Fz[static_cast<std::size_t>(i)],
+                    fz0[static_cast<std::size_t>(i)],
+                    0.03 * fz0[static_cast<std::size_t>(i)]);
+        EXPECT_TRUE(run.st.contact[static_cast<std::size_t>(i)]);
+    }
+    EXPECT_LT(std::fabs(core::radToDeg(run.st.roll)), 0.05);
+    EXPECT_LT(std::fabs(core::radToDeg(run.st.pitch)), 1.0);
+    // Suspension compression must equal static load / stiffness.
+    for (int i = 0; i < 4; ++i) {
+        const std::size_t ax = static_cast<std::size_t>(sim::chassisAxle(i));
+        const double sag =
+            run.st.Fz[static_cast<std::size_t>(i)] / cp.susp[ax].stiffnessNPerM;
+        EXPECT_NEAR(run.st.suspZ[static_cast<std::size_t>(i)], sag, 0.01);
+    }
+    EXPECT_LT(run.st.rolloverEvents, 1u);
+    delete world;
+}
+
+// ------------------------------------------------------------------- brakes
+
+AURA_TEST(chassis6dof_brake_from_50_kmh_stops_straight) {
+    sim::jolt::JoltEnv env;
+    sim::jolt::World* world = makeFlatWorld(env, 30.0);
+    const sim::VehicleParams vp = sim::defaultRigidTruck();
+    const sim::ChassisParams cp = sim::defaultChassis(vp);
+    double xBrakeOn = -1;
+    double maxDive = 0.0;
+    auto run = runChassis(
+        cp, *world, 10.0, 50.0 * kKmh,
+        [&](double t, sim::VehicleInputs& in, sim::Chassis6dofState& s) {
+            if (t < 1.0) {
+                in.throttle = s.u < 50.0 * kKmh ? 0.8 : 0.0;
+            } else {
+                if (xBrakeOn < 0.0) xBrakeOn = s.x;
+                in.throttle = 0.0;
+                in.brake = 1.0;
+                in.enableAbs = true;
+                maxDive = std::max(maxDive, -core::radToDeg(s.pitch));
+            }
+        });
+    // From 50 km/h at mu 0.85 the planar baseline needs ~14 m; allow slop.
+    EXPECT_LT(run.st.u, 0.3 * kKmh);
+    EXPECT_LT(run.st.x - xBrakeOn, 20.0);
+    EXPECT_LT(maxDive, 2.0);
+    delete world;
+}
+
+// ----------------------------------------------------------- steady corner
+
+AURA_TEST(chassis6dof_step_steer_stable_with_load_transfer) {
+    sim::jolt::JoltEnv env;
+    sim::jolt::World* world = makeFlatWorld(env, 60.0, 1000.0);
+    const sim::VehicleParams vp = sim::defaultRigidTruck();
+    const sim::ChassisParams cp = sim::defaultChassis(vp);
+    double rollSum = 0, aSum = 0, fzIn = 0, fzOut = 0;
+    int n = 0;
+    auto run = runChassis(
+        cp, *world, 14.0, 50.0 * kKmh,
+        [&](double t, sim::VehicleInputs& in, sim::Chassis6dofState& s) {
+            in.throttle = s.u < 50.0 * kKmh ? 0.6 : 0.2;
+            in.steer = t < 8.0 ? 0.0 : 0.06;
+            if (t > 11.0 && t < 13.5) {
+                rollSum += core::radToDeg(s.roll);
+                aSum += std::fabs(s.r) * s.u / kG;
+                fzOut += s.Fz[0]; // steering right: wheel 0 is the outer side
+                fzIn += s.Fz[1];
+                ++n;
+            }
+        });
+    const double rollDeg = rollSum / n;
+    const double ayG = aSum / n;
+    // Moderate steer at 50 km/h: ~0.1-0.2 g, a couple of degrees of lean.
+    EXPECT_TRUE(ayG > 0.05 && ayG < 0.25);
+    EXPECT_LT(std::fabs(rollDeg), 2.5);
+    // Inner wheel keeps contact; outer/inner load ratio grows but stays sane.
+    EXPECT_TRUE(fzIn / n > 5.0);
+    EXPECT_TRUE(fzOut / fzIn > 1.05 && fzOut / fzIn < 2.5);
+    EXPECT_LT(run.st.rolloverEvents, 1u);
+    delete world;
+}
+
+// ------------------------------------------------- tilt-table rollover test
+
+AURA_TEST(chassis6dof_tilt_table_rollover_matches_published_band) {
+    sim::jolt::JoltEnv env;
+    sim::jolt::World* world = makeFlatWorld(env, 30.0);
+    const sim::VehicleParams vp = sim::defaultRigidTruck();
+    const sim::ChassisParams cp = sim::loadedBoxChassis(vp);
+    sim::Chassis6dofState s = sim::makeChassis6dofState(cp, *world, 0.0);
+    std::array<double, 4> fz0;
+    sim::staticWheelLoads(cp, fz0);
+    sim::VehicleInputs in;
+    in.brake = 1.0;
+    core::FixedStepClock clock(kSimHz);
+    const double dTheta = 0.30 * M_PI / 180.0; // rad per second
+    double theta = 0.0;
+    double liftG = -1, tipG = -1;
+    for (double t = 0.0; t < 150.0 && tipG < 0.0; t += 1.0 / 60.0) {
+        clock.advance(1.0 / 60.0);
+        clock.tick([&](double dt) {
+            theta += dTheta * dt;
+            // Tilt-table equivalent: rotate gravity (lateral component plus
+            // normal-force reduction), applied at the center of mass so the
+            // pseudo-force introduces no spurious torque.
+            const auto b = world->getBodyState(s.bodyId);
+            const double m = vp.mass;
+            world->addForceAtPoint(s.bodyId, 0.0,
+                                   -m * kG * (1.0 - std::cos(theta)),
+                                   m * kG * std::sin(theta), b.x, b.y, b.z);
+            sim::stepChassis6dof(cp, s, *world, in, dt);
+        });
+        if (liftG < 0.0 && t > 5.0 && std::min(s.Fz[1], s.Fz[3]) < 0.05 * fz0[1]) {
+            liftG = std::sin(theta);
+        }
+        if (std::fabs(s.roll) > 10.0 * M_PI / 180.0) {
+            tipG = std::sin(theta);
+        }
+    }
+    // Published: inner-wheel lift ~0.30-0.40 g, static tip 0.45-0.55 g for
+    // laden single-unit trucks; the calibrated cargo cg (2.30 m) lands the
+    // model inside these bands (allow the full +/-15% tolerance).
+    EXPECT_TRUE(liftG > 0.25 && liftG < 0.45);
+    EXPECT_TRUE(tipG > 0.38 && tipG < 0.65);
+    EXPECT_TRUE(tipG - liftG < 0.25); // lift precedes tip, cascade is short
+    delete world;
+}

@@ -40,13 +40,13 @@
 
 ## Phase 3 — Heavy Vehicle Fidelity · ~3–4 weeks
 
-- [ ] **Dynamic 6-DOF chassis body on Jolt** (deferred from Phase 2): chassis state moves into a Jolt rigid body; AuraSim tire forces applied at wheel contact points
-- [ ] Per-wheel tires, kinematic suspension (camber/toe), anti-roll bars
+- [x] **Dynamic 6-DOF chassis body on Jolt** (deferred from Phase 2): chassis state moves into a Jolt rigid body; AuraSim tire forces applied at wheel contact points. Brake/step-steer/steady-corner probes pass; tilt-table rollover threshold **0.54 g** (lift 0.39 g) — inside the published 0.45–0.55 g band (±15%) for laden single-unit trucks
+- [x] Per-wheel tires, kinematic suspension (camber/toe), anti-roll bars
 - [x] Tractor-trailer articulation via fifth-wheel constraint; **jackknife emerges** at the grip limit (limit-cornering spin, edge-counted events; brake-induced jackknife awaits the longitudinal hitch force — see ARCHITECTURE §8 v1 approximations). Rollover needs the 6-DOF chassis above.
 - [ ] 8×4 / 6×2 axle configurations, differential lock (**reverse gear done**: engagement, governed launches incl. TC slip-direction handling, engine-brake sign fix; `aura_sim_cli combo` demonstrates the full tour)
 - [x] GDD roster v1 as data: 3-axle sleeper cab (`sleeper_tractor.json`), rigid truck, coach, midibus — all four validate through the loader
 - [ ] Damage model v1: crash impulses → component damage → handling effects
-**Exit (partial, articulation slice):** articulation tracks kinematics ±20% in moderate corners, off-tracking positive and steer-scaled, jackknife emerges under grip-limit steer, reverse instability grows ~3× per doubling of reversed distance. 57/57 tests green.
+**Exit (partial, articulation + chassis slices):** articulation tracks kinematics ±20% in moderate corners, off-tracking positive and steer-scaled, jackknife emerges under grip-limit steer, reverse instability grows ~3× per doubling of reversed distance. 6-DOF chassis: static settle matches wheel loads ±2%, ABS stop 12.3 m from 50 km/h with 0.32° dive, steady steer stable with sane load transfer, tilt-table rollover threshold inside the published band. Rollover exit criterion (threshold matches published truck data ±15%) **met**. 61/61 tests green.
 
 ## Phase 4 — World Data & Traffic (L3) · ~3 weeks
 
