@@ -1378,6 +1378,20 @@
         "s1": 860.0,
         "h": 6.5,
         "name": "City east flyover"
+      },
+      {
+        "lane": 0,
+        "s0": 260.0,
+        "s1": 365.0,
+        "h": 5.5,
+        "name": "South highway interchange"
+      },
+      {
+        "lane": 11,
+        "s0": 520.0,
+        "s1": 680.0,
+        "h": 5.8,
+        "name": "Central chord overpass"
       }
     ],
     "sites": [

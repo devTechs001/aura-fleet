@@ -83,12 +83,56 @@ AURA_TEST(tolls_and_flyover_load_with_geometry) {
     const world::LaneSample s = net.sampleLane(10, 5850.0);
     EXPECT_NEAR(s.y, -750.0, 1.0);
     // Flyover: the ring crosses the city east streets at (950, 0), s=750.
-    EXPECT_TRUE(static_cast<int>(env.flyovers.size()) == 1);
+    // Phase 10 adds the South highway interchange (lane 0) and the Central
+    // chord overpass (lane 11) — three grade-separated structures total.
+    EXPECT_TRUE(static_cast<int>(env.flyovers.size()) == 3);
+    EXPECT_TRUE(env.flyovers[0].name == "City east flyover");
     EXPECT_NEAR(env.flyovers[0].s0, 640.0, 1e-9);
     EXPECT_NEAR(env.flyovers[0].s1, 860.0, 1e-9);
+    EXPECT_NEAR(env.flyovers[0].h, 6.5, 1e-9);
+    EXPECT_TRUE(env.flyovers[1].lane == 0);
+    EXPECT_TRUE(env.flyovers[1].name == "South highway interchange");
+    EXPECT_NEAR(env.flyovers[1].s0, 260.0, 1e-9);
+    EXPECT_NEAR(env.flyovers[1].s1, 365.0, 1e-9);
+    EXPECT_NEAR(env.flyovers[1].h, 5.5, 1e-9);
+    EXPECT_TRUE(env.flyovers[2].lane == 11);
+    EXPECT_TRUE(env.flyovers[2].name == "Central chord overpass");
+    EXPECT_NEAR(env.flyovers[2].s0, 520.0, 1e-9);
+    EXPECT_NEAR(env.flyovers[2].s1, 680.0, 1e-9);
+    EXPECT_NEAR(env.flyovers[2].h, 5.8, 1e-9);
     const world::LaneSample c = net.sampleLane(10, 750.0);
     EXPECT_NEAR(c.x, 950.0, 1.0);
     EXPECT_NEAR(c.y, 0.0, 1.0);
+    // 3D elevation profile: C^1 cosine ramps outside the deck window, flat
+    // deck at full height, longitudinal slope on the ramps only.
+    double slopeRad = 1.0;
+    bool joint = false;
+    const double rampLen = world::flyoverRampLength(env.flyovers[0]);
+    EXPECT_NEAR(rampLen, 84.5, 1e-9);  // max(72, 6.5 * 13)
+    EXPECT_NEAR(world::flyoverElevationAt(env, 10, 750.0), 6.5, 1e-9);
+    EXPECT_NEAR(world::flyoverElevationAt(env, 10, 555.5), 0.0, 1e-9);
+    const double midRamp =
+        world::flyoverElevationAt(env, 10, 640.0 - 0.5 * rampLen, &slopeRad,
+                                  &joint);
+    EXPECT_NEAR(midRamp, 0.5 * env.flyovers[0].h, 1e-9);
+    EXPECT_TRUE(slopeRad > 0.05 && slopeRad < 0.25);  // climbing
+    EXPECT_TRUE(!joint);
+    EXPECT_TRUE(world::flyoverElevationAt(env, 10, 640.0, &slopeRad,
+                                          &joint) > 6.4);
+    EXPECT_TRUE(joint);            // deck-start expansion joint
+    EXPECT_NEAR(world::flyoverElevationAt(env, 10, 700.0, &slopeRad), 6.5,
+                1e-9);
+    EXPECT_NEAR(slopeRad, 0.0, 1e-9);  // flat deck crest
+    const double downSlope =
+        world::flyoverElevationAt(env, 10, 860.0 + 0.5 * rampLen, &slopeRad);
+    EXPECT_NEAR(downSlope, 0.5 * env.flyovers[0].h, 1e-9);
+    EXPECT_TRUE(downSlope > 0.0);
+    EXPECT_TRUE(slopeRad < -0.05 && slopeRad > -0.25);  // descending
+    EXPECT_NEAR(world::flyoverElevationAt(env, 10, 1200.0), 0.0, 1e-9);
+    // Other lanes stay at grade even inside the deck window.
+    EXPECT_NEAR(world::flyoverElevationAt(env, 8, 750.0), 0.0, 1e-9);
+    EXPECT_NEAR(world::flyoverElevationAt(env, 9, 750.0), 0.0, 1e-9);
+    EXPECT_NEAR(world::flyoverElevationAt(env, 0, 750.0), 0.0, 1e-9);
 }
 
 AURA_TEST(traffic_lights_posts_and_construction_sites) {
@@ -195,7 +239,7 @@ AURA_TEST(bridge_pothole_jolt_thud_and_traffic_on_new_lanes) {
         rt::paths::resolveData("vehicles/coach.json"), 12, true, err));
     EXPECT_TRUE(br.potholeCount() == 8);
     EXPECT_TRUE(br.tollCount() == 2);
-    EXPECT_TRUE(br.flyoverCount() == 1);
+    EXPECT_TRUE(br.flyoverCount() == 3);
     // Traffic occupies the graph incl. the expressway ring (spawn lanes
     // 0,2,4,6,10,1,3,11 round-robin).
     bool onRing = false;

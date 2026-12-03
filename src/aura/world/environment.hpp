@@ -93,6 +93,7 @@ struct Flyover {
     int lane{-1};
     double s0{0.0}, s1{0.0}; // elevated deck window on the lane
     double h{6.5};           // deck height above grade
+    std::string name;
 };
 
 struct Site {
@@ -137,6 +138,19 @@ const Pothole* potholeAt(const EnvironmentWorld& env, int lane, double s);
 
 // Roadworks probe: inside an active works window, else nullptr.
 const Site* siteAt(const EnvironmentWorld& env, int lane, double s);
+
+// Civil-engineering approach/exit ramp length for a flyover [m].
+inline double flyoverRampLength(const Flyover& f) {
+    return std::max(72.0, f.h * 13.0);
+}
+
+// Smooth C^1 vertical profile (height [m] above datum) and longitudinal grade
+// angle [rad] (>0 climbing, <0 descending) across flyover approach ramps and
+// elevated box-girder viaduct decks. Sets *outExpansionJoint true within 0.85 m
+// of deck expansion joints (s0, s1, and 55 m pier spans).
+double flyoverElevationAt(const EnvironmentWorld& env, int lane, double s,
+                          double* outSlopeRad = nullptr,
+                          bool* outExpansionJoint = nullptr);
 
 // Deterministic placement (city clusters at zones + roadside structures).
 // Public for headless tests; loadEnvironment calls it with the JSON knobs.
