@@ -433,6 +433,7 @@
       </div>
       <div class="secTitle">Live Atmosphere, Traffic &amp; Passenger Telemetry</div>
       <div class="partCard" id="envReadout" style="font:11px/1.55 ui-monospace,monospace;color:#a8c2dc">—</div>
+      <label class="partCard">Tyre pressure scale <input id="tirePressure" type="range" min="0.4" max="1.45" step="0.05" value="1" aria-label="Tyre pressure scale"></label>
     </div>
 
     <!-- TAB 5: SAVED REFERENCE BLUEPRINTS -->
@@ -505,7 +506,7 @@ const HORN_STYLE_LABELS = {
 
 // ============ RESEARCHED MULTI-VOICE ENGINE, BRAKE & HORN SYNTHESIZER ======
 const AudioSys = (() => {
-  let ctx = null, master = null;
+  let ctx = null, master = null, engineWorklet = null;
   let engOsc = [], engGain = [], manifoldBand = null, exhaustLow = null;
   let subOsc = null, subGain = null, v8Osc = null, v8Gain = null;
   let turboOsc = null, turboGain = null;
@@ -544,7 +545,7 @@ const AudioSys = (() => {
       }
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return;
-      ctx = new AC();
+      try { ctx = new AC({ sampleRate: 48000 }); } catch (_) { ctx = new AC(); }
     } catch (e) {
       ctx = null;
       return;
@@ -634,6 +635,15 @@ const AudioSys = (() => {
     skidFilt.frequency.value = 920; skidFilt.Q.value = 6;
     skidGain = ctx.createGain(); skidGain.gain.value = 0;
     skidSrc.connect(skidFilt); skidFilt.connect(skidGain); skidGain.connect(master);
+    // Retain the legacy oscillator graph as a fallback if worklets are unavailable.
+    if (ctx.audioWorklet && typeof AudioWorkletNode !== 'undefined') {
+      ctx.audioWorklet.addModule('/dsp-worklet.js').then(() => {
+        engineWorklet = new AudioWorkletNode(ctx, 'aura-engine');
+        const gain = ctx.createGain(); gain.gain.value = 0.35;
+        engineWorklet.connect(gain); gain.connect(master);
+        exhaustLow.disconnect(master); subGain.disconnect(master); turboGain.disconnect(master);
+      }).catch(err => console.warn('Audio worklet unavailable; using oscillator fallback', err));
+    }
   }
   function burst(freq, q, dur, vol, type, delayS) {
     if (!ctx) return;
@@ -715,6 +725,15 @@ const AudioSys = (() => {
     const rig = (stFull && stFull.rig) || {};
     const drv = (stFull && stFull.drive) || {};
     const engState = drv.engState !== undefined ? drv.engState : 2;
+    if (engineWorklet) {
+      const p = stFull.player || {};
+      const doors = stFull.doors || {};
+      const inside = (camMode === 'cockpit' || camMode === 'cabin' || camMode === 'dash') ? 1 : 0;
+      engineWorklet.port.postMessage({ running: engState === 2, firingHz: p.firingHz || 0,
+        load: p.engineLoad || 0, throttle: (stFull.input || {}).th || 0,
+        turbo: p.turboRpm || 0, backpressure: p.backpressure || 0,
+        bump: p.bump || 0, cabin: inside * (1 - 0.72 * Math.max(doors.wl || 0, doors.wr || 0)) });
+    }
     const engVoice = rig.engVoice || 'om470_i6';
     const brkVoice = rig.brkVoice || 'knorr_ebs_aquatarder';
     const cyl = rig.cyl || 6;
@@ -1227,7 +1246,8 @@ function ribbon(pts, width, color, y, opts) {
     const L = Math.hypot(dx, dy) || 1;
     dx /= L; dy /= L;
     const px = -dy * width / 2, py = dx * width / 2;
-    pos.push(p[0] + px, y, -(p[1] + py), p[0] - px, y, -(p[1] - py));
+    const height = y + (p[3] || 0);
+    pos.push(p[0] + px, height, -(p[1] + py), p[0] - px, height, -(p[1] - py));
     uvs.push(0, dist * uvScale, 1, dist * uvScale);
     if (i < n - 1) { const k = i * 2; idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); }
   }
@@ -1275,7 +1295,7 @@ function buildWorld(w) {
       const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)];
       let dx = b[0] - a[0], dy = b[1] - a[1];
       const L = Math.hypot(dx, dy) || 1;
-      return [p[0] + (-dy / L) * off, p[1] + (dx / L) * off];
+      return [p[0] + (-dy / L) * off, p[1] + (dx / L) * off, p[2], p[3]];
     });
   }
   function splitRuns(pts, cx, cy, r) {
@@ -1306,7 +1326,22 @@ function buildWorld(w) {
     });
     if (!isRural) window._roadStdMats.push(mat);
 
-    const runs = fly ? splitRuns(ln.pts, fly[1], fly[2], fly[3] / 2 + 14) : [ln.pts];
+    // Use the same station-based cosine profile as the physics bridge.
+    function roadHeight(station) {
+      let h = 0;
+      if (fly && station >= fly[5] - fly[7] && station <= fly[6] + fly[7]) {
+        if (station < fly[5]) h = fly[4] * 0.5 * (1 - Math.cos(Math.PI * (station - (fly[5] - fly[7])) / fly[7]));
+        else if (station <= fly[6]) h = fly[4];
+        else h = fly[4] * 0.5 * (1 + Math.cos(Math.PI * (station - fly[6]) / fly[7]));
+      }
+      for (const b of w.bridges || []) if (b.lane === li && station >= b.s0 - 18 && station <= b.s1 + 18) {
+        const u = (station - (b.s0 - 18)) / Math.max(10, b.s1 - b.s0 + 36);
+        h = Math.max(h, 0.55 * 0.5 * (1 - Math.cos(2 * Math.PI * u)));
+      }
+      return h;
+    }
+    const elevated = ln.pts.map(p => [p[0], p[1], p[2], roadHeight(p[2])]);
+    const runs = [elevated];
     for (const run of runs) {
       scene.add(ribbon(run, ln.w, 0, 0.0, { material: mat, uvScale: 0.09 }));
       // Raised granite road curbs on paved multi-lane corridors
@@ -1345,30 +1380,31 @@ function buildWorld(w) {
       }
     }
     if (fly) {
-      const inWin = ln.pts.filter(p => Math.hypot(p[0] - fly[1], p[1] - fly[2]) <= fly[3] / 2 + 14);
-      if (inWin.length >= 2) {
-        const deckMat = new THREE.MeshStandardMaterial({ map: asphaltTexExpress, roughness: 0.72, metalness: 0.1 });
-        window._roadStdMats.push(deckMat);
-        scene.add(ribbon(inWin, ln.w + 0.8, 0, fly[4], { material: deckMat, uvScale: 0.09 }));
-        // Concrete box-girder parapet walls + steel safety rails
-        scene.add(ribbon(offsetPts(inWin, ln.w / 2 + 0.45), 0.32, 0x9aa3ad, fly[4] + 0.85, {}));
-        scene.add(ribbon(offsetPts(inWin, -(ln.w / 2 + 0.45)), 0.32, 0x9aa3ad, fly[4] + 0.85, {}));
-        for (let i = 1; i < inWin.length - 1; i += 2) {
-          const a = inWin[i - 1], b = inWin[i + 1];
-          let tx = b[0] - a[0], ty = b[1] - a[1];
-          const L = Math.hypot(tx, ty) || 1;
-          tx /= L; ty /= L;
-          const nx = ty, ny = -tx;
-          for (const sgn of [1, -1]) {
-            const off = ln.w / 2 + 1.35;
-            const px = inWin[i][0] + nx * off * sgn;
-            const py = inWin[i][1] + ny * off * sgn;
-            const pil = new THREE.Mesh(
-                new THREE.CylinderGeometry(0.62, 0.74, fly[4], 10),
-                new THREE.MeshStandardMaterial({ color: 0x646e78, roughness: 0.8 }));
-            pil.position.set(px, fly[4] / 2, -py);
-            scene.add(pil);
+      const deck = elevated.filter(p => p[2] >= fly[5] - fly[7] && p[2] <= fly[6] + fly[7]);
+      if (deck.length >= 2) {
+        const concrete = new THREE.MeshStandardMaterial({ color: 0x858d93, roughness: 0.88 });
+        // Underside follows the deck; side barriers are continuous raised walls.
+        scene.add(ribbon(deck, ln.w + 0.8, 0x818991, -0.65, { material: concrete }));
+        for (const side of [-1, 1]) {
+          const edge = offsetPts(deck, side * (ln.w / 2 + 0.45));
+          scene.add(ribbon(edge, 0.36, 0x9aa3ad, 0.75, { material: concrete }));
+          for (let i = 1; i < edge.length; i++) {
+            const a = edge[i - 1], b = edge[i];
+            const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+            const wall = new THREE.Mesh(new THREE.BoxGeometry(len + 0.1, 0.8, 0.36), concrete);
+            wall.position.set((a[0]+b[0])/2, (a[3]+b[3])/2 + 0.4, -(a[1]+b[1])/2);
+            wall.rotation.y = Math.atan2(b[1]-a[1], b[0]-a[0]);
+            scene.add(wall);
           }
+        }
+        let lastPier = -Infinity;
+        for (const p of deck) {
+          if (p[2] < fly[5] || p[2] > fly[6] || p[2] - lastPier < 55) continue;
+          lastPier = p[2];
+          const height = Math.max(0.1, p[3] - 0.65);
+          const pier = new THREE.Mesh(new THREE.BoxGeometry(1.4, height, Math.max(2, ln.w * 0.42)), concrete);
+          pier.position.set(p[0], height / 2, -p[1]);
+          scene.add(pier);
         }
       }
     }
@@ -1378,12 +1414,13 @@ function buildWorld(w) {
   const archSteelM = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.72, roughness: 0.28 });
   for (const b of w.bridges) {
     const deck = [], rl = [], rr = [];
-    for (let i = 0; i + 1 < b.deck.length; i += 2) deck.push([b.deck[i], b.deck[i + 1]]);
-    for (let i = 0; i + 1 < b.railL.length; i += 2) rl.push([b.railL[i], b.railL[i + 1]]);
-    for (let i = 0; i + 1 < b.railR.length; i += 2) rr.push([b.railR[i], b.railR[i + 1]]);
+    const bridgeHeight = i => 0.55 * 0.5 * (1 - Math.cos(2 * Math.PI * (18 + i * 8) / Math.max(10, b.s1 - b.s0 + 36)));
+    for (let i = 0; i + 1 < b.deck.length; i += 2) deck.push([b.deck[i], b.deck[i + 1], 0, bridgeHeight(i / 2)]);
+    for (let i = 0; i + 1 < b.railL.length; i += 2) rl.push([b.railL[i], b.railL[i + 1], 0, bridgeHeight(i / 2)]);
+    for (let i = 0; i + 1 < b.railR.length; i += 2) rr.push([b.railR[i], b.railR[i + 1], 0, bridgeHeight(i / 2)]);
     const brMat = new THREE.MeshStandardMaterial({ map: asphaltTexExpress, roughness: 0.7, metalness: 0.12 });
     window._roadStdMats.push(brMat);
-    scene.add(ribbon(deck, 7.6, 0x6b7078, 0.18, { material: brMat, uvScale: 0.09 }));
+    scene.add(ribbon(deck, 7.6, 0x6b7078, 0.01, { material: brMat, uvScale: 0.09 }));
     scene.add(ribbon(rl, 0.28, 0xcbd5e1, 0.78, {}));
     scene.add(ribbon(rr, 0.28, 0xcbd5e1, 0.78, {}));
     if (deck.length >= 2) {
@@ -1433,7 +1470,8 @@ function buildWorld(w) {
   for (const z of w.zones) {
     let mx = 0, my = 0, n = 0;
     const pts = [];
-    for (let j = 0; j + 1 < z.pts.length; j += 2) { mx += z.pts[j]; my += z.pts[j + 1]; n++; pts.push([z.pts[j], z.pts[j+1]]); }
+    for (const p of z.pts) { mx += p[0]; my += p[1]; n++; pts.push([p[0], p[1]]); }
+    if (!n) continue;
     mx /= n; my /= n;
     const col = ZONE_COL[z.type] || 0x888888;
     const disc = new THREE.Mesh(new THREE.CircleGeometry(24, 24),
@@ -1827,7 +1865,7 @@ function buildWorld(w) {
       g.add(booth);
     }
     g.position.set(t[0], 0, -t[1]);
-    g.rotation.y = -t[2];
+    g.rotation.y = t[2] + Math.PI / 2;
     scene.add(g);
   }
 
@@ -3139,20 +3177,24 @@ function buildVehicle(rig, paint, cls) {
     const wheelHub = new THREE.Group();
     steerKnuckle.add(wheelHub);
 
+    const deformCarrier = new THREE.Group();
+    const tyreSpinner = new THREE.Group();
+    steerKnuckle.add(deformCarrier);
+    deformCarrier.add(tyreSpinner);
     const tyre = new THREE.Mesh(
         new THREE.CylinderGeometry(wheelR, wheelR, tireW, 28),
         new THREE.MeshStandardMaterial({ color: 0x15181e, roughness: 0.88, metalness: 0.08 }));
     tyre.rotation.x = Math.PI / 2;
-    wheelHub.add(tyre);
+    tyreSpinner.add(tyre);
 
     const treadMat = new THREE.MeshStandardMaterial({ color: 0x222730, roughness: 0.92 });
     for (let ti = 0; ti < 18; ti++) {
       const a = (ti / 18) * Math.PI * 2;
       const lug = new THREE.Mesh(
           new THREE.BoxGeometry(0.016, wheelR * 0.11, tireW * 0.92), treadMat);
-      lug.position.set(Math.cos(a) * (wheelR + 0.004), Math.sin(a) * (wheelR + 0.004), 0);
+      lug.position.set(Math.cos(a) * (wheelR - wheelR * 0.056), Math.sin(a) * (wheelR - wheelR * 0.056), 0);
       lug.rotation.z = a + Math.PI / 2;
-      wheelHub.add(lug);
+      tyreSpinner.add(lug);
     }
 
     const rotor = new THREE.Mesh(
@@ -3198,6 +3240,8 @@ function buildVehicle(rig, paint, cls) {
     vehParts.wheels.push({
       knuckle: steerKnuckle,
       hub: wheelHub,
+      deformCarrier, tyreSpinner, radius: wheelR,
+      corner: (isFront ? 0 : 2) + (p.y < 0 ? 1 : 0),
       front: isFront,
       steerScale: (x < 0 && casing === 'crane_mobile') ? -0.4 : (isSecondSteer ? 0.72 : 1.0),
       steerA: 0
@@ -4070,7 +4114,7 @@ function stepDeadReckonedPoses(now, dt) {
       sa.y += (ty - sa.y) * kb;
       sa.yaw = lerpAng(sa.yaw, tyaw, kb);
     }
-    return [sa.x, sa.y, sa.yaw];
+    return [sa.x, sa.y, sa.yaw, ag[3] || 0, ag[4] || 0];
   });
 
   // Smooth pedestrian poses & walking phases
@@ -4191,8 +4235,9 @@ function update(stateNow, pose, dt) {
   const rx = pose ? pose.x : p.x;
   const ry = pose ? pose.y : p.y;
   const ryaw = pose ? pose.yaw : p.yaw;
-  vehGroup.position.set(rx, 0, -ry);
+  vehGroup.position.set(rx, p.elevation || 0, -ry);
   vehGroup.rotation.y = ryaw;
+  vehGroup.rotation.z = p.slope || 0;
 
   // 2. 6-DOF Sprung Chassis Pitch / Roll / Heave + Starter Cranking / Shutdown Shudder!
   const drv = stateNow.drive || {};
@@ -4240,6 +4285,11 @@ function update(stateNow, pose, dt) {
   const targetSteerAngle = Math.max(-0.62, Math.min(0.62, smoothPose.steer * 0.56));
   for (const w of vehParts.wheels) {
     w.hub.rotation.z = w.front ? wheelSpinFront : wheelSpinRear;
+    w.tyreSpinner.rotation.z = w.hub.rotation.z;
+    const deflect = Math.min(w.radius * 0.38, Math.max(0, ((p.tireDeflection || [])[w.corner] || 0) * w.radius / Math.max(0.01, p.wheelR || w.radius)));
+    w.knuckle.position.y = w.radius - deflect;
+    w.deformCarrier.scale.y = (w.radius - deflect) / w.radius;
+    w.deformCarrier.scale.z = 1 + 0.48 * deflect / (0.44 * w.radius);
     if (w.front) {
       w.steerA += (targetSteerAngle * w.steerScale - w.steerA) * Math.min(1, dt * 16);
       w.knuckle.rotation.y = w.steerA;
@@ -4300,8 +4350,9 @@ function update(stateNow, pose, dt) {
       }
       g.userData.prevX = nx;
       g.userData.prevZ = nz;
-      g.position.set(nx, 0, nz);
+      g.position.set(nx, ag[3] || 0, nz);
       g.rotation.y = ag[2];
+      g.rotation.z = ag[4] || 0;
     });
   }
 
@@ -4485,7 +4536,7 @@ function update(stateNow, pose, dt) {
   // 10. Cameras (`cockpit` [C], `chase`, `free360` 360° Orbit, `cabin`, `dash`, `mech`)
   const fwd = new THREE.Vector3(Math.cos(ryaw), 0, -Math.sin(ryaw));
   const right = new THREE.Vector3(Math.sin(ryaw), 0, Math.cos(ryaw));
-  const busPos = new THREE.Vector3(rx, 0, -ry);
+  const busPos = new THREE.Vector3(rx, p.elevation || 0, -ry);
   const cpPose = (vehParts && vehParts.cockpitPose) || {
     eyeX: rig.len / 2 - 1.4, eyeY: 2.26, seatSide: -0.48, dashX: rig.len / 2 - 0.72, dashY: 1.72
   };
@@ -4977,6 +5028,7 @@ function updateHud() {
     envEl.innerHTML =
       `Phase: <b>${t.phase} (${hh}:${mm})</b> · Surface: <b>${state.surf.n}</b> (μ=${state.surf.mu.toFixed(2)}) · Rain: <b>${rainPct}%</b> · Vis: <b>${Math.round(t.vis * 100)}%</b><br>` +
       `Wheel ω (F / R): <b>${(p.wSpinF || 0).toFixed(1)}</b> / <b>${(p.wSpin || 0).toFixed(1)} rad/s</b> · Torque: <b>${Math.round(p.wTorque || 0)} Nm</b> · Contacts: <b>${p.vehHits || 0}</b>${paxLine}<br>` +
+      `Elevation: <b>${(p.elevation || 0).toFixed(2)} m</b> · Grade: <b>${((p.slope || 0) * 100).toFixed(1)}%</b> · Tyres: <b>${(p.tirePressure || []).map(v => Math.round(v)).join(" / ")} kPa</b> · Firing: <b>${(p.firingHz || 0).toFixed(1)} Hz</b><br>` +
       `Axle Loads (F / R): <b>${((p.fzF || 0) / 1000).toFixed(1)}</b> / <b>${((p.fzR || 0) / 1000).toFixed(1)} kN</b> · Accel (Long / Lat): <b>${(p.ax || 0).toFixed(2)}</b> / <b>${(p.ay || 0).toFixed(2)} m/s²</b>`;
   }
 
@@ -5039,6 +5091,7 @@ function act(name, extra) {
   AudioSys.init();
   post('/action', JSON.stringify(Object.assign({ name }, extra || {})));
 }
+$('tirePressure').addEventListener('input', e => post('/cockpit', JSON.stringify({ tirePressureScale: Number(e.target.value) })));
 function postEnv(payload) {
   post('/env', JSON.stringify(payload));
 }

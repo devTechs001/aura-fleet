@@ -643,7 +643,8 @@ struct GameServer {
               << ",\"pts\":[";
             for (std::size_t i = 0; i + 1 < poly.size(); i += 2) {
                 if (i) o << ",";
-                o << "[" << poly[i] << "," << poly[i + 1] << "]";
+                o << "[" << poly[i] << "," << poly[i + 1] << ","
+                  << std::min(bridge.laneLength(l), (i / 2) * 6.0) << "]";
             }
             o << "]}";
         }
@@ -682,7 +683,9 @@ struct GameServer {
             const std::vector<double> railL = bridge.bridgeRail(b, 0, 8.0);
             const std::vector<double> railR = bridge.bridgeRail(b, 1, 8.0);
             if (b) o << ",";
-            o << "{\"deck\":[";
+            int lane = -1; double s0 = 0, s1 = 0;
+            bridge.bridgeWindow(b, lane, s0, s1);
+            o << "{\"lane\":" << lane << ",\"s0\":" << s0 << ",\"s1\":" << s1 << ",\"deck\":[";
             for (std::size_t i = 0; i < deck.size(); ++i) {
                 if (i) o << ",";
                 o << deck[i];
@@ -751,7 +754,8 @@ struct GameServer {
             bridge.flyoverCenter(i, fx, fy);
             if (i) o << ",";
             o << "[" << fl << "," << fx << "," << fy << "," << (fs1 - fs0)
-              << "," << fh << "]";
+              << "," << fh << "," << fs0 << "," << fs1 << ","
+              << bridge.flyoverRamp(i) << ",\"" << jsonEscape(bridge.flyoverName(i)) << "\"]";
         }
         o << "],\"mudpits\":[";
         for (int m = 0; m < bridge.mudCount(); ++m) {
@@ -832,6 +836,17 @@ struct GameServer {
           << ",\"wb\":" << bridge.playerWheelbaseM()
           << ",\"hcg\":" << bridge.playerCgHeightM()
           << ",\"jolt\":" << bridge.potholeJolt()
+          << ",\"elevation\":" << bridge.playerElevation()
+          << ",\"slope\":" << bridge.playerSlopeRad()
+          << ",\"tirePressureScale\":" << bridge.playerTirePressureScale()
+          << ",\"tirePressure\":[" << bridge.playerTirePressureKpa(0) << "," << bridge.playerTirePressureKpa(1) << "]"
+          << ",\"tireDeflection\":[" << bridge.playerTireDeflectionM(0) << "," << bridge.playerTireDeflectionM(1) << "," << bridge.playerTireDeflectionM(2) << "," << bridge.playerTireDeflectionM(3) << "]"
+          << ",\"tireBulge\":[" << bridge.playerTireBulgeFrac(0) << "," << bridge.playerTireBulgeFrac(1) << "," << bridge.playerTireBulgeFrac(2) << "," << bridge.playerTireBulgeFrac(3) << "]"
+          << ",\"firingHz\":" << bridge.playerFiringHz()
+          << ",\"engineLoad\":" << bridge.playerEngineLoad()
+          << ",\"turboRpm\":" << bridge.playerTurboSpoolRpm()
+          << ",\"backpressure\":" << bridge.playerExhaustBackpressure()
+          << ",\"bump\":" << bridge.playerWheelBumpImpulse()
           << ",\"vehHits\":" << bridge.vehicleHits()
           << "},\"drive\":{\"mode\":" << bridge.gearMode()
           << ",\"manGear\":" << bridge.manualGear()
@@ -1001,7 +1016,7 @@ struct GameServer {
             double ax = 0.0, ay = 0.0, ayaw = 0.0;
             bridge.agentPose(i, ax, ay, ayaw);
             if (i) o << ",";
-            o << "[" << ax << "," << ay << "," << ayaw << "]";
+            o << "[" << ax << "," << ay << "," << ayaw << "," << bridge.agentElevation(i) << "," << bridge.agentSlopeRad(i) << "]";
         }
         o << "],\"peds\":[";
         for (int i = 0; i < bridge.pedCount(); ++i) {
@@ -1119,6 +1134,9 @@ void handle(int fd, const std::string& req) {
     } else if (route.rfind("/2d", 0) == 0) {
         payload = g.html2d;
         type = "text/html; charset=utf-8";
+    } else if (route.rfind("/dsp-worklet.js", 0) == 0) {
+        payload = readFileOr("tools/dsp_worklet.js", "");
+        type = "application/javascript";
     } else if (route.rfind("/three.js", 0) == 0) {
         payload = g.threeJs;
         type = "application/javascript";
@@ -1133,6 +1151,12 @@ void handle(int fd, const std::string& req) {
             if (!payload.empty()) type = "image/jpeg";
         }
         if (payload.empty()) payload = "{\"err\":\"not found\"}";
+    } else if (route.rfind("/cockpit", 0) == 0) {
+        std::lock_guard<std::mutex> lock(g.mtx);
+        double pressure = 1.0;
+        if (jNum("tirePressureScale", pressure) && std::isfinite(pressure))
+            g.bridge.setPlayerTirePressureScale(pressure);
+        payload = "{\"ok\":true}";
     } else if (route.rfind("/input", 0) == 0) {
         std::lock_guard<std::mutex> lock(g.mtx);
         jNum("th", g.manualTh);

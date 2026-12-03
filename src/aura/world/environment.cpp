@@ -96,6 +96,49 @@ const Pothole* potholeAt(const EnvironmentWorld& env, int lane,
     return nullptr;
 }
 
+double flyoverElevationAt(const EnvironmentWorld& env, int lane, double s,
+                          double* outSlopeRad, bool* outExpansionJoint) {
+    constexpr double kPi = 3.14159265358979323846;
+    double bestY = 0.0;
+    double bestSlope = 0.0;
+    bool joint = false;
+    for (const Flyover& f : env.flyovers) {
+        if (f.lane != lane) continue;
+        const double ramp = flyoverRampLength(f);
+        const double r0 = f.s0 - ramp;
+        const double r1 = f.s1 + ramp;
+        if (s < r0 || s > r1) continue;
+        double y = 0.0;
+        double dhds = 0.0;
+        if (s < f.s0) {
+            const double u = std::clamp((s - r0) / ramp, 0.0, 1.0);
+            y = f.h * 0.5 * (1.0 - std::cos(kPi * u));
+            dhds = (f.h * 0.5 * kPi / ramp) * std::sin(kPi * u);
+        } else if (s <= f.s1) {
+            y = f.h;
+            dhds = 0.0;
+        } else {
+            const double u = std::clamp((s - f.s1) / ramp, 0.0, 1.0);
+            y = f.h * 0.5 * (1.0 + std::cos(kPi * u));
+            dhds = -(f.h * 0.5 * kPi / ramp) * std::sin(kPi * u);
+        }
+        if (std::fabs(s - f.s0) < 0.85 || std::fabs(s - f.s1) < 0.85) {
+            joint = true;
+        } else if (s > f.s0 && s < f.s1) {
+            const double rel = s - f.s0;
+            const double rem = std::fmod(rel, 55.0);
+            if (rem < 0.70 || (55.0 - rem) < 0.70) joint = true;
+        }
+        if (y >= bestY) {
+            bestY = y;
+            bestSlope = std::atan(dhds);
+        }
+    }
+    if (outSlopeRad) *outSlopeRad = bestSlope;
+    if (outExpansionJoint) *outExpansionJoint = joint;
+    return bestY;
+}
+
 const Building* buildingAt(const EnvironmentWorld& env, double x, double y,
                            double vehicleRadius) {
     for (const Building& b : env.buildings) {
@@ -369,6 +412,7 @@ bool loadEnvironment(const std::filesystem::path& path,
                     f.s0 = fj.value("s0", 0.0);
                     f.s1 = fj.value("s1", 0.0);
                     f.h = fj.value("h", 6.5);
+                    f.name = fj.value("name", std::string("flyover"));
                     if (f.lane >= 0 &&
                         f.lane < static_cast<int>(net.lanes.size()) &&
                         f.s1 > f.s0) {

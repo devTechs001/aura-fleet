@@ -91,6 +91,22 @@ bool SimLoopBridge::loadWorld(const std::string& worldJsonPath,
         body_.style = def.style;
         dash_ = world::computeDashboard(player_, cockpit_, cockpitView_);
         job_.decorateDashboard(dash_, bay_, body_);
+        playerElevation_ = 0.0;
+        playerSlopeRad_ = 0.0;
+        jointContact_ = false;
+        const double rw = std::max(0.28, playerParams_.wheelRadius);
+        const double swH = 0.44 * rw;
+        const double pRatio = std::clamp(tirePressureScale_, 0.40, 1.45);
+        const double staticDef =
+            std::clamp(0.085 * swH / std::pow(pRatio, 0.85), 0.004, 0.30 * swH);
+        for (int w = 0; w < 4; ++w) {
+            tireDeflectM_[w] = staticDef;
+            tireBulge_[w] = std::clamp(staticDef / swH, 0.0, 1.0);
+        }
+        engineLoad01_ = 0.12;
+        turboSpoolRpm_ = 16000.0;
+        exhaustBackpressure_ = 0.0;
+        wheelBumpImpulse_ = 0.0;
     }
     // Job zones come from the same world file.
     std::string zoneErr;
@@ -164,12 +180,32 @@ void SimLoopBridge::stepFrame(double frameDt) {
     if (withPlayer_ && net_.laneCount() > 0) {
         double bestD = 1e30;
         int bestLane = playerLane_;
-        for (int l = 0; l < static_cast<int>(net_.laneCount()); ++l) {
-            const world::LaneProjection pr =
-                net_.projectToLane(l, player_.x, player_.y);
-            if (pr.distance < bestD) {
-                bestD = pr.distance;
-                bestLane = l;
+        bool lockedOnElevated = false;
+        if (playerLane_ >= 0 &&
+            playerLane_ < static_cast<int>(net_.laneCount()) &&
+            playerElevation_ > 0.6) {
+            const world::LaneProjection curPr =
+                net_.projectToLane(playerLane_, player_.x, player_.y);
+            if (curPr.distance <=
+                0.5 * net_.lane(playerLane_).width + 2.2) {
+                bestLane = playerLane_;
+                bestD = curPr.distance;
+                lockedOnElevated = true;
+            }
+        }
+        if (!lockedOnElevated) {
+            for (int l = 0; l < static_cast<int>(net_.laneCount()); ++l) {
+                const world::LaneProjection pr =
+                    net_.projectToLane(l, player_.x, player_.y);
+                double effD = pr.distance;
+                if (playerElevation_ <= 0.6 &&
+                    world::flyoverElevationAt(env_, l, pr.s) > 1.2) {
+                    effD += 60.0; // stay on ground underpass, don't snap to deck
+                }
+                if (effD < bestD) {
+                    bestD = effD;
+                    bestLane = l;
+                }
             }
         }
         playerLane_ = bestLane;
@@ -319,8 +355,168 @@ void SimLoopBridge::stepFrame(double frameDt) {
                 player_.muAxle[0] = surface_.mu;
                 player_.muAxle[1] = surface_.mu;
                 player_.rollResistScale = surface_.rollScale;
+                // 3D Road Elevation & Grade (Flyovers + River Bridges):
+                // Climbing a flyover ramp introduces genuine gravity grade
+                // load (m*g*sin(slopeAngle)), boosting engine torque demand,
+                // turbocharger boost spool, and rear-axle weight transfer.
+                wheelBumpImpulse_ *= std::exp(-12.0 * dt);
+                bool nearJoint = false;
+                if (net_.laneCount() > 0) {
+                    const world::LaneProjection gProj =
+                        net_.projectToLane(playerLane_, player_.x, player_.y);
+                    const double laneHalfW =
+                        0.5 * net_.lane(playerLane_).width + 2.2;
+                    if (std::fabs(gProj.lateral) <= laneHalfW) {
+                        double slopeRad = 0.0;
+                        double elev = world::flyoverElevationAt(
+                            env_, playerLane_, gProj.s, &slopeRad, &nearJoint);
+                        for (const world::BridgeSpan& b : net_.bridges) {
+                            if (b.lane == playerLane_ &&
+                                gProj.s >= b.s0 - 18.0 &&
+                                gProj.s <= b.s1 + 18.0) {
+                                constexpr double kPi = 3.14159265358979323846;
+                                const double bLen =
+                                    std::max(10.0, (b.s1 - b.s0) + 36.0);
+                                const double u = std::clamp(
+                                    (gProj.s - (b.s0 - 18.0)) / bLen, 0.0, 1.0);
+                                const double bElev =
+                                    0.55 * 0.5 * (1.0 - std::cos(2.0 * kPi * u));
+                                if (bElev > elev) {
+                                    elev = bElev;
+                                    slopeRad = std::atan(
+                                        (0.55 * kPi / bLen) *
+                                        std::sin(2.0 * kPi * u));
+                                }
+                                if (std::fabs(gProj.s - b.s0) < 0.80 ||
+                                    std::fabs(gProj.s - b.s1) < 0.80) {
+                                    nearJoint = true;
+                                }
+                            }
+                        }
+                        playerElevation_ = elev;
+                        playerSlopeRad_ = slopeRad;
+                    } else {
+                        playerElevation_ *= std::exp(-4.0 * dt);
+                        playerSlopeRad_ = 0.0;
+                    }
+                }
+                player_.slopeAngle = playerSlopeRad_;
+                if (nearJoint && !jointContact_ && std::fabs(player_.u) > 1.5) {
+                    const double jImp =
+                        std::clamp(std::fabs(player_.u) / 26.0, 0.14, 0.58);
+                    potholeJolt_ = std::min(2.2, potholeJolt_ + 0.35 * jImp);
+                    wheelBumpImpulse_ =
+                        std::min(1.5, wheelBumpImpulse_ + jImp);
+                }
+                jointContact_ = nearJoint;
                 job_.step(net_, weather_, playerParams_, player_, cockpit_,
                           cockpitView_, body_, bay_, playerInputs_, dt);
+                // --- Pneumatic tyre contact (Phase 10): per-corner radial
+                // deflection from the dynamic vertical wheel load and the
+                // inflation pressure: delta ~ Fz / (p * R) (radial stiffness
+                // scales with pressure), clamped to the physical squash
+                // limit; blowouts collapse the carcass. Sidewall bulge grows
+                // with delta / sidewall height. The 3D renderer consumes
+                // these for zero-penetration contact (rim stays circular).
+                {
+                    const double rw =
+                        std::max(0.28, playerParams_.wheelRadius);
+                    const double swH = 0.44 * rw; // sidewall section height
+                    const double dMax = 0.42 * swH;
+                    // Lateral (cornering) load transfer: ay > 0 loads LEFT.
+                    const double dSide = std::clamp(
+                        (player_.ay / 9.81) * (playerParams_.hcg /
+                                               playerParams_.trackWidth),
+                        -0.35, 0.35);
+                    const double leftShare = std::clamp(0.5 + dSide, 0.15, 0.85);
+                    // lastFz already includes longitudinal axle load transfer.
+                    // Split each axle's load across its two contact patches.
+                    const double axleFz[2] = {
+                        std::max(200.0, player_.lastFz[0]),
+                        std::max(200.0, player_.lastFz[1])};
+                    const double jolt =
+                        std::min(1.5, potholeJolt_ + wheelBumpImpulse_);
+                    for (int ax3 = 0; ax3 < 2; ++ax3) {
+                        const double sideL = leftShare;
+                        const double sideR = 1.0 - leftShare;
+                        const double cornerFz[2] = {axleFz[ax3] * sideL,
+                                                    axleFz[ax3] * sideR};
+                        const bool blown = player_.thermal[ax3].blown;
+                        const double pEff =
+                            std::max(80.0,
+                                     player_.thermal[ax3].pressureKPa *
+                                         std::clamp(tirePressureScale_,
+                                                    0.40, 1.45)) *
+                            1000.0; // kPa -> Pa
+                        for (int sd = 0; sd < 2; ++sd) {
+                            const int w = ax3 * 2 + sd;
+                            if (blown) {
+                                tireDeflectM_[w] = 0.85 * swH;
+                                tireBulge_[w] = 1.0;
+                            } else {
+                                // Radial compression: delta = k * Fz/(p*R),
+                                // k calibrated so a 30 kN corner load at
+                                // 8.5 bar on a 0.5 m wheel deflects ~ 17 mm.
+                                double defl =
+                                    0.235 * cornerFz[sd] / (pEff * rw);
+                                // Transient jounce burst from potholes,
+                                // expansion joints and bump-stop events.
+                                defl += 0.010 * jolt;
+                                defl = std::clamp(defl, 0.002, dMax);
+                                tireDeflectM_[w] = defl;
+                                tireBulge_[w] = std::clamp(
+                                    defl / swH + 0.035 * jolt, 0.0, 1.0);
+                            }
+                        }
+                    }
+                }
+                // --- Node-based DSP audio graph parameters (Phase 10):
+                // physics-driven modulation, instantaneous from the substep.
+                {
+                    const double rpm = player_.drivetrain.rpm;
+                    const double rpmMax = std::max(
+                        500.0, playerParams_.drivetrain.maxRpm);
+                    const double thr = playerInputs_.throttle;
+                    // Cylinder firing frequency: F = (RPM/60)*(cyl/2) —
+                    // tracked exactly, no pitch-shift artifacts.
+                    const int cyl = std::max(1, rig_.engineCylinders);
+                    playerFiringHz_ =
+                        (std::max(0.0, rpm) / 60.0) *
+                        (static_cast<double>(cyl) * 0.5);
+                    // Engine load 0..1: throttle demand weighted by how far
+                    // up the rev range the engine is working (intake
+                    // filling lag ~160 ms). Drives the exhaust LPF cutoff.
+                    const double loadTarget =
+                        std::clamp(thr * (0.55 + 0.45 * std::clamp(
+                                                     rpm / rpmMax, 0.0, 1.0)),
+                                   0.0, 1.0);
+                    engineLoad01_ +=
+                        6.0 * dt * (loadTarget - engineLoad01_);
+                    // Turbocharger compressor shaft: spool-up lags throttle
+                    // (exhaust energy), decays faster on lift (blow-off).
+                    const double spoolTarget =
+                        120000.0 *
+                        std::clamp(rpm / (0.85 * rpmMax), 0.0, 1.0) *
+                        thr * thr;
+                    const double spoolRate =
+                        (spoolTarget > turboSpoolRpm_) ? 1.8 : 3.2;
+                    turboSpoolRpm_ +=
+                        spoolRate * dt *
+                        (spoolTarget - turboSpoolRpm_);
+                    turboSpoolRpm_ =
+                        std::clamp(turboSpoolRpm_, 0.0, 120000.0);
+                    // Exhaust brake (Jake): closed throttle at speed slams
+                    // the exhaust butterfly — backpressure pulses drive the
+                    // comb-filter "BRAAAAP" resonance. Sustained while
+                    // coasting, released with the throttle.
+                    const double jakeTarget =
+                        (thr < 0.05 && rpm > 0.55 * rpmMax &&
+                         std::fabs(player_.u) > 3.0)
+                            ? 1.0
+                            : 0.0;
+                    exhaustBackpressure_ +=
+                        4.0 * dt * (jakeTarget - exhaustBackpressure_);
+                }
                 // Bridge rails: lateral containment while on a span (planar
                 // v1 — graze scrub + inward bounce, event edge-counted).
                 // The deck also carries the truck OVER the water (rivers
@@ -353,6 +549,8 @@ void SimLoopBridge::stepFrame(double frameDt) {
                             ++potholeHits_;
                             potholeJolt_ = std::min(
                                 2.5, potholeJolt_ + 1.4 * ph->depth * 6.0);
+                            wheelBumpImpulse_ = std::min(1.5, wheelBumpImpulse_ +
+                                std::clamp(ph->depth * 6.0, 0.1, 0.8));
                             audioEvents_.push_back(
                                 {"pothole_thud",
                                  std::clamp(0.4 + ph->depth * 2.0, 0.4,
@@ -394,6 +592,36 @@ void SimLoopBridge::stepFrame(double frameDt) {
                         }
                     } else {
                         railContact_ = false;
+                    }
+                    // Flyover decks (3D infrastructure): Jersey parapet
+                    // containment while elevated on a flyover (bridges are
+                    // handled above). Same graze mechanics as bridge rails,
+                    // so a truck cannot sail off the deck edge at the crest.
+                    if (span == nullptr && playerElevation_ > 0.6) {
+                        const double halfTruckW =
+                            0.5 * std::clamp(rig_.width, 1.75, 3.0);
+                        const double deckHalf =
+                            0.5 * net_.lane(playerLane_).width + 1.0;
+                        const double latLimit =
+                            std::max(0.4, deckHalf - 0.45 - halfTruckW);
+                        const double excessF =
+                            proj.lateral -
+                            std::clamp(proj.lateral, -latLimit, latLimit);
+                        if (excessF != 0.0) {
+                            const world::LaneSample smF =
+                                net_.sampleLane(playerLane_, proj.s);
+                            const double nlxF = -std::sin(smF.heading);
+                            const double nlyF = std::cos(smF.heading);
+                            player_.x -= excessF * nlxF;
+                            player_.y -= excessF * nlyF;
+                            player_.v *= -0.3;  // small inward bounce
+                            player_.r *= 0.5;
+                            player_.u *= (1.0 - 1.0 * dt); // graze scrub
+                            if (!railContact_) {
+                                ++railEvents_;
+                                railContact_ = true;
+                            }
+                        }
                     }
                 }
                 // Environment (Phase 7.4): trees are hard obstacles, rivers
@@ -523,6 +751,39 @@ void SimLoopBridge::stepFrame(double frameDt) {
                         const double dyC = player_.y - a.st.y;
                         const double maxReach = 0.5 * pLen + 0.5 * a.length + 2.5;
                         if (dxC * dxC + dyC * dyC > maxReach * maxReach) continue;
+                        // 3D grade separation: a vehicle on a flyover deck
+                        // or bridge passes OVER ground traffic (and vice
+                        // versa) — skip OBB contact across a vertical gap
+                        // larger than 2.2 m (deck clearance h >= 5.5 m).
+                        double agentElev = 0.0;
+                        if (net_.laneCount() > 0) {
+                            const world::LaneProjection prE =
+                                net_.projectToLane(a.agent.lane, a.st.x,
+                                                   a.st.y);
+                            agentElev = world::flyoverElevationAt(
+                                env_, a.agent.lane, prE.s);
+                            for (const world::BridgeSpan& b : net_.bridges) {
+                                if (b.lane == a.agent.lane &&
+                                    prE.s >= b.s0 - 18.0 &&
+                                    prE.s <= b.s1 + 18.0) {
+                                    constexpr double kPiE =
+                                        3.14159265358979323846;
+                                    const double bLen = std::max(
+                                        10.0, (b.s1 - b.s0) + 36.0);
+                                    const double uE = std::clamp(
+                                        (prE.s - (b.s0 - 18.0)) / bLen,
+                                        0.0, 1.0);
+                                    agentElev = std::max(
+                                        agentElev,
+                                        0.55 * 0.5 *
+                                            (1.0 -
+                                             std::cos(2.0 * kPiE * uE)));
+                                }
+                            }
+                        }
+                        if (std::fabs(playerElevation_ - agentElev) > 2.2) {
+                            continue;
+                        }
                         const double cP = std::cos(player_.yaw), sP = std::sin(player_.yaw);
                         const double cA = std::cos(a.st.yaw), sA = std::sin(a.st.yaw);
                         const double spanA = std::max(0.0, a.length - 2.0 * rA);
@@ -1200,6 +1461,13 @@ bool SimLoopBridge::onBridge() const {
     return false;
 }
 
+void SimLoopBridge::bridgeWindow(int i, int& lane, double& s0, double& s1) const {
+    lane = -1; s0 = s1 = 0.0;
+    if (i < 0 || i >= static_cast<int>(net_.bridges.size())) return;
+    const auto& b = net_.bridges[static_cast<std::size_t>(i)];
+    lane = b.lane; s0 = b.s0; s1 = b.s1;
+}
+
 std::vector<double> SimLoopBridge::bridgePoly(int bridge, double stepM) const {
     std::vector<double> out;
     if (bridge < 0 || bridge >= static_cast<int>(net_.bridges.size()) ||
@@ -1293,6 +1561,10 @@ int SimLoopBridge::laneCount() const {
     return static_cast<int>(net_.laneCount());
 }
 
+double SimLoopBridge::laneLength(int lane) const {
+    return lane >= 0 && lane < static_cast<int>(net_.laneCount()) ? net_.lane(lane).length : 0.0;
+}
+
 std::vector<double> SimLoopBridge::lanePoly(int lane, double stepM) const {
     std::vector<double> out;
     if (lane < 0 || lane >= static_cast<int>(net_.laneCount()) || stepM <= 0) {
@@ -1300,11 +1572,14 @@ std::vector<double> SimLoopBridge::lanePoly(int lane, double stepM) const {
     }
     const world::Lane& l = net_.lane(lane);
     out.reserve(static_cast<std::size_t>(l.length / stepM + 2) * 2);
-    for (double s = 0.0; s <= l.length; s += stepM) {
+    for (double s = 0.0; s < l.length; s += stepM) {
         const world::LaneSample p = net_.sampleLane(lane, s);
         out.push_back(p.x);
         out.push_back(p.y);
     }
+    const world::LaneSample end = net_.sampleLane(lane, l.length);
+    out.push_back(end.x);
+    out.push_back(end.y);
     return out;
 }
 
@@ -1500,6 +1775,83 @@ void SimLoopBridge::flyoverCenter(int i, double& x, double& y) const {
         net_.sampleLane(f.lane, 0.5 * (f.s0 + f.s1));
     x = smp.x;
     y = smp.y;
+}
+
+double SimLoopBridge::flyoverRamp(int i) const {
+    if (i < 0 || i >= static_cast<int>(env_.flyovers.size())) return 0.0;
+    return world::flyoverRampLength(
+        env_.flyovers[static_cast<std::size_t>(i)]);
+}
+
+const char* SimLoopBridge::flyoverName(int i) const {
+    if (i < 0 || i >= static_cast<int>(env_.flyovers.size())) return "";
+    return env_.flyovers[static_cast<std::size_t>(i)].name.c_str();
+}
+
+double SimLoopBridge::playerTireDeflectionM(int wheel) const {
+    if (wheel < 0 || wheel >= 4) return 0.0;
+    return tireDeflectM_[static_cast<std::size_t>(wheel)];
+}
+
+double SimLoopBridge::playerTireBulgeFrac(int wheel) const {
+    if (wheel < 0 || wheel >= 4) return 0.0;
+    return tireBulge_[static_cast<std::size_t>(wheel)];
+}
+
+double SimLoopBridge::playerTirePressureKpa(int axle) const {
+    if (axle < 0 || axle >= 2) return 0.0;
+    if (!withPlayer_) return 0.0;
+    return player_.thermal[static_cast<std::size_t>(axle)].pressureKPa *
+           std::clamp(tirePressureScale_, 0.40, 1.45);
+}
+
+void SimLoopBridge::setPlayerTirePressureScale(double scale) {
+    if (std::isfinite(scale)) tirePressureScale_ = std::clamp(scale, 0.40, 1.45);
+}
+
+double SimLoopBridge::playerFiringHz() const { return playerFiringHz_; }
+
+double SimLoopBridge::agentElevation(int i) const {
+    if (i < 0 || i >= static_cast<int>(agents_.size())) return 0.0;
+    const BridgeAgent& a = agents_[static_cast<std::size_t>(i)];
+    if (net_.laneCount() <= 0) return 0.0;
+    const world::LaneProjection pr =
+        net_.projectToLane(a.agent.lane, a.st.x, a.st.y);
+    double elev = world::flyoverElevationAt(env_, a.agent.lane, pr.s);
+    for (const world::BridgeSpan& b : net_.bridges) {
+        if (b.lane == a.agent.lane && pr.s >= b.s0 - 18.0 &&
+            pr.s <= b.s1 + 18.0) {
+            constexpr double kPiA = 3.14159265358979323846;
+            const double bLen = std::max(10.0, (b.s1 - b.s0) + 36.0);
+            const double u = std::clamp((pr.s - (b.s0 - 18.0)) / bLen,
+                                        0.0, 1.0);
+            elev = std::max(
+                elev, 0.55 * 0.5 * (1.0 - std::cos(2.0 * kPiA * u)));
+        }
+    }
+    return elev;
+}
+
+double SimLoopBridge::agentSlopeRad(int i) const {
+    if (i < 0 || i >= static_cast<int>(agents_.size())) return 0.0;
+    const BridgeAgent& a = agents_[static_cast<std::size_t>(i)];
+    if (net_.laneCount() <= 0) return 0.0;
+    const world::LaneProjection pr =
+        net_.projectToLane(a.agent.lane, a.st.x, a.st.y);
+    double slopeRad = 0.0;
+    double elev = world::flyoverElevationAt(env_, a.agent.lane, pr.s, &slopeRad);
+    for (const world::BridgeSpan& b : net_.bridges) {
+        if (b.lane != a.agent.lane || pr.s < b.s0 - 18.0 || pr.s > b.s1 + 18.0) continue;
+        constexpr double pi = 3.14159265358979323846;
+        const double len = std::max(10.0, b.s1 - b.s0 + 36.0);
+        const double u = std::clamp((pr.s - (b.s0 - 18.0)) / len, 0.0, 1.0);
+        const double bridgeElev = 0.55 * 0.5 * (1.0 - std::cos(2.0 * pi * u));
+        if (bridgeElev > elev) {
+            elev = bridgeElev;
+            slopeRad = std::atan(0.55 * pi / len * std::sin(2.0 * pi * u));
+        }
+    }
+    return slopeRad;
 }
 
 double SimLoopBridge::terminalYaw(int i) const {

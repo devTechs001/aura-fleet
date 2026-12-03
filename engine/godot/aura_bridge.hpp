@@ -238,6 +238,7 @@ public:
     }
     void streetlightPose(int i, double& x, double& y) const;
     int bridgeCount() const { return static_cast<int>(net_.bridges.size()); }
+    void bridgeWindow(int i, int& lane, double& s0, double& s1) const;
     // static_cast<int>(world::SurfaceType) for a lane's base surface.
     int laneSurface(int lane) const;
     double laneWidth(int lane) const;
@@ -353,6 +354,7 @@ public:
     int laneCount() const;
     // Flat [x0, y0, x1, y1, ...] centerline polyline for a lane.
     std::vector<double> lanePoly(int lane, double stepM = 25.0) const;
+    double laneLength(int lane) const;
     int zoneCount() const;
     // static_cast<int>(world::ZoneType) for zone `zone`.
     int zoneType(int zone) const;
@@ -446,6 +448,17 @@ private:
     bool potholeContact_{false};
     double potholeJolt_{0.0}; // decaying suspension jolt -> camera shake
     double lastImpactVn_{0.0}; // normal impact speed of the latest hit
+    double playerElevation_{0.0};
+    double playerSlopeRad_{0.0};
+    bool jointContact_{false};
+    double tirePressureScale_{1.0};
+    double tireDeflectM_[4]{0.018, 0.018, 0.018, 0.018};
+    double tireBulge_[4]{0.08, 0.08, 0.08, 0.08};
+    double engineLoad01_{0.12};
+    double turboSpoolRpm_{18000.0};
+    double exhaustBackpressure_{0.0};
+    double wheelBumpImpulse_{0.0};
+    double playerFiringHz_{0.0};
 
 public:
     SimLoopBridge() {
@@ -499,6 +512,34 @@ public:
     void potholePose(int i, double& x, double& y) const;
     double potholeRadius(int i) const;
     int potholeHits() const { return potholeHits_; }
+    double playerElevation() const { return playerElevation_; }
+    double playerSlopeRad() const { return playerSlopeRad_; }
+    double agentElevation(int i) const;
+    double agentSlopeRad(int i) const;
+
+    // Pneumatic tyre deflection & pressure telemetry (0=FL, 1=FR, 2=RL, 3=RR).
+    double playerWheelRadius() const { return playerParams_.wheelRadius; }
+    double playerTireDeflectionM(int wheel) const;
+    double playerTireBulgeFrac(int wheel) const;
+    double playerTirePressureKpa(int axle) const;
+    double playerNominalPressureKpa() const {
+        return playerParams_.thermal[0].basePressureKPa;
+    }
+    void setPlayerTirePressureScale(double scale);
+    double playerTirePressureScale() const { return tirePressureScale_; }
+
+    // Node-based DSP Audio Graph physical parameters.
+    double playerFiringHz() const;
+    double playerEngineLoad() const { return engineLoad01_; }
+    double playerTurboSpoolRpm() const { return turboSpoolRpm_; }
+    double playerExhaustBackpressure() const { return exhaustBackpressure_; }
+    double playerWheelBumpImpulse() const { return wheelBumpImpulse_; }
+    double consumeWheelBumpImpulse() {
+        const double v = wheelBumpImpulse_;
+        wheelBumpImpulse_ = 0.0;
+        return v;
+    }
+
     int tollCount() const { return static_cast<int>(env_.tolls.size()); }
     void tollPose(int i, double& x, double& y, double& yaw) const;
     const char* tollName(int i) const;
@@ -507,6 +548,8 @@ public:
     }
     void flyoverWindow(int i, int& lane, double& s0, double& s1,
                        double& h) const;
+    double flyoverRamp(int i) const;
+    const char* flyoverName(int i) const;
     void flyoverCenter(int i, double& x, double& y) const;
     double terminalYaw(int i) const;
     void terminalRoad(int i, double& x, double& y) const;

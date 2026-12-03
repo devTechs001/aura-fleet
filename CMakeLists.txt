@@ -54,6 +54,7 @@ add_library(aura_world
     src/aura/world/engine_bay.cpp
     src/aura/world/environment.cpp
     src/aura/world/daylight.cpp
+    src/aura/audio/dsp_graph.cpp
 )
 target_include_directories(aura_world PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
 target_include_directories(aura_world SYSTEM PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/third_party)
@@ -139,6 +140,7 @@ add_executable(aura_tests
     tests/career_tests.cpp
     tests/pedestrian_tests.cpp
     tests/phase9_tests.cpp
+    tests/dsp_audio_tests.cpp
     tests/jolt_tests.cpp
 )
 target_link_libraries(aura_tests PRIVATE aura_sim aura_rt aura_jolt aura_core aura_world)

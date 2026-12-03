@@ -146,3 +146,45 @@ AURA_TEST(player_and_ai_vehicles_collide_solidly_without_pass_through) {
     EXPECT_TRUE(minCenterDist > 2.5);
 }
 
+
+AURA_TEST(bridge_pressure_deflection_and_firing_telemetry) {
+    engine::SimLoopBridge br;
+    std::string err;
+    EXPECT_TRUE(br.loadWorld(rt::paths::resolveData("worlds/four_biome_loop.json").string(),
+                             rt::paths::resolveData("vehicles/rigid_truck.json").string(), 0, true, err));
+    for (int i = 0; i < 30; ++i) br.stepFrame(1.0 / 60.0);
+    const double normal = br.playerTireDeflectionM(0);
+    const double pressure = br.playerTirePressureKpa(0);
+    EXPECT_TRUE(normal > 0.002);
+    EXPECT_TRUE(pressure > 100);
+    EXPECT_NEAR(br.playerFiringHz(), br.playerTrueRpm() / 60.0 * br.engineCylinders() / 2.0, 1.0);
+    br.setPlayerTirePressureScale(0.5);
+    for (int i = 0; i < 30; ++i) br.stepFrame(1.0 / 60.0);
+    EXPECT_TRUE(br.playerTireDeflectionM(0) > normal * 1.5);
+    EXPECT_NEAR(br.playerTirePressureKpa(0), pressure * 0.5, 2.0);
+    br.setPlayerTirePressureScale(0.01);
+    EXPECT_NEAR(br.playerTirePressureScale(), 0.4, 1e-9);
+    br.setPlayerTirePressureScale(10);
+    EXPECT_NEAR(br.playerTirePressureScale(), 1.45, 1e-9);
+}
+
+AURA_TEST(bridge_flyover_ramp_deck_and_return_to_grade) {
+    engine::SimLoopBridge br;
+    std::string err;
+    EXPECT_TRUE(br.loadWorld(rt::paths::resolveData("worlds/four_biome_loop.json").string(),
+                             rt::paths::resolveData("vehicles/rigid_truck.json").string(), 0, true, err));
+    br.setCockpitTargets(-1, -1, -1, -1, -1, false, false, true);
+    br.setPlayerInputsRaw(1.0, 0.0, 0.0);
+    bool climb = false, deck = false, descent = false, returned = false;
+    for (int i = 0; i < 60 * 75; ++i) {
+        br.stepFrame(1.0 / 60.0);
+        if (br.playerElevation() > 1 && br.playerSlopeRad() > 0.01) climb = true;
+        if (br.playerElevation() > 5.4) deck = true;
+        if (deck && br.playerSlopeRad() < -0.01) descent = true;
+        if (descent && br.playerElevation() < 0.1) { returned = true; break; }
+    }
+    EXPECT_TRUE(climb);
+    EXPECT_TRUE(deck);
+    EXPECT_TRUE(descent);
+    EXPECT_TRUE(returned);
+}

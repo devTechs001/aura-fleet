@@ -1,0 +1,10 @@
+[package]
+name = "aura_dsp"
+version = "0.4.0"
+edition = "2021"
+description = "Node-based procedural vehicle audio DSP graph (granular + additive synthesis, physics-modulated filters, comb-delay exhaust brake, turbo spool, Doppler & cabin insulation)"
+license = "MIT"
+
+[lib]
+name = "aura_dsp"
+crate-type = ["rlib", "staticlib", "cdylib"]
