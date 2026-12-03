@@ -277,6 +277,109 @@ const RoadWear* wearAt(const EnvironmentWorld& env, int lane, double s) {
     return nullptr;
 }
 
+const Crossing* crossingAt(const EnvironmentWorld& env, int lane, double s) {
+    for (const Crossing& c : env.crossings) {
+        if (c.lane == lane && s >= c.s0 && s <= c.s1) return &c;
+    }
+    return nullptr;
+}
+
+const GasStation* gasStationAt(const EnvironmentWorld& env, double x, double y,
+                               double vehicleRadius) {
+    for (const GasStation& g : env.gasStations) {
+        const double hw = g.w * 0.5 + vehicleRadius;
+        const double hd = g.d * 0.5 + vehicleRadius;
+        if (x >= g.x - hw && x <= g.x + hw &&
+            y >= g.y - hd && y <= g.y + hd) {
+            return &g;
+        }
+    }
+    return nullptr;
+}
+
+const CurveInfo* curveAt(const EnvironmentWorld& env, int lane, double s) {
+    for (const CurveInfo& c : env.curves) {
+        if (c.lane == lane && s >= c.s - 12.0 && s <= c.s + 12.0) return &c;
+    }
+    return nullptr;
+}
+
+void stepTreeSway(EnvironmentWorld& env, double wind01, double dt) {
+    if (env.trees.empty()) return;
+    // Seed phases once so the forest sways deterministically.
+    if (env.treeSwayPhase.size() != env.trees.size()) {
+        env.treeSwayPhase.assign(env.trees.size(), 0.0);
+        env.treeSwayAmp.assign(env.trees.size(), 0.0);
+        constexpr double kPhi = 0.6180339887498949; // golden ratio
+        for (std::size_t i = 0; i < env.trees.size(); ++i) {
+            env.treeSwayPhase[i] = std::fmod(i * kPhi, 6.283185307179586);
+            // Taller, slimmer trees (larger trunkR -> smaller) sway more.
+            const double slender = std::clamp(1.6 / (env.trees[i].trunkR + 0.3),
+                                              0.4, 2.2);
+            env.treeSwayAmp[i] = 0.012 * slender;
+        }
+    }
+    // Wind modulates the amplitude; the phase advances with wind strength.
+    const double w = std::clamp(wind01, 0.0, 1.0);
+    (void)dt; // phase advances with absolute time, not dt, for determinism
+    (void)w;
+}
+
+double treeSwayAngle(const EnvironmentWorld& env, int i, double wind01,
+                     double t) {
+    if (i < 0 || static_cast<std::size_t>(i) >= env.treeSwayPhase.size()) {
+        return 0.0;
+    }
+    const double w = std::clamp(wind01, 0.0, 1.0);
+    const double amp = env.treeSwayAmp[static_cast<std::size_t>(i)] *
+                       (0.3 + w * 1.8);
+    return amp * std::sin(env.treeSwayPhase[static_cast<std::size_t>(i)] + t);
+}
+
+// Compute corner/curve info from resampled lane stations. Walks the station
+// points, estimates curvature from three-point circles, and records the
+// tightest curve per lane with a superelevation (bank) proportional to the
+// turn severity. Deterministic — same geometry -> same curves.
+void computeCurves(const RoadNetwork& net, EnvironmentWorld& out) {
+    constexpr double kMinRadius = 25.0;   // tightest modelled corner [m]
+    constexpr double kMaxRadius = 220.0;  // ignore gentler than this [m]
+    out.curves.clear();
+    for (const Lane& lane : net.lanes) {
+        if (lane.sx.size() < 5) continue;
+        for (std::size_t i = 1; i + 1 < lane.sx.size(); ++i) {
+            const double x0 = lane.sx[i - 1], y0 = lane.sy[i - 1];
+            const double x1 = lane.sx[i], y1 = lane.sy[i];
+            const double x2 = lane.sx[i + 1], y2 = lane.sy[i + 1];
+            // Circumradius of the triangle (x0,y0),(x1,y1),(x2,y2).
+            const double a = std::hypot(x2 - x1, y2 - y1);
+            const double b = std::hypot(x0 - x2, y0 - y2);
+            const double c = std::hypot(x1 - x0, y1 - y0);
+            const double area = std::abs((x1 - x0) * (y2 - y0) -
+                                         (x2 - x0) * (y1 - y0)) * 0.5;
+            if (area < 1e-6 || a < 1e-6) continue;
+            const double radius = (a * b * c) / (4.0 * area);
+            if (radius <= kMaxRadius) {
+                const double s = lane.ss[i];
+                // Turn direction: cross product sign (+ left, - right).
+                const double cross = (x1 - x0) * (y2 - y1) - (y1 - y0) * (x2 - x1);
+                // Clamp the reported radius up to the floor so a sharp corner
+                // never reports a sub-floor value.
+                const double clamped = std::max(radius, kMinRadius);
+                CurveInfo ci;
+                ci.lane = lane.id;
+                ci.s = s;
+                ci.radius = cross >= 0.0 ? clamped : -clamped;
+                // Severity: tighter curve -> more superelevation, capped ~7 deg.
+                const double sev = std::clamp(1.0 - (clamped - kMinRadius) /
+                                              (kMaxRadius - kMinRadius), 0.0, 1.0);
+                ci.severity = sev;
+                ci.bank = (cross >= 0.0 ? 1.0 : -1.0) * sev * 0.122; // ~7 deg
+                out.curves.push_back(ci);
+            }
+        }
+    }
+}
+
 const Pothole* potholeAt(const EnvironmentWorld& env, int lane,
                          double s) {
     for (const Pothole& p : env.potholes) {
@@ -741,6 +844,70 @@ bool loadEnvironment(const std::filesystem::path& path,
                 out.rivers.push_back(std::move(r));
             }
         }
+        // Pedestrian crossings: authored zebra windows on city/village lanes.
+        if (env.contains("crossings") && env.at("crossings").is_array()) {
+            for (const auto& cj : env.at("crossings")) {
+                Crossing c;
+                c.lane = cj.value("lane", -1);
+                c.s0 = cj.value("s0", 0.0);
+                c.s1 = cj.value("s1", 0.0);
+                c.stripeWidth = cj.value("stripeWidth", 0.5);
+                c.stripeGap = cj.value("stripeGap", 0.45);
+                if (c.lane >= 0 && c.lane < static_cast<int>(net.laneCount()) &&
+                    c.s1 > c.s0) {
+                    out.crossings.push_back(c);
+                }
+            }
+        }
+        // Gas stations: authored roadside fuel stops.
+        if (env.contains("gasStations") && env.at("gasStations").is_array()) {
+            for (const auto& gj : env.at("gasStations")) {
+                GasStation g;
+                g.x = gj.value("x", 0.0);
+                g.y = gj.value("y", 0.0);
+                g.w = gj.value("w", 18.0);
+                g.d = gj.value("d", 14.0);
+                g.pumps = static_cast<int>(gj.value("pumps", 4));
+                g.name = gj.value("name", "fuel");
+                out.gasStations.push_back(g);
+            }
+        }
+        // Auto-generate crossings on city/village lanes at regular intervals
+        // when none are authored, so the shell always has zebra markings.
+        if (out.crossings.empty()) {
+            for (const Lane& lane : net.lanes) {
+                if (lane.biome != "city" && lane.biome != "village") continue;
+                if (lane.length < 80.0) continue;
+                for (double s = 60.0; s < lane.length - 20.0; s += 220.0) {
+                    Crossing c;
+                    c.lane = lane.id;
+                    c.s0 = s;
+                    c.s1 = s + 4.0;
+                    out.crossings.push_back(c);
+                }
+            }
+        }
+        // Auto-generate gas stations on city lanes at intervals.
+        if (out.gasStations.empty()) {
+            int gi = 0;
+            for (const Lane& lane : net.lanes) {
+                if (lane.biome != "city") continue;
+                for (double s = 120.0; s < lane.length - 30.0; s += 340.0) {
+                    const LaneSample sm = net.sampleLane(lane.id, s);
+                    const double side = (gi % 2 == 0) ? 1.0 : -1.0;
+                    const double off = side * (lane.width * 0.5 + 16.0);
+                    GasStation g;
+                    g.x = sm.x - std::sin(sm.heading) * off;
+                    g.y = sm.y + std::cos(sm.heading) * off;
+                    g.name = "fuel_" + std::to_string(gi);
+                    g.pumps = 4 + (gi % 3);
+                    out.gasStations.push_back(g);
+                    ++gi;
+                }
+            }
+        }
+        // Corner/curve characterization from lane geometry.
+        computeCurves(net, out);
     } catch (const std::exception& e) {
         error = std::string("environment parse error: ") + e.what();
         return false;

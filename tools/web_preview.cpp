@@ -832,6 +832,33 @@ struct GameServer {
             if (s) o << ",";
             o << "[" << x << "," << y << "]";
         }
+        o << "],\"crossings\":[";
+        for (int i = 0; i < bridge.crossingCount(); ++i) {
+            int cl = -1; double cs0 = 0.0, cs1 = 0.0;
+            bridge.crossingWindow(i, cl, cs0, cs1);
+            if (i) o << ",";
+            o << "{\"lane\":" << cl << ",\"s0\":" << cs0
+              << ",\"s1\":" << cs1 << ",\"w\":" << bridge.crossingStripeWidth(i) << "}";
+        }
+        o << "],\"gasStations\":[";
+        for (int i = 0; i < bridge.gasStationCount(); ++i) {
+            double gx = 0.0, gy = 0.0;
+            bridge.gasStationPose(i, gx, gy);
+            if (i) o << ",";
+            o << "{\"x\":" << gx << ",\"y\":" << gy
+              << ",\"w\":" << bridge.gasStationW(i)
+              << ",\"d\":" << bridge.gasStationD(i)
+              << ",\"p\":" << bridge.gasStationPumps(i) << "}";
+        }
+        o << "],\"curves\":[";
+        for (int i = 0; i < bridge.curveCount(); ++i) {
+            int cl = -1; double cs = 0.0, crad = 0.0, cbank = 0.0, csev = 0.0;
+            bridge.curveInfo(i, cl, cs, crad, cbank, csev);
+            if (i) o << ",";
+            o << "{\"lane\":" << cl << ",\"s\":" << cs
+              << ",\"r\":" << crad << ",\"b\":" << cbank
+              << ",\"v\":" << csev << "}";
+        }
         o << "]}";
         return o.str();
     }
@@ -841,7 +868,8 @@ struct GameServer {
         std::lock_guard<std::mutex> lock(mtx);
         std::ostringstream o;
         double px = 0.0, py = 0.0, pyaw = 0.0;
-        std::string riverJson, ambJson, terrainH;
+        std::string riverJson, ambJson, terrainH, crossJson, gsJson, curveJson;
+        double treeSway = 0.0;
         {
             std::ostringstream rv;
             for (int r = 0; r < bridge.riverCount(); ++r) {
@@ -864,6 +892,43 @@ struct GameServer {
                 tn << th[i];
             }
             terrainH = tn.str();
+            std::ostringstream cx;
+            for (int i = 0; i < bridge.crossingCount(); ++i) {
+                if (i) cx << ",";
+                int lane = -1; double s0 = 0.0, s1 = 0.0;
+                bridge.crossingWindow(i, lane, s0, s1);
+                cx << "{\"l\":" << lane << ",\"s0\":" << s0
+                   << ",\"s1\":" << s1
+                   << ",\"w\":" << bridge.crossingStripeWidth(i) << "}";
+            }
+            crossJson = cx.str();
+            std::ostringstream gs;
+            for (int i = 0; i < bridge.gasStationCount(); ++i) {
+                if (i) gs << ",";
+                double x = 0.0, y = 0.0;
+                bridge.gasStationPose(i, x, y);
+                gs << "{\"x\":" << x << ",\"y\":" << y
+                   << ",\"w\":" << bridge.gasStationW(i)
+                   << ",\"d\":" << bridge.gasStationD(i)
+                   << ",\"p\":" << bridge.gasStationPumps(i) << "}";
+            }
+            gsJson = gs.str();
+            std::ostringstream cv;
+            for (int i = 0; i < bridge.curveCount(); ++i) {
+                if (i) cv << ",";
+                int lane = -1; double s = 0.0, rad = 0.0, bank = 0.0, sev = 0.0;
+                bridge.curveInfo(i, lane, s, rad, bank, sev);
+                cv << "{\"l\":" << lane << ",\"s\":" << s
+                   << ",\"r\":" << rad << ",\"b\":" << bank
+                   << ",\"v\":" << sev << "}";
+            }
+            curveJson = cv.str();
+            if (bridge.treeSwayCount() > 0) {
+                static const auto s0 = std::chrono::steady_clock::now();
+                const double simTime =
+                    std::chrono::duration<double>(std::chrono::steady_clock::now() - s0).count();
+                treeSway = bridge.treeSway(0, bridge.wind01(), simTime);
+            }
         }
         bridge.playerPose(px, py, pyaw);
         const world::Dashboard& d = bridge.dashboard();
@@ -985,7 +1050,7 @@ struct GameServer {
           << ",\"wetness\":" << bridge.surfaceWetness01()
           << ",\"cloud\":\"" << bridge.cloudRegime() << "\",\"snow\":" << bridge.snow01() << ",\"snowAcc\":" << bridge.snowAccum01() << ",\"wind\":" << bridge.wind01() << "},\"surf\":{\"t\":" << bridge.surfaceType()
           << ",\"n\":\"" << surfaceName(bridge.surfaceType())
-          << "\",\"mu\":" << bridge.surfaceMu() << "},\"river\":[" << riverJson << "]" << ",\"amb\":[" << ambJson << "]" << ",\"terrain\":{\"c\":" << bridge.terrainCols() << ",\"r\":" << bridge.terrainRows() << ",\"cell\":" << bridge.terrainCell() << ",\"x0\":" << bridge.terrainX0() << ",\"y0\":" << bridge.terrainY0() << ",\"h\":[" << terrainH << "]}" << ",\"audio\":{\"cls\":\""
+          << "\",\"mu\":" << bridge.surfaceMu() << "},\"river\":[" << riverJson << "]" << ",\"amb\":[" << ambJson << "]" << ",\"terrain\":{\"c\":" << bridge.terrainCols() << ",\"r\":" << bridge.terrainRows() << ",\"cell\":" << bridge.terrainCell() << ",\"x0\":" << bridge.terrainX0() << ",\"y0\":" << bridge.terrainY0() << ",\"h\":[" << terrainH << "]}" << ",\"cross\":[" << crossJson << "],\"gas\":[" << gsJson << "],\"curve\":[" << curveJson << "],\"treeSway\":" << treeSway << ",\"audio\":{\"cls\":\""
           << jsonEscape(bridge.playerClass()) << "\",\"fire\":"
           << (engineState == 2 ? a.engine.firingHz
                                : (engineState == 1 ? 14.0 : 0.0))

@@ -1511,6 +1511,62 @@ function buildWorld(w) {
     }
   });
 
+  // Sample a lane polyline ([x,y,station] pts) at an arc-length station s.
+  function lanePointAt(ln, s) {
+    const pts = ln.pts;
+    if (!pts || pts.length < 2) return null;
+    if (s <= pts[0][2]) return pts[0];
+    if (s >= pts[pts.length - 1][2]) return pts[pts.length - 1];
+    for (let i = 1; i < pts.length; ++i) {
+      const a = pts[i - 1], b = pts[i];
+      if (s >= a[2] && s <= b[2]) {
+        const t = (s - a[2]) / Math.max(1e-6, b[2] - a[2]);
+        return [a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1]),
+                a[3] !== undefined ? a[3] + t * (b[3] - a[3]) : 0];
+      }
+    }
+    return pts[pts.length - 1];
+  }
+
+  // Pedestrian zebra crossings: white stripes across the carriageway at each
+  // crossing's station window. Authored/auto-generated from the sim state.
+  const zebraMat = new THREE.MeshBasicMaterial({ color: 0xf2f2ee });
+  const zebraGroup = new THREE.Group(); scene.add(zebraGroup);
+  for (const c of w.crossings || []) {
+    const ln = w.lanes[c.lane];
+    if (!ln) continue;
+    const stripes = 5, stripeW = (c.s1 - c.s0) / stripes, lat = ln.w * 0.42;
+    for (let k = 0; k < stripes; ++k) {
+      const s = c.s0 + (k + 0.5) * stripeW;
+      const p = lanePointAt(ln, s);
+      if (!p) continue;
+      const next = lanePointAt(ln, s + 0.5);
+      const yaw = next ? Math.atan2(next[1] - p[1], next[0] - p[0]) : 0;
+      const stripe = new THREE.Mesh(new THREE.PlaneGeometry(0.55, lat), zebraMat);
+      stripe.rotation.x = -Math.PI / 2;
+      stripe.rotation.z = -yaw;
+      stripe.position.set(p[0], (p[3] || 0) + 0.03, -p[1]);
+      zebraGroup.add(stripe);
+    }
+  }
+
+  // Gas stations: roofed canopy with fuel pumps beside the carriageway.
+  const canopyMat = new THREE.MeshStandardMaterial({ color: 0x9a8f7a, roughness: 0.8 });
+  const pumpMat = new THREE.MeshStandardMaterial({ color: 0xd8dde0, roughness: 0.5, metalness: 0.3 });
+  const fuelGroup = new THREE.Group(); scene.add(fuelGroup);
+  for (const g of w.gasStations || []) {
+    const gGrp = new THREE.Group();
+    gGrp.position.set(g.x, 0, -g.y);
+    const roof = new THREE.Mesh(new THREE.BoxGeometry(g.w, 0.5, g.d), canopyMat);
+    roof.position.y = 4.2; gGrp.add(roof);
+    for (let p = 0; p < Math.max(1, g.p | 0); ++p) {
+      const px = -g.w * 0.3 + (p % 2) * g.w * 0.6;
+      const pump = new THREE.Mesh(new THREE.BoxGeometry(0.6, 1.6, 0.6), pumpMat);
+      pump.position.set(px, 0.8, -g.d * 0.35); gGrp.add(pump);
+    }
+    fuelGroup.add(gGrp);
+  }
+
   // Same sampled cosine profile used by the axle road-contact query. The
   // extra 5 mm keeps the mesh from z-fighting with the underlying road.
   const humpMat = new THREE.MeshStandardMaterial({ map: asphaltTexPaved, roughness: 0.9 });
@@ -4812,10 +4868,14 @@ function update(stateNow, pose, dt) {
     const bOp = (tod.dark || 0) > 0.22 ? Math.min(0.95, 0.25 + (tod.dark || 0) * 0.85) : 0.12;
     for (const bm of boulevardLights) bm.opacity = bOp;
   }
+  // Tree wind-sway: base amplitude from the sim's per-tree sway value (which
+  // itself is wind-modulated), so the canopy sways in lockstep with the sim.
+  const simSway = (stFull && typeof stFull.treeSway === 'number') ? stFull.treeSway : 0.0;
+  const swayAmp = Math.max(0.02, Math.abs(simSway) * 4.0);
   for (const tree of windTrees) {
-    tree.crown.rotation.z = Math.sin(animClock * (0.55 + rainAmt * 0.45) + tree.phase) * (0.012 + rainAmt * 0.024);
-    tree.crown.rotation.x = Math.sin(animClock * 0.41 + tree.phase) * (0.008 + rainAmt * 0.012);
-    tree.branches.forEach((b,i) => { b.rotation.z = Math.sin(animClock * 1.15 + tree.phase + i * 0.8) * (0.008 + rainAmt * 0.014); });
+    tree.crown.rotation.z = Math.sin(animClock * (0.55 + rainAmt * 0.45) + tree.phase) * (swayAmp + rainAmt * 0.024);
+    tree.crown.rotation.x = Math.sin(animClock * 0.41 + tree.phase) * (swayAmp * 0.6 + rainAmt * 0.012);
+    tree.branches.forEach((b,i) => { b.rotation.z = Math.sin(animClock * 1.15 + tree.phase + i * 0.8) * (swayAmp * 0.7 + rainAmt * 0.014); });
   }
   if (cloudGrp && window._cloudMat) {
     const phase = tod.phase || 'MIDDAY';

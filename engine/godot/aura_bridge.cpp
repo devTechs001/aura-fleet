@@ -189,6 +189,8 @@ void SimLoopBridge::stepFrame(double frameDt) {
     world::stepWeatherExposure(weather_, frameDt, sky_.ambientEnergy);
     // River flood dynamics: rain raises water levels, dry weather drains them.
     world::stepRiverFlood(env_, weather_.rain01, frameDt);
+    // Tree wind-sway: refresh per-tree sway phase/amplitude from the wind.
+    world::stepTreeSway(env_, weather_.wind01, frameDt);
     // Per-frame: nearest lane under the player + the surface blended with
     // the current weather (cheap enough at 60 Hz; applied at 1 kHz below).
     if (withPlayer_ && net_.laneCount() > 0) {
@@ -1981,6 +1983,58 @@ double SimLoopBridge::siteLength(int i) const {
 const char* SimLoopBridge::siteName(int i) const {
     if (i < 0 || i >= static_cast<int>(env_.sites.size())) return "";
     return env_.sites[static_cast<std::size_t>(i)].name.c_str();
+}
+
+void SimLoopBridge::crossingWindow(int i, int& lane, double& s0,
+                                   double& s1) const {
+    lane = -1; s0 = 0.0; s1 = 0.0;
+    if (i < 0 || i >= static_cast<int>(env_.crossings.size())) return;
+    const world::Crossing& c = env_.crossings[static_cast<std::size_t>(i)];
+    lane = c.lane; s0 = c.s0; s1 = c.s1;
+}
+
+double SimLoopBridge::crossingStripeWidth(int i) const {
+    if (i < 0 || i >= static_cast<int>(env_.crossings.size())) return 0.0;
+    return env_.crossings[static_cast<std::size_t>(i)].stripeWidth;
+}
+
+void SimLoopBridge::gasStationPose(int i, double& x, double& y) const {
+    x = 0.0; y = 0.0;
+    if (i < 0 || i >= static_cast<int>(env_.gasStations.size())) return;
+    const world::GasStation& g = env_.gasStations[static_cast<std::size_t>(i)];
+    x = g.x; y = g.y;
+}
+
+double SimLoopBridge::gasStationW(int i) const {
+    if (i < 0 || i >= static_cast<int>(env_.gasStations.size())) return 0.0;
+    return env_.gasStations[static_cast<std::size_t>(i)].w;
+}
+
+double SimLoopBridge::gasStationD(int i) const {
+    if (i < 0 || i >= static_cast<int>(env_.gasStations.size())) return 0.0;
+    return env_.gasStations[static_cast<std::size_t>(i)].d;
+}
+
+int SimLoopBridge::gasStationPumps(int i) const {
+    if (i < 0 || i >= static_cast<int>(env_.gasStations.size())) return 0;
+    return env_.gasStations[static_cast<std::size_t>(i)].pumps;
+}
+
+const char* SimLoopBridge::gasStationName(int i) const {
+    if (i < 0 || i >= static_cast<int>(env_.gasStations.size())) return "";
+    return env_.gasStations[static_cast<std::size_t>(i)].name.c_str();
+}
+
+void SimLoopBridge::curveInfo(int i, int& lane, double& s, double& radius,
+                              double& bank, double& severity) const {
+    lane = -1; s = 0.0; radius = 0.0; bank = 0.0; severity = 0.0;
+    if (i < 0 || i >= static_cast<int>(env_.curves.size())) return;
+    const world::CurveInfo& c = env_.curves[static_cast<std::size_t>(i)];
+    lane = c.lane; s = c.s; radius = c.radius; bank = c.bank; severity = c.severity;
+}
+
+double SimLoopBridge::treeSway(int i, double wind01, double t) const {
+    return world::treeSwayAngle(env_, i, wind01, t);
 }
 
 void SimLoopBridge::tollPose(int i, double& x, double& y,

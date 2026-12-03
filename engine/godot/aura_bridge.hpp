@@ -667,6 +667,28 @@ public:
     void sitePose(int i, double& x, double& y, double& yaw) const;
     double siteLength(int i) const;
     const char* siteName(int i) const;
+    // Crossings: pedestrian zebra crossings.
+    int crossingCount() const { return static_cast<int>(env_.crossings.size()); }
+    void crossingWindow(int i, int& lane, double& s0, double& s1) const;
+    double crossingStripeWidth(int i) const;
+    // Gas stations: roadside fuel stops.
+    int gasStationCount() const {
+        return static_cast<int>(env_.gasStations.size());
+    }
+    void gasStationPose(int i, double& x, double& y) const;
+    double gasStationW(int i) const;
+    double gasStationD(int i) const;
+    int gasStationPumps(int i) const;
+    const char* gasStationName(int i) const;
+    // Curves: corner/curve bank cache.
+    int curveCount() const { return static_cast<int>(env_.curves.size()); }
+    void curveInfo(int i, int& lane, double& s, double& radius,
+                   double& bank, double& severity) const;
+    // Tree wind-sway: per-tree sway angle at time t.
+    double treeSway(int i, double wind01, double t) const;
+    int treeSwayCount() const {
+        return static_cast<int>(env_.treeSwayPhase.size());
+    }
     // Traffic lights: group count, phase (0 green 1 amber 2 red), posts.
     int tlGroupCount() const;
     int tlPhase(int g) const;

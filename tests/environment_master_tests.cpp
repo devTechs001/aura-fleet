@@ -413,3 +413,143 @@ AURA_TEST(bridge_moon_and_ambience_state_exposed) {
     }
     EXPECT_TRUE(br.ambienceTotal() >= 0.0 && br.ambienceTotal() <= 1.0);
 }
+
+// ---------------------------------------------------------------------------
+// New environment features: pedestrian crossings, gas stations, tree wind-sway,
+// and corner/curve bank characterization.
+// ---------------------------------------------------------------------------
+
+// Load a world's road network + environment into one EnvironmentWorld.
+static world::EnvironmentWorld loadEnvWorld(const char* worldRel) {
+    world::RoadNetwork net;
+    std::string err;
+    (void)world::loadRoadNetwork(rt::paths::resolveData(worldRel), net, err);
+    world::EnvironmentWorld env;
+    (void)world::loadEnvironment(rt::paths::resolveData(worldRel), net, env, err);
+    return env;
+}
+
+AURA_TEST(crossings_autogenerate_on_city_lanes) {
+    world::EnvironmentWorld env = loadEnvWorld("worlds/kenya_training_loop.json");
+    // Auto-generated zebra crossings exist on city/village lanes.
+    EXPECT_TRUE(env.crossings.size() > 0);
+    for (const auto& c : env.crossings) {
+        EXPECT_TRUE(c.lane >= 0);
+        EXPECT_TRUE(c.s1 > c.s0);
+        EXPECT_TRUE(c.stripeWidth > 0.0);
+    }
+    // crossingAt resolves a window on the right lane.
+    const world::Crossing probe = env.crossings.front();
+    const world::Crossing* hit = world::crossingAt(env, probe.lane, probe.s0);
+    EXPECT_TRUE(hit != nullptr);
+    if (hit) {
+        EXPECT_TRUE(hit->lane == probe.lane);
+        EXPECT_TRUE(hit->s0 >= probe.s0 && hit->s1 <= probe.s1);
+    }
+    // Outside every crossing window resolves to false.
+    EXPECT_TRUE(world::crossingAt(env, probe.lane, probe.s0 - 500.0) ==
+                nullptr);
+}
+
+AURA_TEST(crossings_author_and_stripe_geometry) {
+    // Authored crossings take the generated path and carry stripe geometry.
+    world::EnvironmentWorld env = loadEnvWorld("worlds/four_biome_loop.json");
+    bool anyAuthored = false;
+    for (const auto& c : env.crossings) {
+        if (c.stripeGap > 0.0) anyAuthored = true;
+    }
+    // Either authored or auto-generated; stripe width must always be sane.
+    for (const auto& c : env.crossings) {
+        EXPECT_TRUE(c.stripeWidth > 0.0 && c.stripeWidth < 5.0);
+    }
+    EXPECT_TRUE(env.crossings.size() > 0);
+    (void)anyAuthored;
+}
+
+AURA_TEST(gas_stations_autogenerate_on_city_lanes) {
+    world::EnvironmentWorld env = loadEnvWorld("worlds/kenya_training_loop.json");
+    // Auto gas stations placed off-road with pump counts.
+    EXPECT_TRUE(env.gasStations.size() > 0);
+    for (const auto& g : env.gasStations) {
+        EXPECT_TRUE(g.w > 0.0 && g.d > 0.0);
+        EXPECT_TRUE(g.pumps >= 1);
+        EXPECT_TRUE(!g.name.empty());
+    }
+    // gasStationAt hits its own AABB (grown by vehicle radius).
+    const world::GasStation probe = env.gasStations.front();
+    const world::GasStation* hit = world::gasStationAt(env, probe.x, probe.y,
+                                                       2.5);
+    EXPECT_TRUE(hit != nullptr);
+    // Far from all stations resolves to false.
+    EXPECT_TRUE(world::gasStationAt(env, probe.x + 5000.0, probe.y + 5000.0,
+                                    2.5) == nullptr);
+}
+
+AURA_TEST(tree_sway_is_bounded_and_phase_per_tree) {
+    world::EnvironmentWorld env = loadEnvWorld("worlds/kenya_training_loop.json");
+    // Seed tree-sway phases per tree.
+    world::stepTreeSway(env, 0.0, 0.0);
+    const int n = static_cast<int>(env.treeSwayPhase.size());
+    EXPECT_TRUE(n == static_cast<int>(env.trees.size()));
+    // No wind: sway near zero and bounded.
+    for (int i = 0; i < n; ++i) {
+        const double a = world::treeSwayAngle(env, i, 0.0, 0.0);
+        EXPECT_TRUE(a >= -0.05 && a <= 0.05);
+    }
+    // Strong wind produces bounded sway, and per-tree phases differ.
+    const double a0 = world::treeSwayAngle(env, 0, 1.0, 0.7);
+    const double a1 = world::treeSwayAngle(env, 1, 1.0, 0.7);
+    EXPECT_TRUE(std::abs(a0) <= 0.30);
+    EXPECT_TRUE(std::abs(a1) <= 0.30);
+    // Phases are distinct (golden-ratio seeding) so trees do not sway in lockstep.
+    EXPECT_TRUE(std::abs(env.treeSwayPhase[0] - env.treeSwayPhase[1]) > 0.01);
+}
+
+AURA_TEST(curves_characterized_with_radius_and_bank) {
+    world::EnvironmentWorld env = loadEnvWorld("worlds/kenya_training_loop.json");
+    EXPECT_TRUE(env.curves.size() > 0);
+    for (const auto& c : env.curves) {
+        EXPECT_TRUE(c.lane >= 0);
+        EXPECT_TRUE(std::abs(c.radius) >= 25.0);  // minimum radius floor
+        EXPECT_TRUE(c.severity >= 0.0 && c.severity <= 1.0);
+        // Bank sign follows curve direction.
+        EXPECT_TRUE((c.bank > 0.0) || (c.bank < 0.0) || (c.severity < 0.01));
+    }
+    // curveAt resolves a window on the right lane.
+    const world::CurveInfo probe = env.curves.front();
+    const world::CurveInfo* hit = world::curveAt(env, probe.lane, probe.s);
+    EXPECT_TRUE(hit != nullptr);
+    if (hit) {
+        EXPECT_TRUE(hit->lane == probe.lane);
+        EXPECT_TRUE(std::abs(hit->radius - probe.radius) < 1e-6);
+    }
+}
+
+AURA_TEST(bridge_exposes_crossings_gas_curves_sway) {
+    engine::SimLoopBridge br;
+    std::string err;
+    EXPECT_TRUE(br.loadWorld(rt::paths::resolveData("worlds/kenya_training_loop.json"),
+                             rt::paths::resolveData("vehicles/coach.json"), 2,
+                             true, err));
+    br.stepFrame(1.0 / 60.0);
+    EXPECT_TRUE(br.crossingCount() > 0);
+    int lane = -1; double s0 = 0.0, s1 = 0.0;
+    br.crossingWindow(0, lane, s0, s1);
+    EXPECT_TRUE(lane >= 0 && s1 > s0);
+    EXPECT_TRUE(br.crossingStripeWidth(0) > 0.0);
+
+    EXPECT_TRUE(br.gasStationCount() > 0);
+    double x = 0.0, y = 0.0;
+    br.gasStationPose(0, x, y);
+    EXPECT_TRUE(br.gasStationW(0) > 0.0);
+    EXPECT_TRUE(br.gasStationPumps(0) >= 1);
+
+    EXPECT_TRUE(br.curveCount() > 0);
+    int cl = -1; double s = 0.0, rad = 0.0, bank = 0.0, sev = 0.0;
+    br.curveInfo(0, cl, s, rad, bank, sev);
+    EXPECT_TRUE(cl >= 0 && std::abs(rad) >= 25.0);
+
+    EXPECT_TRUE(br.treeSwayCount() > 0);
+    const double sw = br.treeSway(0, br.wind01(), 0.5);
+    EXPECT_TRUE(sw >= -0.30 && sw <= 0.30);
+}

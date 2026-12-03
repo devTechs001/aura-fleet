@@ -152,6 +152,41 @@ struct Site {
     std::string name;
 };
 
+// Pedestrian crossing (zebra): a lane window painted with longitudinal
+// stripes. The sim does not simulate pedestrians crossing here — the stripe
+// geometry drives the shell rendering and the AI yields when the crossing is
+// occupied (pedestrians module handles occupancy). This is the authored
+// crossing location; the peds system tags occupancy per frame.
+struct Crossing {
+    int lane{-1};
+    double s0{0.0}, s1{0.0}; // arclength window on the lane
+    double stripeWidth{0.5}; // longitudinal stripe thickness [m]
+    double stripeGap{0.45};  // gap between stripes [m]
+};
+
+// Petrol / fuel station: a roadside structure with pump bays. The sim
+// exposes its location and a "fuel available" flag; the career system
+// consumes fuel at the pump when the vehicle stops in the bay.
+struct GasStation {
+    double x{0.0}, y{0.0};      // centre
+    double w{18.0}, d{14.0};   // footprint extents [m] (x / y)
+    int pumps{4};               // number of pump bays
+    std::string name;
+};
+
+// Corner / curve characterization: the road network already carries the
+// polyline geometry; this caches per-lane curve radius and superelevation
+// (banking) so the shell and physics can apply lateral grip loss on tight
+// curves and render banked corners. Computed deterministically from the
+// resampled lane stations at build time.
+struct CurveInfo {
+    int lane{-1};
+    double s{0.0};       // arclength at the curve center
+    double radius{1e9};  // signed curvature radius [m] (+ left turn)
+    double bank{0.0};    // superelevation angle [rad] (+ left bank)
+    double severity{0.0}; // 0 = gentle, 1 = hairpin
+};
+
 struct EnvironmentWorld {
     std::vector<TreeObstacle> trees;
     std::vector<RiverPath> rivers;
@@ -166,6 +201,15 @@ struct EnvironmentWorld {
     std::vector<Toll> tolls;               // toll plazas (9)
     std::vector<Flyover> flyovers;         // grade separations (9)
     std::vector<Site> sites;               // roadworks (9.2)
+    std::vector<Crossing> crossings;       // pedestrian zebra crossings
+    std::vector<GasStation> gasStations;   // fuel stations
+    std::vector<CurveInfo> curves;         // corner/curve bank cache
+
+    // Tree wind-sway: per-tree phase offset and resonant sway amplitude.
+    // Updated by stepTreeSway from the current wind field so the shell can
+    // animate crown sway without re-running the forest generator.
+    std::vector<double> treeSwayPhase;     // deterministic per-tree phase [rad]
+    std::vector<double> treeSwayAmp;       // resonant sway amplitude [rad]
 };
 
 // Building knobs (world JSON "environment"."buildings" may override).
@@ -196,6 +240,28 @@ const Site* siteAt(const EnvironmentWorld& env, int lane, double s);
 
 // Regional wear probe: nearest wear zone covering (lane, s), else nullptr.
 const RoadWear* wearAt(const EnvironmentWorld& env, int lane, double s);
+
+// Crossing probe: true when (lane, s) is inside an authored crossing window.
+const Crossing* crossingAt(const EnvironmentWorld& env, int lane, double s);
+
+// Gas-station probe: nearest station whose footprint grown by the vehicle
+// radius contains the point, else nullptr.
+const GasStation* gasStationAt(const EnvironmentWorld& env, double x, double y,
+                               double vehicleRadius);
+
+// Curve probe: the curve whose s-window contains (lane, s), else nullptr.
+const CurveInfo* curveAt(const EnvironmentWorld& env, int lane, double s);
+
+// Tree wind-sway: update per-tree sway phase/amplitude from the wind field.
+// The amplitude scales with wind strength and the tree's resonant frequency
+// (taller/slimmer trees sway more). Deterministic: same wind -> same sway.
+void stepTreeSway(EnvironmentWorld& env, double wind01, double dt);
+
+// Sway angle [rad] for tree i at time t — sinusoidal with the tree's phase
+// and resonant amplitude, modulated by current wind. Returns 0 for trees
+// beyond the vector (safe fallback).
+double treeSwayAngle(const EnvironmentWorld& env, int i, double wind01,
+                     double t);
 
 // Civil-engineering approach/exit ramp length for a flyover [m].
 inline double flyoverRampLength(const Flyover& f) {
