@@ -520,7 +520,7 @@ CELL = 500.0
 cols = int(math.ceil((x1 - x0) / CELL))
 rows = int(math.ceil((y1 - y0) / CELL))
 terrain = {
-    "generate": True, "seed": 21.0, "amplitude": 210.0,
+    "generate": True, "seed": 21.0, "amplitude": 6.0,
     "baseFreq": 0.00035, "octaves": 5, "persistence": 0.5,
     "lacunarity": 2.0, "ridge": 0.55, "peakPower": 1.6,
     "cols": cols, "rows": rows, "cell": CELL,

@@ -9160,7 +9160,7 @@
   "terrain": {
     "generate": true,
     "seed": 21.0,
-    "amplitude": 210.0,
+    "amplitude": 6.0,
     "baseFreq": 0.00035,
     "octaves": 5,
     "persistence": 0.5,
