@@ -1824,6 +1824,15 @@ int SimLoopBridge::zoneCount() const {
     return static_cast<int>(job_.zones().size());
 }
 
+void SimLoopBridge::zoneForTest(int i, int& lane, double& s0, double& s1) const {
+    lane = -1; s0 = 0.0; s1 = 0.0;
+    const auto& zs = job_.zones();
+    if (i < 0 || i >= static_cast<int>(zs.size())) return;
+    lane = zs[static_cast<std::size_t>(i)].lane;
+    s0 = zs[static_cast<std::size_t>(i)].s0;
+    s1 = zs[static_cast<std::size_t>(i)].s1;
+}
+
 int SimLoopBridge::zoneType(int zone) const {
     const auto& zs = job_.zones();
     if (zone < 0 || zone >= static_cast<int>(zs.size())) return -1;

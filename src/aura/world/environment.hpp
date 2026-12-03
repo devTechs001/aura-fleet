@@ -217,6 +217,8 @@ struct BuildingConfig {
     int perZone{11};         // city blocks clustered around each service zone
     double zoneRadius{40.0}; // cluster spread around the zone midpoint
     double roadsideStride{220.0}; // metres between roadside structures
+    double maxRadius{1200.0}; // buildings must sit within this radius of the
+                              // world origin (safety bound; raise for large maps)
 };
 
 // Collision probe: circle vs the building footprints (grown by the vehicle
