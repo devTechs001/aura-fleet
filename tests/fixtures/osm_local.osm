@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Entirely SYNTHETIC topology test near a Nairobi origin. NOT real streets. -->
+<osm version="0.6" generator="AuraFleet synthetic fixture">
+  <node id="1" lat="-1.286389" lon="36.815000"/>
+  <node id="2" lat="-1.286389" lon="36.817223"><tag k="highway" v="traffic_signals"/></node>
+  <node id="3" lat="-1.286389" lon="36.820000"/>
+  <node id="4" lat="-1.284000" lon="36.817223"/>
+  <node id="5" lat="-1.289000" lon="36.817223"/>
+  <node id="6" lat="-1.288000" lon="36.819000"/>
+  <node id="7" lat="-1.285000" lon="36.819000"/>
+  <node id="8" lat="-1.287000" lon="36.814000"/>
+  <node id="9" lat="-1.287000" lon="36.814300"/>
+  <node id="10" lat="-1.287300" lon="36.814300"/>
+  <node id="11" lat="-1.287300" lon="36.814000"/>
+  <node id="12" lat="-1.289500" lon="36.814000"><tag k="amenity" v="fuel"/><tag k="name" v="Synthetic fuel POI"/></node>
+  <node id="13" lat="-1.285000" lon="36.812000"/>
+  <node id="14" lat="-1.285000" lon="36.822000"/>
+  <way id="100"><nd ref="1"/><nd ref="2"/><nd ref="3"/><tag k="highway" v="primary"/><tag k="name" v="Synthetic east-west"/><tag k="maxspeed" v="50"/><tag k="surface" v="asphalt"/><tag k="lanes" v="2"/><tag k="width" v="7"/></way>
+  <way id="101"><nd ref="2"/><nd ref="4"/><tag k="highway" v="residential"/><tag k="oneway" v="yes"/><tag k="maxspeed" v="20 mph"/></way>
+  <way id="102"><nd ref="5"/><nd ref="2"/><tag k="highway" v="service"/><tag k="oneway" v="-1"/><tag k="surface" v="gravel"/></way>
+  <!-- Crosses way 100 in XY without a shared node: MUST NOT connect. -->
+  <way id="103"><nd ref="6"/><nd ref="7"/><tag k="highway" v="secondary"/><tag k="bridge" v="yes"/><tag k="layer" v="1"/></way>
+  <way id="104"><nd ref="1"/><nd ref="5"/><tag k="highway" v="service"/><tag k="access" v="private"/></way>
+  <way id="200"><nd ref="8"/><nd ref="9"/><nd ref="10"/><nd ref="11"/><nd ref="8"/><tag k="building" v="commercial"/><tag k="building:levels" v="6"/><tag k="name" v="Synthetic building"/></way>
+  <way id="201"><nd ref="13"/><nd ref="14"/><tag k="waterway" v="stream"/><tag k="name" v="Synthetic stream"/></way>
+  <relation id="300"><member type="way" ref="100" role="from"/><member type="node" ref="2" role="via"/><member type="way" ref="101" role="to"/><tag k="type" v="restriction"/><tag k="restriction" v="no_left_turn"/></relation>
+</osm>

@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "id": "nairobi-cbd-github-mirror-2026-12-03",
+  "purpose": "Small source-shaped engineering draft; not a current or independently verified road map",
+  "url": "https://github.com/drwjkirkpatrick-web/ascii-city/blob/6f27db9bafe1ad6e4c229e72b3bd40da6634c0a0/ascii_city/data/nairobi_osm.json",
+  "apiUrl": "https://api.github.com/repos/drwjkirkpatrick-web/ascii-city/contents/ascii_city/data/nairobi_osm.json?ref=6f27db9bafe1ad6e4c229e72b3bd40da6634c0a0",
+  "repository": "drwjkirkpatrick-web/ascii-city",
+  "commit": "6f27db9bafe1ad6e4c229e72b3bd40da6634c0a0",
+  "sha256": "7343dd971f147d5380f63da0125e396c6a6dc4ccd75bdc05a34b8c2cbbc6a0b3",
+  "retrievedDate": "2026-12-03",
+  "originalOsmSnapshotDate": null,
+  "upstreamFileCommitDate": "2026-08-22T20:05:29Z",
+  "originalAttribution": "OpenStreetMap contributors (as attributed by the mirror repository)",
+  "dataLicense": "ODbL-1.0; retain original OSM attribution and derivative database obligations",
+  "licenseUrl": "https://www.openstreetmap.org/copyright",
+  "mirrorCodeLicense": "MIT (not a replacement for OSM data licensing)",
+  "originLatLon": [-1.286389, 36.817223],
+  "mirrorQueryBboxWsen": [36.81, -1.29, 36.825, -1.28],
+  "geometryBoundsNote": "Complete ways can extend outside the mirror's query box; do not clip their node sequences into straight substitutes",
+  "expectedInputNodes": 14564,
+  "expectedInputWays": 2224,
+  "limitations": [
+    "Third-party OSM-attributed mirror; original source snapshot date and independent geographic verification are unavailable",
+    "Restriction relations are absent: permitted turns and specialized vehicle access MUST be reviewed before driving/traffic use",
+    "Multipolygon relations are absent: unrepresented courtyards, holes and building relations may exist",
+    "Source geometry is historical and may not match current Nairobi construction or traffic operation",
+    "Building heights are source-tagged where available and otherwise explicitly inferred; facades are generic, not authentic landmarks"
+  ],
+  "storagePolicy": "Raw mirror, XML intermediate and compiled draft are local ignored artifacts; this manifest and acquisition/compilation code are versioned"
+}

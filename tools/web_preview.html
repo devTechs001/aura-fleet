@@ -37,6 +37,7 @@
 </head>
 <body>
 <canvas id="world"></canvas>
+<a id="sourceCredit2d" href="/survey" style="display:none;position:absolute;top:145px;left:10px;z-index:4;color:#b8e3d7;background:#102027;padding:6px;font-size:10px;max-width:360px">Source draft · provenance</a>
 
 <div id="hud" class="panel">
   <div class="row"><span class="lbl">speed</span><span id="auto">AUTOPILOT</span></div>
@@ -98,7 +99,7 @@ function resize(){ cv.width = innerWidth * devicePixelRatio;
   cv.height = innerHeight * devicePixelRatio; }
 addEventListener('resize', resize); resize();
 
-fetch('/world').then(r=>r.json()).then(w=>{ world = w; });
+fetch('/world').then(r=>r.json()).then(w=>{ world = w; if(w.sourceDraft){const credit=document.getElementById('sourceCredit2d');credit.style.display='block';credit.textContent=(w.sourceAttribution||'Local source draft')+(w.sourceAttribution?.includes('OpenStreetMap')?' · ODbL':'')+' · source terms / unreviewed ↗';} });
 
 async function tick(){
   try {
@@ -213,6 +214,13 @@ function draw(){
     });
     ctx.stroke();
   });
+  // Exact source-shaped ground-level building footprints, shared with C++.
+  for (const b of world.sourceBuildings || []) {
+    ctx.fillStyle='#66727d'; ctx.strokeStyle='#9daeb9';ctx.lineWidth=1;
+    ctx.beginPath();
+    b.footprint.forEach((pt,i)=>i?ctx.lineTo(tx(pt[0]),ty(pt[1])):ctx.moveTo(tx(pt[0]),ty(pt[1])));
+    ctx.closePath();ctx.fill();ctx.stroke();
+  }
   // trees
   for (const t of world.trees){
     ctx.fillStyle = t[2]===2 ? '#5a5f66' : (t[2]===1 ? '#1d3a1f' : '#27542a');

@@ -431,14 +431,23 @@ double flyoverElevationAt(const EnvironmentWorld& env, int lane, double s,
     return bestY;
 }
 
+PolygonContact buildingContact(const Building& b, double x, double y, double radius) {
+    if (!std::isfinite(x) || !std::isfinite(y) || !std::isfinite(radius) || radius<0) return {};
+    if (std::fabs(x-b.x)>0.5*b.w+radius || std::fabs(y-b.y)>0.5*b.h+radius) return {};
+    if (!b.footprint.empty()) return circlePolygonContact(b.footprint,x,y,radius);
+    const double cx=std::clamp(x,b.x-0.5*b.w,b.x+0.5*b.w);
+    const double cy=std::clamp(y,b.y-0.5*b.h,b.y+0.5*b.h);
+    if ((x-cx)*(x-cx)+(y-cy)*(y-cy)>=radius*radius) return {};
+    const double ox=0.5*b.w+radius-std::fabs(x-b.x);
+    const double oy=0.5*b.h+radius-std::fabs(y-b.y);
+    if (ox<oy) return {true,x>=b.x?1.0:-1.0,0,ox};
+    return {true,0,y>=b.y?1.0:-1.0,oy};
+}
+
 const Building* buildingAt(const EnvironmentWorld& env, double x, double y,
                            double vehicleRadius) {
-    for (const Building& b : env.buildings) {
-        const double cx = std::clamp(x, b.x - 0.5 * b.w, b.x + 0.5 * b.w);
-        const double cy = std::clamp(y, b.y - 0.5 * b.h, b.y + 0.5 * b.h);
-        const double dx = x - cx, dy = y - cy;
-        if (dx * dx + dy * dy < vehicleRadius * vehicleRadius) return &b;
-    }
+    for (const Building& b : env.buildings)
+        if (buildingContact(b,x,y,vehicleRadius).hit) return &b;
     return nullptr;
 }
 
@@ -931,6 +940,54 @@ bool loadEnvironment(const std::filesystem::path& path,
         if (world::JobSystem::loadZones(path, zones, zerr)) {
             generateBuildings(net, zones, bcfg, out);
         }
+    }
+
+    // Source-shaped simple building prisms. Reject invalid rings rather than
+    // replacing them with bounding boxes (which would fill streets/courtyards).
+    try {
+        if (env.contains("sourceBuildings")) {
+            const auto& buildings=env.at("sourceBuildings");
+            if (!buildings.is_array() || buildings.size()>10000) {
+                error="sourceBuildings must be an array with at most 10000 entries";
+                return false;
+            }
+            std::vector<std::string> ids;
+            for (const auto& item:buildings) {
+                Building b;
+                b.sourceId=item.at("sourceId").get<std::string>();
+                if (b.sourceId.empty() || std::find(ids.begin(),ids.end(),b.sourceId)!=ids.end()) {
+                    error="sourceBuildings has empty or duplicate sourceId"; return false;
+                }
+                ids.push_back(b.sourceId);
+                b.name=item.value("name",std::string{});
+                b.heightStatus=item.at("heightStatus").get<std::string>();
+                b.heightM=item.at("heightM").get<double>();
+                b.floors=item.value("floors",3);
+                b.kind=std::clamp(item.value("kind",0),0,7);
+                const auto& footprint=item.at("footprint");
+                if(!footprint.is_array() || footprint.size()<3 || footprint.size()>512) {
+                    error="source building footprint needs 3..512 points";return false;
+                }
+                for (const auto& p:footprint) {
+                    if (!p.is_array() || p.size()!=2) {error="invalid source building point"; return false;}
+                    b.footprint.push_back({p[0].get<double>(),p[1].get<double>()});
+                }
+                if (!validPolygon2(b.footprint) || !std::isfinite(b.heightM) ||
+                    b.heightM<0.5 || b.heightM>1000 || b.floors<1 || b.floors>200 || b.heightStatus.empty()) {
+                    error="invalid source building geometry/height: "+b.sourceId; return false;
+                }
+                double minX=b.footprint[0][0],maxX=minX,minY=b.footprint[0][1],maxY=minY;
+                for (const auto& p:b.footprint) {
+                    minX=std::min(minX,p[0]);maxX=std::max(maxX,p[0]);
+                    minY=std::min(minY,p[1]);maxY=std::max(maxY,p[1]);
+                }
+                b.x=(minX+maxX)*0.5;b.y=(minY+maxY)*0.5;
+                b.w=maxX-minX;b.h=maxY-minY;
+                out.buildings.push_back(std::move(b));
+            }
+        }
+    } catch (const std::exception& e) {
+        error=std::string("source building parse error: ")+e.what(); return false;
     }
 
     // Optional deterministic riparian trees: actual collision trunks are kept

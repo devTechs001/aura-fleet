@@ -20,6 +20,9 @@ jobs:
       - name: Unit tests
         run: ctest --test-dir build --output-on-failure
 
+      - name: Offline world tooling tests
+        run: python3 -m unittest discover -s tests -p 'test_*.py' -v
+
       - name: Headless scenario smoke tests
         run: |
           ./build/aura_sim_cli determinism

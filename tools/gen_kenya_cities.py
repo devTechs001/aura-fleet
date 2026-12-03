@@ -1,21 +1,13 @@
 #!/usr/bin/env python3
-"""Generate data/worlds/kenya_cities.json — a geographically faithful Kenyan
-city/road map built from researched real coordinates and the real A/B trunk
-road network.
+"""Generate the Kenya-inspired PROCEDURAL BLOCKOUT (not a reconstructed map).
 
-Geography sourced from research (GeoNames / Wikipedia / Britannica):
-- City coordinates (lat/lon) are the real surveyed positions.
-- Road corridors follow Kenya's Class A/B trunk network (A1, A2, A8/A104,
-  A109, A14, B5, ...).
-- Terrain regions: coast, eastern plateau, Rift Valley, central highlands,
-  western highlands.
+Approximate city anchors are retained for planning only. Straight interpolated
+corridors, oval city rings, generic buildings, water, terrain, bridges and tolls
+are fictional systems-test content. Nothing here verifies street alignments,
+legal routes, road widths, population or infrastructure placement.
 
-The sim works in a local metric frame, so real lat/lon is projected with an
-equirectangular projection and a compression scale (SCALE) so the whole
-country fits a driveable, renderable extent. Real coordinates are preserved
-in the JSON metadata ("geo") for accuracy/documentation.
-
-Run:  python3 tools/gen_kenya_cities.py
+For source-derived 1:1 local geometry use tools/import_osm_world.py and follow
+docs/WORLD_PIPELINE.md. Run this script to reproduce the legacy blockout.
 """
 import json
 import math
@@ -42,7 +34,7 @@ def project(lat, lon):
 
 
 # ---------------------------------------------------------------------------
-# Cities — real coordinates (GeoNames / researched). role drives building mix.
+# Cities — approximate planning anchors, not surveyed locations.
 # ---------------------------------------------------------------------------
 # id, name, lat, lon, population, zone_count (downtown density)
 CITIES = [
@@ -530,7 +522,7 @@ terrain = {
 # ---------------------------------------------------------------------------
 # Assemble the world JSON.
 # ---------------------------------------------------------------------------
-geo_cities = [{"id": k, "name": n, "lat": lat, "lon": lon, "population": p}
+geo_cities = [{"id": k, "name": n, "lat": lat, "lon": lon, "coordinateStatus": "approximate planning anchor"}
               for (k, n, lat, lon, p, _) in CITIES]
 geo_corridors = [{"name": c[0], "class": c[1], "waypoints": c[2]}
                  for c in CORRIDORS]
@@ -538,12 +530,11 @@ geo_corridors = [{"name": c[0], "class": c[1], "waypoints": c[2]}
 world = {
     "name": "kenya_cities",
     "description": (
-        "Geographically faithful Kenyan city/road map built from researched "
-        "real coordinates and the real A/B trunk road network. Cities include "
-        "Nairobi, Mombasa, Kisumu, Nakuru, Eldoret and others, connected by "
-        "the A1/A2/A8/A104/A109/A14/B5 corridors. Local sim frame is a "
-        "compressed equirectangular projection of real lat/lon; real "
-        "coordinates are preserved in the 'geo' metadata. Left-hand traffic."),
+        "Kenya-inspired PROCEDURAL BLOCKOUT at 1:10 distance compression. "
+        "Approximate city anchors with fictional oval streets, straight corridors, "
+        "generic buildings, terrain, rivers, tolls and bridges. NOT an accurate "
+        "road reconstruction, surveyed map or navigation dataset. Legacy road "
+        "references are illustrative and require current verification."),
     "trafficSide": "left",
     "lanes": lanes,
     "lights": [
@@ -574,6 +565,17 @@ world = {
     },
     "terrain": terrain,
     "geo": {
+        "validation": {
+            "status": "procedural-blockout",
+            "navigationReady": False,
+            "warnings": [
+                "City anchors are approximate; streets and junctions are fictional.",
+                "Straight-line corridors do not trace actual road alignments.",
+                "Bridge, toll, fuel, building and river placements are illustrative, not verified.",
+                "City-ring links may have endpoint gaps; do not use as a GIS topology reference.",
+                "Legacy road references and population values have not been validated.",
+            ],
+        },
         "projection": "equirectangular",
         "scale": SCALE,
         "referenceLat": REF_LAT,

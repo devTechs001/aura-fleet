@@ -1,9 +1,6 @@
-// Kenyan cities map (data/worlds/kenya_cities.json): a geographically
-// faithful reconstruction of real Kenyan cities and the A/B trunk road
-// network, built from researched coordinates. Verifies the world loads, the
-// road graph is connected, cities generate buildings (skyscrapers/malls),
-// and the environment features (rivers, crossings, gas, curves, terrain)
-// are populated.
+// Kenya-inspired procedural blockout regression tests. Approximate city
+// anchors are NOT evidence of surveyed streets or faithful infrastructure.
+// These tests check generated systems content, not geographic accuracy.
 #include <cmath>
 #include <vector>
 
@@ -45,7 +42,7 @@ AURA_TEST(kenya_cities_world_loads_with_trunk_network) {
                              true, err));
     // Kenya drives on the left.
     EXPECT_TRUE(br.leftHandTraffic());
-    // A real trunk network: many lanes across 7 corridors + city rings.
+    // A procedural trunk graph: many lanes across 7 corridors + city rings.
     EXPECT_TRUE(br.laneCount() >= 30);
     EXPECT_TRUE(br.zoneCount() > 0);
     EXPECT_TRUE(br.curveCount() > 0);
@@ -132,7 +129,7 @@ AURA_TEST(kenya_cities_trunk_corridors_reach_coast_and_lake) {
     br.stepFrame(1.0 / 60.0);
     // The graph must be non-trivial: a long trunk network with multiple
     // connected components is not expected; verify lane length is healthy.
-    // Mombasa Road (Nairobi->Mombasa) is a long A109 corridor.
+    // The blockout illustrates a Nairobi/coast corridor, not its real alignment.
     double maxLen = 0.0;
     for (int l = 0; l < br.laneCount(); ++l) {
         (void)l;

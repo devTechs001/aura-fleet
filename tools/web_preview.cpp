@@ -33,6 +33,7 @@
 #include <thread>
 #include <vector>
 
+#include <nlohmann/json.hpp>
 #include "aura/rt/paths.hpp"
 #include "aura/rt/vehicle_defs.hpp"
 #include "aura/world/audio_model.hpp"
@@ -52,6 +53,11 @@ std::string jsonEscape(const std::string& s) {
             out += c;
         } else if (c == '\n') {
             out += "\\n";
+        } else if (static_cast<unsigned char>(c)<0x20) {
+            constexpr char hex[]="0123456789abcdef";
+            out += "\\u00";
+            out += hex[(static_cast<unsigned char>(c)>>4)&15];
+            out += hex[static_cast<unsigned char>(c)&15];
         } else {
             out += c;
         }
@@ -230,6 +236,9 @@ struct GameServer {
     SimLoopBridge bridge;
     Autopilot ap;
     WorldCache wc;
+    std::string sourceWorldJson;
+    bool sourceDraft{false};
+    std::string sourceAttribution;
     std::string html3d;
     std::string html2d;
     std::string threeJs;
@@ -364,13 +373,39 @@ struct GameServer {
             else if (!w.empty() && w.find('/') == std::string::npos)
                 worldPath = "worlds/" + w + ".json";
         }
+        // Operator-selected local compiler output; never supplied by a browser.
+        const char* file = std::getenv("AURA_WORLD_FILE");
+        const bool sourceFileSelected = file && *file;
+        if (sourceFileSelected) worldPath = file;
+        // Unreviewed source drafts default to no AI traffic. The operator can
+        // explicitly override the count for controlled engineering tests.
+        int trafficCount = sourceFileSelected ? 0 : 14;
+        if (const char* count = std::getenv("AURA_TRAFFIC_COUNT")) {
+            char* end=nullptr;
+            const long parsed=std::strtol(count,&end,10);
+            if (!end || end==count || *end || parsed<0 || parsed>32) {
+                std::fprintf(stderr,"AURA_TRAFFIC_COUNT must be an integer 0..32\n"); return;
+            }
+            trafficCount=static_cast<int>(parsed);
+        }
         if (!bridge.loadWorld(
                 rt::paths::resolveData(worldPath),
-                rt::paths::resolveData(defPath(name)), 14, true, err)) {
+                rt::paths::resolveData(defPath(name)), trafficCount, true, err)) {
             std::fprintf(stderr, "loadWorld(%s) failed: %s\n", name.c_str(),
                          err.c_str());
             return;
         }
+        sourceWorldJson = readFileOr(rt::paths::resolveData(worldPath).string(), "{}");
+        sourceDraft=sourceFileSelected;
+        sourceAttribution="Unreviewed local draft; inspect data provenance";
+        const auto source=nlohmann::json::parse(sourceWorldJson,nullptr,false);
+        if (source.is_object() && source.contains("geo") && source["geo"].is_object() &&
+            source["geo"].contains("source") && source["geo"]["source"].is_object()) {
+            const auto& metadata=source["geo"]["source"];
+            if (metadata.contains("attribution") && metadata["attribution"].is_string())
+                sourceAttribution=metadata["attribution"].get<std::string>();
+        }
+        if (sourceDraft) autopilotEnabled=false;
         vehicleName = name;
         bridge.setCockpitTargets(-1.0, -1.0, -1.0, -1.0, -1, false, false,
                                  true); // release the parking brake
@@ -645,7 +680,10 @@ struct GameServer {
     std::string worldJson() {
         std::lock_guard<std::mutex> lock(mtx);
         std::ostringstream o;
-        o << "{\"trafficSide\":\"" << (bridge.leftHandTraffic() ? "left" : "right")
+        o.precision(12);
+        o << "{\"sourceDraft\":" << (sourceDraft ? "true" : "false")
+          << ",\"sourceAttribution\":\"" << jsonEscape(sourceAttribution)
+          << "\",\"trafficSide\":\"" << (bridge.leftHandTraffic() ? "left" : "right")
           << "\",\"vehicle\":\"" << jsonEscape(vehicleName)
           << "\",\"paint\":{\"r\":" << bridge.paintR()
           << ",\"g\":" << bridge.paintG()
@@ -831,6 +869,24 @@ struct GameServer {
             o << "[" << bx << "," << by << "," << bw << "," << bh << ","
               << bridge.buildingFloors(b2) << "," << bridge.buildingKind(b2)
               << "]";
+        }
+        o << "],\"sourceBuildings\":[";
+        bool firstSource=true;
+        for (int i=0;i<bridge.buildingCount();++i) {
+            const auto* b=bridge.sourceBuilding(i);
+            if (!b) continue;
+            if (!firstSource) o << ",";
+            firstSource=false;
+            o << "{\"index\":" << i << ",\"heightM\":" << b->heightM
+              << ",\"sourceId\":\"" << jsonEscape(b->sourceId)
+              << "\",\"name\":\"" << jsonEscape(b->name)
+              << "\",\"heightStatus\":\"" << jsonEscape(b->heightStatus)
+              << "\",\"footprint\":[";
+            for (std::size_t p=0;p<b->footprint.size();++p) {
+                if(p) o << ",";
+                o << "[" << b->footprint[p][0] << "," << b->footprint[p][1] << "]";
+            }
+            o << "]}";
         }
         o << "],\"lights\":[";
         for (int s = 0; s < bridge.streetlightCount(); ++s) {
@@ -1054,6 +1110,8 @@ struct GameServer {
           << bridge.ambientEnergy()  << ",\"moon\":{\"elev\":" << bridge.moonElevation() << ",\"phase\":" << bridge.moonPhase() << ",\"ill\":" << bridge.moonIllum() << ",\"light\":" << bridge.moonlight01()<< "}},\"weather\":{\"rain\":"
           << bridge.rain01() << ",\"fog\":" << bridge.fog01()
           << ",\"rainManual\":" << (bridge.rainManual() ? "true" : "false")
+          << ",\"regionalClimate\":" << (bridge.regionalClimateActive() ? "true" : "false")
+          << ",\"temperatureC\":" << bridge.airTemperatureC()
           << ",\"wetness\":" << bridge.surfaceWetness01()
           << ",\"cloud\":\"" << bridge.cloudRegime() << "\",\"snow\":" << bridge.snow01() << ",\"snowAcc\":" << bridge.snowAccum01() << ",\"wind\":" << bridge.wind01() << "},\"surf\":{\"t\":" << bridge.surfaceType()
           << ",\"n\":\"" << surfaceName(bridge.surfaceType())
@@ -1273,9 +1331,23 @@ void handle(int fd, const std::string& req) {
     if (route == "/" || route.rfind("/index", 0) == 0) {
         payload = readFileOr("tools/web_preview3d.html", g.html3d);
         type = "text/html; charset=utf-8";
+    } else if (route == "/survey") {
+        payload = readFileOr("tools/world_inspector.html", "World inspector missing");
+        type = "text/html; charset=utf-8";
+    } else if (route == "/survey-world") {
+        std::lock_guard<std::mutex> lock(g.mtx);
+        payload = g.sourceWorldJson;
+    } else if (route == "/survey-fixture") {
+        payload = readFileOr("tests/fixtures/osm_local.json", "{}");
+    } else if (route == "/world-pipeline") {
+        payload = readFileOr("docs/WORLD_PIPELINE.md", "Pipeline guide missing");
+        type = "text/plain; charset=utf-8";
     } else if (route.rfind("/2d", 0) == 0) {
         payload = g.html2d;
         type = "text/html; charset=utf-8";
+    } else if (route == "/source-building-mesh.js") {
+        payload = readFileOr("tools/source_building_mesh.js", "");
+        type = "application/javascript";
     } else if (route.rfind("/dsp-worklet.js", 0) == 0) {
         payload = readFileOr("tools/dsp_worklet.js", "");
         type = "application/javascript";
@@ -1518,6 +1590,16 @@ void handle(int fd, const std::string& req) {
         payload = "{\"ok\":true}";
     } else if (route.rfind("/env", 0) == 0) {
         std::lock_guard<std::mutex> lock(g.mtx);
+        const std::string climate = jStr("climate");
+        if (climate == "off") g.bridge.disableRegionalClimate();
+        else if (climate == "highlands" || climate == "coast" ||
+                 climate == "drylands" || climate == "lake") {
+            world::RegionalClimateConfig cfg;
+            if (climate == "coast") { cfg.region = world::ClimateRegion::Coast; cfg.elevationM = 20; }
+            if (climate == "drylands") { cfg.region = world::ClimateRegion::Drylands; cfg.elevationM = 600; }
+            if (climate == "lake") { cfg.region = world::ClimateRegion::LakeBasin; cfg.elevationM = 1130; }
+            g.bridge.setRegionalClimate(cfg);
+        }
         std::string preset = jStr("preset");
         if (preset.empty()) preset = jStr("tod");
         double hr = -1.0, rainV = -1.0, dayLen = -1.0;
@@ -1580,6 +1662,10 @@ int main() {
     if (g.threeJs.empty())
         std::fprintf(stderr, "WARNING: tools/web/three.min.js missing\n");
     g.load();
+    if(g.sourceWorldJson.empty()) {
+        std::fprintf(stderr,"World initialization failed; server was not started\n");
+        return 1;
+    }
     // Fixed-timestep sim thread: the game runs at real time regardless of
     // the client's poll rate.
     std::thread sim([] {

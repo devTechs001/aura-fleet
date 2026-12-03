@@ -32,6 +32,7 @@
 #include "aura/world/road_network.hpp"
 #include "aura/world/traffic_ai.hpp"
 #include "aura/world/weather.hpp"
+#include "aura/world/regional_climate.hpp"
 
 namespace aura::engine {
 
@@ -174,6 +175,17 @@ public:
     double rain01() const { return weather_.rain01; }
     double fog01() const { return weather_.fog01; }
     bool rainManual() const { return weather_.rainManual; }
+    // Opt-in, authored regional weather. Selecting a region releases manual
+    // overrides; subsequent manual rain/fog/snow/wind controls take precedence.
+    void setRegionalClimate(const world::RegionalClimateConfig& cfg) {
+        climateCfg_ = cfg;
+        weather_.regionalActive = true;
+        weather_.rainManual = weather_.fogManual = false;
+        weather_.snowManual = weather_.windManual = false;
+    }
+    void disableRegionalClimate() { weather_.regionalActive = false; }
+    bool regionalClimateActive() const { return weather_.regionalActive; }
+    double airTemperatureC() const { return conditions_.temperatureC; }
     double surfaceWetness01() const { return weather_.surfaceWetness01; }
     const char* cloudRegime() const {
         return world::cloudRegime(weather_.rain01, weather_.snow01);
@@ -193,6 +205,7 @@ public:
     void setWind01(double wind01) {
         if (!std::isfinite(wind01)) return;
         weather_.wind01 = std::clamp(wind01, 0.0, 1.0);
+        weather_.windManual = true;
     }
     int railEvents() const { return railEvents_; }
 
@@ -264,6 +277,11 @@ public:
     int buildingFloors(int i) const;
     int buildingKind(int i) const;
     int buildingHits() const { return buildingHits_; }
+    // Source prisms expose the exact collision ring and height to the shell.
+    const world::Building* sourceBuilding(int i) const {
+        if (i<0 || i>=buildingCount() || env_.buildings[i].footprint.empty()) return nullptr;
+        return &env_.buildings[i];
+    }
 
     // --- day/night (Phase 7.5) ----------------------------------------------
     double timeOfDayHours() const { return tod_.hours; }
@@ -300,6 +318,7 @@ public:
     void setWeatherFog(double fog01) {
         if (!std::isfinite(fog01)) return;
         weather_.fog01 = std::clamp(fog01, 0.0, 1.0);
+        weather_.fogManual = true;
         sky_ = world::computeSky(tod_, weather_.rain01, weather_.fog01, &todCfg_);
         weather_.darkness01 = sky_.darkness;
     }
@@ -468,6 +487,8 @@ public:
 private:
     world::RoadNetwork net_;
     world::Weather weather_;
+    world::RegionalClimateConfig climateCfg_;
+    world::RegionalConditions conditions_;
     world::TrafficAiTuning tune_;
     sim::VehicleParams aiParams_;
     sim::VehicleParams playerParams_; // carries the cargo mass when loaded

@@ -1,0 +1,11 @@
+{
+  "name": "synthetic-single-road-regression",
+  "description": "Synthetic one-road test fixture; not geographic data",
+  "trafficSide": "left",
+  "lanes": [
+    {"id": 0, "closed": false, "width": 7.0, "lanes": 2, "speedLimit": 8.33, "mu": 0.85, "biome": "connector", "surface": "asphalt", "points": [[0, 0], [200, 0]], "next": []}
+  ],
+  "zones": [],
+  "lights": [],
+  "environment": {"buildings": {"perZone": 0, "roadsideStride": 1000000000000}}
+}
