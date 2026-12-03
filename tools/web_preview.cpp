@@ -60,7 +60,7 @@ std::string jsonEscape(const std::string& s) {
 }
 
 std::string readFileOr(const std::string& path, const std::string& fallback) {
-    std::ifstream f(path);
+    std::ifstream f(path, std::ios::binary);
     if (!f) return fallback;
     std::stringstream ss;
     ss << f.rdbuf();
@@ -75,6 +75,8 @@ const char* surfaceName(int t) {
     case 3: return "dirt";
     case 4: return "mud";
     case 5: return "grass";
+    case 6: return "sand";
+    case 7: return "rock";
     }
     return "asphalt";
 }
@@ -664,7 +666,7 @@ struct GameServer {
             double x = 0.0, y = 0.0;
             bridge.treePose(t, x, y);
             if (t) o << ",";
-            o << "[" << x << "," << y << "," << bridge.treeKind(t) << "]";
+            o << "[" << x << "," << y << "," << bridge.treeKind(t) << "," << bridge.treeRadius(t) << "]";
         }
         o << "],\"rivers\":[";
         for (int r = 0; r < bridge.riverCount(); ++r) {
@@ -756,6 +758,12 @@ struct GameServer {
             o << "[" << fl << "," << fx << "," << fy << "," << (fs1 - fs0)
               << "," << fh << "," << fs0 << "," << fs1 << ","
               << bridge.flyoverRamp(i) << ",\"" << jsonEscape(bridge.flyoverName(i)) << "\"]";
+        }
+        o << "],\"terrainPatches\":[";
+        for (int i = 0; i < bridge.terrainPatchCount(); ++i) {
+            const auto* p = bridge.terrainPatch(i);
+            if (i) o << ",";
+            o << "[" << p->x << "," << p->y << "," << p->r << "," << static_cast<int>(p->surface) << "]";
         }
         o << "],\"mudpits\":[";
         for (int m = 0; m < bridge.mudCount(); ++m) {
@@ -913,7 +921,8 @@ struct GameServer {
           << sky[1] << "," << sky[2] << "],\"sun\":[" << sun[0] << ","
           << sun[1] << "," << sun[2] << "],\"ambE\":"
           << bridge.ambientEnergy() << "},\"weather\":{\"rain\":"
-          << bridge.rain01() << "},\"surf\":{\"t\":" << bridge.surfaceType()
+          << bridge.rain01() << ",\"wetness\":" << bridge.surfaceWetness01()
+          << ",\"cloud\":\"" << bridge.cloudRegime() << "\"},\"surf\":{\"t\":" << bridge.surfaceType()
           << ",\"n\":\"" << surfaceName(bridge.surfaceType())
           << "\",\"mu\":" << bridge.surfaceMu() << "},\"audio\":{\"cls\":\""
           << jsonEscape(bridge.playerClass()) << "\",\"fire\":"
@@ -1140,6 +1149,14 @@ void handle(int fd, const std::string& req) {
     } else if (route.rfind("/three.js", 0) == 0) {
         payload = g.threeJs;
         type = "application/javascript";
+    } else if (route.rfind("/environment/", 0) == 0) {
+        const std::string fname = route.substr(13);
+        const bool safe = !fname.empty() && fname.find("..") == std::string::npos &&
+                          fname.find('/') == std::string::npos &&
+                          fname.size() > 4 && fname.substr(fname.size() - 4) == ".jpg";
+        if (safe) payload = readFileOr("assets/environment/" + fname, "");
+        if (!payload.empty()) type = "image/jpeg";
+        else payload = "{\"err\":\"not found\"}";
     } else if (route.rfind("/blueprints/", 0) == 0) {
         std::string fname = route.substr(12);
         const std::size_t q = fname.find('?');

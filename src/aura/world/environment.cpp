@@ -66,6 +66,14 @@ double buildingRadius(const Building& b) {
 
 } // namespace
 
+const TerrainPatch* terrainPatchAt(const EnvironmentWorld& env, double x, double y) {
+    for (const TerrainPatch& p : env.terrainPatches) {
+        const double dx = x - p.x, dy = y - p.y;
+        if (dx * dx + dy * dy < p.r * p.r) return &p;
+    }
+    return nullptr;
+}
+
 const MudPatch* mudAt(const EnvironmentWorld& env, double x, double y) {
     for (const MudPatch& m : env.mudPatches) {
         const double dx = x - m.x, dy = y - m.y;
@@ -293,6 +301,7 @@ bool loadEnvironment(const std::filesystem::path& path,
     out.rivers.clear();
     out.streetlights.clear();
     out.buildings.clear();
+    out.terrainPatches.clear();
     out.mudPatches.clear();
     out.fords.clear();
     out.potholes.clear();
@@ -344,6 +353,19 @@ bool loadEnvironment(const std::filesystem::path& path,
     if (j.contains("environment") && j.at("environment").is_object()) {
         const json& env = j.at("environment");
         try {
+            if (env.contains("terrainPatches") && env.at("terrainPatches").is_array()) {
+                for (const json& pj : env.at("terrainPatches")) {
+                    TerrainPatch p;
+                    p.x = pj.at("x").get<double>(); p.y = pj.at("y").get<double>();
+                    p.r = pj.value("r", 10.0);
+                    const std::string type = pj.value("surface", std::string());
+                    if (std::isfinite(p.x) && std::isfinite(p.y) && std::isfinite(p.r) &&
+                        p.r > 1.0 && (type == "sand" || type == "rock")) {
+                        p.surface = surfaceFromString(type);
+                        out.terrainPatches.push_back(p);
+                    }
+                }
+            }
             if (env.contains("mudpits") && env.at("mudpits").is_array()) {
                 for (const json& mj : env.at("mudpits")) {
                     MudPatch m;

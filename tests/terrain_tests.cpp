@@ -91,3 +91,49 @@ AURA_TEST(bridge_drives_into_mud_and_counts_entry) {
     // (weak assertion: still moving forward but the entry happened).
     EXPECT_TRUE(br.playerSpeed() > 0.0);
 }
+
+AURA_TEST(authored_offroad_patches_have_real_surface_response) {
+    world::RoadNetwork net;
+    std::string err;
+    const auto path = rt::paths::resolveData("worlds/four_biome_loop.json");
+    EXPECT_TRUE(world::loadRoadNetwork(path, net, err));
+    world::EnvironmentWorld env;
+    EXPECT_TRUE(world::loadEnvironment(path, net, env, err));
+    EXPECT_TRUE(env.terrainPatches.size() == 2);
+    const auto* sand = world::terrainPatchAt(env, -320, -490);
+    const auto* rock = world::terrainPatchAt(env, -710, 100);
+    EXPECT_TRUE(sand && sand->surface == world::SurfaceType::Sand);
+    EXPECT_TRUE(rock && rock->surface == world::SurfaceType::Rock);
+    EXPECT_TRUE(world::terrainPatchAt(env, -320, -400) == nullptr);
+    const auto drySand = world::surfaceFromType(world::SurfaceType::Sand, 0.0);
+    const auto wetRock = world::surfaceFromType(world::SurfaceType::Rock, 1.0);
+    EXPECT_TRUE(drySand.rollScale > 1.0 && drySand.mu < 0.6);
+    EXPECT_TRUE(wetRock.roughness > drySand.roughness && wetRock.mu < 0.65);
+}
+
+AURA_TEST(bridge_player_reaches_authored_sand_surface) {
+    engine::SimLoopBridge br;
+    std::string err;
+    EXPECT_TRUE(br.loadWorld(rt::paths::resolveData("worlds/four_biome_loop.json"),
+                             rt::paths::resolveData("vehicles/rigid_truck.json"), 0, true, err));
+    br.setCockpitTargets(-1, -1, -1, -1, -1, false, false, true);
+    bool found = false;
+    bool turn = false;
+    for (int frame = 0; frame < 60 * 100; ++frame) {
+        double x = 0, y = 0, yaw = 0;
+        br.playerPose(x, y, yaw);
+        if (x > -340) turn = true;
+        double bearing = std::atan2((turn ? -490.0 : -600.0) - y, (turn ? -320.0 : -250.0) - x) - yaw;
+        while (bearing > M_PI) bearing -= 2 * M_PI;
+        while (bearing < -M_PI) bearing += 2 * M_PI;
+        br.setPlayerInputsRaw(0.65, turn && br.playerSpeed() > 8 ? 0.25 : 0, std::clamp(bearing * 1.8, -0.65, 0.65));
+        br.stepFrame(1.0 / 60.0);
+        if (br.surfaceType() == static_cast<int>(world::SurfaceType::Sand)) {
+            EXPECT_TRUE(br.surfaceMu() < 0.6);
+            found = true;
+            break;
+        }
+    }
+    if (!found) { double x=0,y=0,yaw=0; br.playerPose(x,y,yaw); std::printf("      sand debug x=%.2f y=%.2f yaw=%.2f speed=%.2f surface=%d hits=%d\n", x,y,yaw,br.playerSpeed(),br.surfaceType(),br.buildingHits()); }
+    EXPECT_TRUE(found);
+}

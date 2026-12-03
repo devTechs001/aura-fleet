@@ -169,13 +169,20 @@ public:
     double surfaceSpray() const { return surface_.spray; }
     bool onBridge() const;
     double rain01() const { return weather_.rain01; }
+    double surfaceWetness01() const { return weather_.surfaceWetness01; }
+    const char* cloudRegime() const { return world::cloudRegime(weather_.rain01); }
     int railEvents() const { return railEvents_; }
 
     // --- environment (Phase 7.4): trees, forests, rivers ---------------------
     int treeCount() const { return static_cast<int>(env_.trees.size()); }
     // World pose of tree `tree` (x, y) into the out params.
     void treePose(int tree, double& x, double& y) const;
+    int terrainPatchCount() const { return static_cast<int>(env_.terrainPatches.size()); }
+    const world::TerrainPatch* terrainPatch(int i) const {
+        return i >= 0 && i < terrainPatchCount() ? &env_.terrainPatches[static_cast<std::size_t>(i)] : nullptr;
+    }
     int treeKind(int tree) const;
+    double treeRadius(int tree) const;
     int riverCount() const { return static_cast<int>(env_.rivers.size()); }
     // Flat [x0, y0, ...] flow polyline for river `river`.
     std::vector<double> riverPoly(int river) const;
