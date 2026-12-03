@@ -13,6 +13,7 @@
 #include <vector>
 
 #include "aura/sim/vehicle_sim.hpp"
+#include "aura/sim/road_suspension.hpp"
 #include "aura/world/audio_model.hpp"
 #include "aura/world/camera_rig.hpp"
 #include "aura/world/career.hpp"
@@ -187,6 +188,17 @@ public:
     // Flat [x0, y0, ...] flow polyline for river `river`.
     std::vector<double> riverPoly(int river) const;
     double riverWidth(int river) const;
+    double riverFlowSpeed(int river) const;
+    int speedHumpCount() const { return static_cast<int>(env_.speedHumps.size()); }
+    const world::SpeedHump* speedHump(int i) const {
+        return i >= 0 && i < speedHumpCount() ? &env_.speedHumps[static_cast<std::size_t>(i)] : nullptr;
+    }
+    std::vector<double> speedHumpPoly(int i) const;
+    double playerRoadWheelHeight(int corner) const {
+        return corner >= 0 && corner < 4 ? roadWheelHeight_[static_cast<std::size_t>(corner)] : 0.0;
+    }
+    double playerRoadHeave() const { return roadSuspension_.heave; }
+    double playerRoadPitch() const { return roadSuspension_.pitch; }
     int treeHits() const { return treeHits_; }
     bool waterContact() const { return waterContact_; }
     int waterEntries() const { return waterEntries_; }
@@ -456,6 +468,8 @@ private:
     bool potholeContact_{false};
     double potholeJolt_{0.0}; // decaying suspension jolt -> camera shake
     double lastImpactVn_{0.0}; // normal impact speed of the latest hit
+    sim::RoadSuspension roadSuspension_{};
+    std::array<double, 4> roadWheelHeight_{};
     double playerElevation_{0.0};
     double playerSlopeRad_{0.0};
     bool jointContact_{false};

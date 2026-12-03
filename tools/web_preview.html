@@ -173,6 +173,13 @@ function draw(){
     });
     ctx.stroke();
   }
+  // Mark the raised features shown in the 3D road profile.
+  for (const h of world.speedHumps || []) {
+    const p = h.pts[Math.floor(h.pts.length / 2)];
+    if (!p) continue;
+    ctx.fillStyle = '#f2d99a'; ctx.beginPath();
+    ctx.arc(tx(p[0]), ty(p[1]), Math.max(2, 1.2*s), 0, Math.PI*2); ctx.fill();
+  }
   // bridges: deck + rails on top
   for (const b of world.bridges){
     ctx.strokeStyle='#6b7078'; ctx.lineWidth = 3.4*s;

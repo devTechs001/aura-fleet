@@ -74,8 +74,8 @@ void stepVehicle(const VehicleParams& p, VehicleState& s,
     const double cosS = std::cos(s.slopeAngle);
     const double dFz = p.mass * s.ax * p.hcg / L; // + accel -> rear
     double Fz[2] = {
-        std::max(kMinLoad, p.mass * kG * (p.b * cosS - p.hcg * sinS) / L - dFz),
-        std::max(kMinLoad, p.mass * kG * (p.a * cosS + p.hcg * sinS) / L + dFz)};
+        std::max(kMinLoad, p.mass * kG * (p.b * cosS - p.hcg * sinS) / L - dFz + s.roadLoadDelta[0]),
+        std::max(kMinLoad, p.mass * kG * (p.a * cosS + p.hcg * sinS) / L + dFz + s.roadLoadDelta[1])};
     for (int i = 0; i < 2; ++i) s.lastFz[i] = Fz[i];
 
     // Lateral load share per side: ay>0 (turning right) loads the LEFT side.

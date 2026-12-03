@@ -186,7 +186,12 @@
     border:1px solid #26384d; border-radius:9px; overflow:hidden;
     background:#0f1722; cursor:pointer;
   }
-  .bpCard img { width:100%; height:94px; object-fit:cover; display:block; }
+  button.bpCard { padding:0; text-align:left; font:inherit; width:100%; color:inherit; }
+  .bpCard:hover, .bpCard:focus-visible { border-color:#69b8ff; outline:2px solid #69b8ff; }
+  .bpCard img { width:100%; height:94px; object-fit:contain; background:#080d15; display:block; }
+  .bpFilters { display:flex; gap:6px; margin:8px 0; }
+  .bpFilters input, .bpFilters select { min-width:0; flex:1; background:#0f1722; color:#d7e6f5; border:1px solid #354b62; border-radius:6px; padding:7px; }
+  .bpNote { color:#a8c2dc; font:10.5px/1.4 ui-monospace,monospace; margin:6px 0 9px; }
   .bpCard .bpCap { padding:5px 7px; font-size:10.5px; color:#b8cde4; line-height:1.25; }
 
   #bpModal {
@@ -412,6 +417,7 @@
         <button class="actBtn" data-viewpoint="0"><span>Highway Flyover</span></button>
         <button class="actBtn" data-viewpoint="1"><span>Forest Road</span></button>
         <button class="actBtn" data-viewpoint="2"><span>River Bridge</span></button>
+        <button class="actBtn" data-viewpoint="3"><span>Village Speed Hump</span></button>
       </div>
       <div class="secTitle">Time of Day (Sun · Moon · Stars · Clouds)</div>
       <div class="ctrlGrid3" id="todBar">
@@ -444,7 +450,22 @@
 
     <!-- TAB 5: SAVED REFERENCE BLUEPRINTS -->
     <div class="tabPane" id="tab-blueprints">
-      <div class="secTitle">18 Saved Engineering Reference Blueprints (Click to Zoom)</div>
+      <div class="secTitle">Vehicle &amp; Parts Reference Catalogue</div>
+      <p class="bpNote">Visual design references, not manufacturing drawings. Rights are unverified; clear permission before redistribution or reuse.</p>
+      <div class="bpFilters">
+        <input id="bpSearch" type="search" placeholder="Search references" aria-label="Search references">
+        <select id="bpCategory" aria-label="Reference category">
+          <option value="all">All categories</option>
+          <option value="cockpits">Cockpits &amp; controls</option>
+          <option value="gauges">Instrument clusters</option>
+          <option value="engines">Engines</option>
+          <option value="wheels">Wheels &amp; brakes</option>
+          <option value="coach">Coach interiors &amp; doors</option>
+          <option value="vehicles">Vehicle exteriors &amp; assemblies</option>
+          <option value="concepts">Concepts &amp; inspiration</option>
+        </select>
+      </div>
+      <div class="bpNote" id="bpCount" aria-live="polite"></div>
       <div class="bpGrid" id="bpGrid"></div>
     </div>
 
@@ -1104,7 +1125,8 @@ let scenicIndex = 0;
 const scenicViews = [
   { pos: [-300, 38, 690], target: [-188, 5, 600] },
   { pos: [-710, 35, -130], target: [-800, 4, -200] },
-  { pos: [60, 40, -700], target: [150, 2, -600] }
+  { pos: [60, 40, -700], target: [150, 2, -600] },
+  { pos: [324, 7, -612], target: [310, 0, -600] }
 ];
 let rmbDown = false;
 const orbit = { relYaw: Math.PI, pitch: 0.24, dist: 17 };
@@ -1283,9 +1305,23 @@ function buildWorld(w) {
     scene.add(ridge);
   }
 
-  // Rivers are a visual overlay on the planar terrain; widths match the
-  // simulation's water corridor. Roads and bridge decks render above water.
-  const riverMat = new THREE.MeshStandardMaterial({ color: 0x426f72, roughness: 0.28, metalness: 0.08 });
+  // Animated directional ripples travel along each river polyline. This is a
+  // procedural shading approximation, not a fluid solver or terrain carving.
+  window._riverFlows = [];
+  function rippleNormalTexture() {
+    const n = 128, data = new Uint8Array(n*n*4);
+    for (let y=0; y<n; y++) for (let x=0; x<n; x++) {
+      const u=x/n*Math.PI*2, v=y/n*Math.PI*2;
+      const dx=0.20*Math.cos(3*u+8*v)+0.12*Math.cos(5*u-3*v);
+      const dy=0.20*Math.cos(3*u+8*v)+0.08*Math.cos(5*u-3*v);
+      const l=Math.hypot(dx,dy,1), k=(y*n+x)*4;
+      data[k]=Math.round(127.5*(1-dx/l)); data[k+1]=Math.round(127.5*(1-dy/l));
+      data[k+2]=Math.round(127.5*(1+1/l)); data[k+3]=255;
+    }
+    const tex=new THREE.DataTexture(data,n,n,THREE.RGBAFormat);
+    tex.wrapS=tex.wrapT=THREE.RepeatWrapping; tex.needsUpdate=true;
+    return tex;
+  }
   const bankMat = new THREE.MeshStandardMaterial({ map: environmentTexture('gravel01_c.jpg', true, 2, 1), color: 0x8b8974, roughness: 1 });
   for (const [ri, r] of (w.rivers || []).entries()) {
     const pts = [];
@@ -1293,7 +1329,11 @@ function buildWorld(w) {
     if (pts.length < 2) continue;
     const width = (w.riverWidths || [])[ri] || 8;
     scene.add(ribbon(pts, width + 3, 0, -0.068, { material: bankMat, uvScale: 0.08 }));
-    scene.add(ribbon(pts, width, 0, -0.055, { material: riverMat }));
+    const normalMap = rippleNormalTexture();
+    const mat = new THREE.MeshStandardMaterial({ color: 0x527b77, roughness: 0.24,
+      metalness: 0, normalMap, normalScale: new THREE.Vector2(0.19, 0.19) });
+    scene.add(ribbon(pts, width, 0, -0.055, { material: mat, uvScale: 0.08 }));
+    window._riverFlows.push({ texture: normalMap, speed: (w.riverFlowSpeeds || [])[ri] ?? 0.5 });
   }
 
   // Lanes by surface: textured aggregate asphalt + raised concrete curbs + lane dividers + sign gantries
@@ -1443,6 +1483,44 @@ function buildWorld(w) {
     }
   });
 
+  // Same sampled cosine profile used by the axle road-contact query. The
+  // extra 5 mm keeps the mesh from z-fighting with the underlying road.
+  const humpMat = new THREE.MeshStandardMaterial({ map: asphaltTexPaved, roughness: 0.9 });
+  const humpMark = new THREE.MeshBasicMaterial({ color: 0xe7d9a6 });
+  const warningMat = new THREE.MeshStandardMaterial({ color: 0xe5b92e, roughness: 0.7, side: THREE.DoubleSide });
+  const warningInk = new THREE.LineBasicMaterial({color:0x25251e});
+  const warningPost = new THREE.MeshStandardMaterial({color:0x747d80, roughness:0.7});
+  for (const h of w.speedHumps || []) {
+    const lane = w.lanes[h.lane];
+    if (!lane || h.pts.length < 2) continue;
+    const points = h.pts.map((p, i) => [p[0], p[1], i * h.length / (h.pts.length - 1), p[2]]);
+    const mesh = ribbon(points, Math.max(0.1, lane.w - 0.3), 0, 0.005, {material: humpMat, uvScale: 0.09});
+    mesh.userData.type = 'speedHump'; scene.add(mesh);
+    // Narrow high-visibility bands follow the actual raised surface.
+    for (const off of [-lane.w * 0.3, 0, lane.w * 0.3])
+      scene.add(ribbon(offsetPts(points, off), 0.20, 0, 0.012, {material: humpMark}));
+    const first=h.pts[0], last=h.pts[h.pts.length-1], mid=h.pts[Math.floor(h.pts.length/2)];
+    const dx=last[0]-first[0], dy=last[1]-first[1], len=Math.hypot(dx,dy)||1;
+    for (const side of [-1,1]) {
+      const sign=new THREE.Group();
+      const pole=new THREE.Mesh(new THREE.CylinderGeometry(0.04,0.04,2.5,6),warningPost);
+      pole.position.y=1.25; sign.add(pole);
+      const board=new THREE.Mesh(new THREE.PlaneGeometry(0.9,0.9),warningMat);
+      board.position.y=2.35; board.rotation.z=Math.PI/4; sign.add(board);
+      const line=new THREE.BufferGeometry().setFromPoints([
+        new THREE.Vector3(-0.34,2.22,0.01),new THREE.Vector3(-0.22,2.22,0.01),
+        new THREE.Vector3(-0.14,2.38,0.01),new THREE.Vector3(0,2.43,0.01),
+        new THREE.Vector3(0.14,2.38,0.01),new THREE.Vector3(0.22,2.22,0.01),
+        new THREE.Vector3(0.34,2.22,0.01)]);
+      sign.add(new THREE.Line(line,warningInk));
+      const lateral=side*(lane.w/2+1.1), along=side*28;
+      sign.position.set(mid[0]+dx/len*along-dy/len*lateral,0,
+                        -(mid[1]+dy/len*along+dx/len*lateral));
+      sign.rotation.y=Math.atan2(dy,dx)+side*Math.PI/2;
+      scene.add(sign);
+    }
+  }
+
   // Multi-Span Steel-Arch & Cable-Stayed Bridges across rivers
   const archSteelM = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.72, roughness: 0.28 });
   for (const b of w.bridges) {
@@ -1519,7 +1597,38 @@ function buildWorld(w) {
   // Vegetation uses the same tree positions and trunk radii as collision.
   // Branches and crowns sway visually; trunks remain fixed collision obstacles.
   const bark = new THREE.MeshStandardMaterial({ map: environmentTexture('wood01_c.jpg', true, 1, 2), color: 0x896c4f, roughness: 1 });
-  const foliage = [0x42683a, 0x537741, 0x345b33, 0x718552].map(c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.96, flatShading: true }));
+  // Dense leaf-sized dapple breaks up the geometric canopy at close range.
+  const leafCanvas = document.createElement('canvas'); leafCanvas.width = leafCanvas.height = 128;
+  const leafCtx = leafCanvas.getContext('2d'); leafCtx.fillStyle = '#779169'; leafCtx.fillRect(0,0,128,128);
+  for (let i=0; i<650; i++) {
+    const x=detailNoise(i, 1)*128, y=detailNoise(i, 2)*128;
+    const light=Math.floor(75+detailNoise(i,3)*100);
+    leafCtx.fillStyle=`rgb(${Math.floor(light*0.77)},${light},${Math.floor(light*0.64)})`;
+    leafCtx.save(); leafCtx.translate(x,y); leafCtx.rotate(detailNoise(i,4)*Math.PI);
+    leafCtx.beginPath(); leafCtx.ellipse(0,0,1.8+detailNoise(i,5)*2,0.9,0,0,Math.PI*2); leafCtx.fill(); leafCtx.restore();
+  }
+  const leafTex = new THREE.CanvasTexture(leafCanvas); leafTex.encoding = THREE.sRGBEncoding;
+  leafTex.wrapS = leafTex.wrapT = THREE.RepeatWrapping; leafTex.repeat.set(2,2);
+  const foliage = [0x6d9a5b, 0x7fae67, 0x567e50, 0xa0ac78].map(c => new THREE.MeshStandardMaterial({ map: leafTex, color: c, roughness: 0.96 }));
+  // Alpha-cut leaf clusters retain a finer, irregular crown silhouette.
+  const twigCanvas = document.createElement('canvas'); twigCanvas.width=twigCanvas.height=128;
+  const tc=twigCanvas.getContext('2d'); tc.strokeStyle='#66543a'; tc.lineWidth=2;
+  tc.beginPath(); tc.moveTo(64,125); tc.lineTo(64,16); tc.stroke();
+  for (let i=0;i<48;i++) {
+    const x=16+detailNoise(i, 14)*96, y=10+detailNoise(i, 15)*105;
+    const shade=Math.floor(70+detailNoise(i, 16)*65);
+    tc.fillStyle=`rgb(${Math.floor(shade*0.65)},${shade},${Math.floor(shade*0.50)})`;
+    tc.save(); tc.translate(x,y); tc.rotate((detailNoise(i,17)-0.5)*2);
+    tc.beginPath(); tc.ellipse(0,0,7+detailNoise(i,18)*6,3+detailNoise(i,19)*3,0,0,Math.PI*2); tc.fill(); tc.restore();
+  }
+  const twigTex=new THREE.CanvasTexture(twigCanvas); twigTex.encoding=THREE.sRGBEncoding;
+  const twigMat=new THREE.MeshStandardMaterial({map:twigTex, side:THREE.DoubleSide, alphaTest:0.5, roughness:1});
+  const twigGeo=new THREE.BufferGeometry();
+  twigGeo.setAttribute('position',new THREE.Float32BufferAttribute([
+    -1.4,-1,0, 1.4,-1,0, 1.4,1.2,0, -1.4,1.2,0,
+    0,-1,-1.4, 0,-1,1.4, 0,1.2,1.4, 0,1.2,-1.4],3));
+  twigGeo.setAttribute('uv',new THREE.Float32BufferAttribute([0,0,1,0,1,1,0,1,0,0,1,0,1,1,0,1],2));
+  twigGeo.setIndex([0,1,2,0,2,3,4,5,6,4,6,7]); twigGeo.computeVertexNormals();
   const rockMat = new THREE.MeshStandardMaterial({ map: environmentTexture('rocks01_c.jpg', true), roughness: 1 });
   const trunkG = new THREE.CylinderGeometry(0.75, 1, 1, 8);
   const boughG = new THREE.CylinderGeometry(0.08, 0.18, 1, 6);
@@ -1536,6 +1645,7 @@ function buildWorld(w) {
     const group = new THREE.Group(); group.position.set(t[0], 0, -t[1]); scene.add(group);
     const tr = new THREE.Mesh(trunkG, bark); tr.scale.set(radius, height * 0.67, radius); tr.position.y = height * 0.335; group.add(tr);
     const crown = new THREE.Group(); crown.position.y = height * 0.52; group.add(crown);
+    const branchGroups = [];
     if (t[2] === 1) {
       for (let j = 0; j < 4; j++) {
         const leaves = new THREE.Mesh(coneG, foliage[(ti + j) % 3]);
@@ -1545,17 +1655,20 @@ function buildWorld(w) {
     } else {
       for (let j = 0; j < 7; j++) {
         const ang = j * Math.PI * 2 / 7, len = 1.5 + detailNoise(ti * 9 + j, 4);
+        const branchGroup = new THREE.Group(); crown.add(branchGroup); branchGroups.push(branchGroup);
         const branch = new THREE.Mesh(boughG, bark);
         branch.scale.y = len; branch.position.set(Math.cos(ang) * len * 0.35, 0.3 + (j % 2) * 0.45, Math.sin(ang) * len * 0.35);
-        branch.rotation.set(Math.sin(ang) * 0.9, 0, -Math.cos(ang) * 0.9); crown.add(branch);
+        branch.rotation.set(Math.sin(ang) * 0.9, 0, -Math.cos(ang) * 0.9); branchGroup.add(branch);
         const leaves = new THREE.Mesh(leafG, foliage[(j + ti) % foliage.length]);
         leaves.position.set(Math.cos(ang) * len * 0.75, 0.8 + (j % 3) * 0.38, Math.sin(ang) * len * 0.75);
         leaves.scale.set(1.0 + seed * 0.5, 0.72 + detailNoise(ti, j) * 0.35, 0.95 + detailNoise(j, ti) * 0.38);
-        leaves.rotation.set(detailNoise(j, ti + 3) * 0.3, ang, detailNoise(ti, j + 5) * 0.3); crown.add(leaves);
+        leaves.rotation.set(detailNoise(j, ti + 3) * 0.3, ang, detailNoise(ti, j + 5) * 0.3); branchGroup.add(leaves);
+        const twigs=new THREE.Mesh(twigGeo,twigMat); twigs.position.copy(leaves.position);
+        twigs.rotation.y=ang + seed; twigs.scale.setScalar(0.8+0.25*seed); branchGroup.add(twigs);
       }
       const top = new THREE.Mesh(leafG, foliage[ti % foliage.length]); top.position.y = 2; top.scale.set(1.6, 1.2, 1.4); crown.add(top);
     }
-    windTrees.push({ crown, phase: ti * 1.7 });
+    windTrees.push({ crown, branches: branchGroups, phase: ti * 1.7 });
   }
 
   // Instanced roadside tufts, with short mown verge and taller outer clumps.
@@ -1587,6 +1700,17 @@ function buildWorld(w) {
     -0.18,0,-0.18, 0.18,0,0.18, -0.12,0.65,0.06
   ], 3)); tuftG.setIndex([0,1,2,3,4,5,6,7,8]); tuftG.computeVertexNormals();
   const tuftMat = new THREE.MeshStandardMaterial({ color: 0x819356, side: THREE.DoubleSide, roughness: 1 });
+  window._grassWindUniform = { value: 0 };
+  tuftMat.onBeforeCompile = shader => {
+    shader.uniforms.grassTime = window._grassWindUniform;
+    shader.vertexShader = 'uniform float grassTime;\n' + shader.vertexShader;
+    shader.vertexShader = shader.vertexShader.replace('#include <begin_vertex>', `
+      #include <begin_vertex>
+      #ifdef USE_INSTANCING
+      float gust = sin(grassTime * 1.1 + instanceMatrix[3].x * 0.035 + instanceMatrix[3].z * 0.02);
+      transformed.x += gust * 0.10 * position.y * position.y;
+      #endif`);
+  };
   const placements = [];
   for (let i = 0; i < 5200; i++) {
     const lane = w.lanes[i % w.lanes.length], pts = lane.pts;
@@ -1652,49 +1776,46 @@ function buildWorld(w) {
         { color: 0xdbeafe, size: 2.3, transparent: true, opacity: 0, fog: false, sizeAttenuation: false }));
     scene.add(starPts);
 
-    // 22 Volumetric 3D Multi-Puff Cumulus Clouds (respond to dawn/dusk/night/storm tint!)
-    cloudGrp = new THREE.Group();
-    const cloudPuffMat = new THREE.MeshLambertMaterial({
-      color: 0xffffff, emissive: 0x7e8c9c, emissiveIntensity: 0.48,
-      transparent: true, opacity: 0.72, fog: false
-    });
-    window._cloudMat = cloudPuffMat;
-    const puffGeo = new THREE.SphereGeometry(1, 14, 10);
-    const puffPos = puffGeo.attributes.position;
-    for (let v = 0; v < puffPos.count; v++)
-      puffPos.setY(v, Math.max(-0.28, puffPos.getY(v)));
-    puffGeo.computeVertexNormals();
-    for (let i = 0; i < 22; i++) {
-      const cl = new THREE.Group();
-      const baseScale = 22 + (i % 5) * 9;
-      const lobes = [
-        [0, 0, 0, 1.35, 0.52, 0.95],
-        [-0.85, -0.028, 0.18, 0.95, 0.42, 0.78],
-        [0.90, -0.022, -0.14, 1.02, 0.44, 0.82],
-        [0.18, 0.24, 0.08, 0.84, 0.48, 0.72]
-      ];
-      for (const [lx, ly, lz, sx, sy, sz] of lobes) {
-        const m = new THREE.Mesh(puffGeo, cloudPuffMat);
-        m.position.set(lx * baseScale, ly * baseScale, lz * baseScale);
-        m.scale.set(sx * baseScale, sy * baseScale, sz * baseScale);
-        cl.add(m);
+    // Soft, camera-facing cloud impostors replace the faceted solid puffs.
+    // Their altitudes are scenic scale, not an atmospheric simulation.
+    const cloudCanvas = document.createElement('canvas');
+    cloudCanvas.width=256; cloudCanvas.height=128;
+    const cc=cloudCanvas.getContext('2d'), img=cc.createImageData(256,128);
+    const lobes=[[0.20,0.61,0.17,0.29],[0.36,0.46,0.19,0.37],
+      [0.53,0.39,0.20,0.43],[0.69,0.50,0.18,0.34],[0.82,0.62,0.14,0.24]];
+    for (let y=0;y<128;y++) for (let x=0;x<256;x++) {
+      let shape=0;
+      for (const [cx,cy,rx,ry] of lobes) {
+        const dx=(x/256-cx)/rx, dy=(y/128-cy)/ry;
+        shape=Math.max(shape, 1-Math.sqrt(dx*dx+dy*dy));
       }
-      cl.position.set(-1050 + ((i * 211) % 2100), 108 + (i % 4) * 18, -850 + ((i * 347) % 1700));
-      cl.userData.spd = 1.4 + (i % 5) * 0.55;
-      cl.userData.type = 'cumulus';
-      cloudGrp.add(cl);
+      const noise=(detailNoise(Math.floor(x/4)+Math.floor(y/4)*73, 9)-0.5)*0.12;
+      const alpha=Math.max(0,Math.min(1,(shape+noise)*4));
+      const shade=Math.round(250-30*Math.max(0,(y/128-0.4)));
+      const k=(y*256+x)*4; img.data[k]=shade; img.data[k+1]=shade;
+      img.data[k+2]=Math.min(255,shade+2); img.data[k+3]=Math.round(alpha*210);
     }
-    // Layered rain cloud banks (stylized in-scene, not literal cloud altitude).
-    const overcastMat = new THREE.MeshLambertMaterial({ color: 0x9caab5, transparent: true, opacity: 0.8, fog: false, depthWrite: false });
+    cc.putImageData(img,0,0);
+    const cloudTex = new THREE.CanvasTexture(cloudCanvas); cloudTex.encoding=THREE.sRGBEncoding;
+    cloudGrp = new THREE.Group();
+    const cloudPuffMat = new THREE.SpriteMaterial({ map: cloudTex, color: 0xffffff,
+      transparent: true, opacity: 0.8, depthWrite: false, fog: false });
+    window._cloudMat = cloudPuffMat;
+    for (let i=0;i<32;i++) {
+      const cl=new THREE.Group(), sprite=new THREE.Sprite(cloudPuffMat);
+      const size=90+(i%5)*22;
+      sprite.scale.set(size*2.0,size*0.75,1); cl.add(sprite);
+      cl.position.set(-1050+((i*211)%2100), 145+(i%5)*22, -850+((i*347)%1700));
+      cl.userData.spd=1.4+(i%5)*0.55; cl.userData.type='cumulus'; cloudGrp.add(cl);
+    }
+    const overcastMat = new THREE.SpriteMaterial({ map: cloudTex, color: 0x9caab5,
+      transparent:true, opacity:0.8, depthWrite:false, fog:false });
     window._overcastMat = overcastMat;
-    for (let i = 0; i < 28; i++) {
-      const bank = new THREE.Group();
-      const m = new THREE.Mesh(puffGeo, overcastMat);
-      m.scale.set(100 + (i % 4) * 20, 16 + (i % 3) * 7, 85 + (i % 5) * 10);
-      bank.add(m);
-      bank.position.set(-1050 + ((i * 307) % 2100), 160 + (i % 3) * 14, -850 + ((i * 433) % 1700));
-      bank.userData.spd = 1.0 + (i % 5) * 0.3; bank.userData.type = 'layer';
-      cloudGrp.add(bank);
+    for (let i=0;i<36;i++) {
+      const bank=new THREE.Group(), sprite=new THREE.Sprite(overcastMat);
+      sprite.scale.set(300+(i%4)*40,85+(i%3)*12,1); bank.add(sprite);
+      bank.position.set(-1050+((i*307)%2100), 170+(i%3)*16, -850+((i*433)%1700));
+      bank.userData.spd=1+(i%5)*0.3; bank.userData.type='layer'; cloudGrp.add(bank);
     }
     scene.add(cloudGrp);
 
@@ -4336,6 +4457,9 @@ function updateTerminalPassengers(stateNow, rx, ry, ryaw, dt) {
 function update(stateNow, pose, dt) {
   const p = stateNow.player, rig = stateNow.rig;
   animClock += dt;
+  for (const flow of window._riverFlows || [])
+    flow.texture.offset.y = (flow.texture.offset.y - flow.speed * 0.08 * dt) % 1;
+  if (window._grassWindUniform) window._grassWindUniform.value = animClock;
   const buildKey = [stateNow.class, stateNow.vehicle, stateNow.liv.i,
     rig.casing || '', stateNow.liv.cabin || rig.cabin || ''].join('|');
   if (!vehGroup || vehParts.className !== buildKey) {
@@ -4367,7 +4491,7 @@ function update(stateNow, pose, dt) {
   const jolt = p.jolt || 0;
   const roughSurf = (p.surf || 0) >= 2 ? 2.8 : 1.0;
   const uVel = p.u || 0;
-  const targetPitch = Math.max(-0.048, Math.min(0.038, ax * 0.0040));
+  const targetPitch = Math.max(-0.048, Math.min(0.038, ax * 0.0040)) + (p.roadPitch || 0);
   const targetRoll = Math.max(-0.062, Math.min(0.062, yawRate * uVel * 0.0042)) + crankRock;
   const roadRipple = Math.sin(animClock * 10.5) * Math.min(0.014, Math.abs(uVel) * 0.00035 * roughSurf);
   const targetHeave = Math.max(-0.055, Math.min(0.055, -jolt * 0.0028)) + roadRipple;
@@ -4377,7 +4501,7 @@ function update(stateNow, pose, dt) {
   sprungHeave += (targetHeave - sprungHeave) * suspRate;
   vehParts.sprungGroup.rotation.z = sprungPitch;
   vehParts.sprungGroup.rotation.x = sprungRoll;
-  vehParts.sprungGroup.position.y = sprungHeave;
+  vehParts.sprungGroup.position.y = sprungHeave + (p.roadHeave || 0);
 
   // 3. Exploded Assembly View smooth animation (`[Y]`)
   const expTarget = explodedMode ? 1 : 0;
@@ -4405,7 +4529,7 @@ function update(stateNow, pose, dt) {
     w.hub.rotation.z = w.front ? wheelSpinFront : wheelSpinRear;
     w.tyreSpinner.rotation.z = w.hub.rotation.z;
     const deflect = Math.min(w.radius * 0.38, Math.max(0, ((p.tireDeflection || [])[w.corner] || 0) * w.radius / Math.max(0.01, p.wheelR || w.radius)));
-    w.knuckle.position.y = w.radius - deflect;
+    w.knuckle.position.y = w.radius - deflect + ((p.roadWheelHeight || [])[w.corner] || 0);
     w.deformCarrier.scale.y = (w.radius - deflect) / w.radius;
     w.deformCarrier.scale.z = 1 + 0.48 * deflect / (0.44 * w.radius);
     if (w.front) {
@@ -4625,13 +4749,14 @@ function update(stateNow, pose, dt) {
   for (const tree of windTrees) {
     tree.crown.rotation.z = Math.sin(animClock * (0.55 + rainAmt * 0.45) + tree.phase) * (0.012 + rainAmt * 0.024);
     tree.crown.rotation.x = Math.sin(animClock * 0.41 + tree.phase) * (0.008 + rainAmt * 0.012);
+    tree.branches.forEach((b,i) => { b.rotation.z = Math.sin(animClock * 1.15 + tree.phase + i * 0.8) * (0.008 + rainAmt * 0.014); });
   }
   if (cloudGrp && window._cloudMat) {
     const phase = tod.phase || 'MIDDAY';
     const isGolden = phase === 'MORNING' || phase === 'EVENING' || phase === 'DAWN' || phase === 'DUSK';
     const isNight = phase === 'NIGHT';
     const cTarget = isNight ? new THREE.Color(0x1e293b)
-                  : isGolden ? new THREE.Color(0xfdba74)
+                  : isGolden ? new THREE.Color(0xffe3c1)
                   : new THREE.Color(0xf8fafc);
     if (rainAmt > 0.1) cTarget.lerp(new THREE.Color(0x334155), Math.min(1, rainAmt * 0.85));
     window._cloudMat.color.copy(cTarget);
@@ -4735,7 +4860,7 @@ function update(stateNow, pose, dt) {
     camera.position.copy(busPos)
         .addScaledVector(fwd, cpPose.eyeX)
         .addScaledVector(right, cpPose.seatSide + headLean)
-        .add(new THREE.Vector3(0, cpPose.eyeY + sprungHeave * 0.85, 0));
+        .add(new THREE.Vector3(0, cpPose.eyeY + (sprungHeave + (p.roadHeave || 0)) * 0.85, 0));
     const look = busPos.clone()
         .addScaledVector(fwd, cpPose.dashX + 6.5)
         .addScaledVector(right, cpPose.seatSide - Math.tan(stateNow.cam.look || 0) * 5.0 + smoothPose.steer * 0.55)
@@ -4856,24 +4981,41 @@ function vehSvgIcon(v) {
 }
 
 const BLUEPRINT_LIST = [
-  ['01_urban_transit_bus_and_brt_station.jpg', '01 · Urban Transit Bus & BRT Station'],
-  ['02_mercedes_retro_classic_grille_and_night_boulevard.jpg', '02 · Retro Classic Grille & Night Boulevard'],
-  ['03_scania_irizar_6x2_stealth_touring_coach.jpg', '03 · Scania Irizar 6x2 Stealth Coach'],
-  ['04_white_6x2_intercity_coach_rear_engine_louvers.jpg', '04 · 6x2 Intercity Coach Rear Louvers'],
-  ['05_isuzu_shuttle_bus_stepwell_cabin.jpg', '05 · Isuzu Shuttle Bus Stepwell & Cabin'],
-  ['06_car_dual_ring_blue_mfd_cluster.jpg', '06 · Car Dual-Ring Blue MFD Cluster'],
-  ['07_crane_ecos_eks5_cab_and_industrial_yard.jpg', '07 · Crane ECOS Cab & Industrial Yard'],
-  ['08_crimson_sleeper_coach_saloon_and_ceiling_fans.jpg', '08 · Crimson Sleeper Coach Saloon'],
-  ['09_executive_blue_saloon_racks_and_monitor.jpg', '09 · Executive Blue Saloon & Monitor'],
-  ['10_mercedes_tourismo_teal_red_piping_seats.jpg', '10 · Mercedes Tourismo Teal & Red Seats'],
-  ['11_mercedes_luxury_car_walnut_cockpit_and_avenue.jpg', '11 · Mercedes Walnut Cockpit & Avenue'],
-  ['12_vip_onyx_leather_coach_and_palm_lakeside.jpg', '12 · VIP Onyx Coach & Palm Lakeside'],
-  ['13_safari_isuzu_shuttle_tan_cabin_and_foliage.jpg', '13 · Safari Isuzu Shuttle Tan Cabin'],
-  ['14_mercedes_actros_mp4_exploded_parts_uv.jpg', '14 · Mercedes Actros MP4 Exploded Parts'],
-  ['15_man_tgx_euro6_exploded_parts_uv.jpg', '15 · MAN TGX Euro 6 Exploded Parts'],
-  ['16_renault_t_high_exploded_parts_uv.jpg', '16 · Renault T-High Exploded Parts'],
-  ['17_scania_880s_v8_exploded_parts_uv.jpg', '17 · Scania 880S V8 Exploded Parts'],
-  ['18_daf_xf_superspace_exploded_parts_uv.jpg', '18 · DAF XF Super Space Exploded Parts']
+  ['01_urban_transit_bus_and_brt_station.jpg', '01 · Urban Transit Bus & BRT Station', 'vehicles'],
+  ['02_mercedes_retro_classic_grille_and_night_boulevard.jpg', '02 · Retro Classic Grille & Night Boulevard', 'vehicles'],
+  ['03_scania_irizar_6x2_stealth_touring_coach.jpg', '03 · Scania Irizar 6x2 Stealth Coach', 'vehicles'],
+  ['04_white_6x2_intercity_coach_rear_engine_louvers.jpg', '04 · 6x2 Intercity Coach Rear Louvers', 'vehicles'],
+  ['05_isuzu_shuttle_bus_stepwell_cabin.jpg', '05 · Isuzu Shuttle Bus Stepwell & Cabin', 'coach'],
+  ['06_car_dual_ring_blue_mfd_cluster.jpg', '06 · Car Dual-Ring Blue MFD Cluster', 'gauges'],
+  ['07_crane_ecos_eks5_cab_and_industrial_yard.jpg', '07 · Crane ECOS Cab & Industrial Yard', 'cockpits'],
+  ['08_crimson_sleeper_coach_saloon_and_ceiling_fans.jpg', '08 · Crimson Sleeper Coach Saloon', 'coach'],
+  ['09_executive_blue_saloon_racks_and_monitor.jpg', '09 · Executive Blue Saloon & Monitor', 'coach'],
+  ['10_mercedes_tourismo_teal_red_piping_seats.jpg', '10 · Mercedes Tourismo Teal & Red Seats', 'coach'],
+  ['11_mercedes_luxury_car_walnut_cockpit_and_avenue.jpg', '11 · Mercedes Walnut Cockpit & Avenue', 'cockpits'],
+  ['12_vip_onyx_leather_coach_and_palm_lakeside.jpg', '12 · VIP Onyx Coach & Palm Lakeside', 'coach'],
+  ['13_safari_isuzu_shuttle_tan_cabin_and_foliage.jpg', '13 · Safari Isuzu Shuttle Tan Cabin', 'coach'],
+  ['14_mercedes_actros_mp4_exploded_parts_uv.jpg', '14 · Mercedes Actros MP4 Exploded Parts', 'vehicles'],
+  ['15_man_tgx_euro6_exploded_parts_uv.jpg', '15 · MAN TGX Euro 6 Exploded Parts', 'vehicles'],
+  ['16_renault_t_high_exploded_parts_uv.jpg', '16 · Renault T-High Exploded Parts', 'vehicles'],
+  ['17_scania_880s_v8_exploded_parts_uv.jpg', '17 · Scania 880S V8 Exploded Parts', 'vehicles'],
+  ['18_daf_xf_superspace_exploded_parts_uv.jpg', '18 · DAF XF Super Space Exploded Parts', 'vehicles'],
+  ['19_tesla_digital_center_console.jpg', 'Electric car touchscreen & cockpit', 'cockpits', 'screen dashboard vents wheel'],
+  ['20_driver_analog_cluster_on_road.jpg', 'Driver-view analogue instrument cluster', 'gauges', 'speedometer tachometer warning'],
+  ['21_illustrated_multi_gauge_cluster.jpg', 'Illustrated multi-gauge instrument panel', 'gauges', 'boost oil tachometer speedometer warning'],
+  ['22_car_cockpit_windscreen.jpg', 'Car cockpit & windscreen sightline', 'cockpits', 'wheel dashboard interior'],
+  ['23_illustrated_car_dashboard_layout.jpg', 'Illustrated car dashboard layout', 'cockpits', 'seats console vents'],
+  ['24_car_center_console_controls.jpg', 'Car centre console & controls', 'cockpits', 'gear selector stereo vents'],
+  ['25_inline_engine_bay.jpg', 'Inline engine bay & intake', 'engines', 'manifold hoses ancillary engine'],
+  ['26_v_engine_accessories.jpg', 'V engine & accessory drive', 'engines', 'belts pulleys alternator intake'],
+  ['27_automotive_parts_icons.jpg', 'Automotive parts icon sheet', 'concepts', 'illustration maintenance symbols'],
+  ['28_passenger_tyre_alloy_wheel.jpg', 'Tyre tread & alloy wheel', 'wheels', 'rim rubber tire'],
+  ['29_brake_rotors_and_pads.jpg', 'Brake rotors & pads', 'wheels', 'braking disc'],
+  ['30_brake_rotor_caliper_hub.jpg', 'Brake rotor, caliper & hub', 'wheels', 'disc suspension wheel studs'],
+  ['31_motivation_obsession.webp', 'Motivation: persistence', 'concepts', 'inspiration nontechnical'],
+  ['32_coach_open_door_entry.jpg', 'Coach open door & entry', 'coach', 'door glazing steps'],
+  ['33_digital_instrument_cluster.jpg', 'Digital twin-dial instrument cluster', 'gauges', 'speedometer tachometer display'],
+  ['34_coach_roof_racks_lights.jpg', 'Coach roof, racks & lights', 'coach', 'ceiling vents monitor overhead luggage'],
+  ['35_coach_blue_seats_sunset.jpg', 'Coach seats & aisle lighting', 'coach', 'upholstery headrest passenger seats']
 ];
 
 function vehCategoryMatches(v, cat) {
@@ -5045,14 +5187,25 @@ function renderMechSubsystems() {
 
 function renderBlueprintGallery() {
   const grid = $('bpGrid');
-  if (!grid || grid.children.length) return;
-  for (const [fname, label] of BLUEPRINT_LIST) {
-    const card = document.createElement('div');
-    card.className = 'bpCard';
-    const url = '/blueprints/' + fname;
-    card.innerHTML = `<img src="${url}" loading="lazy" alt="${label}"><div class="bpCap">${label}</div>`;
+  if (!grid) return;
+  const query = ($('bpSearch').value || '').trim().toLowerCase();
+  const category = $('bpCategory').value;
+  const items = BLUEPRINT_LIST.filter(([fname, label, kind, tags = '']) =>
+    (category === 'all' || category === kind) &&
+    `${fname} ${label} ${kind} ${tags}`.toLowerCase().includes(query));
+  grid.replaceChildren();
+  $('bpCount').textContent = `${items.length} of ${BLUEPRINT_LIST.length} references · select an image to zoom`;
+  for (const [fname, label, kind] of items) {
+    const card = document.createElement('button');
+    card.type = 'button'; card.className = 'bpCard';
+    const url = '/blueprints/' + encodeURIComponent(fname);
+    const img = document.createElement('img');
+    img.src = url; img.loading = 'lazy'; img.alt = label;
+    const caption = document.createElement('div'); caption.className = 'bpCap'; caption.textContent = label;
+    card.append(img, caption);
     card.addEventListener('click', () => {
       $('bpModalImg').src = url;
+      $('bpModalImg').alt = label;
       $('bpModalCap').textContent = label + ' (' + fname + ')';
       $('bpModal').classList.add('open');
     });
@@ -5278,6 +5431,10 @@ function flushInputImmediate(dt) {
 }
 
 addEventListener('keydown', (e) => {
+  // Typing/filtering or keyboard-activating a menu control must not steer the
+  // vehicle, toggle systems, or prevent normal focus navigation.
+  if ($('menuDrawer').classList.contains('open') && e.target instanceof Element &&
+      e.target.closest('#menuDrawer') && e.target.closest('input, select, textarea, button, [contenteditable="true"]')) return;
   if (e.code === 'Tab') {
     e.preventDefault();
     toggleDrawer();
@@ -5505,6 +5662,9 @@ document.querySelectorAll('#viewpoints button[data-viewpoint]').forEach(button =
   });
 });
 $('bpModal').addEventListener('click', () => $('bpModal').classList.remove('open'));
+$('bpSearch').addEventListener('input', renderBlueprintGallery);
+$('bpCategory').addEventListener('change', renderBlueprintGallery);
+document.addEventListener('keydown', e => { if (e.key === 'Escape') $('bpModal').classList.remove('open'); });
 
 // ============================== BOOT =======================================
 try {
