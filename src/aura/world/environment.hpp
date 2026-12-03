@@ -18,6 +18,7 @@
 
 #include "aura/world/road_network.hpp"
 #include "aura/world/terrain.hpp"
+#include "aura/world/polygon.hpp"
 
 namespace aura::world {
 
@@ -63,7 +64,7 @@ struct Streetlight {
 // Phase 7.9b: BUILDINGS — city blocks near service zones + strategic
 // roadside structures (warehouses/sheds), placed deterministically with
 // hard clearance rules (never in the road corridor, never in water,
-// never overlapping). Axis-aligned footprints for honest collision.
+// never overlapping). Legacy AABBs or imported simple polygon footprints.
 // Kinds: 0 block, 1 warehouse, 2 shed/workshop, 3 tower, 4 mall, 5 shops,
 // 6 skyscraper (city-center high-rise), 7 market (marketplace + stalls).
 enum BuildingKind : int {
@@ -82,6 +83,9 @@ struct Building {
     double w{12.0}, h{9.0}; // footprint extents [m] (x / y)
     int floors{2};          // shell extrusion height ~ floors * 3.2 m
     int kind{0};            // see BuildingKind
+    Polygon2 footprint;    // source-shaped simple ring, world metres; empty = legacy AABB
+    double heightM{0.0};    // source/inferred prism height; 0 = legacy floors*3.2
+    std::string sourceId, name, heightStatus;
 };
 
 // Phase 7.9d: OFF-ROAD TERRAIN — mud pits (heavy drag, low grip, spray)
@@ -221,8 +225,10 @@ struct BuildingConfig {
                               // world origin (safety bound; raise for large maps)
 };
 
-// Collision probe: circle vs the building footprints (grown by the vehicle
-// radius), nullptr when clear.
+// Collision probe: circle vs source polygon or legacy rectangular footprint,
+// nullptr when clear. This is planar ground contact, not full 3D collision.
+// Same contact geometry used by the bridge's response and buildingAt query.
+PolygonContact buildingContact(const Building& b, double x, double y, double radius);
 const Building* buildingAt(const EnvironmentWorld& env, double x, double y,
                            double vehicleRadius);
 

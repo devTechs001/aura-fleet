@@ -15,6 +15,9 @@ namespace aura::world {
 struct Weather {
     double rain01{0.0};     // 0 = no rain, 1 = pouring
     double fog01{0.0};      // normalized visual/visibility intensity; no water added
+    bool regionalActive{false}; // opt-in regional generator owns automatic channels
+    bool fogManual{false};
+    bool windManual{false};
     bool rainManual{false}; // scenario may drive rain only when false
     // Shared surface exposure history for rendering and tire contact. It is
     // an approximate global scalar, not per-location hydrology.

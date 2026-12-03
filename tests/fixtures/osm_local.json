@@ -1,0 +1,512 @@
+{
+  "name": "osm_local",
+  "description": "OSM-derived local engineering draft; NOT a surveyed or navigation-ready world",
+  "trafficSide": "left",
+  "lanes": [
+    {
+      "id": 0,
+      "closed": false,
+      "width": 7.0,
+      "lanes": 2,
+      "speedLimit": 13.888889,
+      "mu": 0.85,
+      "biome": "connector",
+      "surface": "asphalt",
+      "points": [
+        [
+          -247.124,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ]
+      ],
+      "next": [
+        2,
+        5
+      ],
+      "source": {
+        "wayId": 100,
+        "segment": 0,
+        "direction": 1,
+        "nodeIds": [
+          1,
+          2
+        ],
+        "tags": {
+          "highway": "primary",
+          "name": "Synthetic east-west",
+          "maxspeed": "50",
+          "surface": "asphalt",
+          "lanes": "2",
+          "width": "7"
+        },
+        "inferred": [
+          "dry friction (gameplay table)"
+        ]
+      }
+    },
+    {
+      "id": 1,
+      "closed": false,
+      "width": 7.0,
+      "lanes": 2,
+      "speedLimit": 13.888889,
+      "mu": 0.85,
+      "biome": "connector",
+      "surface": "asphalt",
+      "points": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          -247.124,
+          0.0
+        ]
+      ],
+      "next": [],
+      "source": {
+        "wayId": 100,
+        "segment": 0,
+        "direction": -1,
+        "nodeIds": [
+          2,
+          1
+        ],
+        "tags": {
+          "highway": "primary",
+          "name": "Synthetic east-west",
+          "maxspeed": "50",
+          "surface": "asphalt",
+          "lanes": "2",
+          "width": "7"
+        },
+        "inferred": [
+          "dry friction (gameplay table)"
+        ]
+      }
+    },
+    {
+      "id": 2,
+      "closed": false,
+      "width": 7.0,
+      "lanes": 2,
+      "speedLimit": 13.888889,
+      "mu": 0.85,
+      "biome": "connector",
+      "surface": "asphalt",
+      "points": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          308.711,
+          0.0
+        ]
+      ],
+      "next": [],
+      "source": {
+        "wayId": 100,
+        "segment": 1,
+        "direction": 1,
+        "nodeIds": [
+          2,
+          3
+        ],
+        "tags": {
+          "highway": "primary",
+          "name": "Synthetic east-west",
+          "maxspeed": "50",
+          "surface": "asphalt",
+          "lanes": "2",
+          "width": "7"
+        },
+        "inferred": [
+          "dry friction (gameplay table)"
+        ]
+      }
+    },
+    {
+      "id": 3,
+      "closed": false,
+      "width": 7.0,
+      "lanes": 2,
+      "speedLimit": 13.888889,
+      "mu": 0.85,
+      "biome": "connector",
+      "surface": "asphalt",
+      "points": [
+        [
+          308.711,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ]
+      ],
+      "next": [
+        1,
+        5
+      ],
+      "source": {
+        "wayId": 100,
+        "segment": 1,
+        "direction": -1,
+        "nodeIds": [
+          3,
+          2
+        ],
+        "tags": {
+          "highway": "primary",
+          "name": "Synthetic east-west",
+          "maxspeed": "50",
+          "surface": "asphalt",
+          "lanes": "2",
+          "width": "7"
+        },
+        "inferred": [
+          "dry friction (gameplay table)"
+        ]
+      }
+    },
+    {
+      "id": 4,
+      "closed": false,
+      "width": 3.5,
+      "lanes": 1,
+      "speedLimit": 8.9408,
+      "mu": 0.85,
+      "biome": "connector",
+      "surface": "asphalt",
+      "points": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          265.645
+        ]
+      ],
+      "next": [],
+      "source": {
+        "wayId": 101,
+        "segment": 0,
+        "direction": 1,
+        "nodeIds": [
+          2,
+          4
+        ],
+        "tags": {
+          "highway": "residential",
+          "oneway": "yes",
+          "maxspeed": "20 mph"
+        },
+        "inferred": [
+          "dry friction (gameplay table)",
+          "surface",
+          "lanes",
+          "width"
+        ]
+      }
+    },
+    {
+      "id": 5,
+      "closed": false,
+      "width": 3.5,
+      "lanes": 1,
+      "speedLimit": 5.555556,
+      "mu": 0.85,
+      "biome": "connector",
+      "surface": "gravel",
+      "points": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          -290.33
+        ]
+      ],
+      "next": [],
+      "source": {
+        "wayId": 102,
+        "segment": 0,
+        "direction": -1,
+        "nodeIds": [
+          2,
+          5
+        ],
+        "tags": {
+          "highway": "service",
+          "oneway": "-1",
+          "surface": "gravel"
+        },
+        "inferred": [
+          "dry friction (gameplay table)",
+          "speedLimit (NOT a verified legal limit)",
+          "lanes",
+          "width"
+        ]
+      }
+    },
+    {
+      "id": 6,
+      "closed": false,
+      "width": 7.0,
+      "lanes": 2,
+      "speedLimit": 13.888889,
+      "mu": 0.85,
+      "biome": "connector",
+      "surface": "asphalt",
+      "points": [
+        [
+          197.544,
+          -179.135
+        ],
+        [
+          197.544,
+          154.45
+        ]
+      ],
+      "next": [],
+      "source": {
+        "wayId": 103,
+        "segment": 0,
+        "direction": 1,
+        "nodeIds": [
+          6,
+          7
+        ],
+        "tags": {
+          "highway": "secondary",
+          "bridge": "yes",
+          "layer": "1"
+        },
+        "inferred": [
+          "dry friction (gameplay table)",
+          "speedLimit (NOT a verified legal limit)",
+          "surface",
+          "lanes",
+          "width"
+        ]
+      }
+    },
+    {
+      "id": 7,
+      "closed": false,
+      "width": 7.0,
+      "lanes": 2,
+      "speedLimit": 13.888889,
+      "mu": 0.85,
+      "biome": "connector",
+      "surface": "asphalt",
+      "points": [
+        [
+          197.544,
+          154.45
+        ],
+        [
+          197.544,
+          -179.135
+        ]
+      ],
+      "next": [],
+      "source": {
+        "wayId": 103,
+        "segment": 0,
+        "direction": -1,
+        "nodeIds": [
+          7,
+          6
+        ],
+        "tags": {
+          "highway": "secondary",
+          "bridge": "yes",
+          "layer": "1"
+        },
+        "inferred": [
+          "dry friction (gameplay table)",
+          "speedLimit (NOT a verified legal limit)",
+          "surface",
+          "lanes",
+          "width"
+        ]
+      }
+    }
+  ],
+  "lights": [],
+  "zones": [],
+  "bridges": [],
+  "environment": {
+    "buildings": {
+      "perZone": 0,
+      "roadsideStride": 1000000000000.0
+    },
+    "sourceBuildings": [
+      {
+        "sourceId": "way/200",
+        "name": "Synthetic building",
+        "footprint": [
+          [
+            -358.291,
+            -67.94
+          ],
+          [
+            -324.941,
+            -67.94
+          ],
+          [
+            -324.941,
+            -101.299
+          ],
+          [
+            -358.291,
+            -101.299
+          ]
+        ],
+        "heightM": 19.200000000000003,
+        "heightStatus": "inferred-3.2m-per-source-level",
+        "floors": 6,
+        "kind": 0
+      }
+    ]
+  },
+  "geo": {
+    "schemaVersion": 2,
+    "projection": "local-equirectangular-sphere",
+    "referenceLat": -1.286389,
+    "referenceLon": 36.817223,
+    "earthRadiusM": 6371008.8,
+    "axis": "+x east, +y north",
+    "scale": 1.0,
+    "units": "metres",
+    "verticalDatum": null,
+    "elevationStatus": "not imported",
+    "source": {
+      "url": "synthetic:osm_local",
+      "date": "2026-12-03",
+      "sha256": "45d0dd70c8703a2d610c7fd41a5648ed870f3f4341f652b0dd4c59182bb66497",
+      "license": "test fixture",
+      "attribution": "Synthetic test data, not a map of Kenya",
+      "licenseUrl": "https://www.openstreetmap.org/copyright",
+      "compilerVersion": 2
+    },
+    "features": [
+      {
+        "id": "way/200",
+        "kind": "building",
+        "tags": {
+          "building": "commercial",
+          "building:levels": "6",
+          "name": "Synthetic building"
+        },
+        "points": [
+          [
+            -358.291,
+            -67.94
+          ],
+          [
+            -324.941,
+            -67.94
+          ],
+          [
+            -324.941,
+            -101.299
+          ],
+          [
+            -358.291,
+            -101.299
+          ],
+          [
+            -358.291,
+            -67.94
+          ]
+        ]
+      },
+      {
+        "id": "way/201",
+        "kind": "waterway",
+        "tags": {
+          "waterway": "stream",
+          "name": "Synthetic stream"
+        },
+        "points": [
+          [
+            -580.626,
+            154.45
+          ],
+          [
+            531.045,
+            154.45
+          ]
+        ]
+      },
+      {
+        "id": "node/2",
+        "kind": "point",
+        "tags": {
+          "highway": "traffic_signals"
+        },
+        "points": [
+          [
+            0.0,
+            0.0
+          ]
+        ]
+      },
+      {
+        "id": "node/12",
+        "kind": "point",
+        "tags": {
+          "amenity": "fuel",
+          "name": "Synthetic fuel POI"
+        },
+        "points": [
+          [
+            -358.291,
+            -345.928
+          ]
+        ]
+      }
+    ],
+    "validation": {
+      "weakComponentSizes": [
+        5,
+        1,
+        1,
+        1
+      ],
+      "directedDeadEnds": [
+        1,
+        2,
+        4,
+        5,
+        6,
+        7
+      ],
+      "laneCount": 8,
+      "roadWayCount": 4,
+      "featureCount": 4,
+      "sourceBuildingCount": 1,
+      "rejectedBuildingCount": 0,
+      "appliedRestrictions": [
+        300
+      ],
+      "warnings": [
+        "Bridge/tunnel topology retained, but deck heights/clearances are NOT known; planar preview only",
+        "Building source rings preserved; waterways/POIs remain inspection metadata, not runtime hydrology or activities",
+        "Directional paths share source carriageway centreline; asymmetric lanes and junction turn curves need engineering",
+        "Signal timing, priority, crossings and barriers require authoring; no invented signal phases",
+        "Source building footprints are ground-level polygon prisms; unknown heights are explicitly inferred, facades are generic"
+      ],
+      "navigationReady": false,
+      "status": "synthetic-test-fixture"
+    }
+  }
+}

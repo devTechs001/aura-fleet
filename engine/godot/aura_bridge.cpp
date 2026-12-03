@@ -24,6 +24,10 @@ bool SimLoopBridge::loadWorld(const std::string& worldJsonPath,
     if (!world::loadRoadNetwork(worldJsonPath, net_, error)) {
         return false;
     }
+    if (net_.laneCount() == 0) {
+        error = "world needs at least one drivable lane";
+        return false;
+    }
     rt::VehicleDef def;
     if (!rt::loadVehicleDef(vehicleDefPath, def, error)) {
         return false;
@@ -57,8 +61,9 @@ bool SimLoopBridge::loadWorld(const std::string& worldJsonPath,
     for (std::size_t i = 0; i < agents_.size(); ++i) {
         BridgeAgent& a = agents_[i];
         a.st = sim::makeVehicleState(aiParams_);
-        const int lane = kSpawnLanes[i % 8];
-        const double s = 40.0 + 300.0 * static_cast<double>(i / 8);
+        const int lane = kSpawnLanes[i % 8] % static_cast<int>(net_.laneCount());
+        const double s = std::min(40.0 + 300.0 * static_cast<double>(i / 8),
+                                  std::max(0.0, net_.lane(lane).length - 10.0));
         const world::Lane& ln = net_.lane(lane);
         const world::LaneSample sm = net_.sampleLane(lane, s);
         // Spawn in the outer travel lane, optionally one lane inward on wide roads.
@@ -184,9 +189,17 @@ void SimLoopBridge::stepFrame(double frameDt) {
     // auto headlights, AI night speed, visibility; shell lighting rig).
     // The clock runs first so snow melt can use the daylight warmth.
     world::stepTimeOfDay(tod_, todCfg_, frameDt);
+    if (weather_.regionalActive) {
+        conditions_ = world::regionalConditions(climateCfg_, tod_.days, tod_.hours);
+        if (!weather_.rainManual) weather_.rain01 = conditions_.rain01;
+        if (!weather_.fogManual) weather_.fog01 = conditions_.fog01;
+        if (!weather_.snowManual) weather_.snow01 = conditions_.snow01;
+        if (!weather_.windManual) weather_.wind01 = conditions_.wind01;
+    }
     sky_ = world::computeSky(tod_, weather_.rain01, weather_.fog01, &todCfg_);
     weather_.darkness01 = sky_.darkness;
-    world::stepWeatherExposure(weather_, frameDt, sky_.ambientEnergy);
+    world::stepWeatherExposure(weather_, frameDt, weather_.regionalActive
+        ? std::clamp(conditions_.temperatureC / 25.0, 0.0, 1.0) : sky_.ambientEnergy);
     // River flood dynamics: rain raises water levels, dry weather drains them.
     world::stepRiverFlood(env_, weather_.rain01, frameDt);
     // Tree wind-sway: refresh per-tree sway phase/amplitude from the wind.
@@ -758,28 +771,17 @@ void SimLoopBridge::stepFrame(double frameDt) {
                         ++treeHits_;
                     }
                 }
-                // Buildings (Phase 7.9b): hard AABB obstacles — push out
-                // along the shallowest exit axis, reflect (harder walls).
+                // Buildings: source polygon contact or legacy AABB; rendering uses
+                // the same footprint. Planar discrete contact, not swept 3D.
                 if (const world::Building* bld = world::buildingAt(
                         env_, player_.x, player_.y,
                         world::kPlayerCollisionRadius);
                     bld != nullptr) {
-                    const double halfW =
-                        0.5 * bld->w + world::kPlayerCollisionRadius;
-                    const double halfH =
-                        0.5 * bld->h + world::kPlayerCollisionRadius;
-                    const double dx = player_.x - bld->x;
-                    const double dy = player_.y - bld->y;
-                    const double ox = halfW - std::fabs(dx);
-                    const double oy = halfH - std::fabs(dy);
-                    double nx = 0.0, ny = 0.0;
-                    if (ox < oy) {
-                        nx = dx >= 0.0 ? 1.0 : -1.0;
-                        player_.x = bld->x + nx * halfW;
-                    } else {
-                        ny = dy >= 0.0 ? 1.0 : -1.0;
-                        player_.y = bld->y + ny * halfH;
-                    }
+                    const auto contact=world::buildingContact(*bld,player_.x,player_.y,
+                                                               world::kPlayerCollisionRadius);
+                    const double nx=contact.nx,ny=contact.ny;
+                    player_.x += nx*contact.penetration;
+                    player_.y += ny*contact.penetration;
                     const double cy = std::cos(player_.yaw);
                     const double sy = std::sin(player_.yaw);
                     const double wx = player_.u * cy - player_.v * sy;

@@ -1,0 +1,236 @@
+# Kenya world construction pipeline
+
+**Implementation date: 2026-12-03.** Start here before adding more procedural
+Kenyan streets. Read the [research and construction specification](research/kenya_world_construction.md)
+for the geography, physics, climate, material, vegetation, sound and tooling decisions.
+
+**Latest continuation:** [Nairobi source-geometry draft](NAIROBI_SOURCE_DRAFT.md)
+now acquires a pinned, historical OSM-attributed mirror and constructs source
+building prisms with polygon contact. Original snapshot date and restriction
+relations are unavailable; this is not a verified current extract.
+
+## What exists, and what does not
+
+| Deliverable | Status |
+|---|---|
+| `kenya_cities.json` | **Legacy procedural blockout**, 1:10 distance compression, approximate city anchors, fictional oval streets and interpolated corridors. Not a faithful road reconstruction. |
+| `import_osm_world.py` | Offline compiler for small **complete OSM XML** extracts. Preserves road geometry, node identity, source tags, building/waterway geometry and provenance. Produces a world loadable by the C++ core. |
+| `world_inspector.html` / `/survey` | Engineering map: pan/zoom, layers, source footprints, city anchors, directed paths, road selection, connectivity and uncertainty warnings. Opens compiled JSON locally; files are not uploaded. |
+| `osm_local.osm` / `.json` | **Synthetic** regression fixture near a Nairobi coordinate origin. It is NOT actual Nairobi streets or a downloaded OSM extract. |
+| Regional climate | Opt-in C++ weather authoring, four regional presets, seeded smooth transitions, seasonal rain shapes, dawn fog, wind, temperature-aware melt, manual overrides. Numeric tuning is not measured climatology. |
+| Nairobi / Mombasa source acquisition | A small historical **Nairobi mirror** is locally acquired/reproducible; see `data/sources/nairobi_mirror.json`. Its original OSM date is unknown and relations absent. Reviewed complete Nairobi and Mombasa extracts, national PBF, DEM, surveys and authentic audio remain pending. |
+| Full 3D Kenyan city construction | Pending reviewed source extracts, elevations, lane/junction engineering and assets. Simple source building rings now become browser prisms and planar polygon collision. Production terrain/3D Jolt meshes, authentic facades, relation holes and reviewed traffic are still pending. |
+
+**Do not describe this change as an accurate, complete Kenyan map or a finished
+photorealistic simulator.** The working importer makes it possible to start that
+construction without treating fictional content as evidence.
+
+## Run and inspect
+
+```sh
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build -j4
+ctest --test-dir build --output-on-failure
+
+# Legacy Kenya-inspired blockout; run from repository root.
+AURA_WORLD=kenya_cities ./build/aura_web_preview
+# http://<preview-host>/       existing 3D simulation
+# http://<preview-host>/survey source/engineering inspector
+# http://<preview-host>/2d     simpler simulation view
+```
+
+The server binds `0.0.0.0:8080`; set `AURA_WEB_PORT` to change it. Browser calls
+are relative to the same host. There are no API keys, online tile requests or
+localhost-only backend URLs. The inspector's **Test fixture** button loads the
+synthetic importer example and visibly labels it as such. **Open world JSON**
+loads another file in the browser only; it does not replace the running sim.
+
+In the 3D client's command menu (`Tab`), select a **Kenya Regional Climate**
+preset. Selecting one releases prior rain/fog/snow/wind manual overrides.
+Subsequent manual controls override their own channel. `Scenario Rain` releases
+only rain to the active regional generator (or the delivery scenario if regional
+mode is off). `Scenario Weather` disables regional generation; current weather
+and retained road moisture are not instantly reset. Region selection does **not**
+teleport the vehicle or imply the current location has been geolocated.
+
+## Acquire a real local extract
+
+1. Obtain the Kenya `.osm.pbf` snapshot from the
+   [Geofabrik Kenya page](https://download.geofabrik.de/africa/kenya.html).
+   Record its actual snapshot date and SHA-256. It is a large external input;
+   do **not** commit it or its raw derivatives.
+2. Inspect the proposed first-cell bounds in `data/worlds/kenya_build_plan.json`
+   in QGIS. They are **authoring AOIs**, not surveyed boundaries or claims of
+   feature completeness. Expand them if necessary to include full junctions,
+   restriction relations, ramps and connecting ways.
+3. With **osmium-tool** installed in a GIS environment, extract *complete ways*
+   and convert to XML. `osmium`, GDAL, QGIS and Blender are planned external tools,
+   not installed by this repository. Example for the proposed Nairobi CBD cell:
+
+   ```sh
+   mkdir -p data/raw data/generated
+   # Put the acquired country snapshot at data/raw/kenya.osm.pbf.
+   osmium extract --bbox 36.808,-1.300,36.831,-1.276 \
+     --strategy complete_ways data/raw/kenya.osm.pbf \
+     -o data/raw/nairobi-cbd.osm.pbf
+   osmium cat data/raw/nairobi-cbd.osm.pbf -o data/raw/nairobi-cbd.osm
+   osmium check-refs data/raw/nairobi-cbd.osm.pbf
+   ```
+
+   `complete_ways` does not guarantee every restriction relation's other ways
+   lie in the clip. Retain/re-extract relevant relations and their members;
+   inspect and expand the extract rather than deleting a restriction to make
+   compilation pass. Multipolygon relations need a later polygon assembler.
+
+4. Compile the small XML, supplying the **real snapshot date**, not today's
+   date unless they are the same:
+
+   ```sh
+   python3 tools/import_osm_world.py data/raw/nairobi-cbd.osm \
+     --origin -1.286389 36.817223 \
+     --source-url https://download.geofabrik.de/africa/kenya.html \
+     --source-date YYYY-MM-DD \
+     --output data/generated/nairobi-cbd.json
+   ```
+
+   Replace `YYYY-MM-DD` with the actual date. The compiler validates the date,
+   not the veracity of the supplied provenance. Do not set `--synthetic` for a
+   real extract. The recorded hash covers the exact input XML, not the upstream
+   country PBF; keep the latter's hash separately in the acquisition manifest.
+5. Open the compiled JSON in `/survey`. Review inferred values and every
+   warning; compare the alignment and node connectivity with the source in
+   QGIS. Check disconnected islands, permitted turns, service access,
+   bridge/tunnel layers and clipping boundaries. Some dead ends are legitimate.
+6. To run a compiled draft in the simulation, copy it into the ignored
+   `data/generated/` storage and set an **absolute server-side path**:
+
+   ```sh
+   AURA_WORLD_FILE="$PWD/data/generated/nairobi-cbd.json" ./build/aura_web_preview
+   ```
+
+   This path is an operator environment variable, not a browser-supplied URL.
+   Compiled drafts are **planar**, not street-legal traffic simulations. They
+   have no delivery zones, procedural roadside buildings or generated signal phases.
+   Simple source building rings use the height-provenance policy below.
+   Vehicles may stop at extraction boundaries. The prototype's local-lane
+   autopilot is not an intercity route planner.
+
+The sandbox network permits only selected package/GitHub hosts for direct
+requests. The full Geofabrik dataset was not downloaded here; the compiler is
+intentionally offline so a properly acquired snapshot can be supplied from any
+approved GIS workstation or storage system.
+
+## Compiler contract
+
+### Geometry and units
+
+- Input: OSM XML (`.osm`), max **64 MiB**; clip first. No live Overpass calls,
+  automatic downloads, OSM edits or API credentials. DTDs/entities rejected.
+- Origin: WGS84-style latitude, longitude supplied explicitly. Output uses a
+  bounded local spherical equirectangular approximation, **1 metre : 1 metre**,
+  `+x east, +y north`; inverse defined by `earthRadiusM` and the origin.
+- All way nodes must exist. Non-finite/out-of-range coordinates, duplicate node
+  or way IDs, segments collapsed at the 1 mm output resolution and geometry over
+  **30 km from the origin** are errors. Nonzero sub-25 cm control links are kept
+  and reported for review, not deleted. The radius is an engineering safety bound, not an accuracy proof.
+- No simplification, smoothing, national-distance compression, snapping of
+  nearby streets or invented straight lines over missing points.
+- This approximation is **not survey-grade** and has no EPSG designation or
+  vertical datum. Use PROJ/GDAL + tile-local transforms for production tiles;
+  Kenya spans UTM zones and the equator. Do not treat all of Kenya as one UTM
+  zone or one single-precision physics world.
+
+### Supported road topology
+
+- Major motor roads, links, residential/service/living streets, unclassified
+  roads and tracks. Footways, cycleways, areas, construction and proposed
+  highways are not drivable output.
+- Basic access precedence: `motorcar`, `motor_vehicle`, `vehicle`, `access`.
+  `no`, `private`, `agricultural`, `forestry` exclude a road from this public
+  car-oriented draft. Bus/HGV/destination/private permissions still need review.
+- OSM ways are split at shared nodes and control nodes. IDs are allocated in
+  sorted source way/segment/direction order. They are repeatable for identical
+  input; inserting earlier ways can renumber runtime IDs. Persistent identity
+  is `(wayId, segment, direction)` plus source node IDs, not the runtime integer.
+- `oneway=yes/1/true/-1/no/0/false`, implicit roundabout/motorway direction.
+  Alternating/reversible modes fail rather than inventing traffic control.
+- `next` connects **identical source node IDs**, not lines crossing in XY.
+  The bridge/layer tags remain attached; crossing a bridge in plan view does
+  not create a junction. No automatic U-turns. A genuine shared-node connection
+  is retained even when source layer tags differ: source topology needs review.
+- Unconditional one-from / one-node-via / one-to `no_*` and `only_*`
+  restrictions are applied. Via-way, conditional, same-way U-turn and
+  vehicle-specific/exception restrictions fail when relevant to retained roads.
+  Their full maneuver semantics require a richer junction graph.
+- Extract omissions cannot be detected if an entire relation is absent. This
+  is another reason every output explicitly has **`navigationReady: false`**.
+
+### Attributes and environmental features
+
+- OSM source tags are kept per directed path. Basic `maxspeed` and directional
+  variants support numeric km/h and mph. Non-numeric/conditional speeds use
+  clearly marked gameplay fallback values, **not legal speed limits**.
+- Surface tags map to the existing eight runtime presets. Concrete/paved and
+  other approximate mappings are labeled inferred. Missing speed, lanes,
+  surface, width and dry friction retain explicit inference metadata.
+- Width is the full source carriageway width; the current bridge's lateral
+  offset convention is retained. Asymmetric lanes, single-track passing,
+  dedicated turn lanes and physical intersection connectors are **not** fully
+  modeled. Opposing paths still share the mapped source centreline.
+- Building footprints, waterways, land cover and tagged point POIs are retained
+  as **plan-view source features**. Simple closed building rings also compile to
+  runtime prisms, with source or explicitly inferred height. Materials, discharge,
+  bathymetry, pump counts and traffic-signal phases are not inferred as observations.
+- Polygon relations/holes, river/lake surfaces, restrictions on specialized
+  fleets and traffic-light programs need later authoring. The importer never
+  claims that preserved waterways/POI metadata already drives hydrology or acoustics.
+- Output suppresses automatic roadside buildings and uses connector biomes to
+  avoid invented urban crossings, fuel stations and street furniture. This is
+  deliberately sparse until sources are engineered.
+
+### Source buildings (compiler schema version 2)
+
+`environment.sourceBuildings` stores simple rings (3..512 vertices, no repeated
+closing point), source ID/name, height, floors and explicit `heightStatus`.
+Self-intersections, degeneracy, available multipolygon members and elevated
+structures are excluded rather than turned into solid boxes. Unknown holes in
+relation-free mirrors cannot be recovered. Height priority is source `height`,
+then labeled `building:levels × 3.2 m`, then labeled 9.6 m default. A tagged height
+is not a verified measurement.
+
+The browser and planar C++ collision consume the same ring. The Godot demo is
+not yet source-polygon aware; this is not full 3D collision or building interiors.
+See [the Nairobi continuation notes](NAIROBI_SOURCE_DRAFT.md) for limitations,
+counts and reproduction. Source-file drafts default to no AI and autopilot off;
+`AURA_TRAFFIC_COUNT=0..32` explicitly overrides AI count for controlled tests.
+
+### Validation output and release gates
+
+`geo.validation` reports lane/way/feature counts, weak components of the
+**directed-link graph treated as undirected**, directed sinks, applied
+restrictions, status and warnings. It does **not** assert full physical road
+connectivity, legal turning completeness, gradient/clearance correctness,
+route optimality, asset quality or geographic accuracy.
+
+A release cell needs human-reviewed source provenance, valid attribution,
+vertical road/deck alignment, authored safe junctions and signal programs,
+per-wheel road/terrain collision consistency, asset/licensing review and
+physical driving tests. No compiler output currently passes those release gates.
+
+## Reproduce the offline fixture and tests
+
+```sh
+python3 tools/import_osm_world.py tests/fixtures/osm_local.osm \
+  --origin -1.286389 36.817223 --source-url synthetic:osm_local \
+  --source-date 2026-12-03 --synthetic \
+  --output tests/fixtures/osm_local.json
+python3 -m unittest discover -s tests -p 'test_*.py' -v
+ctest --test-dir build --output-on-failure
+```
+
+Python tests verify projection/inverse, deterministic compilation, units,
+one-way/access, internal junctions, physical endpoint continuity, turn
+restrictions, grade-separated non-connections, provenance, preserved features,
+invalid XML/nodes/coordinates, unsupported restrictions and failure behavior.
+C++ tests load the compiled fixture in the real bridge, exercise its environment
+and verify regional weather continuity, bounds, seasonality and manual overrides.

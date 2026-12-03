@@ -1,0 +1,11 @@
+{
+  "name": "synthetic-concave-building-contact",
+  "description": "Synthetic polygon regression fixture; not geographic data",
+  "trafficSide": "left",
+  "lanes": [{"id": 0, "closed": false, "width": 7, "lanes": 2, "speedLimit": 8.33, "mu": 0.85, "biome": "connector", "surface": "asphalt", "points": [[30, 0], [230, 0]], "next": []}],
+  "zones": [], "lights": [],
+  "environment": {
+    "buildings": {"perZone": 0, "roadsideStride": 1000000000000},
+    "sourceBuildings": [{"sourceId": "synthetic/concave", "name": "L-shaped test solid", "footprint": [[0,0],[10,0],[10,4],[4,4],[4,10],[0,10]], "heightM": 12.8, "heightStatus": "synthetic-test-height", "floors": 4, "kind": 0}]
+  }
+}

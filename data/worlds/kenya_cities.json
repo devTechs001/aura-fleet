@@ -1,6 +1,6 @@
 {
   "name": "kenya_cities",
-  "description": "Geographically faithful Kenyan city/road map built from researched real coordinates and the real A/B trunk road network. Cities include Nairobi, Mombasa, Kisumu, Nakuru, Eldoret and others, connected by the A1/A2/A8/A104/A109/A14/B5 corridors. Local sim frame is a compressed equirectangular projection of real lat/lon; real coordinates are preserved in the 'geo' metadata. Left-hand traffic.",
+  "description": "Kenya-inspired PROCEDURAL BLOCKOUT at 1:10 distance compression. Approximate city anchors with fictional oval streets, straight corridors, generic buildings, terrain, rivers, tolls and bridges. NOT an accurate road reconstruction, surveyed map or navigation dataset. Legacy road references are illustrative and require current verification.",
   "trafficSide": "left",
   "lanes": [
     {
@@ -9174,6 +9174,17 @@
     "y0": -45473.7
   },
   "geo": {
+    "validation": {
+      "status": "procedural-blockout",
+      "navigationReady": false,
+      "warnings": [
+        "City anchors are approximate; streets and junctions are fictional.",
+        "Straight-line corridors do not trace actual road alignments.",
+        "Bridge, toll, fuel, building and river placements are illustrative, not verified.",
+        "City-ring links may have endpoint gaps; do not use as a GIS topology reference.",
+        "Legacy road references and population values have not been validated."
+      ]
+    },
     "projection": "equirectangular",
     "scale": 0.1,
     "referenceLat": -0.1,
@@ -9185,84 +9196,84 @@
         "name": "Nairobi",
         "lat": -1.2833,
         "lon": 36.8167,
-        "population": 4397073
+        "coordinateStatus": "approximate planning anchor"
       },
       {
         "id": "MOM",
         "name": "Mombasa",
         "lat": -4.0547,
         "lon": 39.6636,
-        "population": 1208333
+        "coordinateStatus": "approximate planning anchor"
       },
       {
         "id": "KIS",
         "name": "Kisumu",
         "lat": -0.1022,
         "lon": 34.7617,
-        "population": 397957
+        "coordinateStatus": "approximate planning anchor"
       },
       {
         "id": "NAK",
         "name": "Nakuru",
         "lat": -0.3072,
         "lon": 36.0723,
-        "population": 570674
+        "coordinateStatus": "approximate planning anchor"
       },
       {
         "id": "ELD",
         "name": "Eldoret",
         "lat": 0.5204,
         "lon": 35.2699,
-        "population": 475716
+        "coordinateStatus": "approximate planning anchor"
       },
       {
         "id": "NAV",
         "name": "Naivasha",
         "lat": -0.7138,
         "lon": 36.4326,
-        "population": 198444
+        "coordinateStatus": "approximate planning anchor"
       },
       {
         "id": "THI",
         "name": "Thika",
         "lat": -1.0333,
         "lon": 37.0693,
-        "population": 251407
+        "coordinateStatus": "approximate planning anchor"
       },
       {
         "id": "MAL",
         "name": "Malindi",
         "lat": -3.218,
         "lon": 40.1169,
-        "population": 194252
+        "coordinateStatus": "approximate planning anchor"
       },
       {
         "id": "NYE",
         "name": "Nyeri",
         "lat": -0.4201,
         "lon": 36.9476,
-        "population": 100000
+        "coordinateStatus": "approximate planning anchor"
       },
       {
         "id": "MER",
         "name": "Meru",
         "lat": 0.0463,
         "lon": 37.6559,
-        "population": 100000
+        "coordinateStatus": "approximate planning anchor"
       },
       {
         "id": "KIT",
         "name": "Kitale",
         "lat": 1.0157,
         "lon": 35.0062,
-        "population": 90000
+        "coordinateStatus": "approximate planning anchor"
       },
       {
         "id": "KAK",
         "name": "Kakamega",
         "lat": 0.2842,
         "lon": 34.7523,
-        "population": 1867579
+        "coordinateStatus": "approximate planning anchor"
       }
     ],
     "corridors": [

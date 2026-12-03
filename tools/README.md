@@ -45,3 +45,44 @@ fractions for the 3D shells).
 
 Autopilot: pure-pursuit lane following with zone stops — loads at the depot,
 delivers at the parking zone, refuels in passing, forever.
+
+## Kenya world compiler and engineering inspector
+
+See [the full pipeline guide](../docs/WORLD_PIPELINE.md) and
+[construction research](../docs/research/kenya_world_construction.md).
+
+- `import_osm_world.py`: offline small complete OSM XML → 1:1 local world JSON,
+  with source tags/hash, explicit inference and topology diagnostics. Uses only
+  Python's standard library. Bundled OSM fixture is synthetic, not actual Kenya.
+- `world_inspector.html`: `/survey` on the running preview server. Pan/zoom,
+  layer controls, source building/waterway geometry and selected-road inspection.
+  Local JSON loading stays in the browser and does not alter the live world.
+- `AURA_WORLD=kenya_cities`: the older Kenya-inspired **procedural blockout**.
+- `AURA_WORLD_FILE=/absolute/path/to/compiled.json`: operator-selected local draft.
+- `POST /env {"climate":"highlands"}`: opt into provisional seeded regional
+  weather; also `coast`, `drylands`, `lake`, `off`. Selecting a region releases
+  prior manual overrides; later manual channel settings win. Rain scenario mode
+  returns to the regional generator when active, otherwise to the delivery hazard.
+
+Acquired PBF/DEM/photo/audio sources belong in ignored `data/raw/`; compiled
+outputs in ignored `data/generated/`. Do not commit large or unlicensed assets.
+
+### Nairobi source-geometry continuation
+
+`python3 tools/acquire_nairobi_draft.py --fetch` fetches exactly one pinned,
+SHA-256-checked **data file** from a public GitHub mirror, converts its retained
+OSM node/way schema and builds `data/generated/nairobi_cbd_source_draft.json`.
+No external project code is executed. Rebuild offline without `--fetch`.
+
+The original OSM snapshot date and restriction/polygon relations are missing;
+these limitations are preserved in the compiled source metadata and UI. This
+is not equivalent to a fresh complete Geofabrik extract. See
+[the construction notes](../docs/NAIROBI_SOURCE_DRAFT.md) and the versioned
+`data/sources/nairobi_mirror.json` manifest.
+
+The browser's `source_building_mesh.js` and C++ polygon contact consume the same
+simple building ring. Heights are source-tagged or explicitly inferred. Source
+file drafts disable decorative training ridges/forest/grass, and start with
+zero AI traffic and autopilot off. `AURA_TRAFFIC_COUNT` explicitly overrides the
+AI count (0..32) for engineering tests. Full 3D structure physics and the Godot
+source-polygon presentation remain future work.

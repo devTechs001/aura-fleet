@@ -144,6 +144,8 @@ add_executable(aura_tests
     tests/phase9_tests.cpp
     tests/dsp_audio_tests.cpp
     tests/environment_master_tests.cpp
+    tests/source_building_tests.cpp
+    tests/regional_climate_tests.cpp
     tests/kenya_cities_tests.cpp
     tests/jolt_tests.cpp
 )
@@ -153,3 +155,11 @@ target_compile_options(aura_tests PRIVATE
 
 enable_testing()
 add_test(NAME aura_all_tests COMMAND aura_tests)
+
+# GIS tooling stays offline and dependency-free; also works without Python.
+find_package(Python3 COMPONENTS Interpreter QUIET)
+if(Python3_Interpreter_FOUND)
+    add_test(NAME aura_world_pipeline
+        COMMAND ${Python3_EXECUTABLE} -m unittest discover -s tests -p test_*.py -v)
+    set_tests_properties(aura_world_pipeline PROPERTIES WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
+endif()

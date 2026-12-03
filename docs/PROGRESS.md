@@ -161,3 +161,69 @@ executive summary._
    zebra zones).
 8. **Cloud/sky v2**: cloud shadows on the ground, sunrise/sunset glow
    band, weather-coupled cloud density.
+
+## 2026-12-03 — Source-based Kenya world engineering
+
+- Audited the legacy Kenya blockout and removed unsupported claims of surveyed,
+  geographically faithful roads. Kept it as a reproducible, labeled prototype.
+- Added research/construction specification for roads, materials, weather,
+  hydrology, city systems, vegetation, lighting, sounds and the acquisition stack:
+  `research/kenya_world_construction.md`; workflow: `WORLD_PIPELINE.md`.
+- Added Nairobi CBD / Mombasa Island authoring AOIs and corridor priorities in
+  `data/worlds/kenya_build_plan.json`. These are planning bounds, not surveys.
+- Implemented offline small-OSM-XML compilation: 1:1 local coordinates,
+  source-node junction splitting, one-way/access, supported node-via turn
+  restrictions, retained building/waterway/POI source geometry, input checksum,
+  source dates, inference metadata and explicit validation warnings. Unsupported
+  restrictions/incomplete geometry fail instead of becoming invented roads.
+- Added `/survey` world lab with canvas map layers, pan/zoom, source provenance,
+  road selection, directed connectivity and local JSON loading. Source polygons
+  are for inspection, not yet runtime meshes. `AURA_WORLD_FILE` accepts locally
+  compiled simulation drafts from the server operator.
+- Added opt-in seeded regional climate authoring (highlands/coast/drylands/lake),
+  seasonal rain, dawn fog, wind and temperature-dependent melt. UI presets
+  preserve subsequent channel-specific manual overrides. Tuning is provisional;
+  no automatic ordinary-city snow or live forecasting claimed.
+- Fixed small-world spawning that previously assumed at least twelve lanes,
+  and two pre-existing duplicate material declarations that prevented the 3D
+  client's inline JavaScript from parsing.
+- Validation: **232 C++ tests, 19 Python/tooling tests**, CLI determinism and
+  two-vehicle replay checks passed. Real HTTP endpoint smoke tests and jsdom
+  inspector interaction tests passed (canvas stubbed, **not GPU/visual QA**).
+- Not delivered: real city extract acquisition, geographic sign-off, survey
+  elevations/clearances, full 3D architecture, licensed authentic Kenyan audio,
+  production vegetation/PBR assets, astronomical sky or mass-conserving flooding.
+  These remain explicit data/authoring/release gates rather than hidden defaults.
+
+## 2026-12-03 — Nairobi source-geometry continuation
+
+- Located/acquired a pinned public OSM-attributed Nairobi mirror through GitHub;
+  checksum manifest and a reproducible fetch/offline adapter are versioned.
+  Original map date is unknown; restriction and multipolygon relations are
+  missing. Raw/XML/compiled artifacts remain ignored, not bundled as authoritative
+  data. Complete reviewed Nairobi and Mombasa acquisition is still pending.
+- Compiled 581 public-motor road ways into 1,720 directed path segments and
+  accepted 1,203 simple source building footprints. Of the heights, 16 use
+  unverified source height tags, 84 use labeled per-level inference and 1,103
+  use the labeled 9.6 m default. These counts are not a geographic audit.
+- Added source-ring polygon contact and bridge response, browser prism extrusion
+  from the same ring, 2D source footprints, source building/height inspection,
+  persistent source attribution and unknown-date warnings. Concave cut-outs
+  remain free instead of being filled by a bounding rectangle.
+- Source-file drafts start with no AI and autopilot off, suppress invented scenic
+  ridges/forest-floor/grass, and use a neutral flat datum. Invalid startup worlds
+  fail before opening the preview server. Operator traffic-count override added.
+- Preserved real tiny gate/control road links instead of arbitrarily rejecting
+  every segment below 25 cm; collapsed/missing-node geometry still fails.
+- Added polygon validation/contact, height provenance, relation exclusion,
+  offline mirror/checksum and actual Three.js CPU mesh geometry tests. GPU
+  rendering, surveyed elevations, legal route review, authentic facades/audio,
+  full 3D building physics and Godot source-prism rendering are not claimed.
+- Current usage, detailed limitations and reproduction:
+  `docs/NAIROBI_SOURCE_DRAFT.md`.
+
+- Continuation validation: **237 C++ tests and 26 tooling tests passed**, plus
+  bit-identical CLI determinism/two-vehicle replay checks. Actual vendored
+  Three.js cap/bounds tests run without a GPU; live HTTP ring/height equality,
+  source-draft no-traffic defaults, unknown-date metadata and invalid-startup
+  smoke checks passed. Inspector DOM smoke tests used a stubbed canvas.

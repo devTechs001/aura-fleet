@@ -1,0 +1,184 @@
+{
+  "schemaVersion": 1,
+  "type": "authoring-plan-not-runtime-world",
+  "date": "2026-12-03",
+  "country": "Kenya",
+  "trafficSide": "left",
+  "defaultScale": 1.0,
+  "coordinateSystem": "WGS84 geographic planning coordinates; local metric tiles required at runtime",
+  "coordinateStatus": "Approximate author-selected AOIs, NOT surveyed positions, legal boundaries or imported streets",
+  "sourceExtractStatus": "partial-nairobi-mirror-acquired; complete-reviewed-extracts-pending",
+  "sources": [
+    {
+      "purpose": "OSM road/building/waterway acquisition",
+      "url": "https://download.geofabrik.de/africa/kenya.html",
+      "license": "ODbL-1.0",
+      "downloaded": false
+    },
+    {
+      "purpose": "Kenyan road geometry and control design",
+      "url": "https://transport.go.ke/egis-manuals",
+      "downloaded": false
+    },
+    {
+      "purpose": "Expressway scope cross-check, not geometry",
+      "url": "https://nairobiexpressway.ke/about-nairobi-expressway",
+      "downloaded": false
+    },
+    {
+      "purpose": "Regional climate reference, not a runtime forecast",
+      "url": "https://meteo.go.ke/publications/state-of-the-climate-report-2024/",
+      "downloaded": false
+    },
+    {
+      "purpose": "Partial historical Nairobi construction input, original snapshot date unknown",
+      "manifest": "data/sources/nairobi_mirror.json",
+      "downloaded": true,
+      "independentlyVerified": false
+    }
+  ],
+  "cells": [
+    {
+      "id": "nairobi-cbd-01",
+      "priority": 1,
+      "name": "Nairobi CBD / Uhuru Highway engineering cell",
+      "bboxWsen": [
+        36.808,
+        -1.3,
+        36.831,
+        -1.276
+      ],
+      "originLatLon": [
+        -1.286389,
+        36.817223
+      ],
+      "region": "highlands",
+      "stage": "partial-mirror-draft-awaiting-reviewed-complete-extract",
+      "reviewTargets": [
+        "Actual street connectivity and one-way operation",
+        "Uhuru Highway ground road versus elevated Expressway",
+        "Haile Selassie Avenue approaches",
+        "KICC / Parliament district footprint and skyline references",
+        "Sidewalks, pedestrian crossings, drainage and bus access"
+      ],
+      "activities": [
+        "Urban bus stop approach and boarding",
+        "Loading-bay delivery and reversing",
+        "Wet junction braking and night visibility QA"
+      ],
+      "mustNotInvent": [
+        "Signal phases",
+        "Building heights or facade identity",
+        "Toll locations on ordinary streets",
+        "Lane count from road class alone"
+      ],
+      "partialSourceManifest": "data/sources/nairobi_mirror.json",
+      "coverageCaveat": "Mirror query box covers only part of the proposed cell; absent restriction/polygon relations and unknown map date"
+    },
+    {
+      "id": "mombasa-island-01",
+      "priority": 2,
+      "name": "Mombasa Island CBD engineering cell",
+      "bboxWsen": [
+        39.65,
+        -4.075,
+        39.685,
+        -4.035
+      ],
+      "originLatLon": [
+        -4.055,
+        39.668
+      ],
+      "region": "coast",
+      "stage": "awaiting-source-extract",
+      "reviewTargets": [
+        "Island coastline and creek polygons",
+        "Moi Avenue and Digo Road actual connections",
+        "Old Town street scale and access restrictions",
+        "Nyali / Makupa approach continuity in expanded adjacent cells",
+        "Coastal drainage, palms and humid material weathering"
+      ],
+      "activities": [
+        "City coach terminal maneuvering",
+        "Market delivery with pedestrian yield",
+        "Coastal rain and night-light QA"
+      ],
+      "mustNotInvent": [
+        "Bridges absent from the source",
+        "Ferry crossings as a continuous road",
+        "Port access permission",
+        "Street widths in narrow Old Town lanes"
+      ]
+    },
+    {
+      "id": "nairobi-coast-corridor-plan",
+      "priority": 3,
+      "name": "Nairobi–Mombasa corridor, adjoining source tiles",
+      "stage": "route-sequencing-only-no-alignment",
+      "displayName": "Nairobi–Mombasa Road / Northern Corridor",
+      "roadReferencePolicy": "Retain current source ref and separately review legacy A109/A104 versus A8 labels; do not infer geometry or legal status from the name",
+      "orderedReviewAreas": [
+        "Nairobi",
+        "Mlolongo",
+        "Athi River",
+        "Emali",
+        "Makindu",
+        "Mtito Andei",
+        "Voi",
+        "Mariakani",
+        "Miritini",
+        "Changamwe",
+        "Mombasa"
+      ],
+      "activities": [
+        "Intercity coach schedule",
+        "Freight depot-to-port contract",
+        "Fuel/rest decisions",
+        "Grade/brake/retarder management",
+        "Weather fronts and standing-water hazards"
+      ],
+      "mustNotInvent": [
+        "Straight roads between town centers",
+        "A continuous Nairobi–Mombasa toll expressway",
+        "Four lanes everywhere",
+        "Unsurveyed bridge-deck elevations or river depths"
+      ]
+    },
+    {
+      "id": "rift-and-west-expansion",
+      "priority": 4,
+      "stage": "research-and-source-acquisition",
+      "orderedReviewAreas": [
+        "Nairobi",
+        "Limuru",
+        "Naivasha",
+        "Nakuru",
+        "Eldoret",
+        "Malaba"
+      ],
+      "branchesToReview": [
+        "Kisumu",
+        "Kakamega",
+        "Kitale",
+        "Nyeri",
+        "Thika",
+        "Meru",
+        "Isiolo",
+        "Malindi"
+      ],
+      "rule": "Each route must follow reviewed source topology; this list defines priorities, not verified direct road connections"
+    }
+  ],
+  "releaseGates": [
+    "Pin input snapshot date, checksum, source license and attribution",
+    "Review geometry and legal motor access in GIS with local references",
+    "Resolve turn restrictions, lane directions, junction curves, priorities and signals",
+    "Import DEM with known vertical datum and author drivable vertical alignment",
+    "Validate bridge clearance, channel/deck separation and road/terrain seams",
+    "Author exact building footprint meshes and separately review heights/facades",
+    "Approve physical materials, tire/suspension response and weather exposure",
+    "Approve licensed local sound, vegetation and environment assets",
+    "Run deterministic simulation, traffic, route continuity and frame-budget tests"
+  ],
+  "africaExpansionPolicy": "Extend the same source/license/tile/country-rule pipeline after Kenya cells pass release gates; driving side and road regulations are country-specific"
+}

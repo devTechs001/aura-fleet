@@ -10,6 +10,37 @@
 | [Architecture](docs/ARCHITECTURE.md) | layers, determinism policy, data flow |
 | [Roadmap](docs/ROADMAP.md) | Phase 0 (done) → Early Access |
 
+## Kenya-first world engineering
+
+The existing Kenya cities map is a **procedural blockout**, not a reconstructed
+road network. Start source-based construction with the new offline pipeline:
+
+- [Research & construction specification](docs/research/kenya_world_construction.md):
+  roads/materials, terrain/water, city systems, climate, lighting, vegetation,
+  sound, toolchain and release gates.
+- **[Nairobi source-geometry draft](docs/NAIROBI_SOURCE_DRAFT.md):** a pinned
+  OSM-attributed historical mirror now produces 1,720 directed road segments
+  and 1,203 simple building prisms with matching planar polygon contact.
+  Reproduce with `python3 tools/acquire_nairobi_draft.py --fetch` and start with
+  `AURA_WORLD_FILE="$PWD/data/generated/nairobi_cbd_source_draft.json" ./build/aura_web_preview`.
+  The mirror date/restrictions are unknown or absent; AI/autopilot default off.
+- [World pipeline & acquisition guide](docs/WORLD_PIPELINE.md): complete OSM
+  extracts → repeatable, provenance-tracked 1:1 local road graphs.
+- [Nairobi / Mombasa build plan](data/worlds/kenya_build_plan.json): initial
+  authoring areas and expansion priorities (not surveyed boundaries).
+- **World lab:** run `AURA_WORLD=kenya_cities ./build/aura_web_preview`, then open
+  `/survey` on the preview host. Inspect roads, source footprints, city anchors,
+  uncertainty and connectivity; open another compiled JSON without uploading it.
+- The 3D command menu (`Tab`) offers opt-in **Kenya Regional Climate** presets:
+  highlands, coast, drylands and Lake Basin. These are seeded, seasonal gameplay
+  models with manual overrides, not forecasts or measured station climatology.
+
+The pipeline's bundled OSM fixture is **synthetic test data**. The acquired mirror and compiled draft are local ignored artifacts, not a
+verified city survey. Complete city extracts, DEMs, verified lane/signals,
+authentic architecture and field-recorded Kenyan ambience are not bundled or
+claimed complete. Large acquired inputs and
+compiled outputs belong under ignored `data/raw/` and `data/generated/`.
+
 ## What works today (Phases 0–6)
 
 A **headless, deterministic vehicle simulation** in plain C++ (no engine, no GPU):
