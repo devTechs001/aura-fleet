@@ -355,8 +355,15 @@ struct GameServer {
     void loadVehicle(const std::string& name) {
         std::string err;
         const char* selectedWorld = std::getenv("AURA_WORLD");
-        const std::string worldPath = selectedWorld && std::string(selectedWorld) == "legacy"
-            ? "worlds/four_biome_loop.json" : "worlds/kenya_training_loop.json";
+        std::string worldPath = "worlds/kenya_training_loop.json";
+        if (selectedWorld) {
+            const std::string w = selectedWorld;
+            if (w == "legacy") worldPath = "worlds/four_biome_loop.json";
+            else if (w == "kenya_cities" || w == "kenya")
+                worldPath = "worlds/kenya_cities.json";
+            else if (!w.empty() && w.find('/') == std::string::npos)
+                worldPath = "worlds/" + w + ".json";
+        }
         if (!bridge.loadWorld(
                 rt::paths::resolveData(worldPath),
                 rt::paths::resolveData(defPath(name)), 14, true, err)) {

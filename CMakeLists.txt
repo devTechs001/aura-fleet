@@ -144,6 +144,7 @@ add_executable(aura_tests
     tests/phase9_tests.cpp
     tests/dsp_audio_tests.cpp
     tests/environment_master_tests.cpp
+    tests/kenya_cities_tests.cpp
     tests/jolt_tests.cpp
 )
 target_link_libraries(aura_tests PRIVATE aura_sim aura_rt aura_jolt aura_core aura_world)

@@ -696,6 +696,8 @@ public:
     void tlPost(int i, double& x, double& y, double& yaw, int& group) const;
     int tlPostLane(int i) const; // lane index of post i (tests)
     const world::EnvironmentWorld& envForTest() const { return env_; }
+    const world::RoadNetwork& roadNetworkForTest() const { return net_; }
+    void zoneForTest(int i, int& lane, double& s0, double& s1) const;
     double laneTone(int lane) const; // LaneTone: 0 std, 1 dark, 2 rural
 
     // Pedestrians + terminals (Phase 9 prep).

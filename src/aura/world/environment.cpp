@@ -448,7 +448,7 @@ void generateBuildings(const RoadNetwork& net,
                        EnvironmentWorld& out) {
     out.buildings.clear();
     auto fits = [&](double x, double y, double r) {
-        if (std::sqrt(x * x + y * y) > 1200.0) return false;
+        if (std::sqrt(x * x + y * y) > cfg.maxRadius) return false;
         // Road corridor: keep clear of every carriageway — buildings sit
         // at least 9 m beyond the road edge (off-road driving + wide
         // multi-lane roads made the old 3 m margin a wall trap).
@@ -924,6 +924,7 @@ bool loadEnvironment(const std::filesystem::path& path,
             bcfg.zoneRadius = bj.value("zoneRadius", bcfg.zoneRadius);
             bcfg.roadsideStride =
                 bj.value("roadsideStride", bcfg.roadsideStride);
+            bcfg.maxRadius = bj.value("maxRadius", bcfg.maxRadius);
         }
         std::vector<Zone> zones;
         std::string zerr;
