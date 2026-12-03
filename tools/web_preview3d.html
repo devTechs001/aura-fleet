@@ -4395,14 +4395,16 @@ function updateTerminalPassengers(stateNow, rx, ry, ryaw, dt) {
   const activeTi = (pax && pax.activeTerm !== undefined) ? pax.activeTerm : -1;
   const isBoard = pax && pax.boarding;
   const isAlight = pax && pax.alighting;
-  const doorOpenR = (stateNow.doors && stateNow.doors.dr) || 0;
+  const boardingLeft = stateNow.trafficSide === 'left';
+  const doorOpen = (stateNow.doors && (boardingLeft ? stateNow.doors.dl : stateNow.doors.dr)) || 0;
 
-  // Bus front-right door world coordinate (+X forward, +Z right in Three -> world right is [sin(yaw), -cos(yaw)])
+  // Front boarding door on the traffic-side curb.
   const L = (stateNow.rig && stateNow.rig.len) || 12.0;
   const W = (stateNow.rig && stateNow.rig.wid) || 2.55;
   const doorFwdX = L * 0.36;
-  const doorWorldX = rx + Math.cos(ryaw) * doorFwdX + Math.sin(ryaw) * (W * 0.52);
-  const doorWorldY = ry + Math.sin(ryaw) * doorFwdX - Math.cos(ryaw) * (W * 0.52);
+  const side = boardingLeft ? -1 : 1;
+  const doorWorldX = rx + Math.cos(ryaw) * doorFwdX + side * Math.sin(ryaw) * (W * 0.52);
+  const doorWorldY = ry + Math.sin(ryaw) * doorFwdX - side * Math.cos(ryaw) * (W * 0.52);
 
   for (let ti = 0; ti < terms.length; ti++) {
     const tm = terms[ti];
@@ -4423,8 +4425,8 @@ function updateTerminalPassengers(stateNow, rx, ry, ryaw, dt) {
       animateHumanGait(g, animClock * 1.6 + k, 0.05);
     }
 
-    // Active walking commuters boarding or alighting through open right bus doors!
-    if (ti === activeTi && doorOpenR > 0.35 && (isBoard || isAlight)) {
+    // Active walking commuters boarding or alighting at the curb-side door.
+    if (ti === activeTi && doorOpen > 0.35 && (isBoard || isAlight)) {
       for (let w = 0; w < 2 && poolUsed < termPaxPool.length; w++) {
         const g = termPaxPool[poolUsed++];
         g.visible = true;
@@ -5267,7 +5269,7 @@ function updateHud() {
       if ($('paxStateTxt')) {
         if (pax.boarding) $('paxStateTxt').textContent = `BOARDING @ ${pax.nextName || 'Terminal'}`;
         else if (pax.alighting) $('paxStateTxt').textContent = `ALIGHTING @ ${pax.nextName || 'Terminal'}`;
-        else if (pax.activeTerm >= 0 && !state.doors.dr) $('paxStateTxt').textContent = `STOPPED — [E] DOORS`;
+        else if (pax.activeTerm >= 0 && !(state.trafficSide === 'left' ? state.doors.dl : state.doors.dr)) $('paxStateTxt').textContent = `STOPPED — [${state.trafficSide === 'left' ? 'Q' : 'E'}] DOORS`;
         else $('paxStateTxt').textContent = `Next: ${pax.nextName || 'Terminal'}`;
       }
     }
@@ -5572,7 +5574,7 @@ $('camQuickBtn').addEventListener('click', () => {
   const order = ['cockpit', 'chase', 'free360', 'cabin', 'dash', 'mech'];
   setView(order[(order.indexOf(camMode) + 1) % order.length]);
 });
-$('paxBar').addEventListener('click', () => act('door_r'));
+$('paxBar').addEventListener('click', () => act(state && state.trafficSide === 'left' ? 'door_l' : 'door_r'));
 $('modeQuickBtn').addEventListener('click', () => act('autopilot'));
 $('xrayQuickBtn').addEventListener('click', () => {
   xrayMode = !xrayMode;

@@ -279,3 +279,33 @@ AURA_TEST(rain_increases_braking_distance_through_tire_model) {
     EXPECT_TRUE(stop[0] > 10.0 && stop[0] < 25.0);
     EXPECT_TRUE(stop[1] > 1.12 * stop[0]);
 }
+
+AURA_TEST(traffic_side_config_and_lane_centers) {
+    world::RoadNetwork net;
+    std::string err;
+    EXPECT_TRUE(world::loadRoadNetwork(
+        rt::paths::resolveData("worlds/four_biome_loop.json"), net, err));
+    EXPECT_TRUE(net.trafficSide == world::TrafficSide::Right);
+    EXPECT_NEAR(world::travelLaneOffset(net.lane(0), net.trafficSide), -5.25, 1e-9);
+    EXPECT_TRUE(world::loadRoadNetwork(
+        rt::paths::resolveData("worlds/kenya_training_loop.json"), net, err));
+    EXPECT_TRUE(net.trafficSide == world::TrafficSide::Left);
+    EXPECT_NEAR(world::travelLaneOffset(net.lane(0), net.trafficSide), 5.25, 1e-9);
+    EXPECT_NEAR(world::travelLaneOffset(net.lane(0), net.trafficSide, true), 1.75, 1e-9);
+    world::Lane single;
+    single.lanes = 1; single.width = 4.0;
+    EXPECT_NEAR(world::travelLaneOffset(single, world::TrafficSide::Left), 0.0, 1e-9);
+    EXPECT_NEAR(world::travelLaneOffset(single, world::TrafficSide::Right), 0.0, 1e-9);
+    // Loading a legacy world after a left-hand one restores the default.
+    EXPECT_TRUE(world::loadRoadNetwork(
+        rt::paths::resolveData("worlds/four_biome_loop.json"), net, err));
+    EXPECT_TRUE(net.trafficSide == world::TrafficSide::Right);
+}
+
+AURA_TEST(traffic_side_rejects_unknown_value) {
+    world::RoadNetwork net;
+    std::string err;
+    const auto fixture = rt::paths::resolveData("../tests/fixtures/invalid_traffic_side.json");
+    EXPECT_FALSE(world::loadRoadNetwork(fixture, net, err));
+    EXPECT_TRUE(err.find("trafficSide") != std::string::npos);
+}

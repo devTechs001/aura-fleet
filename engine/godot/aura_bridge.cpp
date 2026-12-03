@@ -61,13 +61,9 @@ bool SimLoopBridge::loadWorld(const std::string& worldJsonPath,
         const double s = 40.0 + 300.0 * static_cast<double>(i / 8);
         const world::Lane& ln = net_.lane(lane);
         const world::LaneSample sm = net_.sampleLane(lane, s);
-        // Spawn directly inside the right-hand sub-lane (or inner right
-        // sub-lane on 4+/8-lane carriageways in player mode) so AI never
-        // starts straddling the road median.
-        double latInit = -(0.5 * ln.width - 1.75);
-        if (withPlayer && ln.lanes >= 4 && (i % 2 == 1)) {
-            latInit = std::min(-1.75, latInit + 3.5);
-        }
+        // Spawn in the outer travel lane, optionally one lane inward on wide roads.
+        const double latInit = world::travelLaneOffset(
+            ln, net_.trafficSide, withPlayer && (i % 2 == 1));
         a.st.x = sm.x - std::sin(sm.heading) * latInit;
         a.st.y = sm.y + std::cos(sm.heading) * latInit;
         a.st.yaw = sm.heading;
@@ -81,12 +77,14 @@ bool SimLoopBridge::loadWorld(const std::string& worldJsonPath,
     if (withPlayer_) {
         player_ = sim::makeVehicleState(playerParams_);
         const world::LaneSample sm = net_.sampleLane(0, kDepotLaneS);
-        player_.x = sm.x;
-        player_.y = sm.y;
+        const double playerLat = net_.trafficSide == world::TrafficSide::Left
+            ? world::travelLaneOffset(net_.lane(0), net_.trafficSide) : 0.0;
+        player_.x = sm.x - std::sin(sm.heading) * playerLat;
+        player_.y = sm.y + std::cos(sm.heading) * playerLat;
         player_.yaw = sm.heading;
         cockpit_ = world::CockpitState{}; // parked: handbrake on, doors shut
         playerLane_ = 0;
-        surface_ = world::effectiveSurface(net_.lane(0), weather_.rain01);
+        surface_ = world::effectiveSurface(net_.lane(0), weather_.surfaceWetness01);
         body_ = world::BodyState{};       // clean, shut, styled by the def
         body_.style = def.style;
         dash_ = world::computeDashboard(player_, cockpit_, cockpitView_);
@@ -217,9 +215,9 @@ void SimLoopBridge::stepFrame(double frameDt) {
             // Off the road: grass ground (measured field Crr).
             const auto* patch = world::terrainPatchAt(env_, player_.x, player_.y);
             surface_ = world::surfaceFromType(patch ? patch->surface : world::SurfaceType::Grass,
-                                              weather_.rain01);
+                                              weather_.surfaceWetness01);
         } else {
-            surface_ = world::effectiveSurface(lane, weather_.rain01);
+            surface_ = world::effectiveSurface(lane, weather_.surfaceWetness01);
         }
     }
     // Pedestrians walk at frame rate (cheap, cosmetic gait).
@@ -248,10 +246,8 @@ void SimLoopBridge::stepFrame(double frameDt) {
             for (std::size_t i = 0; i < agents_.size(); ++i) {
                 BridgeAgent& a = agents_[i];
                 const world::Lane& aLane = net_.lane(a.agent.lane);
-                double laneTgt = -(0.5 * aLane.width - 1.75);
-                if (withPlayer_ && aLane.lanes >= 4 && (i % 2 == 1)) {
-                    laneTgt = std::min(-1.75, laneTgt + 3.5);
-                }
+                double laneTgt = world::travelLaneOffset(
+                    aLane, net_.trafficSide, withPlayer_ && (i % 2 == 1));
                 // Multi-lane cooperative overtake around a stopped/slow player
                 // bus in the outer lane; on 2-lane roads, car-follow behind.
                 std::vector<world::TrafficAgentView> localViews = views;
@@ -263,7 +259,7 @@ void SimLoopBridge::stepFrame(double frameDt) {
                     if (aLane.lanes >= 4 && ds > 4.0 && ds < 48.0 &&
                         std::fabs(player_.u) < 4.0 &&
                         std::fabs(playerViewProj.lateral - laneTgt) < 2.4) {
-                        laneTgt = std::min(-1.75, laneTgt + 3.5);
+                        laneTgt = world::travelLaneOffset(aLane, net_.trafficSide, true);
                     } else if (sameSubLane) {
                         localViews.push_back(
                             {playerLane_, playerViewProj.s,
@@ -362,8 +358,8 @@ void SimLoopBridge::stepFrame(double frameDt) {
                 // Contact flags are set at the end of the preceding fixed
                 // step. Apply their grip BEFORE the vehicle tire step.
                 if (mudContact_) {
-                    player_.muAxle[0] = player_.muAxle[1] = world::kMudMu * (1.0 - 0.25 * weather_.rain01);
-                    player_.rollResistScale = world::kMudRollScale + 2.0 * weather_.rain01;
+                    player_.muAxle[0] = player_.muAxle[1] = world::kMudMu * (1.0 - 0.25 * weather_.surfaceWetness01);
+                    player_.rollResistScale = world::kMudRollScale + 2.0 * weather_.surfaceWetness01;
                 }
                 if (waterContact_ && net_.laneCount() > 0) {
                     const auto wp = net_.projectToLane(playerLane_, player_.x, player_.y);
@@ -934,10 +930,10 @@ void SimLoopBridge::stepFrame(double frameDt) {
                 // extra forward drag — off-road has consequences.
                 if (world::mudAt(env_, player_.x, player_.y) != nullptr) {
                     player_.muAxle[0] =
-                        world::kMudMu * (1.0 - 0.25 * weather_.rain01);
+                        world::kMudMu * (1.0 - 0.25 * weather_.surfaceWetness01);
                     player_.muAxle[1] = player_.muAxle[0];
                     player_.rollResistScale =
-                        world::kMudRollScale + 2.0 * weather_.rain01;
+                        world::kMudRollScale + 2.0 * weather_.surfaceWetness01;
                     player_.u *= (1.0 - world::kMudDragPerS * dt);
                     if (!mudContact_) ++mudEntries_;
                     mudContact_ = true;
@@ -1251,7 +1247,7 @@ world::AudioMix SimLoopBridge::audioMix() const {
         world::computeAudioMix(player_, cockpit_, playerParams_);
     // Road-noise layer from the surface under the truck (Phase 7.6).
     m.road = world::computeRoadNoise(
-        surface_.type, std::fabs(player_.u), weather_.rain01);
+        surface_.type, std::fabs(player_.u), weather_.surfaceWetness01);
     return m;
 }
 
@@ -1697,6 +1693,11 @@ double SimLoopBridge::laneWidth(int lane) const {
     return net_.lane(lane).width;
 }
 
+double SimLoopBridge::laneTravelOffset(int lane) const {
+    if (lane < 0 || lane >= static_cast<int>(net_.laneCount())) return 0.0;
+    return world::travelLaneOffset(net_.lane(lane), net_.trafficSide);
+}
+
 int SimLoopBridge::laneLanes(int lane) const {
     return net_.lane(lane).lanes;
 }
@@ -1991,12 +1992,13 @@ void SimLoopBridge::terminalPose(int i, double& x, double& y) const {
         terminals_[static_cast<std::size_t>(i)];
     const world::LaneSample smp =
         net_.sampleLane(t.lane, 0.5 * (t.s0 + t.s1));
-    // SHELTER on the sidewalk (right of the carriageway, off the road) —
-    // the zebra crossing stays on the carriageway (client uses tRoad).
+    // Shelter and pedestrians share the traffic-side sidewalk; the crossing
+    // remains on the carriageway (client uses terminalRoad).
     const world::Lane& ln = net_.lane(t.lane);
-    const double lat = -(0.5 * ln.width + 3.0);
-    x = smp.x + lat * std::sin(smp.heading);
-    y = smp.y - lat * std::cos(smp.heading);
+    const double sign = net_.trafficSide == world::TrafficSide::Left ? 1.0 : -1.0;
+    const double lat = sign * (0.5 * ln.width + 3.0);
+    x = smp.x - lat * std::sin(smp.heading);
+    y = smp.y + lat * std::cos(smp.heading);
 }
 
 void SimLoopBridge::terminalRoad(int i, double& x, double& y) const {
@@ -2007,6 +2009,15 @@ void SimLoopBridge::terminalRoad(int i, double& x, double& y) const {
         net_.sampleLane(t.lane, 0.5 * (t.s0 + t.s1));
     x = smp.x;
     y = smp.y;
+}
+
+void SimLoopBridge::terminalStop(int i, double& x, double& y) const {
+    if (i < 0 || i >= static_cast<int>(terminals_.size())) return;
+    const world::Terminal& t = terminals_[static_cast<std::size_t>(i)];
+    const auto sm = net_.sampleLane(t.lane, 0.5 * (t.s0 + t.s1));
+    const double lat = laneTravelOffset(t.lane);
+    x = sm.x - std::sin(sm.heading) * lat;
+    y = sm.y + std::cos(sm.heading) * lat;
 }
 
 double SimLoopBridge::terminalRadius(int i) const {

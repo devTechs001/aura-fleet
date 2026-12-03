@@ -55,10 +55,10 @@ bool loadTerminals(const std::filesystem::path& path,
 }
 
 namespace {
-double sidewalkLateral(const Lane& lane, double offsetM) {
-    // Right side of the carriageway (left-positive convention): edge minus
-    // the offset puts the crowd OFF the road.
-    return -(0.5 * lane.width + offsetM);
+double sidewalkLateral(const Lane& lane, TrafficSide side, double offsetM) {
+    // Same side as forward traffic; positive is left of the path.
+    const double sign = side == TrafficSide::Left ? 1.0 : -1.0;
+    return sign * (0.5 * lane.width + offsetM);
 }
 } // namespace
 
@@ -73,7 +73,7 @@ void generatePedestrians(const RoadNetwork& net,
             t.lane >= static_cast<int>(net.lanes.size()))
             continue;
         const Lane& lane = net.lanes[static_cast<std::size_t>(t.lane)];
-        const double lat = sidewalkLateral(lane, cfg.sidewalkOffset);
+        const double lat = sidewalkLateral(lane, net.trafficSide, cfg.sidewalkOffset);
         const double win = t.s1 - t.s0;
         for (int i = 0; i < cfg.perTerminal; ++i) {
             const double j1 = j01(static_cast<double>(i),
@@ -93,10 +93,8 @@ void generatePedestrians(const RoadNetwork& net,
             p.paused = j3 < 0.2;
             const LaneSample smp =
                 net.sampleLane(t.lane, t.s0 + p.walkS);
-            // lateral is LEFT-positive: right side = heading normal
-            // rotated -90 deg -> (sin h, -cos h).
-            p.x = smp.x + lat * std::sin(smp.heading);
-            p.y = smp.y - lat * std::cos(smp.heading);
+            p.x = smp.x - lat * std::sin(smp.heading);
+            p.y = smp.y + lat * std::cos(smp.heading);
             p.yaw = smp.heading + (p.dir < 0.0 ? M_PI : 0.0);
             out.push_back(p);
         }
@@ -135,8 +133,8 @@ void stepPedestrians(std::vector<Pedestrian>& peds,
         p.phase = std::fmod(t * p.speed * 2.4, 2.0 * M_PI);
         const double s = std::clamp(tm.s0 + p.walkS, tm.s0, tm.s1);
         const LaneSample smp = net.sampleLane(tm.lane, s);
-        p.x = smp.x + p.sidewalkLat * std::sin(smp.heading);
-        p.y = smp.y - p.sidewalkLat * std::cos(smp.heading);
+        p.x = smp.x - p.sidewalkLat * std::sin(smp.heading);
+        p.y = smp.y + p.sidewalkLat * std::cos(smp.heading);
         p.yaw = smp.heading + (p.dir < 0.0 ? M_PI : 0.0);
     }
 }

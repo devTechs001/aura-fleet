@@ -11,7 +11,12 @@ audio mix), a horn, a minimap and a vehicle switcher (truck / coach /
 midibus / tractor — **coach is the default**). The sim runs on a fixed
 60 Hz thread, so the game is real-time regardless of network jitter.
 
-    AURA_WEB_PORT=8080 ./build/aura_web_preview   # then open http://localhost:8080
+    AURA_WEB_PORT=8080 ./build/aura_web_preview   # fictional left-hand training loop
+    AURA_WORLD=legacy ./build/aura_web_preview     # original right-hand loop
+
+The left-hand training loop is fictional, not a surveyed Kenyan location. It
+changes lane targets and boarding side, not the entire traffic-rule or vehicle
+cockpit model. See `docs/research/kenya_environment_plan.md` for limitations.
 
 Routes: `/` (3D game), `/2d` (top-down fallback), `/world`, `/state`,
 `POST /input`, `POST /action`, `POST /vehicle {"name":"coach"}`

@@ -6,6 +6,7 @@
 |---|---|
 | [Game Design Document](docs/GDD_v1.md) | the game we are building |
 | [Technology Research & Stack Decision](docs/research/technology_choices.md) | why C++ core / Python tools / Jolt / engine gate |
+| [Kenya-first environment research and plan](docs/research/kenya_environment_plan.md) | sources, current limitations, tools and implementation gates |
 | [Architecture](docs/ARCHITECTURE.md) | layers, determinism policy, data flow |
 | [Roadmap](docs/ROADMAP.md) | Phase 0 (done) → Early Access |
 
@@ -55,6 +56,12 @@ A **headless, deterministic vehicle simulation** in plain C++ (no engine, no GPU
   turns dirt to mud) reaching physics via muAxle + rollResistScale —
   **bridges with rail containment** (graze scrub, rail-hit events) and
   dust/spray feedback for the shell
+- **Kenya-first training loop**: a fictional left-hand-traffic test world,
+  with player/AI lane targets and curb-side boarding. It is not a surveyed
+  Kenyan map and does not yet simulate oncoming traffic or RHD cockpits.
+- **Retained road moisture**: wetting and drying now feed player and traffic
+  grip, rolling resistance and road-water noise; rain stopping does not
+  instantly make roads dry. This is a global, uncalibrated approximation.
 - **Living environment (Phase 7.4)**: deterministic forests (solid trees
   that stop the truck), rivers that flood the contact patch while bridges
   carry the lane over them, and punishing off-road grass (field rolling

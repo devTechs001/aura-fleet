@@ -32,7 +32,7 @@ struct Pedestrian {
 
 struct PedConfig {
     int perTerminal{8};
-    double sidewalkOffset{2.5};  // beyond the lane edge (right side)
+    double sidewalkOffset{2.5};  // beyond the lane edge (traffic side)
     double walkSpeedMin{0.8};
     double walkSpeedMax{1.7};
     double pausePeriodS{14.0};   // per-pedestrian pause cycle
@@ -45,7 +45,7 @@ bool loadTerminals(const std::filesystem::path& path,
                    std::vector<Terminal>& out, std::string& error);
 
 // Deterministic generation: perTerminal pedestrians per terminal spread
-// across the window on the sidewalk line (right edge + offset).
+// across the window on the sidewalk line (traffic-side edge + offset).
 void generatePedestrians(const RoadNetwork& net,
                          const std::vector<Terminal>& terminals,
                          const PedConfig& cfg,
