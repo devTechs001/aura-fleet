@@ -679,6 +679,11 @@ struct GameServer {
             }
             o << "]";
         }
+        o << "],\"riverWidths\":[";
+        for (int r = 0; r < bridge.riverCount(); ++r) {
+            if (r) o << ",";
+            o << bridge.riverWidth(r);
+        }
         o << "],\"bridges\":[";
         for (int b = 0; b < bridge.bridgeCount(); ++b) {
             const std::vector<double> deck = bridge.bridgePoly(b, 8.0);
@@ -745,7 +750,7 @@ struct GameServer {
             bridge.tollPose(i, tx, ty, tyaw);
             if (i) o << ",";
             o << "[" << tx << "," << ty << "," << tyaw << ",\""
-              << jsonEscape(bridge.tollName(i)) << "\"]";
+              << jsonEscape(bridge.tollName(i)) << "\"," << bridge.tollRoadWidth(i) << "]";
         }
         o << "],\"flyovers\":[";
         for (int i = 0; i < bridge.flyoverCount(); ++i) {

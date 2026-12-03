@@ -153,9 +153,9 @@ function draw(){
   ctx.fillRect(0,0,W,H);
 
   // rivers
-  for (const r of world.rivers){
+  for (const [ri, r] of world.rivers.entries()){
     ctx.strokeStyle = `rgba(${90-40*dark|0},${140-50*dark|0},${190-40*dark|0},0.85)`;
-    ctx.lineWidth = r[2]*s; ctx.lineCap='round'; ctx.beginPath();
+    ctx.lineWidth = ((world.riverWidths || [])[ri] || 8)*s; ctx.lineCap='round'; ctx.beginPath();
     for (let i=0;i+1<r.length;i+=2){
       const X=tx(r[i]), Y=ty(r[i+1]);
       i? ctx.lineTo(X,Y) : ctx.moveTo(X,Y);

@@ -61,7 +61,7 @@ double j01(double i, double salt) {
 // Conservative collision radius of an axis-aligned footprint (the probe
 // itself is circle-vs-AABB; this is for spacing/rejection checks).
 double buildingRadius(const Building& b) {
-    return 0.5 * std::sqrt(b.w * b.w + b.h * b.h) * 0.62;
+    return 0.5 * std::sqrt(b.w * b.w + b.h * b.h);
 }
 
 } // namespace
@@ -329,26 +329,6 @@ bool loadEnvironment(const std::filesystem::path& path,
             side = !side;
         }
     }
-    // Buildings (Phase 7.9b): city clusters at the service zones +
-    // strategic roadside structures. Optional knob section overrides.
-    {
-        BuildingConfig bcfg;
-        if (j.contains("environment") &&
-            j.at("environment").contains("buildings") &&
-            j.at("environment").at("buildings").is_object()) {
-            const json& bj = j.at("environment").at("buildings");
-            bcfg.perZone = bj.value("perZone", bcfg.perZone);
-            bcfg.zoneRadius = bj.value("zoneRadius", bcfg.zoneRadius);
-            bcfg.roadsideStride =
-                bj.value("roadsideStride", bcfg.roadsideStride);
-        }
-        std::vector<Zone> zones;
-        std::string zerr;
-        if (world::JobSystem::loadZones(path, zones, zerr)) {
-            generateBuildings(net, zones, bcfg, out);
-        }
-    }
-
     // Off-road terrain (Phase 7.9d): mud pits + fords. Authored arrays.
     if (j.contains("environment") && j.at("environment").is_object()) {
         const json& env = j.at("environment");
@@ -525,6 +505,26 @@ bool loadEnvironment(const std::filesystem::path& path,
         error = std::string("environment parse error: ") + e.what();
         return false;
     }
+    // Generate only after reading rivers so footprint clearance includes water.
+    // City clusters and roadside structures use optional knob overrides.
+    {
+        BuildingConfig bcfg;
+        if (j.contains("environment") &&
+            j.at("environment").contains("buildings") &&
+            j.at("environment").at("buildings").is_object()) {
+            const json& bj = j.at("environment").at("buildings");
+            bcfg.perZone = bj.value("perZone", bcfg.perZone);
+            bcfg.zoneRadius = bj.value("zoneRadius", bcfg.zoneRadius);
+            bcfg.roadsideStride =
+                bj.value("roadsideStride", bcfg.roadsideStride);
+        }
+        std::vector<Zone> zones;
+        std::string zerr;
+        if (world::JobSystem::loadZones(path, zones, zerr)) {
+            generateBuildings(net, zones, bcfg, out);
+        }
+    }
+
     return true;
 }
 
