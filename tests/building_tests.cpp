@@ -2,6 +2,9 @@
 // zones + roadside strategic structures, hard clearance rules (road
 // corridor, water, overlaps), circle-vs-AABB collision via the bridge.
 #include <cmath>
+#include <filesystem>
+#include <fstream>
+#include <nlohmann/json.hpp>
 
 #include "aura/core/test.hpp"
 #include "aura/rt/paths.hpp"
@@ -77,8 +80,8 @@ AURA_TEST(buildings_clear_the_road_corridor_water_and_each_other) {
             const world::Building& a = env.buildings[i];
             const world::Building& b = env.buildings[j];
             const double dx = a.x - b.x, dy = a.y - b.y;
-            const double rr = 0.5 * std::sqrt(a.w * a.w + a.h * a.h) * 0.62 +
-                              0.5 * std::sqrt(b.w * b.w + b.h * b.h) * 0.62;
+            const double rr = 0.5 * std::sqrt(a.w * a.w + a.h * a.h) +
+                              0.5 * std::sqrt(b.w * b.w + b.h * b.h);
             EXPECT_TRUE(dx * dx + dy * dy >= rr * rr * 0.98);
         }
     }
@@ -127,4 +130,77 @@ AURA_TEST(bridge_blocks_the_truck_with_a_building) {
         if (k >= 0 && k < 5) kinds[k] = true;
     }
     EXPECT_TRUE(kinds[0] && kinds[1] && kinds[2]);
+}
+
+AURA_TEST(buildings_generated_after_rivers_and_clear_full_footprints) {
+    const auto path = rt::paths::resolveData("worlds/four_biome_loop.json");
+    world::RoadNetwork net;
+    world::EnvironmentWorld env;
+    std::string err;
+    EXPECT_TRUE(world::loadRoadNetwork(path, net, err));
+    EXPECT_TRUE(world::loadEnvironment(path, net, env, err));
+    EXPECT_TRUE(!env.buildings.empty() && !env.rivers.empty());
+    for (const auto& b : env.buildings) {
+        const double radius = 0.5 * std::hypot(b.w, b.h);
+        for (const auto& river : env.rivers) {
+            const double d = world::riverDistance(river, b.x, b.y);
+            if (d >= 0) EXPECT_TRUE(d + 1e-8 >= river.width * 0.5 + radius);
+        }
+        for (std::size_t li = 0; li < net.lanes.size(); ++li) {
+            const auto p = net.projectToLane(static_cast<int>(li), b.x, b.y);
+            if (p.distance >= 0) EXPECT_TRUE(p.distance + 1e-8 >=
+                std::max(15.0, net.lanes[li].width * 0.5 + 9.0) + radius);
+        }
+    }
+    for (const auto& t : env.tolls) {
+        const auto& lane = net.lanes[static_cast<std::size_t>(t.lane)];
+        for (double s = std::max(0.0, t.s - 25); s <= std::min(lane.length, t.s + 25); s += 2) {
+            const auto p = net.sampleLane(t.lane, s);
+            EXPECT_TRUE(world::buildingAt(env, p.x, p.y, lane.width * 0.5) == nullptr);
+        }
+    }
+}
+
+AURA_TEST(bridge_exposes_environment_widths) {
+    engine::SimLoopBridge br;
+    world::RoadNetwork net;
+    world::EnvironmentWorld env;
+    std::string err;
+    const auto path = rt::paths::resolveData("worlds/four_biome_loop.json");
+    EXPECT_TRUE(br.loadWorld(path, rt::paths::resolveData("vehicles/rigid_truck.json"), 2, true, err));
+    EXPECT_TRUE(world::loadRoadNetwork(path, net, err));
+    EXPECT_TRUE(world::loadEnvironment(path, net, env, err));
+    EXPECT_TRUE(br.riverCount() == static_cast<int>(env.rivers.size()));
+    EXPECT_TRUE(br.tollCount() == static_cast<int>(env.tolls.size()));
+    for (int i = 0; i < br.riverCount(); ++i)
+        EXPECT_NEAR(br.riverWidth(i), env.rivers[static_cast<std::size_t>(i)].width, 1e-9);
+    for (int i = 0; i < br.tollCount(); ++i)
+        EXPECT_NEAR(br.tollRoadWidth(i), net.lanes[static_cast<std::size_t>(env.tolls[static_cast<std::size_t>(i)].lane)].width, 1e-9);
+    EXPECT_NEAR(br.riverWidth(-1), 0.0, 1e-9);
+    EXPECT_NEAR(br.tollRoadWidth(-1), 0.0, 1e-9);
+}
+
+// Regression: place an authored river across a previously generated building.
+// Loading must reject that candidate, not generate before reading the river.
+AURA_TEST(load_environment_rejects_building_candidate_on_authored_river) {
+    const auto path = rt::paths::resolveData("worlds/four_biome_loop.json");
+    world::RoadNetwork net;
+    world::EnvironmentWorld original, modified;
+    std::string err;
+    EXPECT_TRUE(world::loadRoadNetwork(path, net, err));
+    EXPECT_TRUE(world::loadEnvironment(path, net, original, err));
+    EXPECT_TRUE(!original.buildings.empty());
+    if (original.buildings.empty()) return;
+    const auto b = original.buildings.front();
+    std::ifstream input(path);
+    nlohmann::json j; input >> j;
+    j["environment"]["rivers"].push_back({{"name", "clearance regression"},
+        {"width", 30.0}, {"points", {{b.x - 100.0, b.y}, {b.x + 100.0, b.y}}}});
+    const auto temp = std::filesystem::temp_directory_path() / "aura-building-river-regression.json";
+    { std::ofstream output(temp); output << j; }
+    const bool ok = world::loadEnvironment(temp.string(), net, modified, err);
+    std::filesystem::remove(temp);
+    EXPECT_TRUE(ok);
+    for (const auto& candidate : modified.buildings)
+        EXPECT_TRUE(std::hypot(candidate.x - b.x, candidate.y - b.y) > 0.01);
 }

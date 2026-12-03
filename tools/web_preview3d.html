@@ -1283,13 +1283,17 @@ function buildWorld(w) {
     scene.add(ridge);
   }
 
-  // Shimmering rivers (below grade) + gravel riverbanks
-  const riverMat = new THREE.MeshStandardMaterial({ color: 0x1d5f8a, roughness: 0.16, metalness: 0.55 });
-  for (const r of w.rivers) {
+  // Rivers are a visual overlay on the planar terrain; widths match the
+  // simulation's water corridor. Roads and bridge decks render above water.
+  const riverMat = new THREE.MeshStandardMaterial({ color: 0x426f72, roughness: 0.28, metalness: 0.08 });
+  const bankMat = new THREE.MeshStandardMaterial({ map: environmentTexture('gravel01_c.jpg', true, 2, 1), color: 0x8b8974, roughness: 1 });
+  for (const [ri, r] of (w.rivers || []).entries()) {
     const pts = [];
     for (let i = 0; i + 1 < r.length; i += 2) pts.push([r[i], r[i + 1]]);
-    scene.add(ribbon(pts, 10.6, 0x6b6252, -0.10, {}));
-    scene.add(ribbon(pts, 7.8, 0x1d5f8a, -0.09, { material: riverMat }));
+    if (pts.length < 2) continue;
+    const width = (w.riverWidths || [])[ri] || 8;
+    scene.add(ribbon(pts, width + 3, 0, -0.068, { material: bankMat, uvScale: 0.08 }));
+    scene.add(ribbon(pts, width, 0, -0.055, { material: riverMat }));
   }
 
   // Lanes by surface: textured aggregate asphalt + raised concrete curbs + lane dividers + sign gantries
@@ -1449,7 +1453,7 @@ function buildWorld(w) {
     for (let i = 0; i + 1 < b.railR.length; i += 2) rr.push([b.railR[i], b.railR[i + 1], 0, bridgeHeight(i / 2)]);
     const brMat = new THREE.MeshStandardMaterial({ map: asphaltTexPaved, normalMap: asphaltNormal, roughness: 0.82, metalness: 0 });
     window._roadStdMats.push(brMat);
-    scene.add(ribbon(deck, 7.6, 0x6b7078, 0.01, { material: brMat, uvScale: 0.09 }));
+    scene.add(ribbon(deck, (w.lanes[b.lane] || {}).w || 7.6, 0x6b7078, 0.01, { material: brMat, uvScale: 0.09 }));
     scene.add(ribbon(rl, 0.28, 0xcbd5e1, 0.78, {}));
     scene.add(ribbon(rr, 0.28, 0xcbd5e1, 0.78, {}));
     if (deck.length >= 2) {
@@ -1460,7 +1464,8 @@ function buildWorld(w) {
       const bg = new THREE.Group();
       const archH = Math.min(9.5, span * 0.34);
       // Twin parabolic steel arch ribs + vertical suspender cables on both sides of the bridge deck!
-      for (const sz of [-4.1, 4.1]) {
+      const archOffset = Math.max(4.1, ((w.lanes[b.lane] || {}).w || 7.6) / 2 + 0.5);
+      for (const sz of [-archOffset, archOffset]) {
         const segs = 10;
         for (let s = 0; s < segs; s++) {
           const t0 = s / segs - 0.5, t1 = (s + 1) / segs - 0.5;
@@ -1483,8 +1488,8 @@ function buildWorld(w) {
       for (const tx of [-span * 0.18, 0, span * 0.18]) {
         const tn = tx / span;
         const ty = 0.6 + archH * (1 - 4 * tn * tn);
-        if (ty > 4.6) {
-          const tie = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.24, 8.2), archSteelM);
+        if (ty > 5.5) {
+          const tie = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.24, archOffset * 2), archSteelM);
           tie.position.set(tx, ty, 0);
           bg.add(tie);
         }
@@ -1533,8 +1538,8 @@ function buildWorld(w) {
     const crown = new THREE.Group(); crown.position.y = height * 0.52; group.add(crown);
     if (t[2] === 1) {
       for (let j = 0; j < 4; j++) {
-        const leaves = new THREE.Mesh(coneG, foliage[2]);
-        const width = 2.3 - j * 0.35; leaves.scale.set(width, height * 0.42, width);
+        const leaves = new THREE.Mesh(coneG, foliage[(ti + j) % 3]);
+        const width = (2.1 + seed * 0.4) - j * 0.35; leaves.scale.set(width, height * 0.42, width * (0.84 + seed * 0.2));
         leaves.position.y = j * height * 0.12; crown.add(leaves);
       }
     } else {
@@ -1545,7 +1550,8 @@ function buildWorld(w) {
         branch.rotation.set(Math.sin(ang) * 0.9, 0, -Math.cos(ang) * 0.9); crown.add(branch);
         const leaves = new THREE.Mesh(leafG, foliage[(j + ti) % foliage.length]);
         leaves.position.set(Math.cos(ang) * len * 0.75, 0.8 + (j % 3) * 0.38, Math.sin(ang) * len * 0.75);
-        leaves.scale.set(1.2 + seed * 0.4, 0.9, 1.15); crown.add(leaves);
+        leaves.scale.set(1.0 + seed * 0.5, 0.72 + detailNoise(ti, j) * 0.35, 0.95 + detailNoise(j, ti) * 0.38);
+        leaves.rotation.set(detailNoise(j, ti + 3) * 0.3, ang, detailNoise(ti, j + 5) * 0.3); crown.add(leaves);
       }
       const top = new THREE.Mesh(leafG, foliage[ti % foliage.length]); top.position.y = 2; top.scale.set(1.6, 1.2, 1.4); crown.add(top);
     }
@@ -1567,18 +1573,19 @@ function buildWorld(w) {
     for (const b of w.buildings || []) if (Math.abs(x - b[0]) < b[2] / 2 + 2 && Math.abs(y - b[1]) < b[3] / 2 + 2) return false;
     for (const m of [...(w.mudpits || []), ...(w.terrainPatches || [])])
       if (Math.hypot(x - m[0], y - m[1]) < m[2] + 1) return false;
-    for (const river of w.rivers || []) for (let i = 0; i + 3 < river.length; i += 2) {
+    for (const [ri, river] of (w.rivers || []).entries()) for (let i = 0; i + 3 < river.length; i += 2) {
       const ax = river[i], ay = river[i + 1], dx = river[i + 2] - ax, dy = river[i + 3] - ay;
       const u = Math.max(0, Math.min(1, ((x-ax)*dx + (y-ay)*dy) / (dx*dx + dy*dy || 1)));
-      if (Math.hypot(x - ax - u*dx, y - ay - u*dy) < 8) return false;
+      if (Math.hypot(x - ax - u*dx, y - ay - u*dy) < ((w.riverWidths || [])[ri] || 8) / 2 + 2) return false;
     }
     return true;
   }
   const tuftG = new THREE.BufferGeometry();
   // Two intersecting tapered blades, double-sided; local base at ground level.
   tuftG.setAttribute('position', new THREE.Float32BufferAttribute([
-    -0.22,0,0, 0.22,0,0, 0.04,1,0, 0,0,-0.22, 0,0,0.22, 0.02,1,0.04
-  ], 3)); tuftG.setIndex([0,1,2,3,4,5]); tuftG.computeVertexNormals();
+    -0.22,0,0, 0.22,0,0, 0.12,1,0, 0,0,-0.22, 0,0,0.22, -0.08,0.8,0.08,
+    -0.18,0,-0.18, 0.18,0,0.18, -0.12,0.65,0.06
+  ], 3)); tuftG.setIndex([0,1,2,3,4,5,6,7,8]); tuftG.computeVertexNormals();
   const tuftMat = new THREE.MeshStandardMaterial({ color: 0x819356, side: THREE.DoubleSide, roughness: 1 });
   const placements = [];
   for (let i = 0; i < 5200; i++) {
@@ -1648,18 +1655,22 @@ function buildWorld(w) {
     // 22 Volumetric 3D Multi-Puff Cumulus Clouds (respond to dawn/dusk/night/storm tint!)
     cloudGrp = new THREE.Group();
     const cloudPuffMat = new THREE.MeshLambertMaterial({
-      color: 0xffffff, emissive: 0x334155, emissiveIntensity: 0.22,
+      color: 0xffffff, emissive: 0x7e8c9c, emissiveIntensity: 0.48,
       transparent: true, opacity: 0.72, fog: false
     });
     window._cloudMat = cloudPuffMat;
-    const puffGeo = new THREE.SphereGeometry(1, 10, 8);
+    const puffGeo = new THREE.SphereGeometry(1, 14, 10);
+    const puffPos = puffGeo.attributes.position;
+    for (let v = 0; v < puffPos.count; v++)
+      puffPos.setY(v, Math.max(-0.28, puffPos.getY(v)));
+    puffGeo.computeVertexNormals();
     for (let i = 0; i < 22; i++) {
       const cl = new THREE.Group();
       const baseScale = 22 + (i % 5) * 9;
       const lobes = [
         [0, 0, 0, 1.35, 0.52, 0.95],
-        [-0.85, -0.08, 0.18, 0.95, 0.42, 0.78],
-        [0.90, -0.06, -0.14, 1.02, 0.44, 0.82],
+        [-0.85, -0.028, 0.18, 0.95, 0.42, 0.78],
+        [0.90, -0.022, -0.14, 1.02, 0.44, 0.82],
         [0.18, 0.24, 0.08, 0.84, 0.48, 0.72]
       ];
       for (const [lx, ly, lz, sx, sy, sz] of lobes) {
@@ -1772,32 +1783,8 @@ function buildWorld(w) {
   }
   ensureTermPaxPool(28);
 
-  // Tropical Palm Trees along riverbanks & lakeside curves
-  const palmTrunkM = new THREE.MeshLambertMaterial({ color: 0x6b4f35 });
-  const palmFrondM = new THREE.MeshLambertMaterial({ color: 0x2e6f34, side: THREE.DoubleSide });
-  for (const r of w.rivers || []) {
-    for (let i = 4; i + 1 < r.length; i += 14) {
-      const rx = r[i], ry = r[i + 1];
-      for (const side of [-1, 1]) {
-        const px = rx + side * 8.8, py = ry + side * 4.6;
-        const pg = new THREE.Group();
-        const trk = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.24, 5.4, 7), palmTrunkM);
-        trk.position.y = 2.65;
-        trk.rotation.z = side * 0.11;
-        pg.add(trk);
-        for (let f = 0; f < 6; f++) {
-          const a = (f / 6) * Math.PI * 2;
-          const frond = new THREE.Mesh(new THREE.ConeGeometry(0.55, 2.6, 4), palmFrondM);
-          frond.position.set(Math.cos(a) * 1.05 - side * 0.28, 5.25, Math.sin(a) * 1.05);
-          frond.rotation.z = -Math.cos(a) * 1.15;
-          frond.rotation.x = Math.sin(a) * 1.15;
-          pg.add(frond);
-        }
-        pg.position.set(px, 0, -py);
-        scene.add(pg);
-      }
-    }
-  }
+  // Bank vegetation is generated from authoritative tree positions above;
+  // decorative uncollidable palms formerly placed here could block roads.
 
   // Helper: Drive-Through Heavy Bus & Truck Maintenance Garage (with twin hydraulic column lifts!)
   function buildHeavyServiceGarage(mx, my, yaw, zOff) {
@@ -1952,27 +1939,28 @@ function buildWorld(w) {
     scene.add(g);
   }
 
-  // Toll plazas: gantry beam + booths
+  // Toll gantries straddle the whole authored carriageway. Booths and
+  // supports stay outside it; these are visual scenery, not collision bodies.
   const tollMat = new THREE.MeshStandardMaterial({ color: 0x4a5560, roughness: 0.6 });
   for (const t of w.tolls || []) {
     const g = new THREE.Group();
-    for (const sx of [-6.4, 6.4]) {
-      const post = new THREE.Mesh(new THREE.BoxGeometry(0.5, 6.0, 0.5), tollMat);
-      post.position.set(sx, 3.0, 0);
-      g.add(post);
+    g.userData.type = 'tollPlaza';
+    const halfRoad = Math.max(3.6, (t[4] || 8) / 2);
+    g.userData.halfRoad = halfRoad;
+    const support = halfRoad + 2.0;
+    for (const side of [-1, 1]) {
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.5, 7.0, 0.5), tollMat);
+      post.position.set(side * support, 3.5, 0); g.add(post);
+      const island = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.18, 5.0), curbMat);
+      island.position.set(side * (halfRoad + 1.4), 0.09, 1.3); g.add(island);
+      const booth = new THREE.Mesh(new THREE.BoxGeometry(1.6, 2.4, 1.8), canopyMat);
+      booth.position.set(side * (halfRoad + 1.4), 1.29, 1.3); g.add(booth);
     }
-    const beam = new THREE.Mesh(new THREE.BoxGeometry(13.4, 0.7, 1.0), tollMat);
-    beam.position.y = 5.7;
-    g.add(beam);
-    const sign = new THREE.Mesh(new THREE.BoxGeometry(5.0, 1.4, 0.15),
+    const beam = new THREE.Mesh(new THREE.BoxGeometry(support * 2 + 0.5, 0.6, 1.0), tollMat);
+    beam.position.y = 7.0; g.add(beam);
+    const sign = new THREE.Mesh(new THREE.BoxGeometry(Math.min(5, halfRoad * 1.5), 1.0, 0.15),
         new THREE.MeshStandardMaterial({ color: 0x2e6b46, emissive: 0x14532d, emissiveIntensity: 0.4 }));
-    sign.position.set(0, 4.6, 0.5);
-    g.add(sign);
-    for (const sx of [-4.2, 0, 4.2]) {
-      const booth = new THREE.Mesh(new THREE.BoxGeometry(1.8, 2.4, 1.6), canopyMat);
-      booth.position.set(sx, 1.2, 2.0);
-      g.add(booth);
-    }
+    sign.position.set(0, 6.0, 0.5); g.add(sign);
     g.position.set(t[0], 0, -t[1]);
     g.rotation.y = t[2] + Math.PI / 2;
     scene.add(g);
@@ -2011,7 +1999,14 @@ function buildWorld(w) {
   const potholeMat = new THREE.MeshLambertMaterial({ color: 0x23272c });
   window._puddleMat = new THREE.MeshStandardMaterial({ color: 0x637987, roughness: 0.18, transparent: true, opacity: 0, depthWrite: false });
   for (const ph of w.potholes || []) {
-    const d = new THREE.Mesh(new THREE.CircleGeometry(ph[2] * 0.7, 12), potholeMat);
+    // Broken, irregular edges distinguish damaged pavement from circular decals.
+    const holeGeo = new THREE.CircleGeometry(ph[2] * 0.7, 18);
+    const hp = holeGeo.attributes.position;
+    for (let v = 1; v < hp.count; v++) {
+      const jitter = 0.82 + detailNoise(v, ph[0] + ph[1]) * 0.3;
+      hp.setXY(v, hp.getX(v) * jitter, hp.getY(v) * jitter);
+    }
+    const d = new THREE.Mesh(holeGeo, potholeMat);
     d.rotation.x = -Math.PI / 2;
     d.position.set(ph[0], 0.03, -ph[1]);
     scene.add(d);
@@ -2175,39 +2170,30 @@ function buildWorld(w) {
     }
   }
 
-  // Streetlights + Illuminated Night Boulevard String-Light Catenary Arches
-  const lampMat = new THREE.MeshLambertMaterial({ color: 0x333333, emissive: 0x000000 });
+  // Staggered roadside poles, with a modest down-facing luminaire. Their
+  // placement is simulation-authored; orientation aims toward the nearest lane.
+  const lampMat = new THREE.MeshLambertMaterial({ color: 0xb8b6a8, emissive: 0x000000 });
   window._lampMat = lampMat;
-  const poleG = new THREE.CylinderGeometry(0.09, 0.12, 5.6, 6);
-  const poleM = new THREE.MeshStandardMaterial({ color: 0x4b5563, metalness: 0.5, roughness: 0.5 });
-  const lampG = new THREE.SphereGeometry(0.28, 8, 6);
-  for (let li = 0; li < w.lights.length; li++) {
-    const l = w.lights[li];
-    const pole = new THREE.Mesh(poleG, poleM);
-    pole.position.set(l[0], 2.8, -l[1]);
-    scene.add(pole);
-    const lamp = new THREE.Mesh(lampG, lampMat);
-    lamp.position.set(l[0], 5.7, -l[1]);
-    scene.add(lamp);
-    if (li % 3 === 0 && li + 1 < w.lights.length) {
-      const l2 = w.lights[li + 1];
-      const dist = Math.hypot(l2[0] - l[0], l2[1] - l[1]);
-      if (dist > 6 && dist < 34) {
-        const bulbCols = [0xa855f7, 0x38bdf8, 0xfbbf24, 0xf472b6, 0x60a5fa];
-        for (let k = 1; k <= 5; k++) {
-          const f = k / 6;
-          const bx = l[0] + (l2[0] - l[0]) * f;
-          const by = l[1] + (l2[1] - l[1]) * f;
-          const sag = Math.sin(f * Math.PI) * 0.55;
-          const bm = new THREE.MeshBasicMaterial({ color: bulbCols[k - 1], transparent: true, opacity: 0.15 });
-          const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.16, 6, 6), bm);
-          bulb.position.set(bx, 5.5 - sag, -by);
-          scene.add(bulb);
-          boulevardLights.push(bm);
-        }
-      }
+  const poleG = new THREE.CylinderGeometry(0.09, 0.12, 6.0, 8);
+  const poleM = new THREE.MeshStandardMaterial({ color: 0x667078, metalness: 0.5, roughness: 0.55 });
+  for (const l of w.lights) {
+    let closest = null, best = Infinity;
+    for (const lane of w.lanes) for (const p of lane.pts) {
+      const d = (p[0]-l[0])**2 + (p[1]-l[1])**2;
+      if (d < best) { best = d; closest = p; }
     }
+    const dx = closest ? closest[0]-l[0] : 1, dy = closest ? closest[1]-l[1] : 0;
+    const len = Math.hypot(dx,dy) || 1, ux = dx/len, uy = dy/len;
+    const pole = new THREE.Mesh(poleG, poleM);
+    pole.position.set(l[0], 3, -l[1]); scene.add(pole);
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.12, 0.12), poleM);
+    arm.position.set(l[0] + ux*0.6, 6, -l[1] - uy*0.6);
+    arm.rotation.y = Math.atan2(uy, ux); scene.add(arm);
+    const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.16, 0.3), lampMat);
+    lamp.position.set(l[0] + ux*1.2, 5.94, -l[1] - uy*1.2);
+    lamp.rotation.y = Math.atan2(uy, ux); scene.add(lamp);
   }
+
 }
 
 // ---------------- procedural UV wraps, casings, cabins & live clusters -----

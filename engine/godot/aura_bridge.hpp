@@ -186,6 +186,7 @@ public:
     int riverCount() const { return static_cast<int>(env_.rivers.size()); }
     // Flat [x0, y0, ...] flow polyline for river `river`.
     std::vector<double> riverPoly(int river) const;
+    double riverWidth(int river) const;
     int treeHits() const { return treeHits_; }
     bool waterContact() const { return waterContact_; }
     int waterEntries() const { return waterEntries_; }
@@ -550,6 +551,7 @@ public:
     int tollCount() const { return static_cast<int>(env_.tolls.size()); }
     void tollPose(int i, double& x, double& y, double& yaw) const;
     const char* tollName(int i) const;
+    double tollRoadWidth(int i) const;
     int flyoverCount() const {
         return static_cast<int>(env_.flyovers.size());
     }

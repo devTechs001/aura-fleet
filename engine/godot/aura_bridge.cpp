@@ -1543,6 +1543,11 @@ double SimLoopBridge::treeRadius(int tree) const {
     return env_.trees[static_cast<std::size_t>(tree)].trunkR;
 }
 
+double SimLoopBridge::riverWidth(int river) const {
+    if (river < 0 || river >= static_cast<int>(env_.rivers.size())) return 0.0;
+    return env_.rivers[static_cast<std::size_t>(river)].width;
+}
+
 std::vector<double> SimLoopBridge::riverPoly(int river) const {
     std::vector<double> out;
     if (river < 0 || river >= static_cast<int>(env_.rivers.size())) {
@@ -1758,6 +1763,13 @@ void SimLoopBridge::tollPose(int i, double& x, double& y,
     x = smp.x;
     y = smp.y;
     yaw = smp.heading;
+}
+
+double SimLoopBridge::tollRoadWidth(int i) const {
+    if (i < 0 || i >= static_cast<int>(env_.tolls.size())) return 0.0;
+    const int lane = env_.tolls[static_cast<std::size_t>(i)].lane;
+    if (lane < 0 || lane >= static_cast<int>(net_.lanes.size())) return 0.0;
+    return net_.lanes[static_cast<std::size_t>(lane)].width;
 }
 
 const char* SimLoopBridge::tollName(int i) const {
