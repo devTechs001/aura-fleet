@@ -1,8 +1,26 @@
 # Reference Blueprints — Vehicles, Modular Mechanics & Environment
 
-All 18 reference blueprints are saved in this directory and drive both the C++
-vehicle definitions (`data/vehicles/*.json`) and the modular sub-assembly 3D
-builder (`tools/web_preview3d.html`).
+This folder is a **visual reference catalogue** for vehicle and part design,
+not a set of verified engineering drawings. The web preview exposes the images
+in **Menu → Blueprints**, with category and text filters. The original 18
+references informed the existing vehicle definitions and 3D builder; the newer
+references are inspiration, not newly implemented parts.
+
+## Rights and use
+
+The newer images were supplied by the user. Their ownership, licences and source
+permissions have **not been verified**; several filenames identify Getty Images.
+No licence to redistribute, use in a shipped product, trace, or create derivative
+assets is assumed. Treat all images as internal visual references and obtain
+appropriate permissions before public distribution or reuse. Logos and designs
+may also be protected. Filenames and labels below are descriptive, not proof of
+attribution, manufacturer, model, or provenance. The preview serves these files
+locally; shipping or publishing this repository can expose them.
+
+Photographs and illustrations do not establish dimensions, material grades,
+tolerances, load ratings, or a production process. For manufacturing or
+safety-critical designs, obtain authorised OEM drawings, specifications and
+applicable standards; do not infer them from these references.
 
 ## Blueprint Index
 
@@ -26,3 +44,36 @@ builder (`tools/web_preview3d.html`).
 | `16_renault_t_high_exploded_parts_uv.jpg` | Renault T-High Modular Cab Parts | Separate doors, dark grey trapezoidal lower intake with diamond badge, high roof sleeper cap, side aero skirts, wheel arch flares |
 | `17_scania_880s_v8_exploded_parts_uv.jpg` | Scania 880S Next-Gen V8 Modular Cab Parts | Separate doors, black tiered `SCANIA` / `SUPER` / `880S` grille mask, roof bar with 6 spotlights, Griffin-embossed rear cab wall, chassis side skirts |
 | `18_daf_xf_superspace_exploded_parts_uv.jpg` | DAF XF Super Space Modular Cab Parts | Separate doors with rear quarter vents, silver slatted upper/lower DAF grille, Super Space roof cap, side chassis fairings |
+
+
+## User-supplied vehicle and parts references
+
+Files preserve the original image bytes. `obses.jpg` was actually WebP and has
+been given the correct extension without conversion. Source filenames below are
+from the upload and are not a statement of licensing.
+
+| Reference | Uploaded filename | Design cues / limitations |
+|---|---|---|
+| [19 · Electric car touchscreen cockpit](19_tesla_digital_center_console.jpg) | `gettyimages-638421374-612x612.jpg` | Portrait center display, steering wheel, air vents and driver display; not a UI specification. |
+| [20 · Driver-view instrument cluster](20_driver_analog_cluster_on_road.jpg) | `gettyimages-sb10068770a-001-612x612.jpg` | Analogue dial hierarchy, center display, driver sightline and ambient illumination. |
+| [21 · Illustrated multi-gauge panel](21_illustrated_multi_gauge_cluster.jpg) | `gettyimages-164549486-612x612.jpg` | Dial layout, warning symbols and bezel styling; illustration rather than measured hardware. |
+| [22 · Car cockpit and windscreen](22_car_cockpit_windscreen.jpg) | `gettyimages-183523473-612x612.jpg` | Dashboard proportions, steering position and exterior sightline. |
+| [23 · Illustrated dashboard](23_illustrated_car_dashboard_layout.jpg) | `gettyimages-156759074-612x612.jpg` | Conceptual arrangement of console, vents, seats and dashboard; not a dimensioned drawing. |
+| [24 · Centre console](24_car_center_console_controls.jpg) | `gettyimages-182757352-612x612.jpg` | Gear selector, display, ventilation and switch grouping. |
+| [25 · Inline engine bay](25_inline_engine_bay.jpg) | `gettyimages-527199282-612x612.jpg` | Engine bay packaging, intake, hoses and surrounding accessories; no internal geometry. |
+| [26 · V engine and accessories](26_v_engine_accessories.jpg) | `gettyimages-157318047-612x612.jpg` | Intake and visible accessory/belt layout; reference only, not a build diagram. |
+| [27 · Parts icon sheet](27_automotive_parts_icons.jpg) | `gettyimages-1096460744-612x612.jpg` | Stylised visual vocabulary for maintenance and parts UI; not technical geometry. |
+| [28 · Tyre and alloy wheel](28_passenger_tyre_alloy_wheel.jpg) | `gettyimages-95757561-612x612.jpg` | Tread, sidewall and rim appearance; cannot determine tyre construction or rating. |
+| [29 · Rotors and pads](29_brake_rotors_and_pads.jpg) | `gettyimages-183034022-612x612.jpg` | Disc, vent and pad form; no measurements or material data. |
+| [30 · Rotor, hub and caliper](30_brake_rotor_caliper_hub.jpg) | `gettyimages-501869483-612x612.jpg` | Hub, wheel studs, caliper and disc arrangement; no mounting specification. |
+| [31 · Motivation](31_motivation_obsession.webp) | `obses.jpg` | Non-technical inspiration only, not a vehicle or manufacturing reference. |
+| [32 · Coach door and entry](32_coach_open_door_entry.jpg) | `modern-buses-for-transporting-people-stand-at-the-bus-stop-close-up-of-an-open-bus-door-light-back-photo.jpg` | Door glazing, entry arrangement and seating visible through the door. |
+| [33 · Digital instrument cluster](33_digital_instrument_cluster.jpg) | `detailed-view-of-a-mercedes-amg-digital-instrument-cluster-showing-speedometer-tachometer-mileage-and-driving-data-in-a-sleek-indoor-environment-photo.jpg` | Digital dial hierarchy, status and driving information; brand-specific example. |
+| [34 · Coach roof and racks](34_coach_roof_racks_lights.jpg) | `roof-of-the-touristic-bus-inside-the-bus-photo.jpg` | Overhead racks, ceiling panels, vents, lights and screen. |
+| [35 · Coach seats](35_coach_blue_seats_sunset.jpg) | `comfortable-blue-leather-seats-on-a-bus-during-sunset-photo.jpg` | Seat upholstery, headrest silhouette and aisle lighting. |
+
+Two images in this upload were already present byte-for-byte and are reused
+rather than duplicated: `close-up-of-car-dashboard-modern-instrument-automobile-panel-with-odometer-speedometer-tachometer-fuel-level-free-photo.jpg`
+→ [06 · car instrument cluster](06_car_dual_ring_blue_mfd_cluster.jpg), and
+`crane-control-panel-in-the-driver-s-cab-of-a-car-crane-photo.jpeg`
+→ [07 · crane operator controls](07_crane_ecos_eks5_cab_and_industrial_yard.jpg).

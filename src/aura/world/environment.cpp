@@ -35,9 +35,55 @@ double riverDistance(const RiverPath& r, double x, double y) {
     return best;
 }
 
+double speedHumpHeight(const SpeedHump& h, double station) {
+    if (h.length <= 0.0 || h.height <= 0.0) return 0.0;
+    const double u = (station - h.s) / h.length + 0.5;
+    if (u <= 0.0 || u >= 1.0) return 0.0;
+    constexpr double pi = 3.14159265358979323846;
+    return 0.5 * h.height * (1.0 - std::cos(2.0 * pi * u));
+}
+
+double speedHumpAt(const EnvironmentWorld& env, int lane, double station,
+                   double lateral, double laneWidth) {
+    if (std::fabs(lateral) > std::max(0.0, laneWidth * 0.5 - 0.15)) return 0.0;
+    double height = 0.0;
+    for (const auto& h : env.speedHumps)
+        if (h.lane == lane) height = std::max(height, speedHumpHeight(h, station));
+    return height;
+}
+
 bool riverAt(const RiverPath& r, double x, double y) {
     const double d = riverDistance(r, x, y);
     return d >= 0.0 && d < 0.5 * r.width;
+}
+
+bool riverCurrentAt(const RiverPath& r, double x, double y, double& vx, double& vy) {
+    vx = vy = 0.0;
+    if (!riverAt(r, x, y)) return false;
+    double best = 1e300;
+    bool found = false;
+    const std::size_t count = std::min(r.px.size(), r.py.size());
+    for (std::size_t i = 0; i + 1 < count; ++i) {
+        const double dx = r.px[i+1]-r.px[i], dy = r.py[i+1]-r.py[i];
+        const double len2 = dx*dx + dy*dy;
+        if (len2 < 1e-12) continue;
+        const double t = std::clamp(((x-r.px[i])*dx + (y-r.py[i])*dy)/len2, 0.0, 1.0);
+        const double ex = x-r.px[i]-t*dx, ey = y-r.py[i]-t*dy;
+        const double d2 = ex*ex + ey*ey;
+        if (d2 < best) {
+            best = d2; found = true;
+            const double invLen = 1.0 / std::sqrt(len2);
+            vx = dx * invLen * r.flowSpeed; vy = dy * invLen * r.flowSpeed;
+        }
+    }
+    return found;
+}
+
+void applyRiverDrag(double& vx, double& vy, double cx, double cy, double rate, double dt) {
+    if (!std::isfinite(dt) || !std::isfinite(rate) || dt <= 0.0 || rate <= 0.0) return;
+    const double blend = -std::expm1(-rate * dt);
+    vx += (cx - vx) * blend;
+    vy += (cy - vy) * blend;
 }
 
 const TreeObstacle* treeAt(const EnvironmentWorld& env, double x, double y,
@@ -305,6 +351,7 @@ bool loadEnvironment(const std::filesystem::path& path,
     out.mudPatches.clear();
     out.fords.clear();
     out.potholes.clear();
+    out.speedHumps.clear();
     out.tolls.clear();
     out.flyovers.clear();
     out.sites.clear();
@@ -381,6 +428,20 @@ bool loadEnvironment(const std::filesystem::path& path,
                     }
                 }
             }
+            if (env.contains("speedHumps") && env.at("speedHumps").is_array()) {
+                for (const json& hj : env.at("speedHumps")) {
+                    SpeedHump h;
+                    h.lane = hj.value("lane", -1);
+                    h.s = hj.value("s", 0.0);
+                    h.length = hj.value("length", 3.66);
+                    h.height = hj.value("height", 0.076);
+                    if (h.lane >= 0 && h.lane < static_cast<int>(net.lanes.size()) &&
+                        std::isfinite(h.s) && std::isfinite(h.length) && std::isfinite(h.height) &&
+                        h.length >= 1.0 && h.length <= 12.0 && h.height > 0.0 && h.height <= 0.15 &&
+                        h.s - h.length / 2 >= 0 && h.s + h.length / 2 <= net.lane(h.lane).length)
+                        out.speedHumps.push_back(h);
+                }
+            }
             if (env.contains("tolls") && env.at("tolls").is_array()) {
                 for (const json& tj : env.at("tolls")) {
                     Toll t;
@@ -427,6 +488,20 @@ bool loadEnvironment(const std::filesystem::path& path,
             return false;
         }
     }
+
+    // The planar hump contact/render overlay is supported on ground-level
+    // lanes only. Reject overlaps with bridge/flyover profiles rather than
+    // drawing a hump at a different height to its road.
+    std::erase_if(out.speedHumps, [&](const SpeedHump& h) {
+        const double start = h.s - h.length*0.5, end = h.s + h.length*0.5;
+        for (const auto& b : net.bridges)
+            if (b.lane == h.lane && start <= b.s1 + 18.0 && end >= b.s0 - 18.0) return true;
+        for (const auto& f : out.flyovers) {
+            const double ramp = flyoverRampLength(f);
+            if (f.lane == h.lane && start <= f.s1 + ramp && end >= f.s0 - ramp) return true;
+        }
+        return false;
+    });
 
     if (!j.contains("environment")) return true; // optional section
 
@@ -494,6 +569,7 @@ bool loadEnvironment(const std::filesystem::path& path,
                 RiverPath r;
                 r.name = rj.value("name", "river");
                 r.width = rj.value("width", 8.0);
+                r.flowSpeed = std::clamp(rj.value("flowSpeed", 0.5), 0.0, 3.0);
                 for (const auto& p : rj.at("points")) {
                     r.px.push_back(p[0].get<double>());
                     r.py.push_back(p[1].get<double>());
@@ -525,6 +601,41 @@ bool loadEnvironment(const std::filesystem::path& path,
         }
     }
 
+    // Optional deterministic riparian trees: actual collision trunks are kept
+    // well clear of lanes, buildings, water and existing trees. No invisible
+    // decorative trunks or procedural objects in the carriageway.
+    if (env.contains("riparianSpacing") && env.at("riparianSpacing").is_number()) {
+        const double spacing = env.at("riparianSpacing").get<double>();
+        if (std::isfinite(spacing) && spacing >= 15.0 && spacing <= 200.0) {
+            int seed = 0;
+            for (const auto& river : out.rivers) {
+                const std::size_t count = std::min(river.px.size(), river.py.size());
+                for (std::size_t i = 0; i + 1 < count; ++i) {
+                    const double dx = river.px[i+1]-river.px[i], dy = river.py[i+1]-river.py[i];
+                    const double len = std::hypot(dx,dy);
+                    if (len < 1e-6) continue;
+                    for (double d = spacing*0.5; d < len; d += spacing) for (int side : {-1, 1}) {
+                        const int salt = ++seed;
+                        if (j01(salt, 14.8) < 0.14) continue; // natural gaps
+                        const double along = std::clamp(d + (j01(salt, 2.4)-0.5)*spacing*0.5, 0.0, len);
+                        const double offset = river.width*0.5 + 4.0 + 7.0*j01(salt, 5.7);
+                        const double x = river.px[i] + dx*along/len - side*dy*offset/len;
+                        const double y = river.py[i] + dy*along/len + side*dx*offset/len;
+                        if (std::hypot(x,y) > 1200.0 || buildingAt(out,x,y,2.0)) continue;
+                        bool clear = true;
+                        for (std::size_t li=0; li<net.lanes.size() && clear; ++li) {
+                            const auto p = net.projectToLane(static_cast<int>(li),x,y);
+                            if (p.distance < net.lanes[li].width*0.5 + 10.0) clear = false;
+                        }
+                        for (const auto& r : out.rivers) if (riverAt(r,x,y)) clear = false;
+                        for (const auto& t : out.trees)
+                            if (std::hypot(t.x-x,t.y-y) < t.trunkR + 4.5) clear = false;
+                        if (clear) out.trees.push_back({x,y,0.34 + 0.22*j01(salt,8.1),0});
+                    }
+                }
+            }
+        }
+    }
     return true;
 }
 

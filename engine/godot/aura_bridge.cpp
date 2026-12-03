@@ -91,6 +91,8 @@ bool SimLoopBridge::loadWorld(const std::string& worldJsonPath,
         body_.style = def.style;
         dash_ = world::computeDashboard(player_, cockpit_, cockpitView_);
         job_.decorateDashboard(dash_, bay_, body_);
+        roadSuspension_ = {};
+        roadWheelHeight_ = {};
         playerElevation_ = 0.0;
         playerSlopeRad_ = 0.0;
         jointContact_ = false;
@@ -357,6 +359,18 @@ void SimLoopBridge::stepFrame(double frameDt) {
                 player_.muAxle[0] = surface_.mu;
                 player_.muAxle[1] = surface_.mu;
                 player_.rollResistScale = surface_.rollScale;
+                // Contact flags are set at the end of the preceding fixed
+                // step. Apply their grip BEFORE the vehicle tire step.
+                if (mudContact_) {
+                    player_.muAxle[0] = player_.muAxle[1] = world::kMudMu * (1.0 - 0.25 * weather_.rain01);
+                    player_.rollResistScale = world::kMudRollScale + 2.0 * weather_.rain01;
+                }
+                if (waterContact_ && net_.laneCount() > 0) {
+                    const auto wp = net_.projectToLane(playerLane_, player_.x, player_.y);
+                    const bool ford = world::fordAt(env_, playerLane_, wp.s) != nullptr;
+                    player_.muAxle[0] = player_.muAxle[1] = ford ? world::kFordMu : world::kWaterMu;
+                    player_.rollResistScale = ford ? world::kFordRollScale : world::kWaterRollScale;
+                }
                 // 3D Road Elevation & Grade (Flyovers + River Bridges):
                 // Climbing a flyover ramp introduces genuine gravity grade
                 // load (m*g*sin(slopeAngle)), boosting engine torque demand,
@@ -402,7 +416,47 @@ void SimLoopBridge::stepFrame(double frameDt) {
                         playerSlopeRad_ = 0.0;
                     }
                 }
-                player_.slopeAngle = playerSlopeRad_;
+                // Sample the same authored hump profile at each tire location.
+                // The planar bridge uses kinematic wheels and a two-axle
+                // sprung-mass approximation, not the Jolt 6-DOF chassis.
+                roadWheelHeight_.fill(0.0);
+                double humpSlope[2] = {0.0, 0.0};
+                bool laneHasHump = false;
+                for (const auto& h : env_.speedHumps) if (h.lane == playerLane_) laneHasHump = true;
+                if (net_.laneCount() > 0 && laneHasHump) {
+                    const auto center = net_.projectToLane(playerLane_, player_.x, player_.y);
+                    bool nearby = false;
+                    for (const auto& h : env_.speedHumps) {
+                        if (h.lane == playerLane_ && std::fabs(center.s - h.s) <
+                            h.length * 0.5 + std::max(playerParams_.a, playerParams_.b) + 4.0) nearby = true;
+                    }
+                    if (nearby) {
+                        const double co = std::cos(player_.yaw), si = std::sin(player_.yaw);
+                        const double laneWidth = net_.lane(playerLane_).width;
+                        for (int ax = 0; ax < 2; ++ax) for (int side = 0; side < 2; ++side) {
+                            const double along = ax == 0 ? playerParams_.a : -playerParams_.b;
+                            const double across = (side == 0 ? 1.0 : -1.0) * playerParams_.trackWidth * 0.5;
+                            const auto p = net_.projectToLane(playerLane_, player_.x + along*co - across*si,
+                                                              player_.y + along*si + across*co);
+                            auto sample = [&](double station) {
+                                return world::speedHumpAt(env_, playerLane_, station, p.lateral, laneWidth);
+                            };
+                            roadWheelHeight_[ax*2 + side] = sample(p.s);
+                            humpSlope[ax] += 0.5 * (sample(p.s + 0.02) - sample(p.s - 0.02)) / 0.04 *
+                                             std::cos(player_.yaw - p.heading);
+                        }
+                    }
+                }
+                const std::array<double, 2> roadHeights = {
+                    (roadWheelHeight_[0] + roadWheelHeight_[1]) * 0.5,
+                    (roadWheelHeight_[2] + roadWheelHeight_[3]) * 0.5};
+                sim::stepRoadSuspension(roadSuspension_, playerParams_.mass, playerParams_.a,
+                                        playerParams_.b, roadHeights, dt);
+                player_.roadLoadDelta[0] = roadSuspension_.loadDelta[0];
+                player_.roadLoadDelta[1] = roadSuspension_.loadDelta[1];
+                const double wheelbase = playerParams_.a + playerParams_.b;
+                const double grade = (humpSlope[0] * playerParams_.b + humpSlope[1] * playerParams_.a) / wheelbase;
+                player_.slopeAngle = playerSlopeRad_ + std::atan(grade);
                 if (nearJoint && !jointContact_ && std::fabs(player_.u) > 1.5) {
                     const double jImp =
                         std::clamp(std::fabs(player_.u) / 26.0, 0.14, 0.58);
@@ -890,6 +944,7 @@ void SimLoopBridge::stepFrame(double frameDt) {
                 } else {
                     mudContact_ = false;
                 }
+                const world::RiverPath* currentRiver = nullptr;
                 bool inWater = false;
                 const bool onDeck =
                     span != nullptr &&
@@ -899,6 +954,7 @@ void SimLoopBridge::stepFrame(double frameDt) {
                     for (const world::RiverPath& r : env_.rivers) {
                         if (world::riverAt(r, player_.x, player_.y)) {
                             inWater = true;
+                            currentRiver = &r;
                             break;
                         }
                     }
@@ -912,15 +968,23 @@ void SimLoopBridge::stepFrame(double frameDt) {
                         player_.muAxle[0] = world::kFordMu;
                         player_.muAxle[1] = world::kFordMu;
                         player_.rollResistScale = world::kFordRollScale;
-                        player_.u *= (1.0 - world::kFordDragPerS * dt);
                         if (!waterContact_) ++fordCrossings_; // entry edge
                     } else {
                         // Deep water: grip collapse + strong drag.
                         player_.muAxle[0] = world::kWaterMu;
                         player_.muAxle[1] = world::kWaterMu;
                         player_.rollResistScale = world::kWaterRollScale;
-                        player_.u *= (1.0 - world::kWaterDragPerS * dt);
                         if (!waterContact_) ++waterEntries_;
+                    }
+                    // Drag tends toward downstream water velocity in world
+                    // coordinates, rather than just damping forward speed.
+                    double cx = 0.0, cy = 0.0;
+                    if (currentRiver && world::riverCurrentAt(*currentRiver, player_.x, player_.y, cx, cy)) {
+                        const double c = std::cos(player_.yaw), s = std::sin(player_.yaw);
+                        double vx = c*player_.u - s*player_.v, vy = s*player_.u + c*player_.v;
+                        const bool ford = world::fordAt(env_, playerLane_, fp.s) != nullptr;
+                        world::applyRiverDrag(vx, vy, cx, cy, ford ? world::kFordDragPerS : world::kWaterDragPerS, dt);
+                        player_.u = c*vx + s*vy; player_.v = -s*vx + c*vy;
                     }
                     waterContact_ = true;
                 } else {
@@ -1541,6 +1605,25 @@ int SimLoopBridge::treeKind(int tree) const {
 double SimLoopBridge::treeRadius(int tree) const {
     if (tree < 0 || tree >= static_cast<int>(env_.trees.size())) return 0.0;
     return env_.trees[static_cast<std::size_t>(tree)].trunkR;
+}
+
+std::vector<double> SimLoopBridge::speedHumpPoly(int i) const {
+    std::vector<double> result;
+    const auto* h = speedHump(i);
+    if (!h) return result;
+    constexpr int segments = 24;
+    for (int k = 0; k <= segments; ++k) {
+        const double s = h->s - h->length * 0.5 + h->length * k / segments;
+        const auto p = net_.sampleLane(h->lane, s);
+        result.push_back(p.x); result.push_back(p.y);
+        result.push_back(world::speedHumpHeight(*h, s));
+    }
+    return result;
+}
+
+double SimLoopBridge::riverFlowSpeed(int river) const {
+    if (river < 0 || river >= static_cast<int>(env_.rivers.size())) return 0.0;
+    return env_.rivers[static_cast<std::size_t>(river)].flowSpeed;
 }
 
 double SimLoopBridge::riverWidth(int river) const {

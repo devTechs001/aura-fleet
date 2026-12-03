@@ -1,0 +1,165 @@
+#include <algorithm>
+#include <array>
+#include <chrono>
+#include <cmath>
+#include <filesystem>
+#include <fstream>
+#include <nlohmann/json.hpp>
+
+#include "aura/core/test.hpp"
+#include "aura/rt/paths.hpp"
+#include "aura/sim/road_suspension.hpp"
+#include "aura/sim/vehicle_sim.hpp"
+#include "aura/world/environment.hpp"
+#include "engine/godot/aura_bridge.hpp"
+
+using namespace aura;
+
+AURA_TEST(speed_hump_profile_is_smooth_and_bounds_contact) {
+    world::SpeedHump h{4, 190.0, 3.66, 0.076};
+    EXPECT_NEAR(world::speedHumpHeight(h, h.s), h.height, 1e-12);
+    EXPECT_NEAR(world::speedHumpHeight(h, h.s-h.length/2), 0, 1e-12);
+    EXPECT_NEAR(world::speedHumpHeight(h, h.s+h.length/2), 0, 1e-12);
+    EXPECT_NEAR(world::speedHumpHeight(h, h.s-0.8), world::speedHumpHeight(h, h.s+0.8), 1e-12);
+    EXPECT_LT(world::speedHumpHeight(h, h.s-h.length/2+0.001) / 0.001, 0.001);
+    world::EnvironmentWorld env; env.speedHumps.push_back(h);
+    EXPECT_NEAR(world::speedHumpAt(env, 4, 190, 0, 7), 0.076, 1e-12);
+    EXPECT_NEAR(world::speedHumpAt(env, 5, 190, 0, 7), 0, 1e-12);
+    EXPECT_NEAR(world::speedHumpAt(env, 4, 190, 3.36, 7), 0, 1e-12);
+}
+
+struct RoadResponse { double peakLoad{0}, peakHeave{0}, frontAt{-1}, rearAt{-1}, finalHeave{0}; };
+static RoadResponse runHump(double speed) {
+    world::SpeedHump h{0, 20.0, 3.66, 0.076};
+    sim::RoadSuspension state;
+    RoadResponse out;
+    for (int k=0;k<static_cast<int>((20/speed + 6)*1000);++k) {
+        const double t=k*0.001, front=speed*t;
+        const std::array<double, 2> heights = {world::speedHumpHeight(h, front), world::speedHumpHeight(h, front-5.2)};
+        if (heights[0]>0.01 && out.frontAt<0) out.frontAt=t;
+        if (heights[1]>0.01 && out.rearAt<0) out.rearAt=t;
+        sim::stepRoadSuspension(state, 19000, 3.2, 2.0, heights, 0.001);
+        out.peakLoad=std::max(out.peakLoad, std::fabs(state.loadDelta[0]));
+        out.peakHeave=std::max(out.peakHeave, std::fabs(state.heave));
+        EXPECT_TRUE(std::isfinite(state.heave) && std::isfinite(state.pitch));
+    }
+    out.finalHeave=state.heave;
+    return out;
+}
+
+AURA_TEST(speed_hump_suspension_responds_to_speed_and_axle_delay) {
+    auto slow=runHump(3), fast=runHump(12);
+    EXPECT_TRUE(slow.peakHeave > 0.001 && fast.peakHeave > 0.001);
+    EXPECT_TRUE(fast.peakLoad > slow.peakLoad);
+    EXPECT_NEAR(fast.rearAt-fast.frontAt, 5.2/12.0, 0.003);
+    EXPECT_NEAR(slow.rearAt-slow.frontAt, 5.2/3.0, 0.003);
+    EXPECT_NEAR(fast.finalHeave, 0, 1e-4);
+    sim::VehicleParams p=sim::defaultRigidTruck();
+    auto baseline=sim::makeVehicleState(p), perturbed=baseline;
+    perturbed.roadLoadDelta[0]=10000;
+    sim::stepVehicle(p,baseline,{},0.001); sim::stepVehicle(p,perturbed,{},0.001);
+    EXPECT_NEAR(perturbed.lastFz[0]-baseline.lastFz[0],10000,1e-6);
+}
+
+AURA_TEST(authored_hump_render_samples_match_physics_profile) {
+    engine::SimLoopBridge br; std::string err;
+    auto path=rt::paths::resolveData("worlds/four_biome_loop.json");
+    EXPECT_TRUE(br.loadWorld(path, rt::paths::resolveData("vehicles/rigid_truck.json"), 0, true, err));
+    EXPECT_TRUE(br.speedHumpCount()==2);
+    for (int i=0;i<br.speedHumpCount();++i) {
+        const auto* h=br.speedHump(i); auto poly=br.speedHumpPoly(i);
+        EXPECT_TRUE(poly.size()==75);
+        for (int k=0;k<=24;++k) {
+            const double s=h->s-h->length/2+h->length*k/24;
+            EXPECT_NEAR(poly[k*3+2],world::speedHumpHeight(*h,s),1e-12);
+        }
+    }
+    EXPECT_NEAR(br.riverFlowSpeed(0), 0.65, 1e-12);
+}
+
+AURA_TEST(playable_vehicle_samples_hump_per_axle) {
+    auto source=rt::paths::resolveData("worlds/four_biome_loop.json");
+    nlohmann::json j; {std::ifstream in(source); in >> j;}
+    j["environment"]["speedHumps"] = {{{"lane",0},{"s",85.0},{"length",3.66},{"height",0.076}}};
+    const auto temp=std::filesystem::temp_directory_path() /
+        ("aura-hump-"+std::to_string(std::chrono::steady_clock::now().time_since_epoch().count())+".json");
+    {std::ofstream out(temp); out << j;}
+    engine::SimLoopBridge br; std::string err;
+    const bool loaded=br.loadWorld(temp.string(), rt::paths::resolveData("vehicles/rigid_truck.json"), 0, true, err);
+    std::filesystem::remove(temp);
+    EXPECT_TRUE(loaded); if (!loaded) return;
+    br.setCockpitTargets(-1,-1,-1,-1,-1,false,false,true);
+    bool front=false, rear=false; double maxHeave=0;
+    for (int f=0;f<60*18;++f) {
+        br.setPlayerInputs(0.8,0,0); br.stepFrame(1.0/60.0);
+        front |= br.playerRoadWheelHeight(0)>0.01;
+        if (br.playerRoadWheelHeight(2)>0.01) { EXPECT_TRUE(front); rear=true; }
+        maxHeave=std::max(maxHeave,std::fabs(br.playerRoadHeave()));
+    }
+    EXPECT_TRUE(front && rear && maxHeave>0.001);
+}
+
+AURA_TEST(river_flow_follows_polyline_and_drag_relaxes_relative_velocity) {
+    world::RiverPath river; river.width=8; river.flowSpeed=0.6;
+    river.px={0, 10, 10}; river.py={0, 0, 10};
+    double cx=0, cy=0;
+    EXPECT_TRUE(world::riverCurrentAt(river, 5, 1, cx, cy));
+    EXPECT_NEAR(cx, 0.6, 1e-12); EXPECT_NEAR(cy, 0, 1e-12);
+    EXPECT_TRUE(world::riverCurrentAt(river, 10, 8, cx, cy));
+    EXPECT_NEAR(cx, 0, 1e-12); EXPECT_NEAR(cy, 0.6, 1e-12);
+    EXPECT_FALSE(world::riverCurrentAt(river, 30, 30, cx, cy));
+    double vx=2, vy=-1, vx2=vx, vy2=vy;
+    world::applyRiverDrag(vx,vy,0,0.6,0.6,1);
+    for (int i=0;i<100;++i) world::applyRiverDrag(vx2,vy2,0,0.6,0.6,0.01);
+    EXPECT_NEAR(vx,vx2,1e-12); EXPECT_NEAR(vy,vy2,1e-12);
+    EXPECT_TRUE(vx<2 && vy>-1 && vy<0.6);
+    river.px={0,0}; river.py={0,0};
+    EXPECT_FALSE(world::riverCurrentAt(river, 0,0,cx,cy));
+}
+
+AURA_TEST(playable_vehicle_is_pushed_by_authored_river_current) {
+    auto source=rt::paths::resolveData("worlds/four_biome_loop.json");
+    nlohmann::json j; {std::ifstream in(source); in >> j;}
+    // Depot starts on lane zero at station 50. Put a broad river around it,
+    // with its authored flow perpendicular to the truck's heading.
+    j["environment"]["rivers"] = {{{"name","test current"},{"width",40},
+        {"flowSpeed",2.0},{"points",{{-450.0,-660.0},{-450.0,-540.0}}}}};
+    j["environment"]["riparianSpacing"] = 0;
+    const auto temp=std::filesystem::temp_directory_path() /
+        ("aura-current-"+std::to_string(std::chrono::steady_clock::now().time_since_epoch().count())+".json");
+    {std::ofstream out(temp); out << j;}
+    engine::SimLoopBridge br; std::string err;
+    const bool loaded=br.loadWorld(temp.string(), rt::paths::resolveData("vehicles/rigid_truck.json"),0,true,err);
+    std::filesystem::remove(temp);
+    EXPECT_TRUE(loaded); if (!loaded) return;
+    double x0=0,y0=0,yaw=0; br.playerPose(x0,y0,yaw);
+    for (int f=0;f<180;++f) br.stepFrame(1.0/60.0);
+    double x1=0,y1=0; br.playerPose(x1,y1,yaw);
+    EXPECT_TRUE(br.waterContact());
+    EXPECT_TRUE(br.waterEntries()==1);
+    EXPECT_TRUE(y1 > y0 + 0.001); // tire friction resists the current
+
+}
+
+AURA_TEST(speed_hump_loader_rejects_invalid_and_elevated_locations) {
+    auto source=rt::paths::resolveData("worlds/four_biome_loop.json");
+    nlohmann::json j; {std::ifstream in(source); in >> j;}
+    j["environment"]["speedHumps"] = {
+        {{"lane",4},{"s",190},{"length",3.66},{"height",0.076}},
+        {{"lane",4},{"s",350},{"length",3.66},{"height",0.076}}, // bridge
+        {{"lane",10},{"s",700},{"length",3.66},{"height",0.076}}, // flyover
+        {{"lane",4},{"s",0},{"length",3.66},{"height",0.076}}, // past start
+        {{"lane",4},{"s",200},{"length",0.0},{"height",0.076}},
+        {{"lane",99},{"s",200},{"length",3.66},{"height",0.076}}
+    };
+    const auto temp=std::filesystem::temp_directory_path() /
+        ("aura-hump-validation-"+std::to_string(std::chrono::steady_clock::now().time_since_epoch().count())+".json");
+    {std::ofstream out(temp); out << j;}
+    world::RoadNetwork net; world::EnvironmentWorld env; std::string err;
+    EXPECT_TRUE(world::loadRoadNetwork(temp,net,err));
+    const bool ok=world::loadEnvironment(temp,net,env,err);
+    std::filesystem::remove(temp);
+    EXPECT_TRUE(ok);
+    EXPECT_TRUE(env.speedHumps.size()==1);
+    if (!env.speedHumps.empty()) EXPECT_NEAR(env.speedHumps[0].s,190,1e-9);
+}

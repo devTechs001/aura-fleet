@@ -25,8 +25,8 @@ AURA_TEST(environment_parses_and_generates_deterministically) {
         rt::paths::resolveData("worlds/four_biome_loop.json"), net, a, err));
     EXPECT_TRUE(world::loadEnvironment(
         rt::paths::resolveData("worlds/four_biome_loop.json"), net, b, err));
-    // Two additional deeper woodland clusters supplement the roadside trees.
-    EXPECT_NEAR(static_cast<double>(a.trees.size()), 86.0, 1e-9);
+    // Woodland plus opt-in, collision-backed riparian vegetation.
+    EXPECT_TRUE(a.trees.size() > 86);
     // Deterministic: identical world on reload (no RNG).
     EXPECT_TRUE(a.trees.size() == b.trees.size());
     for (std::size_t i = 0; i < a.trees.size(); ++i) {
@@ -240,4 +240,20 @@ AURA_TEST(weather_exposure_is_bounded_and_dries_gradually) {
     EXPECT_TRUE(std::string(world::cloudRegime(0)) == "cumulus");
     EXPECT_TRUE(std::string(world::cloudRegime(0.4)) == "stratocumulus");
     EXPECT_TRUE(std::string(world::cloudRegime(0.9)) == "nimbostratus");
+}
+
+AURA_TEST(riparian_trees_are_deterministic_collidable_and_clear_of_roads) {
+    const auto path = rt::paths::resolveData("worlds/four_biome_loop.json");
+    world::RoadNetwork net; world::EnvironmentWorld env; std::string err;
+    EXPECT_TRUE(world::loadRoadNetwork(path, net, err));
+    EXPECT_TRUE(world::loadEnvironment(path, net, env, err));
+    EXPECT_TRUE(env.trees.size() > 86);
+    for (std::size_t i=86; i<env.trees.size(); ++i) {
+        const auto& t=env.trees[i];
+        EXPECT_TRUE(world::treeAt(env,t.x,t.y,0.1)!=nullptr);
+        EXPECT_TRUE(world::buildingAt(env,t.x,t.y,2.0)==nullptr);
+        for (const auto& r : env.rivers) EXPECT_FALSE(world::riverAt(r,t.x,t.y));
+        for (std::size_t li=0;li<net.lanes.size();++li)
+            EXPECT_TRUE(net.projectToLane(static_cast<int>(li),t.x,t.y).distance >= net.lanes[li].width*0.5+10.0);
+    }
 }

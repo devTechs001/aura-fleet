@@ -1215,10 +1215,12 @@
       }
     ],
     "trees": [],
+    "riparianSpacing": 38.0,
     "rivers": [
       {
         "name": "Creek",
         "width": 6.0,
+        "flowSpeed": 0.65,
         "points": [
           [
             240.0,
@@ -1233,6 +1235,7 @@
       {
         "name": "River",
         "width": 12.0,
+        "flowSpeed": 0.45,
         "points": [
           [
             149.99999999999997,
@@ -1247,6 +1250,7 @@
       {
         "name": "River SE",
         "width": 9.0,
+        "flowSpeed": 0.55,
         "points": [
           [
             640.0,
@@ -1261,6 +1265,7 @@
       {
         "name": "River NW",
         "width": 8.0,
+        "flowSpeed": 0.55,
         "points": [
           [
             -640.0,
@@ -1338,6 +1343,10 @@
         "s1": 240.0,
         "name": "East city stop"
       }
+    ],
+    "speedHumps": [
+      { "lane": 4, "s": 190.0, "length": 3.66, "height": 0.076 },
+      { "lane": 4, "s": 510.0, "length": 3.66, "height": 0.076 }
     ],
     "potholes": [
       {

@@ -19,8 +19,8 @@
   response; their visible shape is not an exact tire-contact patch.
   [FHWA traffic calming](https://highways.dot.gov/safety/speed-management/traffic-calming-eprimer/module-3-part-2)
   describes speed humps around 12 ft long and 3–4 in high on low-speed roads.
-  They are not the same as potholes; no raised speed humps have been added until
-  road geometry and wheel contact can represent their height consistently.
+  They are not the same as potholes. A later pass adds sampled-profile humps
+  with approximate planar suspension; see `environment_mechanics.md`.
 - [Plantlife verge management](https://www.plantlife.org.uk/learning-resource/road-verge-green-space-management-best-practice/)
   describes short safety cuts near roads stepping up to longer meadow and
   structural grassland farther back. Tuft lengths follow that principle; these
@@ -31,10 +31,10 @@
 - [NOAA cloud types](https://www.noaa.gov/jetstream/clouds/ten-basic-clouds)
   and the [WMO cloud atlas](https://cloudatlas.wmo.int/en/stratocumulus-may-form.html)
   describe relatively flat-based, domed cumulus and layered stratocumulus.
-  Procedural flattened lobes and weather-dependent banks are still stylized,
-  not volumetric clouds at real-world altitude.
+  The follow-up cloud impostors remain stylized, not volumetric clouds at
+  real-world altitude.
 
 These references inform visual cues and approximate dimensions, not an
 engineering certification or a claim of photorealism. Full terrain and water
-geometry, contact-aware humps, calibrated lighting, and higher-fidelity
+geometry, fully raycast-driven humps, calibrated lighting, and higher-fidelity
 vegetation/cloud assets remain future work.

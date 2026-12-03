@@ -684,6 +684,24 @@ struct GameServer {
             if (r) o << ",";
             o << bridge.riverWidth(r);
         }
+        o << "],\"riverFlowSpeeds\":[";
+        for (int r = 0; r < bridge.riverCount(); ++r) {
+            if (r) o << ",";
+            o << bridge.riverFlowSpeed(r);
+        }
+        o << "],\"speedHumps\":[";
+        for (int i = 0; i < bridge.speedHumpCount(); ++i) {
+            const auto* h = bridge.speedHump(i);
+            const auto poly = bridge.speedHumpPoly(i);
+            if (i) o << ",";
+            o << "{\"lane\":" << h->lane << ",\"s\":" << h->s
+              << ",\"length\":" << h->length << ",\"height\":" << h->height << ",\"pts\":[";
+            for (std::size_t k = 0; k + 2 < poly.size(); k += 3) {
+                if (k) o << ",";
+                o << "[" << poly[k] << "," << poly[k+1] << "," << poly[k+2] << "]";
+            }
+            o << "]}";
+        }
         o << "],\"bridges\":[";
         for (int b = 0; b < bridge.bridgeCount(); ++b) {
             const std::vector<double> deck = bridge.bridgePoly(b, 8.0);
@@ -855,6 +873,9 @@ struct GameServer {
           << ",\"tirePressure\":[" << bridge.playerTirePressureKpa(0) << "," << bridge.playerTirePressureKpa(1) << "]"
           << ",\"tireDeflection\":[" << bridge.playerTireDeflectionM(0) << "," << bridge.playerTireDeflectionM(1) << "," << bridge.playerTireDeflectionM(2) << "," << bridge.playerTireDeflectionM(3) << "]"
           << ",\"tireBulge\":[" << bridge.playerTireBulgeFrac(0) << "," << bridge.playerTireBulgeFrac(1) << "," << bridge.playerTireBulgeFrac(2) << "," << bridge.playerTireBulgeFrac(3) << "]"
+          << ",\"roadWheelHeight\":[" << bridge.playerRoadWheelHeight(0) << "," << bridge.playerRoadWheelHeight(1) << "," << bridge.playerRoadWheelHeight(2) << "," << bridge.playerRoadWheelHeight(3) << "]"
+          << ",\"roadHeave\":" << bridge.playerRoadHeave()
+          << ",\"roadPitch\":" << bridge.playerRoadPitch()
           << ",\"firingHz\":" << bridge.playerFiringHz()
           << ",\"engineLoad\":" << bridge.playerEngineLoad()
           << ",\"turboRpm\":" << bridge.playerTurboSpoolRpm()
@@ -1168,9 +1189,11 @@ void handle(int fd, const std::string& req) {
         if (q != std::string::npos) fname.resize(q);
         bool safe = !fname.empty() && fname.find("..") == std::string::npos &&
                     fname.find('/') == std::string::npos;
-        if (safe) {
+        const bool jpg = fname.size() > 4 && fname.substr(fname.size() - 4) == ".jpg";
+        const bool webp = fname.size() > 5 && fname.substr(fname.size() - 5) == ".webp";
+        if (safe && (jpg || webp)) {
             payload = readFileOr("assets/reference_blueprints/" + fname, "");
-            if (!payload.empty()) type = "image/jpeg";
+            if (!payload.empty()) type = webp ? "image/webp" : "image/jpeg";
         }
         if (payload.empty()) payload = "{\"err\":\"not found\"}";
     } else if (route.rfind("/cockpit", 0) == 0) {

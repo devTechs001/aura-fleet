@@ -20,6 +20,7 @@
 
 namespace aura::world {
 
+struct EnvironmentWorld;
 struct Zone; // job_system.hpp (city clusters anchor to service zones)
 
 struct TreeObstacle {
@@ -42,6 +43,7 @@ struct ForestSpec {
 struct RiverPath {
     std::string name;
     double width{8.0};              // flow width [m]
+    double flowSpeed{0.5};          // approximate downstream speed [m/s]
     std::vector<double> px, py;     // flow polyline
 };
 
@@ -89,6 +91,17 @@ struct Pothole {
     double depth{0.12}; // jolt strength
 };
 
+// Raised sinusoidal speed hump: center station, length along road, height.
+struct SpeedHump {
+    int lane{-1};
+    double s{0}, length{3.66}, height{0.076};
+};
+
+// C1 half-cosine bump; zero height and grade at both ends.
+double speedHumpHeight(const SpeedHump& hump, double station);
+double speedHumpAt(const EnvironmentWorld& env, int lane, double station,
+                   double lateral, double laneWidth);
+
 struct Toll {
     int lane{-1};
     double s{0.0};
@@ -116,6 +129,7 @@ struct EnvironmentWorld {
     std::vector<TerrainPatch> terrainPatches; // sand / rock off-road areas
     std::vector<MudPatch> mudPatches;      // off-road mud (7.9d)
     std::vector<Ford> fords;               // shallow crossings (7.9d)
+    std::vector<SpeedHump> speedHumps;      // raised, sampled per axle
     std::vector<Pothole> potholes;         // rural ride quality (9)
     std::vector<Toll> tolls;               // toll plazas (9)
     std::vector<Flyover> flyovers;         // grade separations (9)
@@ -177,6 +191,14 @@ bool loadEnvironment(const std::filesystem::path& path,
 // Distance from a point to a river polyline (segment-wise), < 0 = none.
 double riverDistance(const RiverPath& r, double x, double y);
 
+// Closest non-degenerate segment tangent * authored speed (x/y m/s).
+// Returns false outside the river or for a degenerate polyline.
+bool riverCurrentAt(const RiverPath& r, double x, double y, double& vx, double& vy);
+
+// Relax velocity towards the current (linear drag approximation, not buoyancy).
+void applyRiverDrag(double& vx, double& vy, double currentX, double currentY,
+                    double ratePerSecond, double dt);
+
 // True when the point is in the water (within width/2 of the flow line).
 bool riverAt(const RiverPath& r, double x, double y);
 
@@ -192,7 +214,7 @@ constexpr double kPlayerCollisionRadius = 1.9;
 // Phase 7.4 constants: water contact physics (applied by the bridge).
 constexpr double kWaterMu = 0.25;         // flooded contact patch grip
 constexpr double kWaterRollScale = 20.0;  // deep-water drag via roll scale
-constexpr double kWaterDragPerS = 0.6;    // extra u decay at full submersion
+constexpr double kWaterDragPerS = 0.6;    // velocity relaxation toward current [1/s]
 constexpr double kTreeBounce = -0.10;     // velocity retention on trunk hit
 constexpr double kBuildingBounce = -0.25; // harder wall retention on hit
 

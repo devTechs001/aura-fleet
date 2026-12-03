@@ -43,6 +43,7 @@ struct VehicleState {
     // (0 = use VehicleParams::muSurface).
     double slopeAngle{0};
     double muAxle[2]{0, 0};
+    double roadLoadDelta[2]{0, 0}; // dynamic axle load from sampled road excitation [N]
     // Phase 7.3: surface rolling-resistance scale (1 = VehicleParams value,
     // i.e. asphalt reference). Set by the world adapter from the lane
     // surface; stepVehicle multiplies rolling resistance by it.

@@ -130,6 +130,7 @@ add_executable(aura_tests
     tests/body_tests.cpp
     tests/surface_tests.cpp
     tests/environment_tests.cpp
+    tests/road_hump_tests.cpp
     tests/daylight_tests.cpp
     tests/audio_tests.cpp
     tests/camera_tests.cpp
