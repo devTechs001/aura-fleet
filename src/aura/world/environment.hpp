@@ -17,6 +17,7 @@
 #include <vector>
 
 #include "aura/world/road_network.hpp"
+#include "aura/world/terrain.hpp"
 
 namespace aura::world {
 
@@ -45,6 +46,12 @@ struct RiverPath {
     double width{8.0};              // flow width [m]
     double flowSpeed{0.5};          // approximate downstream speed [m/s]
     std::vector<double> px, py;     // flow polyline
+    // Flowage physics (environment master plan §1.2): mean depth and bed
+    // slope drive a Manning-style velocity scaling; flood01 is the
+    // rain-driven water-level rise (0 = normal, 1 = flooded).
+    double depth{1.5};              // mean depth [m]
+    double bedSlope{0.002};         // authored bed slope [m/m] (0 = terrain)
+    double flood01{0.0};            // dynamic flood level 0..1
 };
 
 struct Streetlight {
@@ -57,11 +64,24 @@ struct Streetlight {
 // roadside structures (warehouses/sheds), placed deterministically with
 // hard clearance rules (never in the road corridor, never in water,
 // never overlapping). Axis-aligned footprints for honest collision.
+// Kinds: 0 block, 1 warehouse, 2 shed/workshop, 3 tower, 4 mall, 5 shops,
+// 6 skyscraper (city-center high-rise), 7 market (marketplace + stalls).
+enum BuildingKind : int {
+    BuildingBlock = 0,
+    BuildingWarehouse = 1,
+    BuildingShed = 2,
+    BuildingTower = 3,
+    BuildingMall = 4,
+    BuildingShops = 5,
+    BuildingSkyscraper = 6,
+    BuildingMarket = 7,
+};
+
 struct Building {
     double x{0.0}, y{0.0}; // centre
     double w{12.0}, h{9.0}; // footprint extents [m] (x / y)
     int floors{2};          // shell extrusion height ~ floors * 3.2 m
-    int kind{0};            // 0 block, 1 warehouse, 2 shed/workshop, 3 tower
+    int kind{0};            // see BuildingKind
 };
 
 // Phase 7.9d: OFF-ROAD TERRAIN — mud pits (heavy drag, low grip, spray)
@@ -89,6 +109,17 @@ struct Pothole {
     double s{0.0};      // arclength position on the lane
     double r{2.0};      // influence radius (drive-through window)
     double depth{0.12}; // jolt strength
+};
+
+// Regional road wear / tears (environment master plan §3.1): a continuous
+// degradation zone along a lane — rutting, cracking, raveling. Distinct
+// from potholes (discrete jolts) and construction sites (gravel dip):
+// wear lowers grip and rolling smoothness over the whole window and gives
+// the shell its cracked/rutted texture factor.
+struct RoadWear {
+    int lane{-1};
+    double s0{0.0}, s1{0.0}; // arclength window on the lane
+    double severity{0.5};    // 0 = pristine .. 1 = badly rutted/cracked
 };
 
 // Raised sinusoidal speed hump: center station, length along road, height.
@@ -121,6 +152,41 @@ struct Site {
     std::string name;
 };
 
+// Pedestrian crossing (zebra): a lane window painted with longitudinal
+// stripes. The sim does not simulate pedestrians crossing here — the stripe
+// geometry drives the shell rendering and the AI yields when the crossing is
+// occupied (pedestrians module handles occupancy). This is the authored
+// crossing location; the peds system tags occupancy per frame.
+struct Crossing {
+    int lane{-1};
+    double s0{0.0}, s1{0.0}; // arclength window on the lane
+    double stripeWidth{0.5}; // longitudinal stripe thickness [m]
+    double stripeGap{0.45};  // gap between stripes [m]
+};
+
+// Petrol / fuel station: a roadside structure with pump bays. The sim
+// exposes its location and a "fuel available" flag; the career system
+// consumes fuel at the pump when the vehicle stops in the bay.
+struct GasStation {
+    double x{0.0}, y{0.0};      // centre
+    double w{18.0}, d{14.0};   // footprint extents [m] (x / y)
+    int pumps{4};               // number of pump bays
+    std::string name;
+};
+
+// Corner / curve characterization: the road network already carries the
+// polyline geometry; this caches per-lane curve radius and superelevation
+// (banking) so the shell and physics can apply lateral grip loss on tight
+// curves and render banked corners. Computed deterministically from the
+// resampled lane stations at build time.
+struct CurveInfo {
+    int lane{-1};
+    double s{0.0};       // arclength at the curve center
+    double radius{1e9};  // signed curvature radius [m] (+ left turn)
+    double bank{0.0};    // superelevation angle [rad] (+ left bank)
+    double severity{0.0}; // 0 = gentle, 1 = hairpin
+};
+
 struct EnvironmentWorld {
     std::vector<TreeObstacle> trees;
     std::vector<RiverPath> rivers;
@@ -131,9 +197,19 @@ struct EnvironmentWorld {
     std::vector<Ford> fords;               // shallow crossings (7.9d)
     std::vector<SpeedHump> speedHumps;      // raised, sampled per axle
     std::vector<Pothole> potholes;         // rural ride quality (9)
+    std::vector<RoadWear> roadWear;        // regional wear/tears (master plan)
     std::vector<Toll> tolls;               // toll plazas (9)
     std::vector<Flyover> flyovers;         // grade separations (9)
     std::vector<Site> sites;               // roadworks (9.2)
+    std::vector<Crossing> crossings;       // pedestrian zebra crossings
+    std::vector<GasStation> gasStations;   // fuel stations
+    std::vector<CurveInfo> curves;         // corner/curve bank cache
+
+    // Tree wind-sway: per-tree phase offset and resonant sway amplitude.
+    // Updated by stepTreeSway from the current wind field so the shell can
+    // animate crown sway without re-running the forest generator.
+    std::vector<double> treeSwayPhase;     // deterministic per-tree phase [rad]
+    std::vector<double> treeSwayAmp;       // resonant sway amplitude [rad]
 };
 
 // Building knobs (world JSON "environment"."buildings" may override).
@@ -161,6 +237,31 @@ const Pothole* potholeAt(const EnvironmentWorld& env, int lane, double s);
 
 // Roadworks probe: inside an active works window, else nullptr.
 const Site* siteAt(const EnvironmentWorld& env, int lane, double s);
+
+// Regional wear probe: nearest wear zone covering (lane, s), else nullptr.
+const RoadWear* wearAt(const EnvironmentWorld& env, int lane, double s);
+
+// Crossing probe: true when (lane, s) is inside an authored crossing window.
+const Crossing* crossingAt(const EnvironmentWorld& env, int lane, double s);
+
+// Gas-station probe: nearest station whose footprint grown by the vehicle
+// radius contains the point, else nullptr.
+const GasStation* gasStationAt(const EnvironmentWorld& env, double x, double y,
+                               double vehicleRadius);
+
+// Curve probe: the curve whose s-window contains (lane, s), else nullptr.
+const CurveInfo* curveAt(const EnvironmentWorld& env, int lane, double s);
+
+// Tree wind-sway: update per-tree sway phase/amplitude from the wind field.
+// The amplitude scales with wind strength and the tree's resonant frequency
+// (taller/slimmer trees sway more). Deterministic: same wind -> same sway.
+void stepTreeSway(EnvironmentWorld& env, double wind01, double dt);
+
+// Sway angle [rad] for tree i at time t — sinusoidal with the tree's phase
+// and resonant amplitude, modulated by current wind. Returns 0 for trees
+// beyond the vector (safe fallback).
+double treeSwayAngle(const EnvironmentWorld& env, int i, double wind01,
+                     double t);
 
 // Civil-engineering approach/exit ramp length for a flyover [m].
 inline double flyoverRampLength(const Flyover& f) {
@@ -202,6 +303,34 @@ void applyRiverDrag(double& vx, double& vy, double currentX, double currentY,
 // True when the point is in the water (within width/2 of the flow line).
 bool riverAt(const RiverPath& r, double x, double y);
 
+// Flowage physics (environment master plan 1.2): effective current at a
+// point. Direction is the nearest segment tangent; magnitude is the
+// authored flow speed scaled by a Manning-style depth/slope factor
+// V = V0 * (h/h0)^(2/3) * sqrt(S/S0), clamped. When terrain is supplied and
+// the river has no authored bed slope, S is the terrain slope along the
+// river polyline. depthM is the local depth including flood rise.
+bool riverFlowAt(const RiverPath& r, double x, double y,
+                 const TerrainField* terrain, double& vx, double& vy,
+                 double& depthM);
+
+// Flow speed magnitude [m/s] at a point (0 outside the river).
+double riverFlowSpeedAt(const RiverPath& r, double x, double y,
+                        const TerrainField* terrain);
+
+// Deterministic flood dynamics: rain raises every river's flood level,
+// dry weather drains it. Approximate, not hydrological.
+void stepRiverFlood(EnvironmentWorld& env, double rain01, double dt);
+
+// Normalized current strength 0..1 for audio/shell (speed / 2 m/s).
+double riverFlowNorm(const RiverPath& r, const TerrainField* terrain);
+
+// Proximity helpers (ambience inputs; environment master plan section 4):
+// distance to the nearest environment feature from a world point, or 1e9.
+double nearestRiverDist(const EnvironmentWorld& env, double x, double y);
+double nearestTreeDist(const EnvironmentWorld& env, double x, double y);
+double nearestBuildingDist(const EnvironmentWorld& env, double x, double y);
+double nearestMarketDist(const EnvironmentWorld& env, double x, double y);
+
 // Collision probe: returns a tree the point is inside (trunk disc grown by
 // the vehicle radius), nullptr otherwise.
 const TreeObstacle* treeAt(const EnvironmentWorld& env, double x, double y,
@@ -228,6 +357,12 @@ constexpr double kFordDragPerS = 0.20;
 
 // Pothole hit: brief grip dip + suspension jolt (shake) + thud event.
 constexpr double kPotholeMuScale = 0.82;
+
+// Regional road wear (master plan 3.1): continuous degradation over a
+// lane window — grip loss, rolling bump, roughness (noise + shake).
+constexpr double kWearMuFactor = 0.25;   // mu multiplier loss at severity 1
+constexpr double kWearRollBump = 1.0;    // roll scale addition at severity 1
+constexpr double kWearRoughness = 0.9;   // road-noise/shake character at 1
 
 // Roadworks: rough surface + loose gravel grip dip (9.2).
 constexpr double kSiteMuScale = 0.80;

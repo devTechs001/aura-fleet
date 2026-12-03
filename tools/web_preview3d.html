@@ -551,6 +551,7 @@ const AudioSys = (() => {
   let roadSrc = null, roadFilt = null, roadGain = null;
   let windSrc = null, windFilt = null, windGain = null;
   let skidSrc = null, skidFilt = null, skidGain = null;
+  let ambSrcs = [], ambFilts = [], ambGains = [];
   let squealOscs = [], squealFilt = null, squealGain = null;
   let revBeepT = 0, prevLoad = 0, spool = 0, prevBrakeIn = 0;
 
@@ -669,6 +670,18 @@ const AudioSys = (() => {
     skidFilt.frequency.value = 920; skidFilt.Q.value = 6;
     skidGain = ctx.createGain(); skidGain.gain.value = 0;
     skidSrc.connect(skidFilt); skidFilt.connect(skidGain); skidGain.connect(master);
+
+    // Layered environmental ambience: wind, rain, river, forest, city, market, snow
+    const ambFreqs = [520, 1100, 380, 640, 880, 1300, 720];
+    const ambQs = [0.5, 0.7, 0.6, 0.8, 0.6, 0.9, 0.7];
+    for (let ai = 0; ai < 7; ai++) {
+      const src = noiseSource();
+      const filt = ctx.createBiquadFilter();
+      filt.type = 'bandpass'; filt.frequency.value = ambFreqs[ai]; filt.Q.value = ambQs[ai];
+      const g = ctx.createGain(); g.gain.value = 0;
+      src.connect(filt); filt.connect(g); g.connect(master);
+      ambSrcs.push(src); ambFilts.push(filt); ambGains.push(g);
+    }
     // Retain the legacy oscillator graph as a fallback if worklets are unavailable.
     if (ctx.audioWorklet && typeof AudioWorkletNode !== 'undefined') {
       ctx.audioWorklet.addModule('/dsp-worklet.js').then(() => {
@@ -873,6 +886,13 @@ const AudioSys = (() => {
     roadFilt.frequency.setTargetAtTime(160 + 1100 * (a.rough || 0) + 950 * rainWet, ctx.currentTime, 0.12);
     roadGain.gain.setTargetAtTime((0.28 + 0.16 * rainWet) * (a.road || 0), ctx.currentTime, 0.1);
     windGain.gain.setTargetAtTime(0.18 * (a.wind || 0), ctx.currentTime, 0.12);
+
+    // Layered environmental ambience driven by sim-side AmbienceState
+    const ambArr = (stFull && stFull.amb) || [];
+    for (let ai = 0; ai < ambGains.length; ai++) {
+      const lvl = ambArr[ai] || 0;
+      ambGains[ai].gain.setTargetAtTime(0.10 * lvl, ctx.currentTime, 0.15);
+    }
     skidGain.gain.setTargetAtTime(0.28 * (a.skid || 0), ctx.currentTime, 0.05);
 
     const sq = a.brake || 0;
@@ -1018,7 +1038,8 @@ function ensureAgents(n) {
   for (let i = 0; i < agentMeshes.length; i++)
     agentMeshes[i].visible = i < n;
 }
-let sunOrb = null, moonOrb = null, rainSys = null, sprayPool = [];
+let sunOrb = null, moonOrb = null, rainSys = null, snowSys = null, sprayPool = [];
+let terrainMesh = null, terrainSig = '';
 let cabinLightMode = 'auto'; // 'auto' | 'on' | 'off'
 let termPaxPool = [];
 let pedMeshes = [];
@@ -1490,6 +1511,62 @@ function buildWorld(w) {
     }
   });
 
+  // Sample a lane polyline ([x,y,station] pts) at an arc-length station s.
+  function lanePointAt(ln, s) {
+    const pts = ln.pts;
+    if (!pts || pts.length < 2) return null;
+    if (s <= pts[0][2]) return pts[0];
+    if (s >= pts[pts.length - 1][2]) return pts[pts.length - 1];
+    for (let i = 1; i < pts.length; ++i) {
+      const a = pts[i - 1], b = pts[i];
+      if (s >= a[2] && s <= b[2]) {
+        const t = (s - a[2]) / Math.max(1e-6, b[2] - a[2]);
+        return [a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1]),
+                a[3] !== undefined ? a[3] + t * (b[3] - a[3]) : 0];
+      }
+    }
+    return pts[pts.length - 1];
+  }
+
+  // Pedestrian zebra crossings: white stripes across the carriageway at each
+  // crossing's station window. Authored/auto-generated from the sim state.
+  const zebraMat = new THREE.MeshBasicMaterial({ color: 0xf2f2ee });
+  const zebraGroup = new THREE.Group(); scene.add(zebraGroup);
+  for (const c of w.crossings || []) {
+    const ln = w.lanes[c.lane];
+    if (!ln) continue;
+    const stripes = 5, stripeW = (c.s1 - c.s0) / stripes, lat = ln.w * 0.42;
+    for (let k = 0; k < stripes; ++k) {
+      const s = c.s0 + (k + 0.5) * stripeW;
+      const p = lanePointAt(ln, s);
+      if (!p) continue;
+      const next = lanePointAt(ln, s + 0.5);
+      const yaw = next ? Math.atan2(next[1] - p[1], next[0] - p[0]) : 0;
+      const stripe = new THREE.Mesh(new THREE.PlaneGeometry(0.55, lat), zebraMat);
+      stripe.rotation.x = -Math.PI / 2;
+      stripe.rotation.z = -yaw;
+      stripe.position.set(p[0], (p[3] || 0) + 0.03, -p[1]);
+      zebraGroup.add(stripe);
+    }
+  }
+
+  // Gas stations: roofed canopy with fuel pumps beside the carriageway.
+  const canopyMat = new THREE.MeshStandardMaterial({ color: 0x9a8f7a, roughness: 0.8 });
+  const pumpMat = new THREE.MeshStandardMaterial({ color: 0xd8dde0, roughness: 0.5, metalness: 0.3 });
+  const fuelGroup = new THREE.Group(); scene.add(fuelGroup);
+  for (const g of w.gasStations || []) {
+    const gGrp = new THREE.Group();
+    gGrp.position.set(g.x, 0, -g.y);
+    const roof = new THREE.Mesh(new THREE.BoxGeometry(g.w, 0.5, g.d), canopyMat);
+    roof.position.y = 4.2; gGrp.add(roof);
+    for (let p = 0; p < Math.max(1, g.p | 0); ++p) {
+      const px = -g.w * 0.3 + (p % 2) * g.w * 0.6;
+      const pump = new THREE.Mesh(new THREE.BoxGeometry(0.6, 1.6, 0.6), pumpMat);
+      pump.position.set(px, 0.8, -g.d * 0.35); gGrp.add(pump);
+    }
+    fuelGroup.add(gGrp);
+  }
+
   // Same sampled cosine profile used by the axle road-contact query. The
   // extra 5 mm keeps the mesh from z-fighting with the underlying road.
   const humpMat = new THREE.MeshStandardMaterial({ map: asphaltTexPaved, roughness: 0.9 });
@@ -1767,6 +1844,7 @@ function buildWorld(w) {
         new THREE.MeshBasicMaterial({ color: 0x93c5fd, transparent: true, opacity: 0.22, fog: false, depthWrite: false }));
     moonOrb.add(mCore); moonOrb.add(mHalo);
     moonOrb.userData.haloMat = mHalo.material;
+    moonOrb.userData.coreMat = mCore.material;
     scene.add(moonOrb);
 
     // 800-star night dome
@@ -1844,6 +1922,25 @@ function buildWorld(w) {
     rainSys.visible = false;
     rainSys.frustumCulled = false;
     scene.add(rainSys);
+
+    // World-space 3D Snow Precipitation (600 drifting flakes around camera)
+    const snowCount = 600;
+    const sPos = new Float32Array(snowCount * 6);
+    for (let i = 0; i < snowCount; i++) {
+      const sx = (Math.random() - 0.5) * 100;
+      const sy = Math.random() * 42;
+      const sz = (Math.random() - 0.5) * 100;
+      sPos[i * 6 + 0] = sx; sPos[i * 6 + 1] = sy; sPos[i * 6 + 2] = sz;
+      sPos[i * 6 + 3] = sx + 0.18; sPos[i * 6 + 4] = sy - 0.9; sPos[i * 6 + 5] = sz;
+    }
+    const sGeo = new THREE.BufferGeometry();
+    sGeo.setAttribute('position', new THREE.BufferAttribute(sPos, 3));
+    snowSys = new THREE.LineSegments(sGeo, new THREE.LineBasicMaterial({
+      color: 0xf0f6ff, transparent: true, opacity: 0.0, depthWrite: false
+    }));
+    snowSys.visible = false;
+    snowSys.frustumCulled = false;
+    scene.add(snowSys);
 
     // Rear-tire wet-road water spray mist puffs
     const sprayMat = new THREE.MeshBasicMaterial({ color: 0xdbeafe, transparent: true, opacity: 0.0, depthWrite: false });
@@ -4466,8 +4563,18 @@ function updateTerminalPassengers(stateNow, rx, ry, ryaw, dt) {
 function update(stateNow, pose, dt) {
   const p = stateNow.player, rig = stateNow.rig;
   animClock += dt;
-  for (const flow of window._riverFlows || [])
-    flow.texture.offset.y = (flow.texture.offset.y - flow.speed * 0.08 * dt) % 1;
+  ensureTerrain(stateNow);
+  const rivers = stateNow.river || [];
+  for (let ri = 0; ri < (window._riverFlows || []).length; ri++) {
+    const flow = window._riverFlows[ri];
+    const rv = rivers[ri] || {};
+    const rSpeed = (rv.s !== undefined ? rv.s : flow.speed);
+    const rFlood = (rv.f !== undefined ? rv.f : 0);
+    flow.texture.offset.y = (flow.texture.offset.y - rSpeed * 0.08 * dt * (1 + rFlood * 1.5)) % 1;
+    if (flow.userData && flow.userData.floodMat) {
+      flow.userData.floodMat.opacity = Math.min(0.7, rFlood * 0.7);
+    }
+  }
   if (window._grassWindUniform) window._grassWindUniform.value = animClock;
   const buildKey = [stateNow.class, stateNow.vehicle, stateNow.liv.i,
     rig.casing || '', stateNow.liv.cabin || rig.cabin || ''].join('|');
@@ -4728,11 +4835,16 @@ function update(stateNow, pose, dt) {
     sunOrb.userData.coreMat.color.setRGB(1.0, 0.96 - lowSun * 0.22, 0.84 - lowSun * 0.42);
     sunOrb.userData.haloMat.opacity = (0.24 + lowSun * 0.26) * (1 - rainAmt * 0.8);
   }
+  const moonSt = tod.moon || {};
+  const moonElev = (moonSt.elev !== undefined ? moonSt.elev : -sunY);
   if (moonOrb) {
-    const moonY = -sunY;
-    moonOrb.visible = moonY > -30;
+    const moonY = moonElev * 760;
+    moonOrb.visible = moonElev > -0.05 && (tod.dark || 0) > 0.15;
     moonOrb.position.set(rx - sunX * 0.92, Math.max(45, moonY), -ry - sunZ);
-    moonOrb.userData.haloMat.opacity = Math.max(0, (tod.dark || 0) * 0.32) * (1 - rainAmt * 0.6);
+    const moonIll = (moonSt.ill !== undefined ? moonSt.ill : 1.0);
+    const moonLight = (moonSt.light !== undefined ? moonSt.light : (tod.dark || 0) * 0.35);
+    moonOrb.userData.haloMat.opacity = Math.max(0, moonLight * 0.9) * (1 - rainAmt * 0.6) * moonIll;
+    moonOrb.userData.coreMat.opacity = Math.max(0.15, moonIll);
   }
   if (sunY > 12) {
     sunLight.position.set(rx + sunX * 0.16, Math.max(14, sunY * 0.22), -ry + 45);
@@ -4756,10 +4868,14 @@ function update(stateNow, pose, dt) {
     const bOp = (tod.dark || 0) > 0.22 ? Math.min(0.95, 0.25 + (tod.dark || 0) * 0.85) : 0.12;
     for (const bm of boulevardLights) bm.opacity = bOp;
   }
+  // Tree wind-sway: base amplitude from the sim's per-tree sway value (which
+  // itself is wind-modulated), so the canopy sways in lockstep with the sim.
+  const simSway = (stFull && typeof stFull.treeSway === 'number') ? stFull.treeSway : 0.0;
+  const swayAmp = Math.max(0.02, Math.abs(simSway) * 4.0);
   for (const tree of windTrees) {
-    tree.crown.rotation.z = Math.sin(animClock * (0.55 + rainAmt * 0.45) + tree.phase) * (0.012 + rainAmt * 0.024);
-    tree.crown.rotation.x = Math.sin(animClock * 0.41 + tree.phase) * (0.008 + rainAmt * 0.012);
-    tree.branches.forEach((b,i) => { b.rotation.z = Math.sin(animClock * 1.15 + tree.phase + i * 0.8) * (0.008 + rainAmt * 0.014); });
+    tree.crown.rotation.z = Math.sin(animClock * (0.55 + rainAmt * 0.45) + tree.phase) * (swayAmp + rainAmt * 0.024);
+    tree.crown.rotation.x = Math.sin(animClock * 0.41 + tree.phase) * (swayAmp * 0.6 + rainAmt * 0.012);
+    tree.branches.forEach((b,i) => { b.rotation.z = Math.sin(animClock * 1.15 + tree.phase + i * 0.8) * (swayAmp * 0.7 + rainAmt * 0.014); });
   }
   if (cloudGrp && window._cloudMat) {
     const phase = tod.phase || 'MIDDAY';
@@ -4880,6 +4996,7 @@ function update(stateNow, pose, dt) {
   }
   camera.updateProjectionMatrix();
   updateRain(dt, rx, ry, ryaw, uVel);
+  updateSnow(dt, rx, ry);
 
   AudioSys.apply(stateNow.audio, stateNow, dt);
   for (const e of stateNow.audio.events || []) AudioSys.event(e.n, e.i);
@@ -4946,6 +5063,65 @@ function updateRain(dt, rx, ry, ryaw, uVel) {
       sp.material.opacity = Math.max(0, sp.userData.life * 0.48 * rain);
     }
   }
+}
+
+function updateSnow(dt, rx, ry) {
+  const snow = (state && state.weather && state.weather.snow) || 0;
+  const want = snow > 0.02;
+  if (snowSys) {
+    snowSys.visible = want;
+    if (want) {
+      snowSys.material.opacity = Math.min(0.75, 0.2 + snow * 0.55);
+      const arr = snowSys.geometry.attributes.position.array;
+      const cam = camera.position;
+      const wind = (state && state.weather && state.weather.wind) || 0;
+      const fall = dt * (3.5 + snow * 3.0);
+      const drift = dt * (1.5 + wind * 5.0);
+      for (let i = 0; i < arr.length; i += 6) {
+        arr[i + 1] -= fall;
+        arr[i + 4] -= fall;
+        arr[i] += drift;
+        arr[i + 3] += drift;
+        if (arr[i + 4] < cam.y - 14 || Math.abs(arr[i] - cam.x) > 55 || Math.abs(arr[i + 2] - cam.z) > 55) {
+          const nx = cam.x + (Math.random() - 0.5) * 95;
+          const ny = cam.y + 24 + Math.random() * 16;
+          const nz = cam.z + (Math.random() - 0.5) * 95;
+          arr[i + 0] = nx; arr[i + 1] = ny; arr[i + 2] = nz;
+          arr[i + 3] = nx + 0.18; arr[i + 4] = ny - 0.9; arr[i + 5] = nz;
+        }
+      }
+      snowSys.geometry.attributes.position.needsUpdate = true;
+    }
+  }
+}
+
+function ensureTerrain(st) {
+  const t = st && st.terrain;
+  if (!t || !t.c || !t.r || !t.h || !t.h.length) return;
+  const sig = [t.c, t.r, t.cell, t.x0, t.y0, t.h.length].join(',');
+  if (terrainSig === sig && terrainMesh) return;
+  if (terrainMesh) { scene.remove(terrainMesh); terrainMesh.geometry.dispose(); terrainMesh.material.dispose(); }
+  const cols = t.c, rows = t.r, cell = t.cell || 60;
+  const x0 = t.x0 || 0, y0 = t.y0 || 0;
+  const geo = new THREE.PlaneGeometry(cols * cell, rows * cell, cols - 1, rows - 1);
+  geo.rotateX(-Math.PI / 2);
+  const pos = geo.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const cx = Math.floor(i / rows);
+    const cy = i % rows;
+    const h = t.h[cx * rows + cy] || 0;
+    pos.setY(i, h);
+  }
+  geo.computeVertexNormals();
+  const mat = new THREE.MeshStandardMaterial({
+    color: 0x6b7a52, roughness: 0.95, metalness: 0.0,
+    map: environmentTexture('grass01_c.jpg', true, 24, 24)
+  });
+  terrainMesh = new THREE.Mesh(geo, mat);
+  terrainMesh.position.set(x0 + (cols * cell) / 2, 0, -(y0 + (rows * cell) / 2));
+  terrainMesh.receiveShadow = true;
+  scene.add(terrainMesh);
+  terrainSig = sig;
 }
 
 // ============================== UNOBTRUSIVE HUD & COMMAND DRAWER ===========

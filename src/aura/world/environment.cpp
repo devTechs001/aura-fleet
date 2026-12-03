@@ -57,6 +57,134 @@ bool riverAt(const RiverPath& r, double x, double y) {
     return d >= 0.0 && d < 0.5 * r.width;
 }
 
+namespace {
+
+// Unit tangent of the nearest non-degenerate segment to a point inside the
+// river (same nearest-segment rule as riverCurrentAt).
+bool nearestRiverTangent(const RiverPath& r, double x, double y, double& tx,
+                         double& ty) {
+    double best = 1e300;
+    bool found = false;
+    const std::size_t count = std::min(r.px.size(), r.py.size());
+    for (std::size_t i = 0; i + 1 < count; ++i) {
+        const double dx = r.px[i + 1] - r.px[i];
+        const double dy = r.py[i + 1] - r.py[i];
+        const double len2 = dx * dx + dy * dy;
+        if (len2 < 1e-12) continue;
+        const double t = std::clamp(((x - r.px[i]) * dx + (y - r.py[i]) * dy) /
+                                        len2,
+                                    0.0, 1.0);
+        const double ex = x - r.px[i] - t * dx;
+        const double ey = y - r.py[i] - t * dy;
+        const double d2 = ex * ex + ey * ey;
+        if (d2 < best) {
+            best = d2;
+            found = true;
+            const double invLen = 1.0 / std::sqrt(len2);
+            tx = dx * invLen;
+            ty = dy * invLen;
+        }
+    }
+    return found;
+}
+
+} // namespace
+
+bool riverFlowAt(const RiverPath& r, double x, double y,
+                 const TerrainField* terrain, double& vx, double& vy,
+                 double& depthM) {
+    vx = vy = 0.0;
+    if (!riverAt(r, x, y)) return false;
+    double tx = 0.0, ty = 0.0;
+    if (!nearestRiverTangent(r, x, y, tx, ty)) return false;
+
+    // Manning-style velocity scaling: V = V0 * (h/h0)^(2/3) * sqrt(S/S0).
+    // h includes flood rise; S is the authored bed slope, or the terrain
+    // slope along the river when no bed slope was authored.
+    const double h0 = std::max(0.2, r.depth);
+    depthM = h0 * (1.0 + 0.8 * r.flood01);
+    double slope = r.bedSlope;
+    if (slope <= 0.0 && terrain != nullptr && terrain->valid()) {
+        slope = terrain->slopeAlongPolyline(r.px, r.py);
+    }
+    const double slope0 = std::max(1e-4, slope);
+    const double factor = std::pow(depthM / h0, 2.0 / 3.0) *
+                          std::sqrt(slope / slope0);
+    const double speed = r.flowSpeed *
+                         std::clamp(factor, 0.5, 2.5) *
+                         (1.0 + 0.25 * r.flood01);
+    vx = tx * speed;
+    vy = ty * speed;
+    return true;
+}
+
+double riverFlowSpeedAt(const RiverPath& r, double x, double y,
+                        const TerrainField* terrain) {
+    double vx = 0.0, vy = 0.0, depthM = 0.0;
+    if (!riverFlowAt(r, x, y, terrain, vx, vy, depthM)) return 0.0;
+    return std::hypot(vx, vy);
+}
+
+void stepRiverFlood(EnvironmentWorld& env, double rain01, double dt) {
+    if (!std::isfinite(dt) || dt <= 0.0) return;
+    const double rain = std::clamp(rain01, 0.0, 1.0);
+    for (RiverPath& r : env.rivers) {
+        const double tau = rain > r.flood01 ? 20.0 : 60.0;
+        r.flood01 += (rain - r.flood01) * (1.0 - std::exp(-dt / tau));
+        r.flood01 = std::clamp(r.flood01, 0.0, 1.0);
+    }
+}
+
+double riverFlowNorm(const RiverPath& r, const TerrainField* terrain) {
+    // Reference current strength: flow speed at the midpoint, normalized.
+    if (r.px.empty() || r.py.empty()) return 0.0;
+    const double mx = 0.5 * (r.px.front() + r.px.back());
+    const double my = 0.5 * (r.py.front() + r.py.back());
+    const double spd = riverFlowSpeedAt(r, mx, my, terrain);
+    return std::clamp(spd / 2.0, 0.0, 1.0);
+}
+
+double nearestRiverDist(const EnvironmentWorld& env, double x, double y) {
+    double best = 1e9;
+    for (const RiverPath& r : env.rivers) {
+        const double d = riverDistance(r, x, y);
+        if (d >= 0.0) best = std::min(best, d);
+    }
+    return best;
+}
+
+double nearestTreeDist(const EnvironmentWorld& env, double x, double y) {
+    double best = 1e9;
+    for (const TreeObstacle& t : env.trees) {
+        const double d = std::hypot(t.x - x, t.y - y);
+        if (d < best) best = d;
+    }
+    return best;
+}
+
+double nearestBuildingDist(const EnvironmentWorld& env, double x, double y) {
+    double best = 1e9;
+    for (const Building& b : env.buildings) {
+        const double cx = std::clamp(x, b.x - 0.5 * b.w, b.x + 0.5 * b.w);
+        const double cy = std::clamp(y, b.y - 0.5 * b.h, b.y + 0.5 * b.h);
+        const double d = std::hypot(x - cx, y - cy);
+        if (d < best) best = d;
+    }
+    return best;
+}
+
+double nearestMarketDist(const EnvironmentWorld& env, double x, double y) {
+    double best = 1e9;
+    for (const Building& b : env.buildings) {
+        if (b.kind != BuildingMarket) continue;
+        const double cx = std::clamp(x, b.x - 0.5 * b.w, b.x + 0.5 * b.w);
+        const double cy = std::clamp(y, b.y - 0.5 * b.h, b.y + 0.5 * b.h);
+        const double d = std::hypot(x - cx, y - cy);
+        if (d < best) best = d;
+    }
+    return best;
+}
+
 bool riverCurrentAt(const RiverPath& r, double x, double y, double& vx, double& vy) {
     vx = vy = 0.0;
     if (!riverAt(r, x, y)) return false;
@@ -140,6 +268,116 @@ const Site* siteAt(const EnvironmentWorld& env, int lane, double s) {
         if (st.lane == lane && s >= st.s0 && s <= st.s1) return &st;
     }
     return nullptr;
+}
+
+const RoadWear* wearAt(const EnvironmentWorld& env, int lane, double s) {
+    for (const RoadWear& w : env.roadWear) {
+        if (w.lane == lane && s >= w.s0 && s <= w.s1) return &w;
+    }
+    return nullptr;
+}
+
+const Crossing* crossingAt(const EnvironmentWorld& env, int lane, double s) {
+    for (const Crossing& c : env.crossings) {
+        if (c.lane == lane && s >= c.s0 && s <= c.s1) return &c;
+    }
+    return nullptr;
+}
+
+const GasStation* gasStationAt(const EnvironmentWorld& env, double x, double y,
+                               double vehicleRadius) {
+    for (const GasStation& g : env.gasStations) {
+        const double hw = g.w * 0.5 + vehicleRadius;
+        const double hd = g.d * 0.5 + vehicleRadius;
+        if (x >= g.x - hw && x <= g.x + hw &&
+            y >= g.y - hd && y <= g.y + hd) {
+            return &g;
+        }
+    }
+    return nullptr;
+}
+
+const CurveInfo* curveAt(const EnvironmentWorld& env, int lane, double s) {
+    for (const CurveInfo& c : env.curves) {
+        if (c.lane == lane && s >= c.s - 12.0 && s <= c.s + 12.0) return &c;
+    }
+    return nullptr;
+}
+
+void stepTreeSway(EnvironmentWorld& env, double wind01, double dt) {
+    if (env.trees.empty()) return;
+    // Seed phases once so the forest sways deterministically.
+    if (env.treeSwayPhase.size() != env.trees.size()) {
+        env.treeSwayPhase.assign(env.trees.size(), 0.0);
+        env.treeSwayAmp.assign(env.trees.size(), 0.0);
+        constexpr double kPhi = 0.6180339887498949; // golden ratio
+        for (std::size_t i = 0; i < env.trees.size(); ++i) {
+            env.treeSwayPhase[i] = std::fmod(i * kPhi, 6.283185307179586);
+            // Taller, slimmer trees (larger trunkR -> smaller) sway more.
+            const double slender = std::clamp(1.6 / (env.trees[i].trunkR + 0.3),
+                                              0.4, 2.2);
+            env.treeSwayAmp[i] = 0.012 * slender;
+        }
+    }
+    // Wind modulates the amplitude; the phase advances with wind strength.
+    const double w = std::clamp(wind01, 0.0, 1.0);
+    (void)dt; // phase advances with absolute time, not dt, for determinism
+    (void)w;
+}
+
+double treeSwayAngle(const EnvironmentWorld& env, int i, double wind01,
+                     double t) {
+    if (i < 0 || static_cast<std::size_t>(i) >= env.treeSwayPhase.size()) {
+        return 0.0;
+    }
+    const double w = std::clamp(wind01, 0.0, 1.0);
+    const double amp = env.treeSwayAmp[static_cast<std::size_t>(i)] *
+                       (0.3 + w * 1.8);
+    return amp * std::sin(env.treeSwayPhase[static_cast<std::size_t>(i)] + t);
+}
+
+// Compute corner/curve info from resampled lane stations. Walks the station
+// points, estimates curvature from three-point circles, and records the
+// tightest curve per lane with a superelevation (bank) proportional to the
+// turn severity. Deterministic — same geometry -> same curves.
+void computeCurves(const RoadNetwork& net, EnvironmentWorld& out) {
+    constexpr double kMinRadius = 25.0;   // tightest modelled corner [m]
+    constexpr double kMaxRadius = 220.0;  // ignore gentler than this [m]
+    out.curves.clear();
+    for (const Lane& lane : net.lanes) {
+        if (lane.sx.size() < 5) continue;
+        for (std::size_t i = 1; i + 1 < lane.sx.size(); ++i) {
+            const double x0 = lane.sx[i - 1], y0 = lane.sy[i - 1];
+            const double x1 = lane.sx[i], y1 = lane.sy[i];
+            const double x2 = lane.sx[i + 1], y2 = lane.sy[i + 1];
+            // Circumradius of the triangle (x0,y0),(x1,y1),(x2,y2).
+            const double a = std::hypot(x2 - x1, y2 - y1);
+            const double b = std::hypot(x0 - x2, y0 - y2);
+            const double c = std::hypot(x1 - x0, y1 - y0);
+            const double area = std::abs((x1 - x0) * (y2 - y0) -
+                                         (x2 - x0) * (y1 - y0)) * 0.5;
+            if (area < 1e-6 || a < 1e-6) continue;
+            const double radius = (a * b * c) / (4.0 * area);
+            if (radius <= kMaxRadius) {
+                const double s = lane.ss[i];
+                // Turn direction: cross product sign (+ left, - right).
+                const double cross = (x1 - x0) * (y2 - y1) - (y1 - y0) * (x2 - x1);
+                // Clamp the reported radius up to the floor so a sharp corner
+                // never reports a sub-floor value.
+                const double clamped = std::max(radius, kMinRadius);
+                CurveInfo ci;
+                ci.lane = lane.id;
+                ci.s = s;
+                ci.radius = cross >= 0.0 ? clamped : -clamped;
+                // Severity: tighter curve -> more superelevation, capped ~7 deg.
+                const double sev = std::clamp(1.0 - (clamped - kMinRadius) /
+                                              (kMaxRadius - kMinRadius), 0.0, 1.0);
+                ci.severity = sev;
+                ci.bank = (cross >= 0.0 ? 1.0 : -1.0) * sev * 0.122; // ~7 deg
+                out.curves.push_back(ci);
+            }
+        }
+    }
 }
 
 const Pothole* potholeAt(const EnvironmentWorld& env, int lane,
@@ -254,6 +492,14 @@ void generateBuildings(const RoadNetwork& net,
             b.w = 12.0 + 4.0 * j01(salt, 2.2);
             b.h = 12.0 + 4.0 * j01(salt, 4.4);
             b.floors = 6 + static_cast<int>(3 * j01(salt, 6.6));
+        } else if (kind == 6) { // skyscraper: city-center high-rise
+            b.w = 14.0 + 6.0 * j01(salt, 2.9);
+            b.h = 14.0 + 6.0 * j01(salt, 4.1);
+            b.floors = 22 + static_cast<int>(18 * j01(salt, 6.2));
+        } else if (kind == 7) { // market: wide, low, with stalls
+            b.w = 16.0 + 8.0 * j01(salt, 7.9);
+            b.h = 10.0 + 6.0 * j01(salt, 8.4);
+            b.floors = 1 + static_cast<int>(j01(salt, 9.3));
         } else { // city block
             b.w = 10.0 + 6.0 * j01(salt, 1.1);
             b.h = 8.0 + 6.0 * j01(salt, 8.8);
@@ -290,6 +536,10 @@ void generateBuildings(const RoadNetwork& net,
                 kind = (i % 2 == 0) ? 2 : 1;
             } else if (z.type == ZoneType::Depot) {
                 kind = (i % 3 == 0) ? 1 : 0;
+            } else if (i % 11 == 0) {
+                kind = 6; // skyscraper: city-center high-rise
+            } else if (i % 13 == 0) {
+                kind = 7; // market: crowd ambience + stalls for the shell
             } else if (i % 9 == 0) {
                 kind = 4; // mall: wide, low
                 wOver = 24.0 + 6.0 * j01(i, salt + 1.3);
@@ -352,6 +602,7 @@ bool loadEnvironment(const std::filesystem::path& path,
     out.fords.clear();
     out.potholes.clear();
     out.speedHumps.clear();
+    out.roadWear.clear();
     out.tolls.clear();
     out.flyovers.clear();
     out.sites.clear();
@@ -425,6 +676,20 @@ bool loadEnvironment(const std::filesystem::path& path,
                     if (p.lane >= 0 &&
                         p.lane < static_cast<int>(net.lanes.size())) {
                         out.potholes.push_back(p);
+                    }
+                }
+            }
+            if (env.contains("roadWear") && env.at("roadWear").is_array()) {
+                for (const json& wj : env.at("roadWear")) {
+                    RoadWear w;
+                    w.lane = wj.value("lane", -1);
+                    w.s0 = wj.value("s0", 0.0);
+                    w.s1 = wj.value("s1", 0.0);
+                    w.severity = std::clamp(wj.value("severity", 0.5), 0.0, 1.0);
+                    if (w.lane >= 0 &&
+                        w.lane < static_cast<int>(net.lanes.size()) &&
+                        w.s1 > w.s0) {
+                        out.roadWear.push_back(w);
                     }
                 }
             }
@@ -563,13 +828,15 @@ bool loadEnvironment(const std::filesystem::path& path,
                 }
             }
         }
-        // Rivers: flow polylines.
+        // Rivers: flow polylines with flowage metadata (depth, bed slope).
         if (env.contains("rivers") && env.at("rivers").is_array()) {
             for (const auto& rj : env.at("rivers")) {
                 RiverPath r;
                 r.name = rj.value("name", "river");
                 r.width = rj.value("width", 8.0);
                 r.flowSpeed = std::clamp(rj.value("flowSpeed", 0.5), 0.0, 3.0);
+                r.depth = std::clamp(rj.value("depth", 1.5), 0.2, 50.0);
+                r.bedSlope = rj.value("bedSlope", 0.0);
                 for (const auto& p : rj.at("points")) {
                     r.px.push_back(p[0].get<double>());
                     r.py.push_back(p[1].get<double>());
@@ -577,6 +844,70 @@ bool loadEnvironment(const std::filesystem::path& path,
                 out.rivers.push_back(std::move(r));
             }
         }
+        // Pedestrian crossings: authored zebra windows on city/village lanes.
+        if (env.contains("crossings") && env.at("crossings").is_array()) {
+            for (const auto& cj : env.at("crossings")) {
+                Crossing c;
+                c.lane = cj.value("lane", -1);
+                c.s0 = cj.value("s0", 0.0);
+                c.s1 = cj.value("s1", 0.0);
+                c.stripeWidth = cj.value("stripeWidth", 0.5);
+                c.stripeGap = cj.value("stripeGap", 0.45);
+                if (c.lane >= 0 && c.lane < static_cast<int>(net.laneCount()) &&
+                    c.s1 > c.s0) {
+                    out.crossings.push_back(c);
+                }
+            }
+        }
+        // Gas stations: authored roadside fuel stops.
+        if (env.contains("gasStations") && env.at("gasStations").is_array()) {
+            for (const auto& gj : env.at("gasStations")) {
+                GasStation g;
+                g.x = gj.value("x", 0.0);
+                g.y = gj.value("y", 0.0);
+                g.w = gj.value("w", 18.0);
+                g.d = gj.value("d", 14.0);
+                g.pumps = static_cast<int>(gj.value("pumps", 4));
+                g.name = gj.value("name", "fuel");
+                out.gasStations.push_back(g);
+            }
+        }
+        // Auto-generate crossings on city/village lanes at regular intervals
+        // when none are authored, so the shell always has zebra markings.
+        if (out.crossings.empty()) {
+            for (const Lane& lane : net.lanes) {
+                if (lane.biome != "city" && lane.biome != "village") continue;
+                if (lane.length < 80.0) continue;
+                for (double s = 60.0; s < lane.length - 20.0; s += 220.0) {
+                    Crossing c;
+                    c.lane = lane.id;
+                    c.s0 = s;
+                    c.s1 = s + 4.0;
+                    out.crossings.push_back(c);
+                }
+            }
+        }
+        // Auto-generate gas stations on city lanes at intervals.
+        if (out.gasStations.empty()) {
+            int gi = 0;
+            for (const Lane& lane : net.lanes) {
+                if (lane.biome != "city") continue;
+                for (double s = 120.0; s < lane.length - 30.0; s += 340.0) {
+                    const LaneSample sm = net.sampleLane(lane.id, s);
+                    const double side = (gi % 2 == 0) ? 1.0 : -1.0;
+                    const double off = side * (lane.width * 0.5 + 16.0);
+                    GasStation g;
+                    g.x = sm.x - std::sin(sm.heading) * off;
+                    g.y = sm.y + std::cos(sm.heading) * off;
+                    g.name = "fuel_" + std::to_string(gi);
+                    g.pumps = 4 + (gi % 3);
+                    out.gasStations.push_back(g);
+                    ++gi;
+                }
+            }
+        }
+        // Corner/curve characterization from lane geometry.
+        computeCurves(net, out);
     } catch (const std::exception& e) {
         error = std::string("environment parse error: ") + e.what();
         return false;

@@ -9,11 +9,13 @@
 // Still engine-agnostic (plain doubles + std) so the whole slice is
 // headless-testable; the Godot shim stays a thin adapter.
 #include <cstdint>
+#include <cmath>
 #include <string>
 #include <vector>
 
 #include "aura/sim/vehicle_sim.hpp"
 #include "aura/sim/road_suspension.hpp"
+#include "aura/world/ambience.hpp"
 #include "aura/world/audio_model.hpp"
 #include "aura/world/camera_rig.hpp"
 #include "aura/world/career.hpp"
@@ -173,7 +175,25 @@ public:
     double fog01() const { return weather_.fog01; }
     bool rainManual() const { return weather_.rainManual; }
     double surfaceWetness01() const { return weather_.surfaceWetness01; }
-    const char* cloudRegime() const { return world::cloudRegime(weather_.rain01); }
+    const char* cloudRegime() const {
+        return world::cloudRegime(weather_.rain01, weather_.snow01);
+    }
+    // Snow + wind (environment master plan 1.3/1.5).
+    double snow01() const { return weather_.snow01; }
+    double snowAccum01() const { return weather_.snowAccum01; }
+    double wind01() const { return weather_.wind01; }
+    void setWeatherSnow(double snow01) {
+        if (!std::isfinite(snow01)) return;
+        weather_.snow01 = std::clamp(snow01, 0.0, 1.0);
+        weather_.snowManual = true;
+        sky_ = world::computeSky(tod_, weather_.rain01, weather_.fog01, &todCfg_);
+        weather_.darkness01 = sky_.darkness;
+    }
+    void setScenarioSnow() { weather_.snowManual = false; }
+    void setWind01(double wind01) {
+        if (!std::isfinite(wind01)) return;
+        weather_.wind01 = std::clamp(wind01, 0.0, 1.0);
+    }
     int railEvents() const { return railEvents_; }
 
     // --- environment (Phase 7.4): trees, forests, rivers ---------------------
@@ -191,6 +211,23 @@ public:
     std::vector<double> riverPoly(int river) const;
     double riverWidth(int river) const;
     double riverFlowSpeed(int river) const;
+    // Flowage state (master plan 1.2): depth, flood level and the
+    // normalized current strength of river `river`.
+    double riverDepth(int river) const;
+    double riverFlood(int river) const;
+    double riverFlowNorm(int river) const;
+    // Current under the player (0 when not in water): normalized strength
+    // and local depth including flood rise.
+    double playerRiverFlow01() const { return playerRiverFlow_; }
+    double playerRiverDepth() const { return playerRiverDepth_; }
+    // Regional road wear (master plan 3.1).
+    int wearCount() const { return static_cast<int>(env_.roadWear.size()); }
+    int wearLane(int i) const;
+    double wearS0(int i) const;
+    double wearS1(int i) const;
+    double wearSeverity(int i) const;
+    // Flat [x0, y0, ...] lane polyline across a wear zone window.
+    std::vector<double> wearPoly(int i, double stepM = 8.0) const;
     int speedHumpCount() const { return static_cast<int>(env_.speedHumps.size()); }
     const world::SpeedHump* speedHump(int i) const {
         return i >= 0 && i < speedHumpCount() ? &env_.speedHumps[static_cast<std::size_t>(i)] : nullptr;
@@ -230,9 +267,19 @@ public:
 
     // --- day/night (Phase 7.5) ----------------------------------------------
     double timeOfDayHours() const { return tod_.hours; }
+    double timeOfDayDays() const { return tod_.days; }
     double darkness01() const { return sky_.darkness; }
     double sunElevation() const { return sky_.sunElevation; }
     double visibility01() const { return sky_.visibility; }
+    // Moon (master plan 1.5 / day-night): elevation, phase 0..1,
+    // illuminated fraction and the soft night-light contribution.
+    double moonElevation() const { return sky_.moonElevation; }
+    double moonPhase() const { return sky_.moonPhase; }
+    double moonIllum() const { return sky_.moonIllum; }
+    double moonlight01() const { return sky_.moonlight01; }
+    void moonColor(double out[3]) const {
+        for (int i = 0; i < 3; ++i) out[i] = sky_.moon[i];
+    }
     // Sky/sun/ambient RGB [0..1] into out[3] arrays (shell lighting rig).
     void skyColor(double out[3]) const;
     void sunColor(double out[3]) const;
@@ -245,7 +292,7 @@ public:
         if (!std::isfinite(rain01)) return;
         weather_.rain01 = std::clamp(rain01, 0.0, 1.0);
         weather_.rainManual = true;
-        sky_ = world::computeSky(tod_, weather_.rain01, weather_.fog01);
+        sky_ = world::computeSky(tod_, weather_.rain01, weather_.fog01, &todCfg_);
         weather_.darkness01 = sky_.darkness;
     }
     // Resume the scripted delivery weather without resetting retained wetness.
@@ -253,7 +300,7 @@ public:
     void setWeatherFog(double fog01) {
         if (!std::isfinite(fog01)) return;
         weather_.fog01 = std::clamp(fog01, 0.0, 1.0);
-        sky_ = world::computeSky(tod_, weather_.rain01, weather_.fog01);
+        sky_ = world::computeSky(tod_, weather_.rain01, weather_.fog01, &todCfg_);
         weather_.darkness01 = sky_.darkness;
     }
     void setTimeOfDay(double hours, double dayLengthS = -1.0) {
@@ -261,7 +308,7 @@ public:
         while (hours >= 24.0) hours -= 24.0;
         tod_.hours = hours;
         if (dayLengthS > 0.0) todCfg_.dayLengthS = dayLengthS;
-        sky_ = world::computeSky(tod_, weather_.rain01, weather_.fog01);
+        sky_ = world::computeSky(tod_, weather_.rain01, weather_.fog01, &todCfg_);
         weather_.darkness01 = sky_.darkness;
     }
     double dayLengthSeconds() const { return todCfg_.dayLengthS; }
@@ -282,6 +329,27 @@ public:
     // Flat rail polyline (side 0 = left, 1 = right).
     std::vector<double> bridgeRail(int bridge, int side,
                                    double stepM = 8.0) const;
+
+    // --- environmental ambience (master plan 4) -----------------------------
+    // Layered world soundscape gains 0..1, computed per frame from weather,
+    // speed, time-of-day and proximity. Layer index: 0 wind, 1 rain,
+    // 2 river, 3 forest, 4 city, 5 market, 6 snow.
+    int ambienceLayerCount() const { return 7; }
+    double ambienceLayer(int i) const;
+    double ambienceTotal() const { return ambience_.total; }
+
+    // --- terrain heightfield (master plan 1.4) ------------------------------
+    bool hasTerrain() const { return terrain_.valid(); }
+    int terrainCols() const { return terrain_.cols; }
+    int terrainRows() const { return terrain_.rows; }
+    double terrainCell() const { return terrain_.cell; }
+    double terrainX0() const { return terrain_.x0; }
+    double terrainY0() const { return terrain_.y0; }
+    // Flat row-major elevation grid [m] for the shell mesh.
+    std::vector<float> terrainHeights() const { return terrain_.h; }
+    double terrainHeightAt(double x, double y) const {
+        return terrain_.heightAt(x, y);
+    }
 
     // --- audio + FFB ----------------------------------------------------------
     // Composed mix: engine/turbo/intake/clatter/gearWhine/skid/wind/wiper
@@ -433,6 +501,10 @@ private:
     world::TimeOfDay tod_{};
     world::DaylightConfig todCfg_{};
     world::SkyState sky_{};
+    world::TerrainField terrain_{};
+    world::AmbienceState ambience_{};
+    double playerRiverFlow_{0.0};
+    double playerRiverDepth_{0.0};
     std::vector<AudioEvent> audioEvents_;
     int prevShifts_{0};
     double prevAbsU_{0.0};
@@ -595,6 +667,28 @@ public:
     void sitePose(int i, double& x, double& y, double& yaw) const;
     double siteLength(int i) const;
     const char* siteName(int i) const;
+    // Crossings: pedestrian zebra crossings.
+    int crossingCount() const { return static_cast<int>(env_.crossings.size()); }
+    void crossingWindow(int i, int& lane, double& s0, double& s1) const;
+    double crossingStripeWidth(int i) const;
+    // Gas stations: roadside fuel stops.
+    int gasStationCount() const {
+        return static_cast<int>(env_.gasStations.size());
+    }
+    void gasStationPose(int i, double& x, double& y) const;
+    double gasStationW(int i) const;
+    double gasStationD(int i) const;
+    int gasStationPumps(int i) const;
+    const char* gasStationName(int i) const;
+    // Curves: corner/curve bank cache.
+    int curveCount() const { return static_cast<int>(env_.curves.size()); }
+    void curveInfo(int i, int& lane, double& s, double& radius,
+                   double& bank, double& severity) const;
+    // Tree wind-sway: per-tree sway angle at time t.
+    double treeSway(int i, double wind01, double t) const;
+    int treeSwayCount() const {
+        return static_cast<int>(env_.treeSwayPhase.size());
+    }
     // Traffic lights: group count, phase (0 green 1 amber 2 red), posts.
     int tlGroupCount() const;
     int tlPhase(int g) const;
