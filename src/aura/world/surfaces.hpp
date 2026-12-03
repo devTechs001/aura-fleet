@@ -91,7 +91,23 @@ struct SurfacePoint {
     double dust{0.0};       // 0..1 particle intensity
     double spray{0.0};      // 0..1 particle intensity
     double roughness{0.2};  // road-noise / camera-shake character 0..1
+    // Weather-driven material factors for the shell's texture blending:
+    // snow cover (white tint, muffled texture) and wet sheen (surface
+    // moisture for reflection/low-roughness). Set by the bridge.
+    double snow01{0.0};
+    double wetSheen{0.0};
 };
+
+// Apply the snow cover layer on top of a resolved surface (environment
+// master plan 1.3): grip multiplier, sinkage rolling and the visual snow
+// factor. Pure; returns the modified point.
+inline SurfacePoint applySnow(SurfacePoint p, double snowAccum01) {
+    const double accum = std::clamp(snowAccum01, 0.0, 1.0);
+    p.mu *= std::clamp(1.0 - 0.70 * accum, 0.22, 1.0);
+    p.rollScale *= 1.0 + 2.0 * accum;
+    p.snow01 = accum;
+    return p;
+}
 
 // Effective surface for a lane whose dry mu / roll scales / dust / spray
 // were resolved from its base type at load time (see Lane). Dirt flips to

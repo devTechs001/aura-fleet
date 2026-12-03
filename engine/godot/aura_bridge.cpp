@@ -131,6 +131,13 @@ bool SimLoopBridge::loadWorld(const std::string& worldJsonPath,
         error = envErr;
         return false;
     }
+    // Terrain heightfield (master plan 1.4): optional section; mountains and
+    // hills for scenery and river-bed slope. Not a drivable heightfield.
+    std::string terrErr;
+    if (!world::loadTerrain(worldJsonPath, terrain_, terrErr)) {
+        error = terrErr;
+        return false;
+    }
     // Pedestrians + terminals (Phase 9 prep): optional world section.
     std::string termErr;
     if (!world::loadTerminals(worldJsonPath, terminals_, termErr)) {
@@ -165,6 +172,9 @@ bool SimLoopBridge::loadWorld(const std::string& worldJsonPath,
     waterEntries_ = 0;
     railEvents_ = 0;
     railContact_ = false;
+    playerRiverFlow_ = 0.0;
+    playerRiverDepth_ = 0.0;
+    ambience_ = world::AmbienceState{};
     t_ = 0.0;
     return true;
 }
@@ -172,10 +182,13 @@ bool SimLoopBridge::loadWorld(const std::string& worldJsonPath,
 void SimLoopBridge::stepFrame(double frameDt) {
     // Per-frame: advance the clock + compute the sky (drives darkness for
     // auto headlights, AI night speed, visibility; shell lighting rig).
-    world::stepWeatherExposure(weather_, frameDt);
+    // The clock runs first so snow melt can use the daylight warmth.
     world::stepTimeOfDay(tod_, todCfg_, frameDt);
-    sky_ = world::computeSky(tod_, weather_.rain01, weather_.fog01);
+    sky_ = world::computeSky(tod_, weather_.rain01, weather_.fog01, &todCfg_);
     weather_.darkness01 = sky_.darkness;
+    world::stepWeatherExposure(weather_, frameDt, sky_.ambientEnergy);
+    // River flood dynamics: rain raises water levels, dry weather drains them.
+    world::stepRiverFlood(env_, weather_.rain01, frameDt);
     // Per-frame: nearest lane under the player + the surface blended with
     // the current weather (cheap enough at 60 Hz; applied at 1 kHz below).
     if (withPlayer_ && net_.laneCount() > 0) {
@@ -219,6 +232,10 @@ void SimLoopBridge::stepFrame(double frameDt) {
         } else {
             surface_ = world::effectiveSurface(lane, weather_.surfaceWetness01);
         }
+        // Weather material factors for the shell's texture blending: snow
+        // cover (grip + sinkage + white tint) and wet sheen.
+        surface_ = world::applySnow(surface_, weather_.snowAccum01);
+        surface_.wetSheen = weather_.surfaceWetness01;
     }
     // Pedestrians walk at frame rate (cheap, cosmetic gait).
     world::stepPedestrians(peds_, terminals_, net_, t_ + frameDt,
@@ -591,6 +608,18 @@ void SimLoopBridge::stepFrame(double frameDt) {
                         player_.muAxle[0] *= world::kSiteMuScale;
                         player_.muAxle[1] *= world::kSiteMuScale;
                         player_.rollResistScale += world::kSiteRollBump;
+                    }
+                    // Regional road wear (master plan 3.1): continuous
+                    // degradation over a lane window — grip, rolling, roughness.
+                    const world::RoadWear* wr =
+                        world::wearAt(env_, playerLane_, proj.s);
+                    if (wr != nullptr) {
+                        player_.muAxle[0] *=
+                            1.0 - world::kWearMuFactor * wr->severity;
+                        player_.muAxle[1] *=
+                            1.0 - world::kWearMuFactor * wr->severity;
+                        player_.rollResistScale +=
+                            world::kWearRollBump * wr->severity;
                     }
                     // Potholes (Phase 9): rural ride quality — edge-counted
                     // hit, suspension jolt (camera shake), brief grip dip.
@@ -973,14 +1002,34 @@ void SimLoopBridge::stepFrame(double frameDt) {
                         if (!waterContact_) ++waterEntries_;
                     }
                     // Drag tends toward downstream water velocity in world
-                    // coordinates, rather than just damping forward speed.
-                    double cx = 0.0, cy = 0.0;
-                    if (currentRiver && world::riverCurrentAt(*currentRiver, player_.x, player_.y, cx, cy)) {
-                        const double c = std::cos(player_.yaw), s = std::sin(player_.yaw);
-                        double vx = c*player_.u - s*player_.v, vy = s*player_.u + c*player_.v;
-                        const bool ford = world::fordAt(env_, playerLane_, fp.s) != nullptr;
-                        world::applyRiverDrag(vx, vy, cx, cy, ford ? world::kFordDragPerS : world::kWaterDragPerS, dt);
-                        player_.u = c*vx + s*vy; player_.v = -s*vx + c*vy;
+                    // coordinates, scaled by the local depth (flowage
+                    // physics: deeper, faster water pulls harder).
+                    double cx = 0.0, cy = 0.0, rdepth = 0.0;
+                    playerRiverFlow_ = 0.0;
+                    playerRiverDepth_ = 0.0;
+                    if (currentRiver && world::riverFlowAt(*currentRiver,
+                                                           player_.x, player_.y,
+                                                           &terrain_, cx, cy,
+                                                           rdepth)) {
+                        playerRiverDepth_ = rdepth;
+                        playerRiverFlow_ =
+                            std::clamp(std::hypot(cx, cy) / 2.0, 0.0, 1.0);
+                        const double c = std::cos(player_.yaw),
+                                      s = std::sin(player_.yaw);
+                        double vx = c * player_.u - s * player_.v;
+                        double vy = s * player_.u + c * player_.v;
+                        const bool ford =
+                            world::fordAt(env_, playerLane_, fp.s) != nullptr;
+                        const double depthScale =
+                            ford ? 1.0
+                                 : std::clamp(0.5 + 0.5 * rdepth, 0.5, 2.0);
+                        world::applyRiverDrag(
+                            vx, vy, cx, cy,
+                            (ford ? world::kFordDragPerS
+                                  : world::kWaterDragPerS) * depthScale,
+                            dt);
+                        player_.u = c * vx + s * vy;
+                        player_.v = -s * vx + c * vy;
                     }
                     waterContact_ = true;
                 } else {
@@ -1117,6 +1166,36 @@ void SimLoopBridge::stepFrame(double frameDt) {
     // them at frame rate); every 1 kHz substep within the frame holds the
     // same command. Clearing inside the tick loop fed 59/60 substeps zero
     // throttle and the player truck crept at 0.09 m/s.
+    // Environmental ambience (master plan 4): the layered world soundscape
+    // from weather, speed, time-of-day and proximity. Computed once per
+    // frame (the shell maps the layers onto audio nodes).
+    {
+        world::AmbienceInputs ai;
+        ai.speed = std::fabs(player_.u);
+        ai.rain01 = weather_.rain01;
+        ai.snow01 = weather_.snow01;
+        ai.snowAccum = weather_.snowAccum01;
+        ai.wind01 = weather_.wind01;
+        ai.darkness = sky_.darkness;
+        ai.riverDist = world::nearestRiverDist(env_, player_.x, player_.y);
+        ai.forestDist = world::nearestTreeDist(env_, player_.x, player_.y);
+        ai.cityDist = world::nearestBuildingDist(env_, player_.x, player_.y);
+        ai.marketDist = world::nearestMarketDist(env_, player_.x, player_.y);
+        // Nearest river's flow character (the player's own current when
+        // actually in the water is already recorded by the substep).
+        ai.riverFlow = playerRiverFlow_;
+        if (ai.riverDist > 5.0) {
+            ai.riverFlow = 0.0;
+            for (const world::RiverPath& r : env_.rivers) {
+                const double d = world::riverDistance(r, player_.x, player_.y);
+                if (d >= 0.0) {
+                    ai.riverFlow =
+                        std::max(ai.riverFlow, world::riverFlowNorm(r, &terrain_));
+                }
+            }
+        }
+        ambience_ = world::computeAmbience(ai);
+    }
     playerInputs_ = sim::VehicleInputs{};
 }
 
@@ -1639,6 +1718,71 @@ std::vector<double> SimLoopBridge::riverPoly(int river) const {
         out.push_back(r.py[i]);
     }
     return out;
+}
+
+double SimLoopBridge::riverDepth(int river) const {
+    if (river < 0 || river >= static_cast<int>(env_.rivers.size())) return 0.0;
+    const world::RiverPath& r = env_.rivers[static_cast<std::size_t>(river)];
+    return r.depth * (1.0 + 0.8 * r.flood01);
+}
+
+double SimLoopBridge::riverFlood(int river) const {
+    if (river < 0 || river >= static_cast<int>(env_.rivers.size())) return 0.0;
+    return env_.rivers[static_cast<std::size_t>(river)].flood01;
+}
+
+double SimLoopBridge::riverFlowNorm(int river) const {
+    if (river < 0 || river >= static_cast<int>(env_.rivers.size())) return 0.0;
+    return world::riverFlowNorm(env_.rivers[static_cast<std::size_t>(river)],
+                                &terrain_);
+}
+
+int SimLoopBridge::wearLane(int i) const {
+    if (i < 0 || i >= static_cast<int>(env_.roadWear.size())) return -1;
+    return env_.roadWear[static_cast<std::size_t>(i)].lane;
+}
+
+double SimLoopBridge::wearS0(int i) const {
+    if (i < 0 || i >= static_cast<int>(env_.roadWear.size())) return 0.0;
+    return env_.roadWear[static_cast<std::size_t>(i)].s0;
+}
+
+double SimLoopBridge::wearS1(int i) const {
+    if (i < 0 || i >= static_cast<int>(env_.roadWear.size())) return 0.0;
+    return env_.roadWear[static_cast<std::size_t>(i)].s1;
+}
+
+double SimLoopBridge::wearSeverity(int i) const {
+    if (i < 0 || i >= static_cast<int>(env_.roadWear.size())) return 0.0;
+    return env_.roadWear[static_cast<std::size_t>(i)].severity;
+}
+
+std::vector<double> SimLoopBridge::wearPoly(int i, double stepM) const {
+    std::vector<double> out;
+    if (i < 0 || i >= static_cast<int>(env_.roadWear.size()) || stepM <= 0.0) {
+        return out;
+    }
+    const world::RoadWear& w = env_.roadWear[static_cast<std::size_t>(i)];
+    if (w.lane < 0 || w.lane >= static_cast<int>(net_.laneCount())) return out;
+    for (double s = w.s0; s <= w.s1 + 1e-9; s += stepM) {
+        const world::LaneSample p = net_.sampleLane(w.lane, s);
+        out.push_back(p.x);
+        out.push_back(p.y);
+    }
+    return out;
+}
+
+double SimLoopBridge::ambienceLayer(int i) const {
+    switch (i) {
+        case 0: return ambience_.wind;
+        case 1: return ambience_.rain;
+        case 2: return ambience_.river;
+        case 3: return ambience_.forest;
+        case 4: return ambience_.city;
+        case 5: return ambience_.market;
+        case 6: return ambience_.snow;
+        default: return 0.0;
+    }
 }
 
 int SimLoopBridge::laneSurface(int lane) const {

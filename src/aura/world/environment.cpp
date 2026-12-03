@@ -57,6 +57,134 @@ bool riverAt(const RiverPath& r, double x, double y) {
     return d >= 0.0 && d < 0.5 * r.width;
 }
 
+namespace {
+
+// Unit tangent of the nearest non-degenerate segment to a point inside the
+// river (same nearest-segment rule as riverCurrentAt).
+bool nearestRiverTangent(const RiverPath& r, double x, double y, double& tx,
+                         double& ty) {
+    double best = 1e300;
+    bool found = false;
+    const std::size_t count = std::min(r.px.size(), r.py.size());
+    for (std::size_t i = 0; i + 1 < count; ++i) {
+        const double dx = r.px[i + 1] - r.px[i];
+        const double dy = r.py[i + 1] - r.py[i];
+        const double len2 = dx * dx + dy * dy;
+        if (len2 < 1e-12) continue;
+        const double t = std::clamp(((x - r.px[i]) * dx + (y - r.py[i]) * dy) /
+                                        len2,
+                                    0.0, 1.0);
+        const double ex = x - r.px[i] - t * dx;
+        const double ey = y - r.py[i] - t * dy;
+        const double d2 = ex * ex + ey * ey;
+        if (d2 < best) {
+            best = d2;
+            found = true;
+            const double invLen = 1.0 / std::sqrt(len2);
+            tx = dx * invLen;
+            ty = dy * invLen;
+        }
+    }
+    return found;
+}
+
+} // namespace
+
+bool riverFlowAt(const RiverPath& r, double x, double y,
+                 const TerrainField* terrain, double& vx, double& vy,
+                 double& depthM) {
+    vx = vy = 0.0;
+    if (!riverAt(r, x, y)) return false;
+    double tx = 0.0, ty = 0.0;
+    if (!nearestRiverTangent(r, x, y, tx, ty)) return false;
+
+    // Manning-style velocity scaling: V = V0 * (h/h0)^(2/3) * sqrt(S/S0).
+    // h includes flood rise; S is the authored bed slope, or the terrain
+    // slope along the river when no bed slope was authored.
+    const double h0 = std::max(0.2, r.depth);
+    depthM = h0 * (1.0 + 0.8 * r.flood01);
+    double slope = r.bedSlope;
+    if (slope <= 0.0 && terrain != nullptr && terrain->valid()) {
+        slope = terrain->slopeAlongPolyline(r.px, r.py);
+    }
+    const double slope0 = std::max(1e-4, slope);
+    const double factor = std::pow(depthM / h0, 2.0 / 3.0) *
+                          std::sqrt(slope / slope0);
+    const double speed = r.flowSpeed *
+                         std::clamp(factor, 0.5, 2.5) *
+                         (1.0 + 0.25 * r.flood01);
+    vx = tx * speed;
+    vy = ty * speed;
+    return true;
+}
+
+double riverFlowSpeedAt(const RiverPath& r, double x, double y,
+                        const TerrainField* terrain) {
+    double vx = 0.0, vy = 0.0, depthM = 0.0;
+    if (!riverFlowAt(r, x, y, terrain, vx, vy, depthM)) return 0.0;
+    return std::hypot(vx, vy);
+}
+
+void stepRiverFlood(EnvironmentWorld& env, double rain01, double dt) {
+    if (!std::isfinite(dt) || dt <= 0.0) return;
+    const double rain = std::clamp(rain01, 0.0, 1.0);
+    for (RiverPath& r : env.rivers) {
+        const double tau = rain > r.flood01 ? 20.0 : 60.0;
+        r.flood01 += (rain - r.flood01) * (1.0 - std::exp(-dt / tau));
+        r.flood01 = std::clamp(r.flood01, 0.0, 1.0);
+    }
+}
+
+double riverFlowNorm(const RiverPath& r, const TerrainField* terrain) {
+    // Reference current strength: flow speed at the midpoint, normalized.
+    if (r.px.empty() || r.py.empty()) return 0.0;
+    const double mx = 0.5 * (r.px.front() + r.px.back());
+    const double my = 0.5 * (r.py.front() + r.py.back());
+    const double spd = riverFlowSpeedAt(r, mx, my, terrain);
+    return std::clamp(spd / 2.0, 0.0, 1.0);
+}
+
+double nearestRiverDist(const EnvironmentWorld& env, double x, double y) {
+    double best = 1e9;
+    for (const RiverPath& r : env.rivers) {
+        const double d = riverDistance(r, x, y);
+        if (d >= 0.0) best = std::min(best, d);
+    }
+    return best;
+}
+
+double nearestTreeDist(const EnvironmentWorld& env, double x, double y) {
+    double best = 1e9;
+    for (const TreeObstacle& t : env.trees) {
+        const double d = std::hypot(t.x - x, t.y - y);
+        if (d < best) best = d;
+    }
+    return best;
+}
+
+double nearestBuildingDist(const EnvironmentWorld& env, double x, double y) {
+    double best = 1e9;
+    for (const Building& b : env.buildings) {
+        const double cx = std::clamp(x, b.x - 0.5 * b.w, b.x + 0.5 * b.w);
+        const double cy = std::clamp(y, b.y - 0.5 * b.h, b.y + 0.5 * b.h);
+        const double d = std::hypot(x - cx, y - cy);
+        if (d < best) best = d;
+    }
+    return best;
+}
+
+double nearestMarketDist(const EnvironmentWorld& env, double x, double y) {
+    double best = 1e9;
+    for (const Building& b : env.buildings) {
+        if (b.kind != BuildingMarket) continue;
+        const double cx = std::clamp(x, b.x - 0.5 * b.w, b.x + 0.5 * b.w);
+        const double cy = std::clamp(y, b.y - 0.5 * b.h, b.y + 0.5 * b.h);
+        const double d = std::hypot(x - cx, y - cy);
+        if (d < best) best = d;
+    }
+    return best;
+}
+
 bool riverCurrentAt(const RiverPath& r, double x, double y, double& vx, double& vy) {
     vx = vy = 0.0;
     if (!riverAt(r, x, y)) return false;
@@ -138,6 +266,13 @@ const Ford* fordAt(const EnvironmentWorld& env, int lane, double s) {
 const Site* siteAt(const EnvironmentWorld& env, int lane, double s) {
     for (const Site& st : env.sites) {
         if (st.lane == lane && s >= st.s0 && s <= st.s1) return &st;
+    }
+    return nullptr;
+}
+
+const RoadWear* wearAt(const EnvironmentWorld& env, int lane, double s) {
+    for (const RoadWear& w : env.roadWear) {
+        if (w.lane == lane && s >= w.s0 && s <= w.s1) return &w;
     }
     return nullptr;
 }
@@ -254,6 +389,14 @@ void generateBuildings(const RoadNetwork& net,
             b.w = 12.0 + 4.0 * j01(salt, 2.2);
             b.h = 12.0 + 4.0 * j01(salt, 4.4);
             b.floors = 6 + static_cast<int>(3 * j01(salt, 6.6));
+        } else if (kind == 6) { // skyscraper: city-center high-rise
+            b.w = 14.0 + 6.0 * j01(salt, 2.9);
+            b.h = 14.0 + 6.0 * j01(salt, 4.1);
+            b.floors = 22 + static_cast<int>(18 * j01(salt, 6.2));
+        } else if (kind == 7) { // market: wide, low, with stalls
+            b.w = 16.0 + 8.0 * j01(salt, 7.9);
+            b.h = 10.0 + 6.0 * j01(salt, 8.4);
+            b.floors = 1 + static_cast<int>(j01(salt, 9.3));
         } else { // city block
             b.w = 10.0 + 6.0 * j01(salt, 1.1);
             b.h = 8.0 + 6.0 * j01(salt, 8.8);
@@ -290,6 +433,10 @@ void generateBuildings(const RoadNetwork& net,
                 kind = (i % 2 == 0) ? 2 : 1;
             } else if (z.type == ZoneType::Depot) {
                 kind = (i % 3 == 0) ? 1 : 0;
+            } else if (i % 11 == 0) {
+                kind = 6; // skyscraper: city-center high-rise
+            } else if (i % 13 == 0) {
+                kind = 7; // market: crowd ambience + stalls for the shell
             } else if (i % 9 == 0) {
                 kind = 4; // mall: wide, low
                 wOver = 24.0 + 6.0 * j01(i, salt + 1.3);
@@ -352,6 +499,7 @@ bool loadEnvironment(const std::filesystem::path& path,
     out.fords.clear();
     out.potholes.clear();
     out.speedHumps.clear();
+    out.roadWear.clear();
     out.tolls.clear();
     out.flyovers.clear();
     out.sites.clear();
@@ -425,6 +573,20 @@ bool loadEnvironment(const std::filesystem::path& path,
                     if (p.lane >= 0 &&
                         p.lane < static_cast<int>(net.lanes.size())) {
                         out.potholes.push_back(p);
+                    }
+                }
+            }
+            if (env.contains("roadWear") && env.at("roadWear").is_array()) {
+                for (const json& wj : env.at("roadWear")) {
+                    RoadWear w;
+                    w.lane = wj.value("lane", -1);
+                    w.s0 = wj.value("s0", 0.0);
+                    w.s1 = wj.value("s1", 0.0);
+                    w.severity = std::clamp(wj.value("severity", 0.5), 0.0, 1.0);
+                    if (w.lane >= 0 &&
+                        w.lane < static_cast<int>(net.lanes.size()) &&
+                        w.s1 > w.s0) {
+                        out.roadWear.push_back(w);
                     }
                 }
             }
@@ -563,13 +725,15 @@ bool loadEnvironment(const std::filesystem::path& path,
                 }
             }
         }
-        // Rivers: flow polylines.
+        // Rivers: flow polylines with flowage metadata (depth, bed slope).
         if (env.contains("rivers") && env.at("rivers").is_array()) {
             for (const auto& rj : env.at("rivers")) {
                 RiverPath r;
                 r.name = rj.value("name", "river");
                 r.width = rj.value("width", 8.0);
                 r.flowSpeed = std::clamp(rj.value("flowSpeed", 0.5), 0.0, 3.0);
+                r.depth = std::clamp(rj.value("depth", 1.5), 0.2, 50.0);
+                r.bedSlope = rj.value("bedSlope", 0.0);
                 for (const auto& p : rj.at("points")) {
                     r.px.push_back(p[0].get<double>());
                     r.py.push_back(p[1].get<double>());

@@ -1230,7 +1230,9 @@
             240.0,
             -720.0
           ]
-        ]
+        ],
+        "depth": 0.8,
+        "bedSlope": 0.004
       },
       {
         "name": "River",
@@ -1245,7 +1247,9 @@
             150.00000000000003,
             760.0
           ]
-        ]
+        ],
+        "depth": 1.8,
+        "bedSlope": 0.0025
       },
       {
         "name": "River SE",
@@ -1260,7 +1264,9 @@
             640.0,
             -430.0
           ]
-        ]
+        ],
+        "depth": 1.2,
+        "bedSlope": 0.003
       },
       {
         "name": "River NW",
@@ -1275,7 +1281,9 @@
             -640.0,
             730.0
           ]
-        ]
+        ],
+        "depth": 1.1,
+        "bedSlope": 0.003
       }
     ],
     "fords": [
@@ -1462,7 +1470,55 @@
         "r": 40,
         "surface": "rock"
       }
+    ],
+    "roadWear": [
+      {
+        "lane": 4,
+        "s0": 120.0,
+        "s1": 320.0,
+        "severity": 0.55
+      },
+      {
+        "lane": 4,
+        "s0": 620.0,
+        "s1": 860.0,
+        "severity": 0.7
+      },
+      {
+        "lane": 6,
+        "s0": 100.0,
+        "s1": 380.0,
+        "severity": 0.5
+      },
+      {
+        "lane": 11,
+        "s0": 150.0,
+        "s1": 450.0,
+        "severity": 0.65
+      },
+      {
+        "lane": 11,
+        "s0": 700.0,
+        "s1": 1050.0,
+        "severity": 0.45
+      }
     ]
   },
-  "trafficSide": "left"
+  "trafficSide": "left",
+  "terrain": {
+    "generate": true,
+    "seed": 7.0,
+    "amplitude": 140.0,
+    "baseFreq": 0.0011,
+    "octaves": 5,
+    "persistence": 0.5,
+    "lacunarity": 2.0,
+    "ridge": 0.55,
+    "peakPower": 1.6,
+    "cols": 48,
+    "rows": 48,
+    "cell": 60.0,
+    "x0": -1500.0,
+    "y0": -1500.0
+  }
 }

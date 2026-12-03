@@ -29,6 +29,9 @@ constexpr double kDuskSky[3] = {0.70, 0.45, 0.35};
 constexpr double kDuskSun[3] = {1.00, 0.55, 0.25};
 constexpr double kDuskAmb[3] = {0.28, 0.24, 0.22};
 
+// Moon disc color: cool white-blue, slightly cooler than the sun.
+constexpr double kMoon[3] = {0.80, 0.84, 0.95};
+
 // Band edges: dawn 5-7, day 7-17, dusk 17-19, night 19-5.
 void bandColors(double h, double sky[3], double sun[3], double amb[3],
                 double& energy) {
@@ -66,8 +69,14 @@ void bandColors(double h, double sky[3], double sun[3], double amb[3],
 void stepTimeOfDay(TimeOfDay& tod, const DaylightConfig& cfg, double dt) {
     if (cfg.dayLengthS <= 0.0) return;
     tod.hours += dt * 24.0 / cfg.dayLengthS;
-    tod.hours = std::fmod(tod.hours, 24.0);
-    if (tod.hours < 0.0) tod.hours += 24.0;
+    while (tod.hours >= 24.0) {
+        tod.hours -= 24.0;
+        tod.days += 1.0;
+    }
+    if (tod.hours < 0.0) {
+        tod.hours += 24.0;
+        tod.days += 1.0;
+    }
 }
 
 double sunArc(const TimeOfDay& tod) {
@@ -75,9 +84,27 @@ double sunArc(const TimeOfDay& tod) {
     return std::sin((tod.hours - 6.0) / 12.0 * 3.14159265358979323846);
 }
 
+double moonArc(const TimeOfDay& tod) {
+    // Opposite the sun: 18h -> 0, 24h -> +1, 6h -> 0, 12h -> -1.
+    return std::sin((tod.hours - 18.0) / 12.0 * 3.14159265358979323846);
+}
+
 double darkness01(const TimeOfDay& tod) {
     const double arc = sunArc(tod);
     return std::clamp((0.15 - arc) / 0.50, 0.0, 1.0);
+}
+
+double moonPhase01(const TimeOfDay& tod, const DaylightConfig& cfg) {
+    const double cycle = std::max(1.0, cfg.lunarCycleDays);
+    const double phase = std::fmod(tod.days + tod.hours / 24.0, cycle) / cycle +
+                         cfg.moonPhase01;
+    return std::clamp(std::fmod(phase, 1.0), 0.0, 0.999999);
+}
+
+double moonIllumination(double phase01) {
+    const double p = std::clamp(phase01, 0.0, 1.0);
+    return std::clamp(0.5 * (1.0 - std::cos(2.0 * 3.14159265358979323846 * p)),
+                      0.0, 1.0);
 }
 
 void skyColors(const TimeOfDay& tod, double sky[3], double sun[3],
@@ -85,11 +112,25 @@ void skyColors(const TimeOfDay& tod, double sky[3], double sun[3],
     bandColors(tod.hours, sky, sun, ambient, ambientEnergy);
 }
 
-SkyState computeSky(const TimeOfDay& tod, double rain01, double fog01) {
+SkyState computeSky(const TimeOfDay& tod, double rain01, double fog01,
+                    const DaylightConfig* cfg) {
     SkyState s;
     s.sunElevation = sunArc(tod);
     s.darkness = darkness01(tod);
     bandColors(tod.hours, s.sky, s.sun, s.ambient, s.ambientEnergy);
+    // Moon state: arc, phase and illuminated fraction. The moon is up at
+    // night; its light contributes a soft ambient boost scaled by how much
+    // of the moon is lit (new moon -> almost none).
+    const DaylightConfig defaultCfg;
+    const DaylightConfig& c = cfg ? *cfg : defaultCfg;
+    s.moonElevation = moonArc(tod);
+    s.moonPhase = moonPhase01(tod, c);
+    s.moonIllum = moonIllumination(s.moonPhase);
+    // Moonlight: strongest at full moon, deep night; fades at dawn/dusk.
+    const double above = std::clamp(s.moonElevation + 0.15, 0.0, 1.0);
+    s.moonlight01 = std::clamp(above * s.moonIllum * s.darkness * kMoonlightMax,
+                               0.0, kMoonlightMax);
+    for (int i = 0; i < 3; ++i) s.moon[i] = kMoon[i];
     // Normalized gameplay visibility, not meteorological visibility distance.
     s.visibility = std::clamp(1.0 - 0.30 * std::clamp(rain01, 0.0, 1.0) -
                                   0.45 * s.darkness -

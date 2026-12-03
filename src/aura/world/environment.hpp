@@ -17,6 +17,7 @@
 #include <vector>
 
 #include "aura/world/road_network.hpp"
+#include "aura/world/terrain.hpp"
 
 namespace aura::world {
 
@@ -45,6 +46,12 @@ struct RiverPath {
     double width{8.0};              // flow width [m]
     double flowSpeed{0.5};          // approximate downstream speed [m/s]
     std::vector<double> px, py;     // flow polyline
+    // Flowage physics (environment master plan §1.2): mean depth and bed
+    // slope drive a Manning-style velocity scaling; flood01 is the
+    // rain-driven water-level rise (0 = normal, 1 = flooded).
+    double depth{1.5};              // mean depth [m]
+    double bedSlope{0.002};         // authored bed slope [m/m] (0 = terrain)
+    double flood01{0.0};            // dynamic flood level 0..1
 };
 
 struct Streetlight {
@@ -57,11 +64,24 @@ struct Streetlight {
 // roadside structures (warehouses/sheds), placed deterministically with
 // hard clearance rules (never in the road corridor, never in water,
 // never overlapping). Axis-aligned footprints for honest collision.
+// Kinds: 0 block, 1 warehouse, 2 shed/workshop, 3 tower, 4 mall, 5 shops,
+// 6 skyscraper (city-center high-rise), 7 market (marketplace + stalls).
+enum BuildingKind : int {
+    BuildingBlock = 0,
+    BuildingWarehouse = 1,
+    BuildingShed = 2,
+    BuildingTower = 3,
+    BuildingMall = 4,
+    BuildingShops = 5,
+    BuildingSkyscraper = 6,
+    BuildingMarket = 7,
+};
+
 struct Building {
     double x{0.0}, y{0.0}; // centre
     double w{12.0}, h{9.0}; // footprint extents [m] (x / y)
     int floors{2};          // shell extrusion height ~ floors * 3.2 m
-    int kind{0};            // 0 block, 1 warehouse, 2 shed/workshop, 3 tower
+    int kind{0};            // see BuildingKind
 };
 
 // Phase 7.9d: OFF-ROAD TERRAIN — mud pits (heavy drag, low grip, spray)
@@ -89,6 +109,17 @@ struct Pothole {
     double s{0.0};      // arclength position on the lane
     double r{2.0};      // influence radius (drive-through window)
     double depth{0.12}; // jolt strength
+};
+
+// Regional road wear / tears (environment master plan §3.1): a continuous
+// degradation zone along a lane — rutting, cracking, raveling. Distinct
+// from potholes (discrete jolts) and construction sites (gravel dip):
+// wear lowers grip and rolling smoothness over the whole window and gives
+// the shell its cracked/rutted texture factor.
+struct RoadWear {
+    int lane{-1};
+    double s0{0.0}, s1{0.0}; // arclength window on the lane
+    double severity{0.5};    // 0 = pristine .. 1 = badly rutted/cracked
 };
 
 // Raised sinusoidal speed hump: center station, length along road, height.
@@ -131,6 +162,7 @@ struct EnvironmentWorld {
     std::vector<Ford> fords;               // shallow crossings (7.9d)
     std::vector<SpeedHump> speedHumps;      // raised, sampled per axle
     std::vector<Pothole> potholes;         // rural ride quality (9)
+    std::vector<RoadWear> roadWear;        // regional wear/tears (master plan)
     std::vector<Toll> tolls;               // toll plazas (9)
     std::vector<Flyover> flyovers;         // grade separations (9)
     std::vector<Site> sites;               // roadworks (9.2)
@@ -161,6 +193,9 @@ const Pothole* potholeAt(const EnvironmentWorld& env, int lane, double s);
 
 // Roadworks probe: inside an active works window, else nullptr.
 const Site* siteAt(const EnvironmentWorld& env, int lane, double s);
+
+// Regional wear probe: nearest wear zone covering (lane, s), else nullptr.
+const RoadWear* wearAt(const EnvironmentWorld& env, int lane, double s);
 
 // Civil-engineering approach/exit ramp length for a flyover [m].
 inline double flyoverRampLength(const Flyover& f) {
@@ -202,6 +237,34 @@ void applyRiverDrag(double& vx, double& vy, double currentX, double currentY,
 // True when the point is in the water (within width/2 of the flow line).
 bool riverAt(const RiverPath& r, double x, double y);
 
+// Flowage physics (environment master plan 1.2): effective current at a
+// point. Direction is the nearest segment tangent; magnitude is the
+// authored flow speed scaled by a Manning-style depth/slope factor
+// V = V0 * (h/h0)^(2/3) * sqrt(S/S0), clamped. When terrain is supplied and
+// the river has no authored bed slope, S is the terrain slope along the
+// river polyline. depthM is the local depth including flood rise.
+bool riverFlowAt(const RiverPath& r, double x, double y,
+                 const TerrainField* terrain, double& vx, double& vy,
+                 double& depthM);
+
+// Flow speed magnitude [m/s] at a point (0 outside the river).
+double riverFlowSpeedAt(const RiverPath& r, double x, double y,
+                        const TerrainField* terrain);
+
+// Deterministic flood dynamics: rain raises every river's flood level,
+// dry weather drains it. Approximate, not hydrological.
+void stepRiverFlood(EnvironmentWorld& env, double rain01, double dt);
+
+// Normalized current strength 0..1 for audio/shell (speed / 2 m/s).
+double riverFlowNorm(const RiverPath& r, const TerrainField* terrain);
+
+// Proximity helpers (ambience inputs; environment master plan section 4):
+// distance to the nearest environment feature from a world point, or 1e9.
+double nearestRiverDist(const EnvironmentWorld& env, double x, double y);
+double nearestTreeDist(const EnvironmentWorld& env, double x, double y);
+double nearestBuildingDist(const EnvironmentWorld& env, double x, double y);
+double nearestMarketDist(const EnvironmentWorld& env, double x, double y);
+
 // Collision probe: returns a tree the point is inside (trunk disc grown by
 // the vehicle radius), nullptr otherwise.
 const TreeObstacle* treeAt(const EnvironmentWorld& env, double x, double y,
@@ -228,6 +291,12 @@ constexpr double kFordDragPerS = 0.20;
 
 // Pothole hit: brief grip dip + suspension jolt (shake) + thud event.
 constexpr double kPotholeMuScale = 0.82;
+
+// Regional road wear (master plan 3.1): continuous degradation over a
+// lane window — grip loss, rolling bump, roughness (noise + shake).
+constexpr double kWearMuFactor = 0.25;   // mu multiplier loss at severity 1
+constexpr double kWearRollBump = 1.0;    // roll scale addition at severity 1
+constexpr double kWearRoughness = 0.9;   // road-noise/shake character at 1
 
 // Roadworks: rough surface + loose gravel grip dip (9.2).
 constexpr double kSiteMuScale = 0.80;

@@ -841,6 +841,30 @@ struct GameServer {
         std::lock_guard<std::mutex> lock(mtx);
         std::ostringstream o;
         double px = 0.0, py = 0.0, pyaw = 0.0;
+        std::string riverJson, ambJson, terrainH;
+        {
+            std::ostringstream rv;
+            for (int r = 0; r < bridge.riverCount(); ++r) {
+                if (r) rv << ",";
+                rv << "{\"d\":" << bridge.riverDepth(r)
+                   << ",\"f\":" << bridge.riverFlood(r)
+                   << ",\"s\":" << bridge.riverFlowNorm(r) << "}";
+            }
+            riverJson = rv.str();
+            std::ostringstream ab;
+            for (int i = 0; i < bridge.ambienceLayerCount(); ++i) {
+                if (i) ab << ",";
+                ab << bridge.ambienceLayer(i);
+            }
+            ambJson = ab.str();
+            std::ostringstream tn;
+            const std::vector<float>& th = bridge.terrainHeights();
+            for (std::size_t i = 0; i < th.size(); ++i) {
+                if (i) tn << ",";
+                tn << th[i];
+            }
+            terrainH = tn.str();
+        }
         bridge.playerPose(px, py, pyaw);
         const world::Dashboard& d = bridge.dashboard();
         const world::CockpitState& c = bridge.cockpit();
@@ -955,13 +979,13 @@ struct GameServer {
           << bridge.dayLengthSeconds() << ",\"sky\":[" << sky[0] << ","
           << sky[1] << "," << sky[2] << "],\"sun\":[" << sun[0] << ","
           << sun[1] << "," << sun[2] << "],\"ambE\":"
-          << bridge.ambientEnergy() << "},\"weather\":{\"rain\":"
+          << bridge.ambientEnergy()  << ",\"moon\":{\"elev\":" << bridge.moonElevation() << ",\"phase\":" << bridge.moonPhase() << ",\"ill\":" << bridge.moonIllum() << ",\"light\":" << bridge.moonlight01()<< "}},\"weather\":{\"rain\":"
           << bridge.rain01() << ",\"fog\":" << bridge.fog01()
           << ",\"rainManual\":" << (bridge.rainManual() ? "true" : "false")
           << ",\"wetness\":" << bridge.surfaceWetness01()
-          << ",\"cloud\":\"" << bridge.cloudRegime() << "\"},\"surf\":{\"t\":" << bridge.surfaceType()
+          << ",\"cloud\":\"" << bridge.cloudRegime() << "\",\"snow\":" << bridge.snow01() << ",\"snowAcc\":" << bridge.snowAccum01() << ",\"wind\":" << bridge.wind01() << "},\"surf\":{\"t\":" << bridge.surfaceType()
           << ",\"n\":\"" << surfaceName(bridge.surfaceType())
-          << "\",\"mu\":" << bridge.surfaceMu() << "},\"audio\":{\"cls\":\""
+          << "\",\"mu\":" << bridge.surfaceMu() << "},\"river\":[" << riverJson << "]" << ",\"amb\":[" << ambJson << "]" << ",\"terrain\":{\"c\":" << bridge.terrainCols() << ",\"r\":" << bridge.terrainRows() << ",\"cell\":" << bridge.terrainCell() << ",\"x0\":" << bridge.terrainX0() << ",\"y0\":" << bridge.terrainY0() << ",\"h\":[" << terrainH << "]}" << ",\"audio\":{\"cls\":\""
           << jsonEscape(bridge.playerClass()) << "\",\"fire\":"
           << (engineState == 2 ? a.engine.firingHz
                                : (engineState == 1 ? 14.0 : 0.0))
