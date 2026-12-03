@@ -187,4 +187,98 @@ AURA_TEST(truck_rig_front_engine_defaults_for_missing_rig) {
         err));
     EXPECT_TRUE(bare.rig.parts.empty());
     EXPECT_NEAR(bare.rig.length, 10.5, 1e-9);
+    EXPECT_TRUE(bare.rig.casing == "safari_midibus");
+    EXPECT_TRUE(bare.rig.cabinFlavour == "safari_shuttle");
+    EXPECT_TRUE(bare.rig.dashFlavour == "modern_blue_mfd");
+}
+
+AURA_TEST(all_14_vehicle_casings_cabins_and_dashboards_load_cleanly) {
+    struct Expected {
+        const char* file;
+        const char* cls;
+        const char* casing;
+        const char* axle;
+        const char* cabin;
+        const char* dash;
+        const char* engPos;
+        int minSeats;
+    };
+    static const Expected kAll[] = {
+        {"vehicles/coach.json", "coach", "touring_coach", "6x2", "continental_teal", "coach_glass_cockpit", "rear", 53},
+        {"vehicles/mercedes_tourismo.json", "coach", "mercedes_tourismo", "6x2", "continental_teal", "coach_glass_cockpit", "rear", 55},
+        {"vehicles/scania_touring.json", "coach", "scania_touring", "6x2", "executive_blue", "coach_glass_cockpit", "rear", 57},
+        {"vehicles/speed_coach.json", "coach", "stealth_coach", "6x2", "vip_onyx", "coach_glass_cockpit", "rear", 48},
+        {"vehicles/city_bus.json", "bus", "city_transit", "4x2", "urban_transit", "coach_glass_cockpit", "rear", 39},
+        {"vehicles/isuzu_mv123.json", "bus", "isuzu_bus", "4x2", "safari_shuttle", "modern_blue_mfd", "front", 62},
+        {"vehicles/journey_midibus.json", "bus", "safari_midibus", "4x2", "safari_shuttle", "modern_blue_mfd", "front", 29},
+        {"vehicles/rigid_truck.json", "truck", "actros_mp4_giga", "4x2", "truck_ergonomic", "heavy_truck_midi", "front", 3},
+        {"vehicles/actros_mp4.json", "truck", "actros_mp4_giga", "4x2", "truck_ergonomic", "heavy_truck_midi", "cab_over", 2},
+        {"vehicles/scania_r730.json", "truck", "scania_s_nextgen", "4x2", "truck_ergonomic", "heavy_truck_midi", "cab_over", 3},
+        {"vehicles/daf_xf.json", "truck", "daf_xf_space", "4x2", "truck_ergonomic", "heavy_truck_midi", "cab_over", 2},
+        {"vehicles/renault_t.json", "truck", "renault_t_high", "4x2", "truck_ergonomic", "heavy_truck_midi", "cab_over", 3},
+        {"vehicles/man_tgx.json", "truck", "man_tgx_euro6", "4x2", "truck_ergonomic", "heavy_truck_midi", "cab_over", 3},
+        {"vehicles/sleeper_tractor.json", "truck", "sleeper_6x4", "6x4", "truck_ergonomic", "heavy_truck_midi", "cab_over", 2},
+        {"vehicles/retro_classic.json", "truck", "retro_classic", "4x2", "luxury_wood_leather", "luxury_walnut_chrono", "front", 3},
+        {"vehicles/crane_utility.json", "truck", "crane_mobile", "8x4", "crane_ecos", "crane_dual_ecos", "mid", 2},
+        {"vehicles/luxury_cruiser.json", "car", "luxury_sedan", "4x2", "luxury_wood_leather", "modern_blue_mfd", "front", 5},
+        {"vehicles/mercedes_amg_gt.json", "car", "sport_fastback", "4x2", "vip_onyx", "modern_blue_mfd", "front", 4},
+        {"vehicles/isuzu_mux.json", "car", "suv_4x4", "4x2", "luxury_wood_leather", "modern_blue_mfd", "front", 7},
+    };
+    for (const auto& e : kAll) {
+        rt::VehicleDef def;
+        std::string err;
+        EXPECT_TRUE(rt::loadVehicleDef(
+            rt::paths::resolveData(e.file), def, err));
+        EXPECT_TRUE(def.vehicleClass == e.cls);
+        EXPECT_TRUE(def.rig.casing == e.casing);
+        EXPECT_TRUE(def.rig.axleLayout == e.axle);
+        EXPECT_TRUE(def.rig.cabinFlavour == e.cabin);
+        EXPECT_TRUE(def.rig.dashFlavour == e.dash);
+        EXPECT_TRUE(def.rig.enginePosition == e.engPos);
+        EXPECT_TRUE(def.rig.seats == e.minSeats);
+        EXPECT_TRUE(!def.liveries.empty());
+        // Verify bridge loads and exposes casing, axle, cabin, and dash flavours.
+        engine::SimLoopBridge br;
+        EXPECT_TRUE(br.loadWorld(
+            rt::paths::resolveData("worlds/four_biome_loop.json"),
+            rt::paths::resolveData(e.file), 1, true, err));
+        EXPECT_TRUE(std::string(br.shellCasing()) == e.casing);
+        EXPECT_TRUE(std::string(br.axleLayout()) == e.axle);
+        EXPECT_TRUE(std::string(br.dashFlavour()) == e.dash);
+        EXPECT_TRUE(std::string(br.enginePosition()) == e.engPos);
+    }
+    // Verify 8x4 mobile crane specifically carries 8 wheels in its rig.
+    rt::VehicleDef crane;
+    std::string err;
+    EXPECT_TRUE(rt::loadVehicleDef(
+        rt::paths::resolveData("vehicles/crane_utility.json"), crane, err));
+    EXPECT_TRUE(crane.rig.countKind(world::RigKind::Wheel) == 8);
+}
+
+AURA_TEST(bridge_forward_and_reverse_wheel_roll_and_gear_modes) {
+    engine::SimLoopBridge br;
+    std::string err;
+    EXPECT_TRUE(br.loadWorld(
+        rt::paths::resolveData("worlds/four_biome_loop.json"),
+        rt::paths::resolveData("vehicles/mercedes_amg_gt.json"), 0, true, err));
+    // Release handbrake and accelerate forward in Auto D.
+    br.setCockpitTargets(-1, -1, -1, -1, -1, false, false, true);
+    br.setGearMode(1);
+    br.setPlayerInputsRaw(0.85, 0.0, 0.0);
+    for (int f = 0; f < 90; ++f) br.stepFrame(1.0 / 60.0);
+    EXPECT_TRUE(br.playerSpeed() > 2.0);
+    EXPECT_TRUE(br.playerRollOmega() > 4.0);
+    EXPECT_TRUE(br.dashboard().gear >= 1);
+
+    // Brake to a stop, shift into Reverse (-1), and accelerate backward.
+    br.setPlayerInputsRaw(0.0, 1.0, 0.0);
+    for (int f = 0; f < 120; ++f) br.stepFrame(1.0 / 60.0);
+    EXPECT_TRUE(std::fabs(br.playerSpeed()) < 0.2);
+
+    br.setGearMode(-1);
+    br.setPlayerInputsRaw(0.75, 0.0, 0.0);
+    for (int f = 0; f < 90; ++f) br.stepFrame(1.0 / 60.0);
+    EXPECT_TRUE(br.dashboard().gear == -1);
+    EXPECT_TRUE(br.playerSpeed() < -1.0);
+    EXPECT_TRUE(br.playerRollOmega() < -2.0);
 }

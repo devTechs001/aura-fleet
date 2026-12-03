@@ -12,13 +12,16 @@
 #include <arpa/inet.h>
 #include <netinet/in.h>
 #include <sys/socket.h>
+#include <sys/time.h>
 #include <unistd.h>
 
 #include <algorithm>
 #include <array>
 #include <atomic>
+#include <cctype>
 #include <chrono>
 #include <cmath>
+#include <csignal>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -30,6 +33,7 @@
 #include <vector>
 
 #include "aura/rt/paths.hpp"
+#include "aura/rt/vehicle_defs.hpp"
 #include "aura/world/audio_model.hpp"
 #include "engine/godot/aura_bridge.hpp"
 
@@ -186,37 +190,93 @@ struct GameServer {
     std::string html3d;
     std::string html2d;
     std::string threeJs;
-    std::string vehicleName{"coach"};
+    std::string vehicleName{"mercedes_tourismo"};
     double manualTh{0.0}, manualBr{0.0}, manualSt{0.0};
-    double manualTimer{0.0};
+    bool autopilotEnabled{true};
+    bool smartReverseLatch{false};
     double lastTh{0.0}, lastBr{0.0}, lastSt{0.0};
     std::atomic<bool> running{true};
 
-    // Fleet catalogue (Phase 8): base price per vehicle class.
+    struct CatalogueItem {
+        const char* slug;
+        const char* path;
+        double price;
+    };
+
+    static constexpr CatalogueItem kRoster[] = {
+        {"mercedes_tourismo", "vehicles/mercedes_tourismo.json", 38500.0},
+        {"scania_touring",    "vehicles/scania_touring.json",    40500.0},
+        {"speed_coach",       "vehicles/speed_coach.json",       44000.0},
+        {"city_bus",          "vehicles/city_bus.json",          24000.0},
+        {"isuzu_mv123",       "vehicles/isuzu_mv123.json",       26500.0},
+        {"midibus",           "vehicles/journey_midibus.json",   18500.0},
+        {"coach",             "vehicles/coach.json",             36000.0},
+        {"actros",            "vehicles/actros_mp4.json",        39000.0},
+        {"scania",            "vehicles/scania_r730.json",       45000.0},
+        {"man",               "vehicles/man_tgx.json",           33000.0},
+        {"daf",               "vehicles/daf_xf.json",            32000.0},
+        {"renault",           "vehicles/renault_t.json",         29000.0},
+        {"tractor",           "vehicles/sleeper_tractor.json",   27000.0},
+        {"truck",             "vehicles/rigid_truck.json",       28000.0},
+        {"retro",             "vehicles/retro_classic.json",     34000.0},
+        {"crane",             "vehicles/crane_utility.json",     52000.0},
+        {"cruiser",           "vehicles/luxury_cruiser.json",    31000.0},
+        {"mercedes_amg",      "vehicles/mercedes_amg_gt.json",   48000.0},
+        {"isuzu_mux",         "vehicles/isuzu_mux.json",         23500.0},
+    };
+
+    // Fleet catalogue (Phase 8 + Phase 9.4 casings/flavours): base price.
     static double vehiclePrice(const std::string& n) {
-        if (n == "scania") return 45000.0;
-        if (n == "renault") return 26000.0;
-        if (n == "man") return 21000.0;
-        if (n == "tractor") return 24000.0;
-        if (n == "midibus") return 18000.0;
-        if (n == "coach") return 36000.0;
-        return 28000.0; // rigid truck
+        for (const auto& it : kRoster) {
+            if (n == it.slug) return it.price;
+        }
+        return 28000.0;
     }
 
     static const char* defPath(const std::string& name) {
-        if (name == "coach")
-            return "vehicles/coach.json";
-        if (name == "midibus")
-            return "vehicles/journey_midibus.json";
-        if (name == "tractor")
-            return "vehicles/sleeper_tractor.json";
-        if (name == "scania")
-            return "vehicles/scania_r730.json";
-        if (name == "renault")
-            return "vehicles/renault_t.json";
-        if (name == "man")
-            return "vehicles/man_tgx.json";
+        for (const auto& it : kRoster) {
+            if (name == it.slug) return it.path;
+        }
         return "vehicles/rigid_truck.json";
+    }
+
+    std::string catalogueJson() {
+        std::lock_guard<std::mutex> lock(mtx);
+        std::ostringstream o;
+        o << "{\"vehicles\":[";
+        bool first = true;
+        for (const auto& it : kRoster) {
+            rt::VehicleDef def;
+            std::string err;
+            if (!rt::loadVehicleDef(rt::paths::resolveData(it.path), def, err))
+                continue;
+            if (!first) o << ",";
+            first = false;
+            o << "{\"slug\":\"" << jsonEscape(it.slug)
+              << "\",\"name\":\"" << jsonEscape(def.name)
+              << "\",\"cls\":\"" << jsonEscape(def.vehicleClass)
+              << "\",\"casing\":\"" << jsonEscape(def.rig.casing)
+              << "\",\"axle\":\"" << jsonEscape(def.rig.axleLayout)
+              << "\",\"cabin\":\"" << jsonEscape(def.rig.cabinFlavour)
+              << "\",\"dash\":\"" << jsonEscape(def.rig.dashFlavour)
+              << "\",\"seats\":" << def.rig.seats
+              << ",\"mass\":" << def.params.mass
+              << ",\"engine\":\"" << jsonEscape(def.rig.engineModel)
+              << "\",\"engPos\":\"" << jsonEscape(def.rig.enginePosition)
+              << "\",\"engCfg\":\"" << jsonEscape(def.rig.engineConfig)
+              << "\",\"cyl\":" << def.rig.engineCylinders
+              << ",\"disp\":" << def.rig.engineDisplacementL
+              << ",\"chassis\":\"" << jsonEscape(def.rig.chassisType)
+              << "\",\"susp\":\"" << jsonEscape(def.rig.suspensionType)
+              << "\",\"gears\":" << def.params.drivetrain.gearRatios.size()
+              << ",\"maxRpm\":" << def.params.drivetrain.maxRpm
+              << ",\"price\":" << it.price
+              << ",\"owned\":"
+              << (bridge.careerOwnsVehicle(it.slug) ? "true" : "false")
+              << "}";
+        }
+        o << "]}";
+        return o.str();
     }
 
     void loadVehicle(const std::string& name) {
@@ -232,7 +292,8 @@ struct GameServer {
         bridge.setCockpitTargets(-1.0, -1.0, -1.0, -1.0, -1, false, false,
                                  true); // release the parking brake
         ap.laneCacheFor = -999;
-        manualTimer = 0.0;
+        smartReverseLatch = false;
+        manualTh = manualBr = manualSt = 0.0;
     }
 
     void load() {
@@ -261,12 +322,45 @@ struct GameServer {
     void tick(double dt) {
         std::lock_guard<std::mutex> lock(mtx);
         double th = 0.0, brk = 0.0, steer = 0.0;
-        if (manualTimer > 0.0) {
-            manualTimer -= dt;
+        if (!autopilotEnabled) {
+            const double u = bridge.playerSpeed();
+            const int gm = bridge.gearMode();
             th = manualTh;
             brk = manualBr;
             steer = manualSt;
+            // Smart Reverse in Auto Drive / Reverse:
+            // Holding S while nearly stopped engages Reverse smoothly;
+            // pressing W while in Smart Reverse brakes to a stop & shifts to D.
+            if (gm == 1 || smartReverseLatch) {
+                if (!smartReverseLatch) {
+                    if (manualBr > 0.25 && manualTh < 0.05 && u < 0.30) {
+                        smartReverseLatch = true;
+                        bridge.setGearMode(-1);
+                    }
+                }
+                if (smartReverseLatch) {
+                    if (manualTh > 0.15) {
+                        if (u < -0.35) {
+                            th = 0.0;
+                            brk = manualTh;
+                        } else {
+                            smartReverseLatch = false;
+                            bridge.setGearMode(1);
+                            th = manualTh;
+                            brk = 0.0;
+                        }
+                    } else if (manualBr > 0.05) {
+                        th = manualBr;
+                        brk = 0.0;
+                    } else {
+                        th = 0.0;
+                        brk = 0.0;
+                    }
+                }
+            }
         } else {
+            if (bridge.gearMode() == -1 || bridge.gearMode() == 0)
+                bridge.setGearMode(1);
             ap.drive(bridge, wc, th, brk, steer);
         }
         lastTh = th;
@@ -467,14 +561,46 @@ struct GameServer {
           << ",\"dirt\":" << bridge.bodyDirt()
           << ",\"steer\":" << bridge.playerSteerAngle()
           << ",\"wSpin\":" << bridge.playerWheelOmega()
+          << ",\"wSpinF\":" << bridge.playerFrontOmega()
           << ",\"wRoll\":" << bridge.playerRollOmega()
           << ",\"stSt\":" << bridge.smoothedSteer()
+          << ",\"ax\":" << bridge.playerAx()
+          << ",\"ay\":" << bridge.playerAy()
+          << ",\"yawRate\":" << bridge.playerYawRate()
+          << ",\"wTorque\":" << bridge.playerWheelTorque()
+          << ",\"fzF\":" << bridge.playerAxleLoadN(0)
+          << ",\"fzR\":" << bridge.playerAxleLoadN(1)
+          << ",\"slipF\":" << bridge.playerSlipRatio(0)
+          << ",\"slipR\":" << bridge.playerSlipRatio(1)
+          << ",\"wheelR\":" << bridge.playerWheelRadiusM()
+          << ",\"wb\":" << bridge.playerWheelbaseM()
+          << ",\"hcg\":" << bridge.playerCgHeightM()
+          << ",\"jolt\":" << bridge.potholeJolt()
+          << "},\"drive\":{\"mode\":" << bridge.gearMode()
+          << ",\"manGear\":" << bridge.manualGear()
+          << ",\"gearCount\":" << bridge.gearCount()
+          << ",\"rev\":" << (bridge.playerReverse() ? "true" : "false")
+          << ",\"retarder\":" << bridge.playerRetarder()
+          << ",\"diffLock\":" << (bridge.playerDiffLock() ? "true" : "false")
+          << ",\"maxRpm\":" << bridge.playerMaxRpm()
+          << ",\"idleRpm\":" << bridge.playerIdleRpm()
+          << "},\"body\":{\"hood\":" << bridge.bodyPart(0)
+          << ",\"boot\":" << bridge.bodyPart(1)
+          << ",\"fuelFlap\":" << bridge.bodyPart(2)
+          << ",\"battery\":" << bridge.bodyPart(3)
+          << ",\"derate\":" << bridge.bayDerate()
+          << ",\"bay\":[" << bridge.bayCondition(0) << ","
+          << bridge.bayCondition(1) << "," << bridge.bayCondition(2) << ","
+          << bridge.bayCondition(3) << "," << bridge.bayCondition(4) << ","
+          << bridge.bayCondition(5) << "]"
           << "},\"input\":{\"th\":" << lastTh << ",\"br\":" << lastBr
           << ",\"st\":" << lastSt << "},\"doors\":{\"dl\":" << c.doorLeft
           << ",\"dr\":" << c.doorRight << ",\"wl\":" << c.windowLeft
           << ",\"wr\":" << c.windowRight << "},\"class\":\""
           << jsonEscape(bridge.playerClass()) << "\",\"liv\":{\"i\":"
-          << bridge.liveryIndex() << ",\"plate\":\""
+          << bridge.liveryIndex() << ",\"pattern\":\""
+          << jsonEscape(bridge.liveryPattern()) << "\",\"cabin\":\""
+          << jsonEscape(bridge.cabinFlavour()) << "\",\"plate\":\""
           << jsonEscape(bridge.paintPlate()) << "\",\"company\":\""
           << jsonEscape(bridge.paintCompany()) << "\",\"accent\":["
           << bridge.paintAccentR() << "," << bridge.paintAccentG() << ","
@@ -485,7 +611,9 @@ struct GameServer {
             if (li) o << ",";
             o << "{\"name\":\""
               << jsonEscape(bridge.liveryName(li)) << "\",\"price\":"
-              << bridge.liveryPrice(li) << "}";
+              << bridge.liveryPrice(li) << ",\"pattern\":\""
+              << jsonEscape(bridge.liveryPatternAt(li)) << "\",\"cabin\":\""
+              << jsonEscape(bridge.liveryCabinAt(li)) << "\"}";
         }
         o << "]},\"dash\":{"
           << "\"speed\":" << d.speedKmh << ",\"rpm\":" << d.rpm
@@ -562,21 +690,20 @@ struct GameServer {
         for (int i = 0; i < bridge.liveryCount(); ++i) {
             const std::string key =
                 vehicleName + "/" + std::to_string(i);
+            const bool owned = bridge.careerOwnsLivery(key) ||
+                               bridge.liveryPrice(i) <= 0.0;
             if (i) o << ",";
-            o << "[\"" << jsonEscape(key) << "\","
-              << (bridge.careerOwnsLivery(key) ? 1 : 0) << "]";
+            o << "[\"" << jsonEscape(key) << "\"," << (owned ? 1 : 0)
+              << "]";
         }
         o << "]";
         o << ",\"ownv\":[";
         {
-            const char* kVehicles[] = {"truck",   "coach",  "midibus",
-                                       "tractor", "scania", "renault",
-                                       "man"};
             bool first = true;
-            for (const char* v : kVehicles) {
-                if (!bridge.careerOwnsVehicle(v)) continue;
+            for (const auto& it : kRoster) {
+                if (!bridge.careerOwnsVehicle(it.slug)) continue;
                 if (!first) o << ",";
-                o << "\"" << v << "\"";
+                o << "\"" << it.slug << "\"";
                 first = false;
             }
         }
@@ -593,7 +720,7 @@ struct GameServer {
             o << (g ? "," : "") << bridge.tlPhase(g);
         o << "]";
         o << ",\"auto\":"
-          << ((manualTimer <= 0.0) ? "true" : "false") << ",\"agents\":[";
+          << (autopilotEnabled ? "true" : "false") << ",\"agents\":[";
         for (int i = 0; i < bridge.agentCount(); ++i) {
             double ax = 0.0, ay = 0.0, ayaw = 0.0;
             bridge.agentPose(i, ax, ay, ayaw);
@@ -608,7 +735,17 @@ struct GameServer {
             o << "[" << px3 << "," << py3 << "," << pyaw << ","
               << bridge.pedPhase(i) << "]";
         }
-        o << "],\"rig\":{\"len\":" << bridge.shellLength()
+        o << "],\"rig\":{\"title\":\""
+          << jsonEscape(bridge.vehicleDisplayName())
+          << "\",\"casing\":\"" << jsonEscape(bridge.shellCasing())
+          << "\",\"axle\":\"" << jsonEscape(bridge.axleLayout())
+          << "\",\"cabin\":\"" << jsonEscape(bridge.cabinFlavour())
+          << "\",\"dash\":\"" << jsonEscape(bridge.dashFlavour())
+          << "\",\"chassis\":\"" << jsonEscape(bridge.chassisType())
+          << "\",\"susp\":\"" << jsonEscape(bridge.suspensionType())
+          << "\",\"engConfig\":\"" << jsonEscape(bridge.engineConfig())
+          << "\",\"cyl\":" << bridge.engineCylinders()
+          << ",\"len\":" << bridge.shellLength()
           << ",\"wid\":" << bridge.shellWidth() << ",\"hgt\":"
           << bridge.shellHeight() << ",\"engPos\":\""
           << jsonEscape(bridge.enginePosition()) << "\",\"engModel\":\""
@@ -649,6 +786,36 @@ void handle(int fd, const std::string& req) {
         const std::size_t sep = req.find("\r\n\r\n");
         if (sep != std::string::npos) body = req.substr(sep + 4);
     }
+    auto jFindVal = [&](const char* key) -> std::size_t {
+        const std::string k = std::string("\"") + key + "\"";
+        std::size_t p = body.find(k);
+        if (p == std::string::npos) return std::string::npos;
+        p += k.size();
+        while (p < body.size() && (body[p] == ' ' || body[p] == '\t')) ++p;
+        if (p >= body.size() || body[p] != ':') return std::string::npos;
+        ++p;
+        while (p < body.size() && (body[p] == ' ' || body[p] == '\t')) ++p;
+        return p;
+    };
+    auto jStr = [&](const char* key) -> std::string {
+        const std::size_t p = jFindVal(key);
+        if (p == std::string::npos || p >= body.size() || body[p] != '"')
+            return {};
+        const std::size_t q = body.find('"', p + 1);
+        return q == std::string::npos ? std::string()
+                                      : body.substr(p + 1, q - p - 1);
+    };
+    auto jNum = [&](const char* key, double& out) -> bool {
+        const std::size_t p = jFindVal(key);
+        if (p == std::string::npos) return false;
+        out = std::strtod(body.c_str() + p, nullptr);
+        return true;
+    };
+    auto jBool = [&](const char* key) -> bool {
+        const std::size_t p = jFindVal(key);
+        return p != std::string::npos && body.compare(p, 4, "true") == 0;
+    };
+
     std::string payload;
     const char* type = "application/json";
     if (route == "/" || route.rfind("/index", 0) == 0) {
@@ -660,42 +827,49 @@ void handle(int fd, const std::string& req) {
     } else if (route.rfind("/three.js", 0) == 0) {
         payload = g.threeJs;
         type = "application/javascript";
+    } else if (route.rfind("/blueprints/", 0) == 0) {
+        std::string fname = route.substr(12);
+        const std::size_t q = fname.find('?');
+        if (q != std::string::npos) fname.resize(q);
+        bool safe = !fname.empty() && fname.find("..") == std::string::npos &&
+                    fname.find('/') == std::string::npos;
+        if (safe) {
+            payload = readFileOr("assets/reference_blueprints/" + fname, "");
+            if (!payload.empty()) type = "image/jpeg";
+        }
+        if (payload.empty()) payload = "{\"err\":\"not found\"}";
     } else if (route.rfind("/input", 0) == 0) {
-        auto grab = [&](const char* key, double& v) {
-            const std::string k = std::string("\"") + key + "\":";
-            const std::size_t p = body.find(k);
-            if (p != std::string::npos)
-                v = std::strtod(body.c_str() + p + k.size(), nullptr);
-        };
-        grab("th", g.manualTh);
-        grab("br", g.manualBr);
-        grab("st", g.manualSt);
-        g.manualTimer = 4.0;
+        std::lock_guard<std::mutex> lock(g.mtx);
+        jNum("th", g.manualTh);
+        jNum("br", g.manualBr);
+        jNum("st", g.manualSt);
+        g.autopilotEnabled = false;
         payload = "{\"ok\":true}";
     } else if (route.rfind("/vehicle", 0) == 0) {
-        const std::size_t p = body.find("\"name\":\"");
-        if (p != std::string::npos) {
-            const std::size_t q = body.find('"', p + 8);
-            if (q != std::string::npos) {
-                const std::string name = body.substr(p + 8, q - p - 8);
-                std::lock_guard<std::mutex> lock(g.mtx);
-                if (!g.bridge.careerOwnsVehicle(name)) {
-                    payload = "{\"ok\":false,\"err\":\"not owned\"}";
-                } else {
-                    g.loadVehicle(name);
-                    payload = "{\"ok\":true}";
-                }
+        const bool preview = jBool("preview");
+        const std::string name = jStr("name");
+        if (!name.empty()) {
+            std::lock_guard<std::mutex> lock(g.mtx);
+            if (!preview && !g.bridge.careerOwnsVehicle(name)) {
+                payload = "{\"ok\":false,\"err\":\"not owned\"}";
+            } else {
+                g.loadVehicle(name);
+                g.bridge.setLivery(0);
+                payload = "{\"ok\":true}";
             }
         }
         if (payload.empty()) payload = "{\"ok\":true}";
     } else if (route.rfind("/livery", 0) == 0) {
-        const std::size_t p = body.find("\"i\":");
-        if (p != std::string::npos) {
-            const int i = std::atoi(body.c_str() + p + 4);
+        const bool preview = jBool("preview");
+        double idxD = -1.0;
+        if (jNum("i", idxD)) {
+            const int i = static_cast<int>(idxD);
             std::lock_guard<std::mutex> lock(g.mtx);
             const std::string key =
                 g.vehicleName + "/" + std::to_string(i);
-            if (!g.bridge.careerOwnsLivery(key)) {
+            const bool freeOrOwned = g.bridge.careerOwnsLivery(key) ||
+                                     g.bridge.liveryPrice(i) <= 0.0;
+            if (!preview && !freeOrOwned) {
                 payload = "{\"ok\":false,\"err\":\"buy first\"}";
             } else {
                 g.bridge.setLivery(i);
@@ -703,47 +877,39 @@ void handle(int fd, const std::string& req) {
             }
         }
         if (payload.empty()) payload = "{\"ok\":true}";
+    } else if (route.rfind("/catalogue", 0) == 0) {
+        payload = g.catalogueJson();
     } else if (route.rfind("/career", 0) == 0) {
-        auto grabStr = [&](const char* key) {
-            const std::string k = std::string("\"") + key + "\":\"";
-            const std::size_t p = body.find(k);
-            if (p == std::string::npos) return std::string();
-            const std::size_t q = body.find('"', p + k.size());
-            if (q == std::string::npos) return std::string();
-            return body.substr(p + k.size(), q - p - k.size());
-        };
-        const std::string op = grabStr("op");
+        const std::string op = jStr("op");
         std::lock_guard<std::mutex> lock(g.mtx);
         bool ok = false;
         const char* errTxt = "bad op";
+        double numVal = 0.0;
         if (op == "accept") {
-            const std::size_t p = body.find("\"id\":");
-            if (p != std::string::npos) {
-                const int id = std::atoi(body.c_str() + p + 5);
-                ok = g.bridge.careerAcceptOffer(id);
+            if (jNum("id", numVal)) {
+                ok = g.bridge.careerAcceptOffer(static_cast<int>(numVal));
                 if (!ok) errTxt = "unknown offer";
             }
         } else if (op == "hire") {
-            const std::size_t p = body.find("\"i\":");
-            if (p != std::string::npos) {
-                const int i = std::atoi(body.c_str() + p + 4);
-                ok = g.bridge.careerHire(i);
+            if (jNum("i", numVal)) {
+                ok = g.bridge.careerHire(static_cast<int>(numVal));
                 if (!ok) errTxt = "already hired";
             }
         } else if (op == "buyVehicle") {
-            const std::string name = grabStr("name");
+            const std::string name = jStr("name");
             const double price = g.vehiclePrice(name);
             ok = !name.empty() &&
                  g.bridge.careerBuyVehicle(name, price);
-            if (!ok) {
+            if (ok) {
+                g.bridge.careerBuyLivery(name + "/0", 0.0);
+            } else {
                 errTxt = g.bridge.careerOwnsVehicle(name)
                              ? "already owned"
                              : "insufficient funds";
             }
         } else if (op == "buyLivery") {
-            const std::size_t p = body.find("\"i\":");
-            if (p != std::string::npos) {
-                const int i = std::atoi(body.c_str() + p + 4);
+            if (jNum("i", numVal)) {
+                const int i = static_cast<int>(numVal);
                 const std::string key =
                     g.vehicleName + "/" + std::to_string(i);
                 ok = g.bridge.careerBuyLivery(
@@ -761,12 +927,7 @@ void handle(int fd, const std::string& req) {
         }
         payload = buf;
     } else if (route.rfind("/action", 0) == 0) {
-        const std::size_t p = body.find("\"name\":\"");
-        std::string name;
-        if (p != std::string::npos) {
-            const std::size_t q = body.find('"', p + 8);
-            if (q != std::string::npos) name = body.substr(p + 8, q - p - 8);
-        }
+        const std::string name = jStr("name");
         {
             std::lock_guard<std::mutex> lock(g.mtx);
             SimLoopBridge& br = g.bridge;
@@ -808,6 +969,52 @@ void handle(int fd, const std::string& req) {
             if (name == "mirror") br.toggleMirrorFold();
             if (name == "hold")
                 br.setHoldTarget(0, (br.holdOpen(0) > 0.5) ? 0.0 : 1.0);
+            if (name == "autopilot") {
+                g.autopilotEnabled = !g.autopilotEnabled;
+                if (g.autopilotEnabled) {
+                    g.smartReverseLatch = false;
+                    br.setGearMode(1);
+                    if (br.cockpit().handbrake)
+                        br.setCockpitTargets(-1, -1, -1, -1, -1, false, false,
+                                             true);
+                } else {
+                    g.manualTh = g.manualBr = g.manualSt = 0.0;
+                }
+            }
+            if (name == "gear_r") {
+                g.autopilotEnabled = false;
+                g.smartReverseLatch = false;
+                br.setGearMode(-1);
+            }
+            if (name == "gear_n") {
+                g.autopilotEnabled = false;
+                g.smartReverseLatch = false;
+                br.setGearMode(0);
+            }
+            if (name == "gear_d") {
+                g.smartReverseLatch = false;
+                br.setGearMode(1);
+            }
+            if (name == "gear_up") {
+                g.autopilotEnabled = false;
+                g.smartReverseLatch = false;
+                br.shiftManualGear(1);
+            }
+            if (name == "gear_down") {
+                g.autopilotEnabled = false;
+                g.smartReverseLatch = false;
+                br.shiftManualGear(-1);
+            }
+            if (name == "retarder") {
+                const double cur = br.playerRetarder();
+                const double nxt = cur < 0.25 ? 0.5 : (cur < 0.75 ? 1.0 : 0.0);
+                br.setDriveControls(br.playerReverse(), nxt,
+                                    br.playerDiffLock());
+            }
+            if (name == "diff_lock") {
+                br.setDriveControls(br.playerReverse(), br.playerRetarder(),
+                                    !br.playerDiffLock());
+            }
         }
         payload = "{\"ok\":true}";
     } else if (route.rfind("/world", 0) == 0) {
@@ -855,6 +1062,7 @@ int main() {
             std::this_thread::sleep_until(next);
         }
     });
+    std::signal(SIGPIPE, SIG_IGN);
     const int srv = ::socket(AF_INET, SOCK_STREAM, 0);
     int one = 1;
     setsockopt(srv, SOL_SOCKET, SO_REUSEADDR, &one, sizeof(one));
@@ -866,18 +1074,45 @@ int main() {
         std::perror("bind");
         return 1;
     }
-    ::listen(srv, 32);
+    ::listen(srv, 64);
     std::printf("aura 3D game server on 0.0.0.0:%d\n", port);
     std::fflush(stdout);
     for (;;) {
         const int fd = ::accept(srv, nullptr, nullptr);
         if (fd < 0) continue;
-        char buf[8192];
-        const ssize_t n = ::read(fd, buf, sizeof(buf) - 1);
-        if (n > 0) {
-            buf[n] = '\0';
-            handle(fd, buf);
+        timeval tv{};
+        tv.tv_sec = 0;
+        tv.tv_usec = 250000;
+        setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));
+        std::string req;
+        req.reserve(1024);
+        char buf[4096];
+        std::size_t headerEnd = std::string::npos;
+        std::size_t contentLen = 0;
+        while (req.size() < 32768) {
+            const ssize_t n = ::read(fd, buf, sizeof(buf));
+            if (n <= 0) break;
+            req.append(buf, static_cast<std::size_t>(n));
+            if (headerEnd == std::string::npos) {
+                const std::size_t sep = req.find("\r\n\r\n");
+                if (sep != std::string::npos) {
+                    headerEnd = sep + 4;
+                    std::string lower = req.substr(0, sep);
+                    for (char& ch : lower)
+                        ch = static_cast<char>(
+                            std::tolower(static_cast<unsigned char>(ch)));
+                    const std::size_t cl = lower.find("content-length:");
+                    if (cl != std::string::npos)
+                        contentLen = static_cast<std::size_t>(
+                            std::strtoul(lower.c_str() + cl + 15, nullptr, 10));
+                }
+            }
+            if (headerEnd != std::string::npos &&
+                req.size() >= headerEnd + contentLen) {
+                break;
+            }
         }
+        if (!req.empty()) handle(fd, req);
         ::close(fd);
     }
 }

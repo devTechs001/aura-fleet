@@ -1,0 +1,342 @@
+{
+  "name": "Isuzu MU-X 3.0 Ddi 4x4",
+  "class": "car",
+  "description": "Body-on-frame 7-seat 4x4 utility SUV: front longitudinal Isuzu 4JJ3-TCX 3.0L VGS turbodiesel (140 kW / 450 Nm), 6-speed Rev-Tronic, double-wishbone coil front & 5-link coil live rear axle with diff-lock.",
+  "audio": {
+    "cylinders": 4,
+    "turbo": true,
+    "exhaustNote": 0.85
+  },
+  "chassis": {
+    "massKg": 2175.0,
+    "yawInertiaKgM2": 4280.0,
+    "cgToFrontAxleM": 1.38,
+    "cgToRearAxleM": 1.47,
+    "cgHeightM": 0.68,
+    "trackWidthM": 1.62
+  },
+  "wheels": {
+    "radiusM": 0.39,
+    "inertiaKgM2": 2.1,
+    "brakeTorqueFrontNm": 4200.0,
+    "brakeTorqueRearNm": 3400.0
+  },
+  "resistances": {
+    "dragAreaCdA": 0.92,
+    "rollingResistance": 0.012
+  },
+  "steering": {
+    "maxAngleDeg": 39.5,
+    "rateDegPerS": 195.0
+  },
+  "surface": {
+    "mu": 0.94
+  },
+  "safety": {
+    "absSlipTarget": 0.11,
+    "absSlipBand": 0.05,
+    "tcSlipTarget": 0.11,
+    "tcSlipBand": 0.05
+  },
+  "tires": {
+    "front": {
+      "nominalLoadN": 11000.0,
+      "peakMuLateral": 0.98,
+      "peakMuLongitudinal": 1.04
+    },
+    "rear": {
+      "nominalLoadN": 11000.0,
+      "peakMuLateral": 0.98,
+      "peakMuLongitudinal": 1.06
+    }
+  },
+  "thermal": {
+    "front": {
+      "thermalMassJPerK": 32000.0,
+      "basePressureKPa": 240.0,
+      "blowoutPressureKPa": 420.0
+    },
+    "rear": {
+      "thermalMassJPerK": 32000.0,
+      "basePressureKPa": 240.0,
+      "blowoutPressureKPa": 420.0
+    }
+  },
+  "drivetrain": {
+    "idleRpm": 680.0,
+    "maxRpm": 4400.0,
+    "shiftUpRpm": 3450.0,
+    "shiftDownRpm": 1400.0,
+    "shiftTimeS": 0.22,
+    "engineBrakeNm": 230.0,
+    "reverseRatio": 3.85,
+    "finalDrive": 3.72,
+    "efficiency": 0.93,
+    "gearRatios": [
+      3.6,
+      2.09,
+      1.49,
+      1.0,
+      0.69,
+      0.58
+    ],
+    "torqueCurve": [
+      [
+        650,
+        240
+      ],
+      [
+        1200,
+        380
+      ],
+      [
+        1600,
+        450
+      ],
+      [
+        2600,
+        450
+      ],
+      [
+        3200,
+        405
+      ],
+      [
+        3800,
+        330
+      ],
+      [
+        4400,
+        220
+      ]
+    ]
+  },
+  "body": {
+    "paint": {
+      "name": "Dolomite Pearl White",
+      "rgb": [
+        240,
+        242,
+        245
+      ],
+      "metallic": 0.35,
+      "roughness": 0.3
+    },
+    "rig": {
+      "casing": "suv_4x4",
+      "axleLayout": "4x2",
+      "cabinFlavour": "luxury_wood_leather",
+      "dashFlavour": "modern_blue_mfd",
+      "shell": {
+        "length": 4.85,
+        "width": 1.87,
+        "height": 1.83,
+        "casing": "suv_4x4",
+        "axleLayout": "4x2"
+      },
+      "engine": {
+        "position": "front",
+        "model": "Isuzu 4JJ3-TCX 3.0L Ddi",
+        "configuration": "I4_turbodiesel",
+        "cylinders": 4,
+        "displacementL": 3.0
+      },
+      "seats": 7,
+      "instruments": [
+        "tach_temp",
+        "mfd_range",
+        "speedo_fuel"
+      ],
+      "parts": [
+        {
+          "kind": "panel",
+          "name": "sculpted_bonnet",
+          "x": 4.35,
+          "y": 0.0,
+          "w": 1.45,
+          "h": 1.68,
+          "attach": "hinged_rear",
+          "material": "painted"
+        },
+        {
+          "kind": "panel",
+          "name": "boot_lid",
+          "x": 0.55,
+          "y": 0.0,
+          "w": 0.95,
+          "h": 1.56,
+          "attach": "hinged_front",
+          "material": "painted"
+        },
+        {
+          "kind": "door",
+          "name": "door_front_left",
+          "x": 3.05,
+          "y": 0.96,
+          "w": 1.05,
+          "h": 1.15,
+          "attach": "hinged_front",
+          "material": "painted"
+        },
+        {
+          "kind": "door",
+          "name": "door_front_right",
+          "x": 3.05,
+          "y": -0.96,
+          "w": 1.05,
+          "h": 1.15,
+          "attach": "hinged_front",
+          "material": "painted"
+        },
+        {
+          "kind": "mirror",
+          "name": "mirror_left",
+          "x": 3.55,
+          "y": 1.08,
+          "w": 0.22,
+          "h": 0.14,
+          "attach": "arm",
+          "material": "painted"
+        },
+        {
+          "kind": "mirror",
+          "name": "mirror_right",
+          "x": 3.55,
+          "y": -1.08,
+          "w": 0.22,
+          "h": 0.14,
+          "attach": "arm",
+          "material": "painted"
+        },
+        {
+          "kind": "hold",
+          "name": "executive_trunk",
+          "x": 0.55,
+          "y": 0.0,
+          "w": 0.9,
+          "h": 1.35,
+          "attach": "latched",
+          "material": "fabric"
+        },
+        {
+          "kind": "wheel",
+          "name": "wheel_front_left",
+          "x": 4.12,
+          "y": 0.84,
+          "w": 0.25,
+          "h": 1.65,
+          "attach": "bolted",
+          "material": "rubber"
+        },
+        {
+          "kind": "wheel",
+          "name": "wheel_front_right",
+          "x": 4.12,
+          "y": -0.84,
+          "w": 0.25,
+          "h": 1.65,
+          "attach": "bolted",
+          "material": "rubber"
+        },
+        {
+          "kind": "wheel",
+          "name": "wheel_rear_left",
+          "x": 1.06,
+          "y": 0.84,
+          "w": 0.27,
+          "h": 1.65,
+          "attach": "bolted",
+          "material": "rubber"
+        },
+        {
+          "kind": "wheel",
+          "name": "wheel_rear_right",
+          "x": 1.06,
+          "y": -0.84,
+          "w": 0.27,
+          "h": 1.65,
+          "attach": "bolted",
+          "material": "rubber"
+        },
+        {
+          "kind": "windscreen",
+          "name": "acoustic_windscreen",
+          "x": 3.58,
+          "y": 0.0,
+          "w": 0.12,
+          "h": 1.62,
+          "attach": "bonded",
+          "material": "glass"
+        },
+        {
+          "kind": "screen",
+          "name": "infotainment_center",
+          "x": 3.25,
+          "y": 0.0,
+          "w": 0.2,
+          "h": 0.34,
+          "attach": "bolted",
+          "material": "glass"
+        }
+      ],
+      "chassisType": "ladder_light",
+      "suspensionType": "coil_live_axle"
+    },
+    "liveries": [
+      {
+        "name": "Dolomite Pearl",
+        "rgb": [
+          240,
+          242,
+          245
+        ],
+        "accent": [
+          36,
+          42,
+          52
+        ],
+        "pattern": "stripe",
+        "cabinFlavour": "luxury_wood_leather",
+        "plate": "KDR 440X",
+        "company": "ISUZU 4X4 SAFARI",
+        "priceEur": 0
+      },
+      {
+        "name": "Santos Ochre",
+        "rgb": [
+          196,
+          108,
+          38
+        ],
+        "accent": [
+          28,
+          30,
+          36
+        ],
+        "pattern": "geo_spear",
+        "cabinFlavour": "safari_shuttle",
+        "plate": "KDS 300M",
+        "company": "OVERLAND EXPEDITION",
+        "priceEur": 1100
+      },
+      {
+        "name": "Obsidian Onyx",
+        "rgb": [
+          26,
+          30,
+          38
+        ],
+        "accent": [
+          198,
+          42,
+          48
+        ],
+        "pattern": "motorsport_diag",
+        "cabinFlavour": "vip_onyx",
+        "plate": "KDT 990V",
+        "company": "MU-X ONYX EDITION",
+        "priceEur": 1600
+      }
+    ]
+  }
+}

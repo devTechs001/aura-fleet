@@ -1,0 +1,352 @@
+{
+  "name": "DAF XF 530 Super Space",
+  "class": "truck",
+  "description": "High-roof Super Space Cab long-hauler with MX-13 inline-6 turbo diesel, skylight visor and TRD geometric livery.",
+  "audio": {
+    "cylinders": 6,
+    "turbo": true,
+    "exhaustNote": 0.88
+  },
+  "chassis": {
+    "massKg": 18600.0,
+    "yawInertiaKgM2": 118000.0,
+    "cgToFrontAxleM": 3.2,
+    "cgToRearAxleM": 2.0,
+    "cgHeightM": 1.12,
+    "trackWidthM": 2.5
+  },
+  "wheels": {
+    "radiusM": 0.52,
+    "inertiaKgM2": 15.0,
+    "brakeTorqueFrontNm": 42000.0,
+    "brakeTorqueRearNm": 39000.0
+  },
+  "resistances": {
+    "dragAreaCdA": 6.8,
+    "rollingResistance": 0.006
+  },
+  "steering": {
+    "maxAngleDeg": 42.0,
+    "rateDegPerS": 112.0
+  },
+  "surface": {
+    "mu": 0.85
+  },
+  "safety": {
+    "absSlipTarget": 0.1,
+    "absSlipBand": 0.06,
+    "tcSlipTarget": 0.12,
+    "tcSlipBand": 0.06
+  },
+  "tires": {
+    "front": {
+      "nominalLoadN": 70000.0
+    },
+    "rear": {
+      "nominalLoadN": 112000.0
+    }
+  },
+  "thermal": {
+    "front": {
+      "thermalMassJPerK": 110000.0
+    },
+    "rear": {
+      "thermalMassJPerK": 120000.0
+    }
+  },
+  "drivetrain": {
+    "idleRpm": 600.0,
+    "maxRpm": 2250.0,
+    "shiftUpRpm": 1750.0,
+    "shiftDownRpm": 1080.0,
+    "shiftTimeS": 0.45,
+    "engineBrakeNm": 980.0,
+    "reverseRatio": 14.2,
+    "finalDrive": 3.4,
+    "efficiency": 0.93,
+    "gearRatios": [
+      16.69,
+      12.92,
+      9.93,
+      7.67,
+      5.9,
+      4.57,
+      3.66,
+      2.83,
+      2.18,
+      1.68,
+      1.29,
+      1.0
+    ],
+    "torqueCurve": [
+      [
+        600,
+        1400
+      ],
+      [
+        850,
+        2150
+      ],
+      [
+        1000,
+        2600
+      ],
+      [
+        1250,
+        2600
+      ],
+      [
+        1450,
+        2550
+      ],
+      [
+        1700,
+        2200
+      ],
+      [
+        2000,
+        1750
+      ],
+      [
+        2250,
+        1150
+      ]
+    ]
+  },
+  "body": {
+    "paint": {
+      "name": "TRD Glacier White",
+      "rgb": [
+        244,
+        247,
+        252
+      ],
+      "metallic": 0.22,
+      "roughness": 0.38
+    },
+    "rig": {
+      "casing": "daf_xf_space",
+      "axleLayout": "4x2",
+      "cabinFlavour": "truck_ergonomic",
+      "dashFlavour": "heavy_truck_midi",
+      "shell": {
+        "length": 8.5,
+        "width": 2.5,
+        "height": 3.7
+      },
+      "engine": {
+        "position": "cab_over",
+        "model": "PACCAR MX-13 390 I6",
+        "displacementL": 12.9,
+        "configuration": "I6_turbodiesel",
+        "cylinders": 6
+      },
+      "seats": 2,
+      "instruments": [
+        "speedo",
+        "tach",
+        "air1",
+        "air2",
+        "fuel",
+        "coolant"
+      ],
+      "parts": [
+        {
+          "kind": "panel",
+          "name": "cargo_side_left",
+          "x": 3.6,
+          "y": 1.25,
+          "w": 6.2,
+          "h": 0.6,
+          "attach": "bolted",
+          "material": "painted"
+        },
+        {
+          "kind": "panel",
+          "name": "cargo_side_right",
+          "x": 3.6,
+          "y": -1.25,
+          "w": 6.2,
+          "h": 0.6,
+          "attach": "bolted",
+          "material": "painted"
+        },
+        {
+          "kind": "panel",
+          "name": "rear_panel",
+          "x": 0.25,
+          "y": 0.0,
+          "w": 0.4,
+          "h": 2.4,
+          "attach": "welded",
+          "material": "painted"
+        },
+        {
+          "kind": "door",
+          "name": "door_left",
+          "x": 7.45,
+          "y": 1.24,
+          "w": 1.05,
+          "h": 1.85,
+          "attach": "hinged_front",
+          "material": "painted"
+        },
+        {
+          "kind": "door",
+          "name": "door_right",
+          "x": 7.45,
+          "y": -1.24,
+          "w": 1.05,
+          "h": 1.85,
+          "attach": "hinged_front",
+          "material": "painted"
+        },
+        {
+          "kind": "mirror",
+          "name": "mirror_left",
+          "x": 8.05,
+          "y": 1.48,
+          "w": 0.36,
+          "h": 0.24,
+          "attach": "arm",
+          "material": "plastic"
+        },
+        {
+          "kind": "mirror",
+          "name": "mirror_right",
+          "x": 8.05,
+          "y": -1.48,
+          "w": 0.36,
+          "h": 0.24,
+          "attach": "arm",
+          "material": "plastic"
+        },
+        {
+          "kind": "hold",
+          "name": "aero_skirt_locker",
+          "x": 4.2,
+          "y": -1.24,
+          "w": 1.6,
+          "h": 0.65,
+          "attach": "latched",
+          "material": "painted"
+        },
+        {
+          "kind": "wheel",
+          "name": "wheel_front_left",
+          "x": 7.1,
+          "y": 1.02,
+          "w": 0.32,
+          "h": 2.0,
+          "attach": "bolted",
+          "material": "rubber"
+        },
+        {
+          "kind": "wheel",
+          "name": "wheel_front_right",
+          "x": 7.1,
+          "y": -1.02,
+          "w": 0.32,
+          "h": 2.0,
+          "attach": "bolted",
+          "material": "rubber"
+        },
+        {
+          "kind": "wheel",
+          "name": "wheel_rear_left",
+          "x": 2.25,
+          "y": 1.02,
+          "w": 0.6,
+          "h": 2.0,
+          "attach": "bolted",
+          "material": "rubber"
+        },
+        {
+          "kind": "wheel",
+          "name": "wheel_rear_right",
+          "x": 2.25,
+          "y": -1.02,
+          "w": 0.6,
+          "h": 2.0,
+          "attach": "bolted",
+          "material": "rubber"
+        },
+        {
+          "kind": "windscreen",
+          "name": "windscreen",
+          "x": 8.3,
+          "y": 0.0,
+          "w": 0.1,
+          "h": 2.25,
+          "attach": "bonded",
+          "material": "glass"
+        },
+        {
+          "kind": "screen",
+          "name": "fleet_display",
+          "x": 7.2,
+          "y": -0.45,
+          "w": 0.25,
+          "h": 0.35,
+          "attach": "bolted",
+          "material": "plastic"
+        }
+      ],
+      "chassisType": "ladder_heavy",
+      "suspensionType": "parabolic_leaf_air"
+    },
+    "liveries": [
+      {
+        "name": "TRD Reus Defossez",
+        "rgb": [
+          244,
+          247,
+          252
+        ],
+        "accent": [
+          24,
+          92,
+          178
+        ],
+        "pattern": "geo_spear",
+        "plate": "KDG 530D",
+        "company": "TRD TRANSPORTS \u00b7 5 YRS",
+        "price": 0
+      },
+      {
+        "name": "Eindhoven Orange",
+        "rgb": [
+          232,
+          118,
+          24
+        ],
+        "accent": [
+          24,
+          52,
+          112
+        ],
+        "pattern": "geo_spear",
+        "plate": "KDG 531E",
+        "company": "EURO SPACE HAULAGE",
+        "price": 14000
+      },
+      {
+        "name": "Jamaica Sunburst",
+        "rgb": [
+          22,
+          108,
+          64
+        ],
+        "accent": [
+          242,
+          198,
+          28
+        ],
+        "pattern": "geo_spear",
+        "plate": "KDG 532F",
+        "company": "TROPIC FREIGHT",
+        "price": 16000
+      }
+    ]
+  }
+}

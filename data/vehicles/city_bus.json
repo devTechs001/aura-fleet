@@ -1,0 +1,341 @@
+{
+  "name": "Mercedes-Benz Citaro O530",
+  "class": "bus",
+  "description": "Low-floor city public transport bus with swept multi-projector headlamps, black upper windscreen mask, twin transit doors and molded urban shell seats.",
+  "audio": {
+    "cylinders": 6,
+    "turbo": true,
+    "exhaustNote": 0.72
+  },
+  "chassis": {
+    "massKg": 13800.0,
+    "yawInertiaKgM2": 108000.0,
+    "cgToFrontAxleM": 3.5,
+    "cgToRearAxleM": 2.35,
+    "cgHeightM": 0.96,
+    "trackWidthM": 2.42
+  },
+  "wheels": {
+    "radiusM": 0.47,
+    "inertiaKgM2": 10.5,
+    "brakeTorqueFrontNm": 34000.0,
+    "brakeTorqueRearNm": 35000.0
+  },
+  "resistances": {
+    "dragAreaCdA": 6.9,
+    "rollingResistance": 0.0072
+  },
+  "steering": {
+    "maxAngleDeg": 44.0,
+    "rateDegPerS": 118.0
+  },
+  "surface": {
+    "mu": 0.85
+  },
+  "safety": {
+    "absSlipTarget": 0.1,
+    "absSlipBand": 0.06,
+    "tcSlipTarget": 0.12,
+    "tcSlipBand": 0.06
+  },
+  "tires": {
+    "front": {
+      "nominalLoadN": 56000.0
+    },
+    "rear": {
+      "nominalLoadN": 82000.0
+    }
+  },
+  "thermal": {
+    "front": {
+      "thermalMassJPerK": 95000.0
+    },
+    "rear": {
+      "thermalMassJPerK": 105000.0
+    }
+  },
+  "drivetrain": {
+    "idleRpm": 620.0,
+    "maxRpm": 2400.0,
+    "shiftUpRpm": 1900.0,
+    "shiftDownRpm": 1150.0,
+    "shiftTimeS": 0.35,
+    "engineBrakeNm": 620.0,
+    "reverseRatio": 11.2,
+    "finalDrive": 5.12,
+    "efficiency": 0.91,
+    "gearRatios": [
+      7.8,
+      5.2,
+      3.55,
+      2.45,
+      1.68,
+      1.18
+    ],
+    "torqueCurve": [
+      [
+        620,
+        820
+      ],
+      [
+        950,
+        1250
+      ],
+      [
+        1250,
+        1400
+      ],
+      [
+        1550,
+        1380
+      ],
+      [
+        1900,
+        1180
+      ],
+      [
+        2400,
+        780
+      ]
+    ]
+  },
+  "body": {
+    "paint": {
+      "name": "Metro Aqua Cyan",
+      "rgb": [
+        0,
+        168,
+        198
+      ],
+      "metallic": 0.22,
+      "roughness": 0.36
+    },
+    "rig": {
+      "casing": "city_transit",
+      "axleLayout": "4x2",
+      "cabinFlavour": "urban_transit",
+      "dashFlavour": "coach_glass_cockpit",
+      "shell": {
+        "length": 11.8,
+        "width": 2.52,
+        "height": 3.12
+      },
+      "engine": {
+        "position": "rear",
+        "model": "Mercedes OM936h Rear I6",
+        "displacementL": 7.7,
+        "configuration": "I6_turbodiesel",
+        "cylinders": 6
+      },
+      "seats": 39,
+      "instruments": [
+        "speedo",
+        "tach",
+        "air1",
+        "air2",
+        "fuel",
+        "doors"
+      ],
+      "parts": [
+        {
+          "kind": "panel",
+          "name": "roof_hvac_pod",
+          "x": 5.9,
+          "y": 0.0,
+          "w": 11.4,
+          "h": 2.48,
+          "attach": "welded",
+          "material": "painted"
+        },
+        {
+          "kind": "panel",
+          "name": "skirt_left",
+          "x": 5.9,
+          "y": 1.26,
+          "w": 10.8,
+          "h": 0.48,
+          "attach": "bolted",
+          "material": "painted"
+        },
+        {
+          "kind": "panel",
+          "name": "skirt_right",
+          "x": 5.9,
+          "y": -1.26,
+          "w": 10.8,
+          "h": 0.48,
+          "attach": "bolted",
+          "material": "painted"
+        },
+        {
+          "kind": "door",
+          "name": "transit_door_front",
+          "x": 10.5,
+          "y": -1.26,
+          "w": 1.35,
+          "h": 2.25,
+          "attach": "sliding",
+          "material": "glass"
+        },
+        {
+          "kind": "door",
+          "name": "transit_door_mid",
+          "x": 5.8,
+          "y": -1.26,
+          "w": 1.35,
+          "h": 2.25,
+          "attach": "sliding",
+          "material": "glass"
+        },
+        {
+          "kind": "mirror",
+          "name": "mirror_left",
+          "x": 11.3,
+          "y": 1.48,
+          "w": 0.38,
+          "h": 0.26,
+          "attach": "arm",
+          "material": "matte_black"
+        },
+        {
+          "kind": "mirror",
+          "name": "mirror_right",
+          "x": 11.3,
+          "y": -1.48,
+          "w": 0.38,
+          "h": 0.26,
+          "attach": "arm",
+          "material": "matte_black"
+        },
+        {
+          "kind": "hold",
+          "name": "battery_service_bay",
+          "x": 2.4,
+          "y": 1.26,
+          "w": 1.6,
+          "h": 0.65,
+          "attach": "latched",
+          "material": "painted"
+        },
+        {
+          "kind": "wheel",
+          "name": "wheel_front_left",
+          "x": 9.35,
+          "y": 1.03,
+          "w": 0.3,
+          "h": 2.0,
+          "attach": "bolted",
+          "material": "rubber"
+        },
+        {
+          "kind": "wheel",
+          "name": "wheel_front_right",
+          "x": 9.35,
+          "y": -1.03,
+          "w": 0.3,
+          "h": 2.0,
+          "attach": "bolted",
+          "material": "rubber"
+        },
+        {
+          "kind": "wheel",
+          "name": "wheel_rear_left",
+          "x": 3.25,
+          "y": 1.03,
+          "w": 0.58,
+          "h": 2.0,
+          "attach": "bolted",
+          "material": "rubber"
+        },
+        {
+          "kind": "wheel",
+          "name": "wheel_rear_right",
+          "x": 3.25,
+          "y": -1.03,
+          "w": 0.58,
+          "h": 2.0,
+          "attach": "bolted",
+          "material": "rubber"
+        },
+        {
+          "kind": "windscreen",
+          "name": "windscreen_transit",
+          "x": 11.55,
+          "y": 0.0,
+          "w": 0.12,
+          "h": 2.42,
+          "attach": "bonded",
+          "material": "glass"
+        },
+        {
+          "kind": "screen",
+          "name": "cctv_dome_feed",
+          "x": 10.7,
+          "y": 0.5,
+          "w": 0.26,
+          "h": 0.36,
+          "attach": "bolted",
+          "material": "plastic"
+        }
+      ],
+      "chassisType": "low_floor_portal",
+      "suspensionType": "full_air_ecass"
+    },
+    "liveries": [
+      {
+        "name": "Metro Aqua Wave",
+        "rgb": [
+          0,
+          168,
+          198
+        ],
+        "accent": [
+          138,
+          44,
+          126
+        ],
+        "pattern": "curve_wave",
+        "cabinFlavour": "urban_transit",
+        "plate": "KDE 410B",
+        "company": "METRO TRANSIT \u00b7 LINE 14",
+        "price": 0
+      },
+      {
+        "name": "BRT Emerald",
+        "rgb": [
+          18,
+          148,
+          96
+        ],
+        "accent": [
+          244,
+          196,
+          32
+        ],
+        "pattern": "curve_wave",
+        "cabinFlavour": "urban_transit",
+        "plate": "KDE 411C",
+        "company": "CITY BRT EXPRESS",
+        "price": 9000
+      },
+      {
+        "name": "Airport Shuttle",
+        "rgb": [
+          238,
+          242,
+          248
+        ],
+        "accent": [
+          26,
+          98,
+          196
+        ],
+        "pattern": "touring_sweep",
+        "cabinFlavour": "executive_blue",
+        "plate": "KDE 412D",
+        "company": "JKIA TERMINAL LINK",
+        "price": 12000
+      }
+    ]
+  }
+}

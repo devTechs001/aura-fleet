@@ -91,6 +91,37 @@ public:
     double smoothedThrottle() const { return smTh_; }
     double smoothedBrake() const { return smBr_; }
     double smoothedSteer() const { return smSt_; }
+    // Drivetrain & chassis dynamics controls + telemetry.
+    void setDriveControls(bool reverse, double retarder, bool diffLock);
+    void setGearMode(int mode);   // -1=Reverse, 0=Neutral, 1=Auto D, 2=Manual M
+    void shiftManualGear(int delta);
+    int gearMode() const { return gearMode_; }
+    int manualGear() const { return manualGear_; }
+    int gearCount() const {
+        return static_cast<int>(playerParams_.drivetrain.gearRatios.size());
+    }
+    bool playerReverse() const { return playerInputs_.reverse; }
+    double playerRetarder() const { return playerInputs_.retarder; }
+    bool playerDiffLock() const { return playerInputs_.diffLock; }
+    double playerAx() const { return player_.ax; }
+    double playerAy() const { return player_.ay; }
+    double playerYawRate() const { return player_.r; }
+    double playerWheelTorque() const { return player_.drivetrain.wheelTorque; }
+    double playerFrontOmega() const { return player_.omega[0]; }
+    double playerRearOmega() const { return player_.omega[1]; }
+    double playerAxleLoadN(int axle) const {
+        return (axle >= 0 && axle < 2) ? player_.lastFz[axle] : 0.0;
+    }
+    double playerSlipRatio(int axle) const {
+        return (axle >= 0 && axle < 2) ? player_.lastKappa[axle] : 0.0;
+    }
+    double playerMaxRpm() const { return playerParams_.drivetrain.maxRpm; }
+    double playerIdleRpm() const { return playerParams_.drivetrain.idleRpm; }
+    double playerMassKg() const { return playerParams_.mass; }
+    double playerCgHeightM() const { return playerParams_.hcg; }
+    double playerWheelRadiusM() const { return playerParams_.wheelRadius; }
+    double playerWheelbaseM() const { return playerParams_.a + playerParams_.b; }
+    double potholeJolt() const { return potholeJolt_; }
 
     // --- interactive cockpit (real mechanics) --------------------------------
     // Targets are applied at the next step; -1 = keep current.
@@ -228,12 +259,24 @@ public:
     // --- body rig (Phase 7.8): casing + parts at attachment points ------------
     // Generic part introspection: the shell iterates parts and builds/poses
     // meshes from the body-frame anchors + live mechanical state.
+    const char* vehicleDisplayName() const { return vehicleName_.c_str(); }
     double shellLength() const { return rig_.length; }
     double shellWidth() const { return rig_.width; }
     double shellHeight() const { return rig_.height; }
+    const char* shellCasing() const { return rig_.casing.c_str(); }
+    const char* axleLayout() const { return rig_.axleLayout.c_str(); }
+    const char* cabinFlavour() const {
+        return activeCabinFlavour_.empty() ? rig_.cabinFlavour.c_str()
+                                           : activeCabinFlavour_.c_str();
+    }
+    const char* dashFlavour() const { return rig_.dashFlavour.c_str(); }
     const char* enginePosition() const { return rig_.enginePosition.c_str(); }
     const char* engineModel() const { return rig_.engineModel.c_str(); }
+    const char* engineConfig() const { return rig_.engineConfig.c_str(); }
+    int engineCylinders() const { return rig_.engineCylinders; }
     double engineDisplacement() const { return rig_.engineDisplacementL; }
+    const char* chassisType() const { return rig_.chassisType.c_str(); }
+    const char* suspensionType() const { return rig_.suspensionType.c_str(); }
     int seatCount() const { return rig_.seats; }
     int instrumentCount() const {
         return static_cast<int>(rig_.instruments.size());
@@ -257,13 +300,16 @@ public:
     void setHoldTarget(int i, double target);
     void toggleMirrorFold();
     // --- liveries (Phase 7.8b skin system, sim half) --------------------------
-    // Skins are data (paint/accent/plate/company/price); setLivery applies
-    // one to the paint. Presentation-only (never in the state hash).
+    // Skins are data (paint/accent/pattern/plate/company/price); setLivery
+    // applies one to the paint. Presentation-only (never in the state hash).
     int liveryCount() const { return static_cast<int>(liveries_.size()); }
     const char* liveryName(int i) const;
     double liveryPrice(int i) const;
+    const char* liveryPatternAt(int i) const;
+    const char* liveryCabinAt(int i) const;
     void setLivery(int i);
     int liveryIndex() const { return livery_; }
+    const char* liveryPattern() const { return liveryPattern_.c_str(); }
     const char* paintPlate() const { return plate_.c_str(); }
     const char* paintCompany() const { return company_.c_str(); }
     int paintAccentR() const { return accent_[0]; }
@@ -336,12 +382,15 @@ private:
     double prevThrottle_{0.0};
     double prevDoorL_{0.0};
     double prevDoorR_{0.0};
+    std::string vehicleName_;
     std::string playerClass_{"truck"};
     world::VehicleRig rig_{};
     world::RigCommands rigCmds_;
     world::RigView rigView_{};
     std::vector<rt::Livery> liveries_;
     int livery_{0};
+    std::string liveryPattern_{"stripe"};
+    std::string activeCabinFlavour_;
     std::string plate_;
     std::string company_;
     int accent_[3]{40, 44, 52};
@@ -361,6 +410,8 @@ private:
     // Raw inputs arrive one-shot per frame; the smoothed state persists.
     double smTh_{0.0}, smBr_{0.0}, smSt_{0.0};
     double rawTh_{0.0}, rawBr_{0.0}, rawSt_{0.0}; // per-frame targets
+    int gearMode_{1};   // -1=Reverse, 0=Neutral, 1=Auto D, 2=Manual M
+    int manualGear_{1}; // 1..gearCount when gearMode_ == 2
     std::vector<world::Pedestrian> peds_;
     std::vector<world::Terminal> terminals_;
     int potholeHits_{0};

@@ -1,5 +1,5 @@
 {
-  "name": "T-Series Motorsport",
+  "name": "Renault T-High 520",
   "class": "truck",
   "description": "High-speed motorsport-inspired long-hauler.",
   "body": {
@@ -14,15 +14,21 @@
       "roughness": 0.55
     },
     "rig": {
+      "casing": "renault_t_high",
+      "axleLayout": "4x2",
+      "cabinFlavour": "truck_ergonomic",
+      "dashFlavour": "heavy_truck_midi",
       "shell": {
         "length": 8.4,
         "width": 2.5,
-        "height": 3.1
+        "height": 3.5
       },
       "engine": {
-        "position": "front",
-        "model": "D2666OF",
-        "displacementL": 12.1
+        "position": "cab_over",
+        "model": "Renault DTI 13 520 I6",
+        "displacementL": 12.8,
+        "configuration": "I6_turbodiesel",
+        "cylinders": 6
       },
       "seats": 3,
       "instruments": [
@@ -174,7 +180,9 @@
           "attach": "bolted",
           "material": "plastic"
         }
-      ]
+      ],
+      "chassisType": "ladder_heavy",
+      "suspensionType": "parabolic_leaf_air"
     },
     "liveries": [
       {
@@ -185,12 +193,13 @@
           20
         ],
         "accent": [
-          201,
-          208,
-          216
+          196,
+          24,
+          30
         ],
+        "pattern": "motorsport_diag",
         "plate": "KBX 914M",
-        "company": "REDSPEED",
+        "company": "REDSPEED GP",
         "price": 26000
       },
       {
@@ -205,9 +214,27 @@
           90,
           170
         ],
+        "pattern": "motorsport_diag",
         "plate": "KBX 915M",
         "company": "POLAR LINE",
         "price": 18000
+      },
+      {
+        "name": "Apex Bull Edition",
+        "rgb": [
+          218,
+          86,
+          18
+        ],
+        "accent": [
+          190,
+          22,
+          28
+        ],
+        "pattern": "motorsport_diag",
+        "plate": "KBX 916R",
+        "company": "APEX BULL RACING",
+        "price": 0
       }
     ]
   },

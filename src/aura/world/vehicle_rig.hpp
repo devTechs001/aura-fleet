@@ -58,12 +58,20 @@ struct RigPart {
 };
 
 struct VehicleRig {
-    // Casing (shell) dimensions.
+    // Casing (shell) dimensions + visual/interior/dashboard architecture.
     double length{10.5}, width{2.5}, height{3.0};
-    // Engine placement + identity ("design" the shell models).
-    std::string enginePosition{"front"}; // front|mid|rear
+    std::string casing{"generic"};        // exterior body/cab casing id
+    std::string axleLayout{"4x2"};        // 4x2 | 6x2 | 6x4 | 8x4
+    std::string cabinFlavour{"standard"}; // passenger/cab interior flavour id
+    std::string dashFlavour{"standard"};  // cockpit instrument cluster id
+    // Engine placement + mechanical architecture ("design" the shell models).
+    std::string enginePosition{"front"}; // front|mid|rear|cab_over
     std::string engineModel{"D8 COMMON RAIL"};
+    std::string engineConfig{"I6_turbodiesel"}; // I4_turbodiesel|I6_turbodiesel|V8_turbodiesel|I6_biturbo|V8_biturbo
+    int engineCylinders{6};
     double engineDisplacementL{8.9};
+    std::string chassisType{"ladder_heavy"}; // ladder_heavy|integral_spaceframe|low_floor_portal|ladder_light|unibody_subframe|crane_carrier_box
+    std::string suspensionType{"parabolic_leaf_air"}; // parabolic_leaf_air|full_air_ecass|leaf_heavy_duty|double_wishbone_air|coil_live_axle|hydropneumatic
     int seats{2}; // buses/coaches: passenger capacity
     // Dashboard cluster instruments (left to right), for the shell cluster.
     std::vector<std::string> instruments{"speedo", "tach", "fuel"};

@@ -159,6 +159,10 @@
       "roughness": 0.35
     },
     "rig": {
+      "casing": "touring_coach",
+      "axleLayout": "6x2",
+      "cabinFlavour": "continental_teal",
+      "dashFlavour": "coach_glass_cockpit",
       "shell": {
         "length": 12.2,
         "width": 2.55,
@@ -167,7 +171,9 @@
       "engine": {
         "position": "rear",
         "model": "D2676LOH",
-        "displacementL": 12.8
+        "displacementL": 12.8,
+        "configuration": "I6_turbodiesel",
+        "cylinders": 6
       },
       "seats": 53,
       "instruments": [
@@ -350,7 +356,9 @@
           "attach": "bolted",
           "material": "plastic"
         }
-      ]
+      ],
+      "chassisType": "integral_spaceframe",
+      "suspensionType": "full_air_ecass"
     },
     "liveries": [
       {
@@ -365,6 +373,8 @@
           80,
           160
         ],
+        "pattern": "touring_sweep",
+        "cabinFlavour": "continental_teal",
         "plate": "KDD 521E",
         "company": "INTERCITY 0730 707 530",
         "price": 0
@@ -381,6 +391,8 @@
           30,
           40
         ],
+        "pattern": "touring_sweep",
+        "cabinFlavour": "executive_blue",
         "plate": "KDD 522F",
         "company": "SWISS EXPRESS",
         "price": 30000
@@ -397,6 +409,8 @@
           180,
           60
         ],
+        "pattern": "crimson_night",
+        "cabinFlavour": "crimson_lounge",
         "plate": "KDD 523G",
         "company": "NIGHT OWL",
         "price": 36000

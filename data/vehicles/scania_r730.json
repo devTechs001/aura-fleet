@@ -1,5 +1,5 @@
 {
-  "name": "V8 Flagship R730",
+  "name": "Scania 880S Super V8",
   "class": "truck",
   "description": "Premium V8 flagship \u2014 high-value cargo and VIP logistics.",
   "body": {
@@ -14,15 +14,21 @@
       "roughness": 0.55
     },
     "rig": {
+      "casing": "scania_s_nextgen",
+      "axleLayout": "4x2",
+      "cabinFlavour": "truck_ergonomic",
+      "dashFlavour": "heavy_truck_midi",
       "shell": {
         "length": 8.4,
         "width": 2.5,
-        "height": 3.1
+        "height": 3.55
       },
       "engine": {
-        "position": "front",
-        "model": "D2666OF",
-        "displacementL": 12.1
+        "position": "cab_over",
+        "model": "Scania DC16 90deg V8",
+        "displacementL": 16.4,
+        "configuration": "V8_turbodiesel",
+        "cylinders": 8
       },
       "seats": 3,
       "instruments": [
@@ -174,7 +180,9 @@
           "attach": "bolted",
           "material": "plastic"
         }
-      ]
+      ],
+      "chassisType": "ladder_heavy",
+      "suspensionType": "full_air_ecass"
     },
     "liveries": [
       {
@@ -189,6 +197,7 @@
           175,
           55
         ],
+        "pattern": "v_spear",
         "plate": "KCY 402J",
         "company": "EAGLE HAULAGE",
         "price": 45000
@@ -205,16 +214,34 @@
           20,
           20
         ],
+        "pattern": "v_spear",
         "plate": "KCY 403J",
         "company": "V8 POWER",
         "price": 38000
+      },
+      {
+        "name": "880S L.VAD Super",
+        "rgb": [
+          210,
+          200,
+          184
+        ],
+        "accent": [
+          24,
+          26,
+          30
+        ],
+        "pattern": "v_spear",
+        "plate": "KCY 880S",
+        "company": "L.VAD LOGISTICS #4",
+        "price": 0
       }
     ]
   },
   "audio": {
     "cylinders": 8,
     "turbo": true,
-    "exhaustNote": 0.95
+    "exhaustNote": 1.0
   },
   "chassis": {
     "massKg": 19000.0,
