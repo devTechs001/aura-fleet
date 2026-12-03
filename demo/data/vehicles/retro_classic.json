@@ -267,7 +267,10 @@
         }
       ],
       "chassisType": "ladder_heavy",
-      "suspensionType": "leaf_heavy_duty"
+      "suspensionType": "leaf_heavy_duty",
+      "hornStyle": "industrial_klaxon",
+      "engineVoice": "vintage_om352",
+      "brakeVoice": "vintage_air_drum"
     },
     "liveries": [
       {

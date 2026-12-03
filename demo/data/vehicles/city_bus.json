@@ -279,7 +279,10 @@
         }
       ],
       "chassisType": "low_floor_portal",
-      "suspensionType": "full_air_ecass"
+      "suspensionType": "full_air_ecass",
+      "hornStyle": "mercedes_dual_disc",
+      "engineVoice": "om470_i6",
+      "brakeVoice": "knorr_ebs_aquatarder"
     },
     "liveries": [
       {

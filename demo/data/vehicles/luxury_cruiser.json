@@ -281,7 +281,10 @@
         }
       ],
       "chassisType": "unibody_subframe",
-      "suspensionType": "double_wishbone_air"
+      "suspensionType": "double_wishbone_air",
+      "hornStyle": "mercedes_dual_disc",
+      "engineVoice": "mb_m256_i6",
+      "brakeVoice": "hydraulic_brembo"
     },
     "liveries": [
       {

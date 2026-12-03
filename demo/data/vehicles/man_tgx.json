@@ -182,7 +182,10 @@
         }
       ],
       "chassisType": "ladder_heavy",
-      "suspensionType": "parabolic_leaf_air"
+      "suspensionType": "parabolic_leaf_air",
+      "hornStyle": "hadley_train_triple",
+      "engineVoice": "man_d26",
+      "brakeVoice": "zf_intarder"
     },
     "liveries": [
       {

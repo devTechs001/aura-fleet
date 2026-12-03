@@ -349,7 +349,10 @@
         }
       ],
       "chassisType": "crane_carrier_box",
-      "suspensionType": "hydropneumatic"
+      "suspensionType": "hydropneumatic",
+      "hornStyle": "industrial_klaxon",
+      "engineVoice": "man_d26",
+      "brakeVoice": "zf_intarder"
     },
     "liveries": [
       {

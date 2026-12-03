@@ -117,6 +117,11 @@ public:
     }
     double playerMaxRpm() const { return playerParams_.drivetrain.maxRpm; }
     double playerIdleRpm() const { return playerParams_.drivetrain.idleRpm; }
+    double playerTrueRpm() const {
+        return std::min(player_.drivetrain.rpm,
+                        playerParams_.drivetrain.maxRpm * 1.04);
+    }
+    double playerLateralVel() const { return player_.v; }
     double playerMassKg() const { return playerParams_.mass; }
     double playerCgHeightM() const { return playerParams_.hcg; }
     double playerWheelRadiusM() const { return playerParams_.wheelRadius; }
@@ -214,6 +219,20 @@ public:
     // Auto headlights on/off (default on; manual switch still overrides).
     void setHeadlightAuto(bool on);
     bool headlightAuto() const { return cockpit_.lightsAuto; }
+    void setWeatherRain(double rain01) {
+        weather_.rain01 = std::clamp(rain01, 0.0, 1.0);
+        sky_ = world::computeSky(tod_, weather_.rain01);
+        weather_.darkness01 = sky_.darkness;
+    }
+    void setTimeOfDay(double hours, double dayLengthS = -1.0) {
+        while (hours < 0.0) hours += 24.0;
+        while (hours >= 24.0) hours -= 24.0;
+        tod_.hours = hours;
+        if (dayLengthS > 0.0) todCfg_.dayLengthS = dayLengthS;
+        sky_ = world::computeSky(tod_, weather_.rain01);
+        weather_.darkness01 = sky_.darkness;
+    }
+    double dayLengthSeconds() const { return todCfg_.dayLengthS; }
     int streetlightCount() const {
         return static_cast<int>(env_.streetlights.size());
     }
@@ -277,6 +296,13 @@ public:
     double engineDisplacement() const { return rig_.engineDisplacementL; }
     const char* chassisType() const { return rig_.chassisType.c_str(); }
     const char* suspensionType() const { return rig_.suspensionType.c_str(); }
+    const char* hornStyle() const { return rig_.hornStyle.c_str(); }
+    const char* engineVoice() const { return rig_.engineVoice.c_str(); }
+    const char* brakeVoice() const { return rig_.brakeVoice.c_str(); }
+    int vehicleHits() const { return vehicleHits_; }
+    void careerCredit(double eur, const std::string& label) {
+        if (eur > 0.0) career_.credit(eur, label, t_);
+    }
     int seatCount() const { return rig_.seats; }
     int instrumentCount() const {
         return static_cast<int>(rig_.instruments.size());
@@ -359,6 +385,8 @@ private:
     world::EnvironmentWorld env_;
     int treeHits_{0};
     int buildingHits_{0};
+    int vehicleHits_{0};
+    double vehicleHitCooldown_{0.0};
     int mudEntries_{0};
     int fordCrossings_{0};
     bool mudContact_{false};

@@ -113,7 +113,10 @@
         "configuration": "I4_turbodiesel",
         "cylinders": 4,
         "displacementL": 5.2
-      }
+      },
+      "hornStyle": "isuzu_safari_air",
+      "engineVoice": "isuzu_di",
+      "brakeVoice": "isuzu_exhaust_brake"
     },
     "liveries": [
       {

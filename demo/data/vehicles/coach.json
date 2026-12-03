@@ -358,7 +358,10 @@
         }
       ],
       "chassisType": "integral_spaceframe",
-      "suspensionType": "full_air_ecass"
+      "suspensionType": "full_air_ecass",
+      "hornStyle": "marco_melodic_fanfare",
+      "engineVoice": "cummins_isl",
+      "brakeVoice": "wabco_retarder"
     },
     "liveries": [
       {

@@ -280,7 +280,10 @@
         }
       ],
       "chassisType": "ladder_light",
-      "suspensionType": "coil_live_axle"
+      "suspensionType": "coil_live_axle",
+      "hornStyle": "isuzu_safari_air",
+      "engineVoice": "isuzu_di",
+      "brakeVoice": "hydraulic_brembo"
     },
     "liveries": [
       {

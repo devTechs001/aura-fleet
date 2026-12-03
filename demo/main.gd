@@ -49,10 +49,15 @@ var streetlights: Array = []
 var fleet_index := 4
 const FLEET_FILES := [
 	"res://data/vehicles/mercedes_tourismo.json",
+	"res://data/vehicles/volvo_9900.json",
+	"res://data/vehicles/man_lions_coach.json",
+	"res://data/vehicles/marcopolo_dd.json",
 	"res://data/vehicles/scania_touring.json",
+	"res://data/vehicles/yutong_zk6122.json",
 	"res://data/vehicles/speed_coach.json",
 	"res://data/vehicles/city_bus.json",
 	"res://data/vehicles/isuzu_mv123.json",
+	"res://data/vehicles/isuzu_frr_shuttle.json",
 	"res://data/vehicles/journey_midibus.json",
 	"res://data/vehicles/coach.json",
 	"res://data/vehicles/actros_mp4.json",

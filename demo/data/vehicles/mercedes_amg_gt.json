@@ -287,7 +287,10 @@
         }
       ],
       "chassisType": "unibody_subframe",
-      "suspensionType": "double_wishbone_air"
+      "suspensionType": "double_wishbone_air",
+      "hornStyle": "mercedes_dual_disc",
+      "engineVoice": "amg_m177_v8",
+      "brakeVoice": "hydraulic_brembo"
     },
     "liveries": [
       {

@@ -182,7 +182,10 @@
         }
       ],
       "chassisType": "ladder_heavy",
-      "suspensionType": "parabolic_leaf_air"
+      "suspensionType": "parabolic_leaf_air",
+      "hornStyle": "marco_melodic_fanfare",
+      "engineVoice": "volvo_d11",
+      "brakeVoice": "wabco_retarder"
     },
     "liveries": [
       {

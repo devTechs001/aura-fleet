@@ -1,0 +1,430 @@
+{
+  "name": "Isuzu FRR90 Executive Citi-Shuttle",
+  "class": "bus",
+  "description": "Isuzu FRR90 8.45m 33-seater commuter shuttle: front Isuzu 4HK1-TCC 5.2L high-boost I4 turbodiesel (155 kW / 706 Nm), 6-speed MZW6P synchromesh, pneumatic bi-fold passenger door, exhaust brake & heavy-duty parabolic suspension.",
+  "audio": {
+    "cylinders": 4,
+    "turbo": true,
+    "exhaustNote": 1.15
+  },
+  "chassis": {
+    "massKg": 8950.0,
+    "yawInertiaKgM2": 64000.0,
+    "cgToFrontAxleM": 2.55,
+    "cgToRearAxleM": 2.1,
+    "cgHeightM": 1.06,
+    "trackWidthM": 2.28
+  },
+  "wheels": {
+    "radiusM": 0.51,
+    "inertiaKgM2": 13.5,
+    "brakeTorqueFrontNm": 32000.0,
+    "brakeTorqueRearNm": 34000.0
+  },
+  "resistances": {
+    "dragAreaCdA": 6.4,
+    "rollingResistance": 0.007
+  },
+  "steering": {
+    "maxAngleDeg": 37.24147,
+    "rateDegPerS": 91.673247
+  },
+  "surface": {
+    "mu": 0.85
+  },
+  "safety": {
+    "absSlipTarget": 0.1,
+    "absSlipBand": 0.06,
+    "tcSlipTarget": 0.12,
+    "tcSlipBand": 0.06
+  },
+  "tires": {
+    "front": {
+      "stiffnessFactorBx": 12.0,
+      "shapeFactorCx": 1.65,
+      "curvatureFactorEx": -0.6,
+      "peakMuLongitudinal": 1.0,
+      "stiffnessFactorBy": 16.0,
+      "shapeFactorCy": 1.35,
+      "curvatureFactorEy": -0.6,
+      "peakMuLateral": 0.85,
+      "nominalLoadN": 72000.0,
+      "loadSensitivity": 0.3
+    },
+    "rear": {
+      "stiffnessFactorBx": 12.0,
+      "shapeFactorCx": 1.65,
+      "curvatureFactorEx": -0.6,
+      "peakMuLongitudinal": 1.0,
+      "stiffnessFactorBy": 16.0,
+      "shapeFactorCy": 1.35,
+      "curvatureFactorEy": -0.6,
+      "peakMuLateral": 0.85,
+      "nominalLoadN": 105000.0,
+      "loadSensitivity": 0.3
+    }
+  },
+  "thermal": {
+    "front": {
+      "ambientC": 25.0,
+      "optimalC": 85.0,
+      "windowC": 45.0,
+      "heatEfficiency": 0.1,
+      "thermalMassJPerK": 110000.0,
+      "coolingWPerK": 260.0,
+      "basePressureKPa": 850.0,
+      "baseTempC": 25.0,
+      "blowoutPressureKPa": 1450.0,
+      "blowoutTempC": 230.0,
+      "muMinAfterBlow": 0.35
+    },
+    "rear": {
+      "ambientC": 25.0,
+      "optimalC": 85.0,
+      "windowC": 45.0,
+      "heatEfficiency": 0.1,
+      "thermalMassJPerK": 120000.0,
+      "coolingWPerK": 260.0,
+      "basePressureKPa": 850.0,
+      "baseTempC": 25.0,
+      "blowoutPressureKPa": 1450.0,
+      "blowoutTempC": 230.0,
+      "muMinAfterBlow": 0.35
+    }
+  },
+  "drivetrain": {
+    "idleRpm": 700.0,
+    "maxRpm": 2600.0,
+    "shiftUpRpm": 2150.0,
+    "shiftDownRpm": 1250.0,
+    "shiftTimeS": 0.36,
+    "engineBrakeNm": 560.0,
+    "reverseRatio": 6.85,
+    "finalDrive": 4.33,
+    "efficiency": 0.92,
+    "gearRatios": [
+      6.61,
+      4.09,
+      2.54,
+      1.54,
+      1.0,
+      0.76
+    ],
+    "torqueCurve": [
+      [
+        650,
+        410
+      ],
+      [
+        1000,
+        580
+      ],
+      [
+        1400,
+        706
+      ],
+      [
+        1900,
+        706
+      ],
+      [
+        2250,
+        610
+      ],
+      [
+        2600,
+        440
+      ]
+    ]
+  },
+  "body": {
+    "paint": {
+      "name": "Super Metro Navy & Tangerine",
+      "rgb": [
+        22,
+        42,
+        92
+      ],
+      "metallic": 0.32,
+      "roughness": 0.34
+    },
+    "rig": {
+      "casing": "isuzu_shuttle",
+      "axleLayout": "4x2",
+      "cabinFlavour": "urban_transit",
+      "dashFlavour": "modern_blue_mfd",
+      "chassisType": "ladder_light",
+      "suspensionType": "parabolic_leaf_air",
+      "seats": 33,
+      "shell": {
+        "length": 8.45,
+        "width": 2.34,
+        "height": 3.08,
+        "casing": "isuzu_shuttle",
+        "axleLayout": "4x2"
+      },
+      "engine": {
+        "position": "front",
+        "model": "Isuzu 4HK1-TCC 5.2L I4",
+        "configuration": "I4_turbodiesel",
+        "cylinders": 4,
+        "displacementL": 5.2
+      },
+      "instruments": [
+        "speedo",
+        "tach",
+        "fuel",
+        "coolant",
+        "air1",
+        "air2"
+      ],
+      "parts": [
+        {
+          "kind": "panel",
+          "name": "side_left",
+          "x": 5.7,
+          "y": 1.24,
+          "w": 11.0,
+          "h": 1.2,
+          "attach": "welded",
+          "material": "painted"
+        },
+        {
+          "kind": "panel",
+          "name": "side_right",
+          "x": 5.7,
+          "y": -1.24,
+          "w": 11.0,
+          "h": 1.2,
+          "attach": "welded",
+          "material": "painted"
+        },
+        {
+          "kind": "door",
+          "name": "pax_door_front",
+          "x": 9.8,
+          "y": 1.24,
+          "w": 1.05,
+          "h": 2.05,
+          "attach": "hinged_front",
+          "material": "glass"
+        },
+        {
+          "kind": "door",
+          "name": "driver_door",
+          "x": 10.1,
+          "y": -1.24,
+          "w": 0.92,
+          "h": 1.75,
+          "attach": "hinged_front",
+          "material": "painted"
+        },
+        {
+          "kind": "mirror",
+          "name": "mirror_left",
+          "x": 11.2,
+          "y": 1.38,
+          "w": 0.34,
+          "h": 0.24,
+          "attach": "arm",
+          "material": "plastic"
+        },
+        {
+          "kind": "mirror",
+          "name": "mirror_right",
+          "x": 11.2,
+          "y": -1.38,
+          "w": 0.34,
+          "h": 0.24,
+          "attach": "arm",
+          "material": "plastic"
+        },
+        {
+          "kind": "hold",
+          "name": "hold_left_1",
+          "x": 5.8,
+          "y": 1.24,
+          "w": 1.9,
+          "h": 0.72,
+          "attach": "latched",
+          "material": "painted"
+        },
+        {
+          "kind": "hold",
+          "name": "hold_right_1",
+          "x": 5.8,
+          "y": -1.24,
+          "w": 1.9,
+          "h": 0.72,
+          "attach": "latched",
+          "material": "painted"
+        },
+        {
+          "kind": "wheel",
+          "name": "wheel_fl",
+          "x": 8.95,
+          "y": 1.02,
+          "w": 0.3,
+          "h": 1.02,
+          "attach": "bolted",
+          "material": "rubber"
+        },
+        {
+          "kind": "wheel",
+          "name": "wheel_fr",
+          "x": 8.95,
+          "y": -1.02,
+          "w": 0.3,
+          "h": 1.02,
+          "attach": "bolted",
+          "material": "rubber"
+        },
+        {
+          "kind": "wheel",
+          "name": "wheel_rl",
+          "x": 2.95,
+          "y": 1.02,
+          "w": 0.58,
+          "h": 1.02,
+          "attach": "bolted",
+          "material": "rubber"
+        },
+        {
+          "kind": "wheel",
+          "name": "wheel_rr",
+          "x": 2.95,
+          "y": -1.02,
+          "w": 0.58,
+          "h": 1.02,
+          "attach": "bolted",
+          "material": "rubber"
+        },
+        {
+          "kind": "windscreen",
+          "name": "windscreen",
+          "x": 11.28,
+          "y": 0.0,
+          "w": 0.14,
+          "h": 2.28,
+          "attach": "bonded",
+          "material": "glass"
+        }
+      ],
+      "hornStyle": "isuzu_safari_air",
+      "engineVoice": "isuzu_di",
+      "brakeVoice": "isuzu_exhaust_brake"
+    },
+    "liveries": [
+      {
+        "name": "Safari Gold Express",
+        "rgb": [
+          228,
+          172,
+          42
+        ],
+        "accent": [
+          24,
+          92,
+          52
+        ],
+        "pattern": "geo_spear",
+        "cabinFlavour": "safari_shuttle",
+        "plate": "KDS 620M",
+        "company": "ISUZU SAFARI LINE",
+        "priceEur": 0
+      },
+      {
+        "name": "Mombasa Coastal",
+        "rgb": [
+          238,
+          244,
+          248
+        ],
+        "accent": [
+          14,
+          138,
+          178
+        ],
+        "pattern": "curve_wave",
+        "cabinFlavour": "urban_transit",
+        "plate": "KDT 123B",
+        "company": "COASTAL SHUTTLE",
+        "priceEur": 950
+      },
+      {
+        "name": "Rift Valley Maroon",
+        "rgb": [
+          142,
+          26,
+          38
+        ],
+        "accent": [
+          236,
+          198,
+          84
+        ],
+        "pattern": "stripe",
+        "cabinFlavour": "safari_shuttle",
+        "plate": "KDU 880Z",
+        "company": "HIGHLAND EXPRESS",
+        "priceEur": 1350
+      }
+    ]
+  },
+  "liveries": [
+    {
+      "name": "Super Metro Navy & Tangerine",
+      "rgb": [
+        22,
+        42,
+        92
+      ],
+      "accent": [
+        249,
+        115,
+        22
+      ],
+      "pattern": "stripe",
+      "cabin": "urban_transit",
+      "plate": "KDS 330F",
+      "company": "SUPER METRO COMMUTER",
+      "price": 0
+    },
+    {
+      "name": "Highland Express White",
+      "rgb": [
+        241,
+        245,
+        249
+      ],
+      "accent": [
+        22,
+        163,
+        74
+      ],
+      "pattern": "chevron",
+      "cabin": "safari_shuttle",
+      "plate": "KDT 204N",
+      "company": "HIGHLAND SHUTTLE",
+      "price": 1400
+    },
+    {
+      "name": "Airport Executive Titanium",
+      "rgb": [
+        148,
+        163,
+        184
+      ],
+      "accent": [
+        14,
+        165,
+        233
+      ],
+      "pattern": "ribbon",
+      "cabin": "executive_blue",
+      "plate": "KDU 090A",
+      "company": "JKIA SKY SHUTTLE",
+      "price": 1850
+    }
+  ]
+}
