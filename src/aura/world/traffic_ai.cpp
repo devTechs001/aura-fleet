@@ -173,10 +173,10 @@ void stepTrafficAgent(const RoadNetwork& net, const Weather& weather,
     in.steer = std::clamp(delta / p.maxSteerAngle, -1.0, 1.0);
 
     // --- 5. surface mu + rolling resistance from the lane + weather ---------
-    // Phase 7.3: the effective surface blends the lane's base type with rain
+    // Phase 7.3: the effective surface blends the lane's base type with retained moisture
     // (dirt flips to mud); friction via muAxle, rolling resistance via
     // rollResistScale — the tire model does the rest.
-    const SurfacePoint surf = effectiveSurface(lane, weather.rain01);
+    const SurfacePoint surf = effectiveSurface(lane, weather.surfaceWetness01);
     st.muAxle[0] = surf.mu;
     st.muAxle[1] = surf.mu;
     st.rollResistScale = surf.rollScale;

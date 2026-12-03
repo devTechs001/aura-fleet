@@ -27,7 +27,7 @@ struct TrafficAgentState {
     int laneSwitches{0};
     bool initialized{false};
     // Carriageway sub-lane target (Phase 7.9c): + = left, 0 = centerline.
-    // Wide roads keep agents in the rightmost lane.
+    // The bridge chooses the configured outer travel lane.
     double lateralTarget{0.0};
 };
 

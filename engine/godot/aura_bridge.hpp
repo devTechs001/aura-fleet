@@ -262,6 +262,8 @@ public:
     // static_cast<int>(world::SurfaceType) for a lane's base surface.
     int laneSurface(int lane) const;
     double laneWidth(int lane) const;
+    bool leftHandTraffic() const { return net_.trafficSide == world::TrafficSide::Left; }
+    double laneTravelOffset(int lane) const;
     int laneLanes(int lane) const; // sub-lane count (carriageway)
     // Flat [x0, y0, ...] deck polyline for bridge `bridge`.
     std::vector<double> bridgePoly(int bridge, double stepM = 8.0) const;
@@ -576,6 +578,7 @@ public:
     void flyoverCenter(int i, double& x, double& y) const;
     double terminalYaw(int i) const;
     void terminalRoad(int i, double& x, double& y) const;
+    void terminalStop(int i, double& x, double& y) const;
     int siteCount() const { return static_cast<int>(env_.sites.size()); }
     void sitePose(int i, double& x, double& y, double& yaw) const;
     double siteLength(int i) const;

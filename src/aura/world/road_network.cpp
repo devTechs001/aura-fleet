@@ -236,6 +236,12 @@ bool loadRoadNetwork(const std::filesystem::path& path, RoadNetwork& out,
         return false;
     }
     try {
+        const std::string side = j.value("trafficSide", std::string("right"));
+        if (side != "left" && side != "right") {
+            error = "world JSON error: trafficSide must be left or right";
+            return false;
+        }
+        out.trafficSide = side == "left" ? TrafficSide::Left : TrafficSide::Right;
         out.lanes.clear();
         out.lights.clear();
         out.bridges.clear();

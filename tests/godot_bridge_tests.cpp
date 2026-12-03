@@ -188,3 +188,31 @@ AURA_TEST(bridge_flyover_ramp_deck_and_return_to_grade) {
     EXPECT_TRUE(descent);
     EXPECT_TRUE(returned);
 }
+
+AURA_TEST(left_hand_training_world_spawns_and_keeps_player_and_ai_left) {
+    engine::SimLoopBridge br;
+    world::RoadNetwork net;
+    std::string err;
+    const auto path = rt::paths::resolveData("worlds/kenya_training_loop.json");
+    EXPECT_TRUE(world::loadRoadNetwork(path, net, err));
+    EXPECT_TRUE(br.loadWorld(path, rt::paths::resolveData("vehicles/rigid_truck.json"),
+                             1, true, err));
+    EXPECT_TRUE(br.leftHandTraffic());
+    double x, y, yaw;
+    br.playerPose(x, y, yaw);
+    EXPECT_NEAR(net.projectToLane(0, x, y).lateral, br.laneTravelOffset(0), 1e-6);
+    br.agentPose(0, x, y, yaw);
+    EXPECT_NEAR(net.projectToLane(0, x, y).lateral, br.laneTravelOffset(0), 1e-6);
+    for (int i = 0; i < 60 * 5; ++i) br.stepFrame(1.0 / 60.0);
+    EXPECT_TRUE(br.agentLateral(0) > 3.0);
+    double tx, ty;
+    br.terminalPose(0, tx, ty);
+    EXPECT_TRUE(net.projectToLane(4, tx, ty).lateral > net.lane(4).width * 0.5);
+    br.terminalStop(0, tx, ty);
+    EXPECT_NEAR(net.projectToLane(4, tx, ty).lateral, br.laneTravelOffset(4), 1e-6);
+    for (int i = 0; i < br.pedCount(); ++i) {
+        br.pedPose(i, x, y, yaw);
+        // First terminal's pedestrians share its left-side sidewalk.
+        if (i < 8) EXPECT_TRUE(net.projectToLane(4, x, y).lateral > 0.0);
+    }
+}

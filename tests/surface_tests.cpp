@@ -208,3 +208,49 @@ AURA_TEST(bridge_rail_contains_the_truck_and_counts_grazes) {
     // Containment: clampLat = railOffset (2.75) - half truck width (1.25).
     EXPECT_TRUE(maxAbsLat <= 1.55);
 }
+
+AURA_TEST(surface_moisture_persists_after_rain_and_drives_player_grip) {
+    engine::SimLoopBridge br;
+    std::string err;
+    EXPECT_TRUE(br.loadWorld(rt::paths::resolveData("worlds/four_biome_loop.json"),
+                             rt::paths::resolveData("vehicles/rigid_truck.json"),
+                             0, true, err));
+    const double dryMu = br.surfaceMu();
+    br.setWeatherRain(1.0);
+    for (int i = 0; i < 60 * 30; ++i) br.stepFrame(1.0 / 60.0);
+    const double wetMu = br.surfaceMu();
+    const double wetness = br.surfaceWetness01();
+    EXPECT_TRUE(wetness > 0.8);
+    EXPECT_TRUE(wetMu < dryMu);
+    br.setWeatherRain(0.0);
+    br.stepFrame(1.0 / 60.0);
+    EXPECT_TRUE(br.surfaceWetness01() > 0.8);
+    EXPECT_TRUE(br.surfaceMu() < dryMu - 0.1);
+    EXPECT_TRUE(br.surfaceSpray() > 0.1);
+    for (int i = 0; i < 60 * 10; ++i) br.stepFrame(1.0 / 60.0);
+    EXPECT_TRUE(br.surfaceWetness01() < wetness);
+    EXPECT_TRUE(br.surfaceMu() > wetMu);
+    EXPECT_TRUE(br.surfaceMu() < dryMu);
+}
+
+AURA_TEST(traffic_grip_uses_retained_moisture_not_instant_rain) {
+    world::RoadNetwork net;
+    std::string err;
+    EXPECT_TRUE(world::loadRoadNetwork(
+        rt::paths::resolveData("worlds/four_biome_loop.json"), net, err));
+    world::Weather w;
+    w.rain01 = 0.0;
+    w.surfaceWetness01 = 0.8;
+    const sim::VehicleParams p = sim::defaultRigidTruck();
+    sim::VehicleState st = sim::makeVehicleState(p);
+    world::TrafficAgentState agent;
+    agent.lane = 0;
+    agent.s = 100.0;
+    const auto sm = net.sampleLane(0, agent.s);
+    st.x = sm.x; st.y = sm.y; st.yaw = sm.heading;
+    std::vector<world::TrafficAgentView> views{{0, agent.s, 0.0, p.a + p.b}};
+    world::TrafficAiTuning tune;
+    world::stepTrafficAgent(net, w, tune, views, 0, p, st, agent, 0.0, 0.001);
+    EXPECT_NEAR(st.muAxle[0], world::effectiveSurface(net.lane(0), 0.8).mu, 1e-9);
+    EXPECT_TRUE(st.muAxle[0] < net.lane(0).mu);
+}

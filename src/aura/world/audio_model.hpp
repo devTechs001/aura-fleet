@@ -130,7 +130,7 @@ inline AudioMix computeAudioMix(const sim::VehicleState& st,
     return m;
 }
 
-// Road noise layer: surface class + speed + rain (pure; the bridge feeds
+// Road noise layer: surface class + speed + surface moisture (pure; bridge feeds
 // the surface under the player).
 inline RoadNoise computeRoadNoise(SurfaceType surface, double speed,
                                   double rain01) {
@@ -138,7 +138,7 @@ inline RoadNoise computeRoadNoise(SurfaceType surface, double speed,
     const double v = std::clamp(speed, 0.0, 30.0);
     n.roughness = surfaceRoughness(surface); // single source of truth
     n.gain = std::clamp(v / 22.0, 0.0, 1.0) * (0.35 + 0.45 * n.roughness);
-    // Rain adds hiss on smooth surfaces (water film + spray).
+    // Surface moisture adds hiss on smooth surfaces (water film + spray).
     if (surface == SurfaceType::Asphalt || surface == SurfaceType::Sett) {
         n.gain = std::clamp(n.gain + 0.15 * std::clamp(rain01, 0.0, 1.0) *
                                       std::clamp(v / 22.0, 0.0, 1.0),

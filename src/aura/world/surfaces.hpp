@@ -79,7 +79,7 @@ inline SurfaceType surfaceFromString(const std::string& s) {
     return SurfaceType::Asphalt;
 }
 
-// Rain threshold where a dirt road counts as mud (type flip for rendering/
+// Moisture threshold where a dirt road counts as mud (type flip for rendering/
 // audio; friction blends continuously below it).
 constexpr double kDirtMudRain = 0.35;
 
@@ -95,7 +95,8 @@ struct SurfacePoint {
 
 // Effective surface for a lane whose dry mu / roll scales / dust / spray
 // were resolved from its base type at load time (see Lane). Dirt flips to
-// mud above kDirtMudRain; everything else blends linearly in rain01.
+// mud above kDirtMudRain; everything else blends linearly in moisture.
+// The caller supplies retained surface wetness, not instantaneous precipitation.
 template <typename LaneLike>
 SurfacePoint effectiveSurface(const LaneLike& lane, double rain01) {
     const double r = std::clamp(rain01, 0.0, 1.0);

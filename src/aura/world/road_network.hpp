@@ -27,6 +27,10 @@ struct StopLine {
     int group{0};     // traffic-light group controlling this stop line
 };
 
+// Side of the carriageway used by forward traffic. Lateral offsets use the
+// lane's left-positive normal; direction is relative to the authored path.
+enum class TrafficSide { Right, Left };
+
 // Phase 9: per-lane visual tone for the shells (dark expressway asphalt,
 // standard, rural/worn).
 enum class LaneTone { Standard, Dark, Rural };
@@ -66,6 +70,16 @@ struct BridgeSpan {
     std::string name;
     double railOffset{2.75}; // centerline -> rail [m]
 };
+
+// Outer travel lane center, assuming authored sub-lanes span the full width.
+// Single-track roads follow the center, regardless of traffic side.
+inline double travelLaneOffset(const Lane& lane, TrafficSide side, bool inner = false) {
+    if (lane.lanes <= 1) return 0.0;
+    const double laneWidth = lane.width / lane.lanes;
+    double offset = std::max(0.0, 0.5 * (lane.width - laneWidth));
+    if (inner && lane.lanes >= 4) offset = std::max(laneWidth * 0.5, offset - laneWidth);
+    return side == TrafficSide::Left ? offset : -offset;
+}
 
 // Standalone surface point for a base type (off-road grass etc.) — builds
 // the per-lane constants from the spec and blends with rain.
@@ -107,6 +121,7 @@ struct LaneProjection {
 
 class RoadNetwork {
 public:
+    TrafficSide trafficSide{TrafficSide::Right}; // absent JSON: legacy behavior
     std::vector<Lane> lanes;
     std::vector<TrafficLightGroup> lights;
     std::vector<BridgeSpan> bridges;

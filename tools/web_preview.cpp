@@ -140,8 +140,7 @@ struct Autopilot {
                 best = i;
             }
         }
-        // Aim point: walk look/5 segments forward AND offset into the right
-        // sub-lane so Autopilot holds proper lane discipline alongside AI.
+        // Aim at the configured outer travel lane alongside AI.
         const double look = std::clamp(9.0 + 0.85 * std::max(0.0, u), 10.0, 42.0);
         const bool closed =
             std::hypot(laneCache.front()[0] - laneCache.back()[0],
@@ -173,8 +172,7 @@ struct Autopilot {
             segDy = laneCache[seg][1] - laneCache[seg - 1][1];
         }
         const double segH = std::atan2(segDy, segDx);
-        const double lWidth = br.laneWidth(lane);
-        const double subLaneOff = -std::max(0.0, 0.5 * lWidth - 1.75);
+        const double subLaneOff = br.laneTravelOffset(lane);
         const double aimX = baseX - std::sin(segH) * subLaneOff;
         const double aimY = baseY + std::cos(segH) * subLaneOff;
         const double aimHeading = std::atan2(aimY - py, aimX - px);
@@ -185,7 +183,7 @@ struct Autopilot {
         const bool isPaxVeh = (pCls == "coach" || pCls == "bus");
         if (isPaxVeh && nextTermIdx >= 0 && nextTermIdx < br.terminalCount()) {
             double rx = 0.0, ry = 0.0;
-            br.terminalRoad(nextTermIdx, rx, ry);
+            br.terminalStop(nextTermIdx, rx, ry);
             const double d = std::hypot(rx - px, ry - py);
             const double stopEnv = std::max(18.0, u * u / (2.0 * 3.8));
             if (d < stopEnv) cruise = std::clamp((d - 3.0) * 0.30, 0.0, 3.2);
@@ -356,8 +354,11 @@ struct GameServer {
 
     void loadVehicle(const std::string& name) {
         std::string err;
+        const char* selectedWorld = std::getenv("AURA_WORLD");
+        const std::string worldPath = selectedWorld && std::string(selectedWorld) == "legacy"
+            ? "worlds/four_biome_loop.json" : "worlds/kenya_training_loop.json";
         if (!bridge.loadWorld(
-                rt::paths::resolveData("worlds/four_biome_loop.json"),
+                rt::paths::resolveData(worldPath),
                 rt::paths::resolveData(defPath(name)), 14, true, err)) {
             std::fprintf(stderr, "loadWorld(%s) failed: %s\n", name.c_str(),
                          err.c_str());
@@ -474,7 +475,7 @@ struct GameServer {
         double nearDist = 1e9;
         for (int t = 0; t < tCnt; ++t) {
             double rx = 0.0, ry = 0.0;
-            bridge.terminalRoad(t, rx, ry);
+            bridge.terminalStop(t, rx, ry);
             const double d = std::hypot(rx - px, ry - py);
             if (d < nearDist) {
                 nearDist = d;
@@ -482,6 +483,15 @@ struct GameServer {
             }
         }
         bool holdAutopilotForBoarding = false;
+        const bool boardingLeft = bridge.leftHandTraffic();
+        const auto boardingDoor = [&]() {
+            return boardingLeft ? bridge.cockpit().doorLeft : bridge.cockpit().doorRight;
+        };
+        const auto setBoardingDoor = [&](double value) {
+            bridge.setCockpitTargets(boardingLeft ? value : -1.0,
+                                     boardingLeft ? -1.0 : value,
+                                     -1, -1, -1, false, false, false);
+        };
         if (isPaxVeh && nearTerm >= 0 && nearDist < 18.0) {
             // Reset serviced latch once we leave a terminal (> 34 m away)
             if (std::fabs(uNow) < 0.85 && nearTerm != lastServicedTerm) {
@@ -491,10 +501,9 @@ struct GameServer {
                     paxBoardedThisStop = 0;
                     paxStepTimer = 0.45;
                 }
-                if (autopilotEnabled && bridge.cockpit().doorRight < 0.5 &&
+                if (autopilotEnabled && boardingDoor() < 0.5 &&
                     !autoDoorOpened) {
-                    bridge.setCockpitTargets(-1, 1.0, -1, -1, -1, false, false,
-                                             false);
+                    setBoardingDoor(1.0);
                     autoDoorOpened = true;
                 }
                 const int cap = std::max(1, bridge.seatCount());
@@ -504,7 +513,7 @@ struct GameServer {
                     (qWait > 0 && paxOnboard < cap && paxBoardedThisStop < 14);
                 if (moreWork) {
                     holdAutopilotForBoarding = true;
-                    if (bridge.cockpit().doorRight > 0.55) {
+                    if (boardingDoor() > 0.55) {
                         paxStepTimer -= dt;
                         if (paxStepTimer <= 0.0) {
                             if (paxToAlight > 0) {
@@ -529,9 +538,8 @@ struct GameServer {
                     lastServicedTerm = nearTerm;
                     activeTerm = -1;
                     if (tCnt > 0) nextTargetTerm = (nearTerm + 1) % tCnt;
-                    if (autoDoorOpened && bridge.cockpit().doorRight > 0.2) {
-                        bridge.setCockpitTargets(-1, 0.0, -1, -1, -1, false,
-                                                 false, false);
+                    if (autoDoorOpened && boardingDoor() > 0.2) {
+                        setBoardingDoor(0.0);
                         autoDoorOpened = false;
                     }
                 }
@@ -540,13 +548,12 @@ struct GameServer {
             activeTerm = -1;
             if (lastServicedTerm >= 0) {
                 double lrx = 0.0, lry = 0.0;
-                bridge.terminalRoad(lastServicedTerm, lrx, lry);
+                bridge.terminalStop(lastServicedTerm, lrx, lry);
                 if (std::hypot(lrx - px, lry - py) > 36.0)
                     lastServicedTerm = -1;
             }
             if (autoDoorOpened && std::fabs(uNow) > 1.2) {
-                bridge.setCockpitTargets(-1, 0.0, -1, -1, -1, false, false,
-                                         false);
+                setBoardingDoor(0.0);
                 autoDoorOpened = false;
             }
         }
@@ -631,7 +638,8 @@ struct GameServer {
     std::string worldJson() {
         std::lock_guard<std::mutex> lock(mtx);
         std::ostringstream o;
-        o << "{\"vehicle\":\"" << jsonEscape(vehicleName)
+        o << "{\"trafficSide\":\"" << (bridge.leftHandTraffic() ? "left" : "right")
+          << "\",\"vehicle\":\"" << jsonEscape(vehicleName)
           << "\",\"paint\":{\"r\":" << bridge.paintR()
           << ",\"g\":" << bridge.paintG()
           << ",\"b\":" << bridge.paintB() << "},\"lanes\":[";
@@ -844,7 +852,8 @@ struct GameServer {
         bridge.sunColor(sun);
         const int hh = static_cast<int>(h);
         const int mm = static_cast<int>((h - hh) * 60.0);
-        o << "{\"vehicle\":\"" << jsonEscape(vehicleName)
+        o << "{\"trafficSide\":\"" << (bridge.leftHandTraffic() ? "left" : "right")
+          << "\",\"vehicle\":\"" << jsonEscape(vehicleName)
           << "\",\"player\":{\"x\":" << px << ",\"y\":" << py
           << ",\"yaw\":" << pyaw << ",\"u\":" << bridge.playerSpeed()
           << ",\"v\":" << bridge.playerLateralVel()
