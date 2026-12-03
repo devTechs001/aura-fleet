@@ -407,6 +407,12 @@
         <button class="actBtn" data-cam="front"><span>Front Fascia</span><kbd>3</kbd></button>
         <button class="actBtn" data-cam="left"><span>Side Profile</span><kbd>5</kbd></button>
       </div>
+      <div class="secTitle">Scenic Viewpoints (vehicle continues driving)</div>
+      <div class="ctrlGrid3" id="viewpoints">
+        <button class="actBtn" data-viewpoint="0"><span>Highway Flyover</span></button>
+        <button class="actBtn" data-viewpoint="1"><span>Forest Road</span></button>
+        <button class="actBtn" data-viewpoint="2"><span>River Bridge</span></button>
+      </div>
       <div class="secTitle">Time of Day (Sun · Moon · Stars · Clouds)</div>
       <div class="ctrlGrid3" id="todBar">
         <button class="actBtn" data-tod="morning"><span>Morning</span></button>
@@ -907,6 +913,7 @@ let propShaftAngle = 0, fanSpinAngle = 0;
 let sprungPitch = 0, sprungRoll = 0, sprungHeave = 0, wiperPhase = 0;
 let xrayMode = false, explodedMode = false, explodeLerp = 0;
 let starPts = null, cloudGrp = null, boulevardLights = [];
+const windTrees = [];
 let tlPosts = [];
 let agentMeshes = [];
 const AGENT_COLS = [0xd6453a, 0x2b6cb0, 0x2f855a, 0xd8dee9, 0x6b46c1,
@@ -1093,64 +1100,32 @@ function ensureTermPaxPool(n) {
 let chasePos = null;
 // Camera modes: cockpit | chase | free360 | cabin | dash | mech | orbit
 let camMode = 'chase';
+let scenicIndex = 0;
+const scenicViews = [
+  { pos: [-300, 38, 690], target: [-188, 5, 600] },
+  { pos: [-710, 35, -130], target: [-800, 4, -200] },
+  { pos: [60, 40, -700], target: [150, 2, -600] }
+];
 let rmbDown = false;
 const orbit = { relYaw: Math.PI, pitch: 0.24, dist: 17 };
 const keys = {};
 const SURF_COL = [0x38414b, 0x4c4a45, 0xa08a62, 0x6e5335, 0x4a3826, 0x4e6b33];
 const ZONE_COL = [0x59d17a, 0xc678dd, 0xe0c45e, 0x5ea7e0, 0xe08a4e];
 
-// Procedural High-Detail Environment Textures (Grass, Aggregate Asphalt & Building Facades)
-function makeGrassTexture() {
-  const cv = document.createElement('canvas');
-  cv.width = 512; cv.height = 512;
-  const x = cv.getContext('2d');
-  x.fillStyle = '#2d4c25';
-  x.fillRect(0, 0, 512, 512);
-  // Subtle meadow turf bands + organic patches
-  for (let i = 0; i < 420; i++) {
-    const px = (i * 137) % 512, py = (i * 293) % 512, r = 14 + (i % 28);
-    x.fillStyle = (i % 3 === 0) ? 'rgba(62,98,44,0.22)' : (i % 3 === 1 ? 'rgba(34,62,28,0.24)' : 'rgba(84,112,52,0.16)');
-    x.beginPath(); x.arc(px, py, r, 0, Math.PI * 2); x.fill();
-  }
-  // Fine grass blade & clover micro-grain
-  for (let i = 0; i < 4200; i++) {
-    const bx = (i * 73 + (i % 19) * 11) % 512;
-    const by = (i * 151 + (i % 23) * 7) % 512;
-    x.fillStyle = (i % 4 === 0) ? '#467036' : (i % 4 === 1 ? '#243f1e' : '#385d2c');
-    x.fillRect(bx, by, 2, 4);
-  }
-  const tex = new THREE.CanvasTexture(cv);
+// Photographic CC0 albedo / normal maps are served locally by the preview.
+// Colour maps are sRGB; normal maps remain linear. See assets/environment/README.md.
+function environmentTexture(name, color, repeatX = 1, repeatY = 1) {
+  const tex = new THREE.TextureLoader().load('/environment/' + name);
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(96, 96);
+  tex.repeat.set(repeatX, repeatY);
+  tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  if (color) tex.encoding = THREE.sRGBEncoding;
   return tex;
 }
 
-function makeAsphaltTexture(baseHex, isRough) {
-  const cv = document.createElement('canvas');
-  cv.width = 512; cv.height = 512;
-  const x = cv.getContext('2d');
-  const c = new THREE.Color(baseHex);
-  x.fillStyle = `rgb(${Math.round(c.r * 255)},${Math.round(c.g * 255)},${Math.round(c.b * 255)})`;
-  x.fillRect(0, 0, 512, 512);
-  // Stone-matrix mineral aggregate speckle
-  for (let i = 0; i < 5200; i++) {
-    const ax = (i * 97 + (i % 31) * 13) % 512;
-    const ay = (i * 179 + (i % 37) * 9) % 512;
-    x.fillStyle = (i % 2 === 0) ? 'rgba(255,255,255,0.055)' : 'rgba(0,0,0,0.09)';
-    x.fillRect(ax, ay, isRough ? 3 : 2, isRough ? 3 : 2);
-  }
-  if (!isRough) {
-    // Subtle polished wheel-track wear lanes + crisp white edge shoulder lines
-    x.fillStyle = 'rgba(18,22,28,0.16)';
-    x.fillRect(110, 0, 86, 512);
-    x.fillRect(316, 0, 86, 512);
-    x.fillStyle = 'rgba(232,238,246,0.78)';
-    x.fillRect(10, 0, 10, 512);
-    x.fillRect(492, 0, 10, 512);
-  }
-  const tex = new THREE.CanvasTexture(cv);
-  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-  return tex;
+function detailNoise(n, salt = 0) {
+  const x = Math.sin(n * 127.1 + salt * 311.7) * 43758.5453123;
+  return x - Math.floor(x);
 }
 
 function makeFacadeTextures(kind) {
@@ -1265,13 +1240,48 @@ function buildWorld(w) {
   window._terminalWorld = w.terminals || [];
   window._roadStdMats = [];
 
-  // Lush procedural grass ground plane
+  // Photographic ground albedo and physical-looking fine surface relief.
   const ground = new THREE.Mesh(
       new THREE.PlaneGeometry(2800, 2800),
-      new THREE.MeshStandardMaterial({ map: makeGrassTexture(), roughness: 0.92, metalness: 0.02 }));
+      new THREE.MeshStandardMaterial({ map: environmentTexture('grass04_c.jpg', true, 350, 350),
+        roughness: 0.98, metalness: 0 }));
   ground.rotation.x = -Math.PI / 2;
   ground.position.y = -0.08;
   scene.add(ground);
+
+  // Woodland floor uses a second photographic ground type with a soft edge.
+  const maskCanvas = document.createElement('canvas'); maskCanvas.width = maskCanvas.height = 128;
+  const maskCtx = maskCanvas.getContext('2d');
+  const fade = maskCtx.createRadialGradient(64, 64, 20, 64, 64, 64);
+  fade.addColorStop(0, 'white'); fade.addColorStop(0.65, 'white'); fade.addColorStop(1, 'black');
+  maskCtx.fillStyle = fade; maskCtx.fillRect(0, 0, 128, 128);
+  const forestMat = new THREE.MeshStandardMaterial({
+    map: environmentTexture('grass01_c.jpg', true, 55, 55),
+    normalMap: environmentTexture('grass01_n.jpg', false, 55, 55),
+    normalScale: new THREE.Vector2(0.35, 0.35),
+    alphaMap: new THREE.CanvasTexture(maskCanvas), transparent: true, depthWrite: false, roughness: 1
+  });
+  const forestFloor = new THREE.Mesh(new THREE.PlaneGeometry(360, 680), forestMat);
+  forestFloor.rotation.x = -Math.PI / 2; forestFloor.position.set(-800, -0.075, 0); scene.add(forestFloor);
+
+  // Scenic distant ridges: presentation only, outside the road network.
+  // The simulation remains planar apart from authored bridges/flyovers.
+  const ridgeGeo = new THREE.PlaneGeometry(3400, 520, 120, 18);
+  const rp = ridgeGeo.attributes.position;
+  for (let i = 0; i < rp.count; i++) {
+    const x = rp.getX(i), z = rp.getY(i), depth = Math.max(0, (z + 260) / 520);
+    const crest = 52 + 32 * Math.sin(x * 0.004 + 0.7) + 19 * Math.sin(x * 0.011);
+    rp.setZ(i, Math.pow(Math.sin(depth * Math.PI * 0.5), 1.5) * Math.max(12, crest));
+  }
+  ridgeGeo.computeVertexNormals();
+  const ridgeMat = new THREE.MeshStandardMaterial({ color: 0x4d684a, roughness: 1, side: THREE.DoubleSide });
+  for (let i = 0; i < 4; i++) {
+    const ridge = new THREE.Mesh(ridgeGeo, ridgeMat);
+    ridge.rotation.set(-Math.PI / 2, 0, i * Math.PI / 2);
+    const angle = i * Math.PI / 2;
+    ridge.position.set(Math.sin(angle) * 1510, -0.075, Math.cos(angle) * 1510);
+    scene.add(ridge);
+  }
 
   // Shimmering rivers (below grade) + gravel riverbanks
   const riverMat = new THREE.MeshStandardMaterial({ color: 0x1d5f8a, roughness: 0.16, metalness: 0.55 });
@@ -1286,9 +1296,11 @@ function buildWorld(w) {
   const markMat = new THREE.MeshBasicMaterial({ color: 0xeef2f6, transparent: true, opacity: 0.68 });
   const yellowCenterMat = new THREE.MeshBasicMaterial({ color: 0xfacc15, transparent: true, opacity: 0.78 });
   const curbMat = new THREE.MeshStandardMaterial({ color: 0x9aa4b0, roughness: 0.75 });
-  const asphaltTexPaved = makeAsphaltTexture(0x363f49, false);
-  const asphaltTexExpress = makeAsphaltTexture(0x28303a, false);
-  const gravelTexRural = makeAsphaltTexture(0x7c6a50, true);
+  const asphaltTexPaved = environmentTexture('road01_c.jpg', true, 3, 1);
+  const asphaltNormal = environmentTexture('road01_n.jpg', false, 3, 1);
+  const gravelTexRural = environmentTexture('gravel01_c.jpg', true, 3, 1);
+  const gravelNormal = environmentTexture('gravel01_n.jpg', false, 3, 1);
+  const settTexture = environmentTexture('stone01_c.jpg', true, 3, 1);
 
   function offsetPts(pts, off) {
     return pts.map((p, i) => {
@@ -1320,9 +1332,12 @@ function buildWorld(w) {
     const fly = (w.flyovers || []).find(f => f[0] === li);
     const isRural = ln.surface >= 2 || ln.t === 2;
     const mat = new THREE.MeshStandardMaterial({
-      map: isRural ? gravelTexRural : (ln.t === 1 ? asphaltTexExpress : asphaltTexPaved),
-      roughness: isRural ? 0.92 : 0.76,
-      metalness: isRural ? 0.02 : 0.08
+      map: ln.surface === 1 ? settTexture : (isRural ? gravelTexRural : asphaltTexPaved),
+      normalMap: ln.surface === 1 ? null : (isRural ? gravelNormal : asphaltNormal),
+      normalScale: new THREE.Vector2(0.55, 0.55),
+      color: ln.surface === 3 ? 0xa68d6a : (ln.t === 1 ? 0xd1d8df : 0xffffff),
+      roughness: isRural ? 0.95 : 0.82,
+      metalness: 0
     });
     if (!isRural) window._roadStdMats.push(mat);
 
@@ -1344,6 +1359,20 @@ function buildWorld(w) {
     const runs = [elevated];
     for (const run of runs) {
       scene.add(ribbon(run, ln.w, 0, 0.0, { material: mat, uvScale: 0.09 }));
+      // Fine, intermittent wheel-path fatigue cracks; cosmetic only.
+      if (ln.surface === 0 && ln.t !== 1) {
+        const cracks = [];
+        for (let i = 12; i + 3 < run.length; i += 18) {
+          const side = (i % 36 ? 1 : -1), off = side * Math.min(ln.w * 0.25, 1.9);
+          for (let j = 0; j < 3; j++) {
+            const a = run[i+j], b = run[i+j+1], dx = b[0]-a[0], dy = b[1]-a[1], len = Math.hypot(dx,dy) || 1;
+            const oa = off + (detailNoise(i+j, li)-0.5)*0.12, ob = off + (detailNoise(i+j+1, li)-0.5)*0.12;
+            cracks.push(a[0]-dy/len*oa, a[3]+0.026, -(a[1]+dx/len*oa), b[0]-dy/len*ob, b[3]+0.026, -(b[1]+dx/len*ob));
+          }
+        }
+        const crackGeo = new THREE.BufferGeometry(); crackGeo.setAttribute('position', new THREE.Float32BufferAttribute(cracks, 3));
+        scene.add(new THREE.LineSegments(crackGeo, new THREE.LineBasicMaterial({ color: 0x121719, transparent: true, opacity: 0.48 })));
+      }
       // Raised granite road curbs on paved multi-lane corridors
       if (!isRural && ln.w >= 6.5) {
         scene.add(ribbon(offsetPts(run, ln.w / 2 + 0.24), 0.36, 0x9aa4b0, 0.055, { material: curbMat }));
@@ -1418,7 +1447,7 @@ function buildWorld(w) {
     for (let i = 0; i + 1 < b.deck.length; i += 2) deck.push([b.deck[i], b.deck[i + 1], 0, bridgeHeight(i / 2)]);
     for (let i = 0; i + 1 < b.railL.length; i += 2) rl.push([b.railL[i], b.railL[i + 1], 0, bridgeHeight(i / 2)]);
     for (let i = 0; i + 1 < b.railR.length; i += 2) rr.push([b.railR[i], b.railR[i + 1], 0, bridgeHeight(i / 2)]);
-    const brMat = new THREE.MeshStandardMaterial({ map: asphaltTexExpress, roughness: 0.7, metalness: 0.12 });
+    const brMat = new THREE.MeshStandardMaterial({ map: asphaltTexPaved, normalMap: asphaltNormal, roughness: 0.82, metalness: 0 });
     window._roadStdMats.push(brMat);
     scene.add(ribbon(deck, 7.6, 0x6b7078, 0.01, { material: brMat, uvScale: 0.09 }));
     scene.add(ribbon(rl, 0.28, 0xcbd5e1, 0.78, {}));
@@ -1482,28 +1511,95 @@ function buildWorld(w) {
     scene.add(ribbon(pts, 0.45, col, 0.05, {}));
   }
 
-  // Multi-canopy trees & rocks
-  const trunkG = new THREE.CylinderGeometry(0.20, 0.30, 2.4, 7);
-  const leafG = new THREE.ConeGeometry(1.7, 4.5, 8);
-  const ballG = new THREE.SphereGeometry(1.85, 9, 7);
-  const trunkM = new THREE.MeshStandardMaterial({ color: 0x4a3826, roughness: 0.9 });
-  const conifM = new THREE.MeshStandardMaterial({ color: 0x1d4022, roughness: 0.85 });
-  const leafM = new THREE.MeshStandardMaterial({ color: 0x2b5e2e, roughness: 0.82 });
-  for (const t of w.trees) {
+  // Vegetation uses the same tree positions and trunk radii as collision.
+  // Branches and crowns sway visually; trunks remain fixed collision obstacles.
+  const bark = new THREE.MeshStandardMaterial({ map: environmentTexture('wood01_c.jpg', true, 1, 2), color: 0x896c4f, roughness: 1 });
+  const foliage = [0x42683a, 0x537741, 0x345b33, 0x718552].map(c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.96, flatShading: true }));
+  const rockMat = new THREE.MeshStandardMaterial({ map: environmentTexture('rocks01_c.jpg', true), roughness: 1 });
+  const trunkG = new THREE.CylinderGeometry(0.75, 1, 1, 8);
+  const boughG = new THREE.CylinderGeometry(0.08, 0.18, 1, 6);
+  const leafG = new THREE.IcosahedronGeometry(1, 1);
+  const coneG = new THREE.ConeGeometry(1, 1, 9);
+  const ballG = new THREE.IcosahedronGeometry(1, 1);
+  for (let ti = 0; ti < w.trees.length; ti++) {
+    const t = w.trees[ti], seed = detailNoise(ti, 11), radius = t[3] || 0.45;
     if (t[2] === 2) {
-      const rock = new THREE.Mesh(ballG, new THREE.MeshStandardMaterial({ color: 0x5c636b, roughness: 0.92 }));
-      rock.position.set(t[0], 0.68, -t[1]); rock.scale.set(1.15, 0.68, 0.95);
-      scene.add(rock);
-    } else {
-      const tr = new THREE.Mesh(trunkG, trunkM);
-      tr.position.set(t[0], 1.2, -t[1]);
-      scene.add(tr);
-      const lm = t[2] === 1 ? conifM : leafM;
-      const shape = t[2] === 1 ? new THREE.Mesh(leafG, lm) : new THREE.Mesh(ballG, lm);
-      shape.position.set(t[0], t[2] === 1 ? 3.8 : 3.0, -t[1]);
-      scene.add(shape);
+      const rock = new THREE.Mesh(ballG, rockMat);
+      rock.position.set(t[0], radius * 0.65, -t[1]); rock.scale.set(radius, radius * 0.75, radius * 0.9); scene.add(rock); continue;
     }
+    const height = t[2] === 1 ? 7 + seed * 4 : 5.5 + seed * 3.2;
+    const group = new THREE.Group(); group.position.set(t[0], 0, -t[1]); scene.add(group);
+    const tr = new THREE.Mesh(trunkG, bark); tr.scale.set(radius, height * 0.67, radius); tr.position.y = height * 0.335; group.add(tr);
+    const crown = new THREE.Group(); crown.position.y = height * 0.52; group.add(crown);
+    if (t[2] === 1) {
+      for (let j = 0; j < 4; j++) {
+        const leaves = new THREE.Mesh(coneG, foliage[2]);
+        const width = 2.3 - j * 0.35; leaves.scale.set(width, height * 0.42, width);
+        leaves.position.y = j * height * 0.12; crown.add(leaves);
+      }
+    } else {
+      for (let j = 0; j < 7; j++) {
+        const ang = j * Math.PI * 2 / 7, len = 1.5 + detailNoise(ti * 9 + j, 4);
+        const branch = new THREE.Mesh(boughG, bark);
+        branch.scale.y = len; branch.position.set(Math.cos(ang) * len * 0.35, 0.3 + (j % 2) * 0.45, Math.sin(ang) * len * 0.35);
+        branch.rotation.set(Math.sin(ang) * 0.9, 0, -Math.cos(ang) * 0.9); crown.add(branch);
+        const leaves = new THREE.Mesh(leafG, foliage[(j + ti) % foliage.length]);
+        leaves.position.set(Math.cos(ang) * len * 0.75, 0.8 + (j % 3) * 0.38, Math.sin(ang) * len * 0.75);
+        leaves.scale.set(1.2 + seed * 0.4, 0.9, 1.15); crown.add(leaves);
+      }
+      const top = new THREE.Mesh(leafG, foliage[ti % foliage.length]); top.position.y = 2; top.scale.set(1.6, 1.2, 1.4); crown.add(top);
+    }
+    windTrees.push({ crown, phase: ti * 1.7 });
   }
+
+  // Instanced roadside tufts, with short mown verge and taller outer clumps.
+  // Check every candidate against nearby carriageways and building footprints.
+  const grid = new Map(), cell = 45;
+  function key(x, y) { return Math.floor(x / cell) + ',' + Math.floor(y / cell); }
+  for (const ln of w.lanes) for (const p of ln.pts) {
+    const k = key(p[0], p[1]); if (!grid.has(k)) grid.set(k, []); grid.get(k).push([p[0], p[1], ln.w / 2]);
+  }
+  function clearVerge(x, y) {
+    const gx = Math.floor(x / cell), gy = Math.floor(y / cell);
+    for (let ix = gx - 1; ix <= gx + 1; ix++) for (let iy = gy - 1; iy <= gy + 1; iy++) {
+      for (const p of grid.get(ix + ',' + iy) || []) if (Math.hypot(x - p[0], y - p[1]) < p[2] + 4.5) return false;
+    }
+    for (const b of w.buildings || []) if (Math.abs(x - b[0]) < b[2] / 2 + 2 && Math.abs(y - b[1]) < b[3] / 2 + 2) return false;
+    for (const m of [...(w.mudpits || []), ...(w.terrainPatches || [])])
+      if (Math.hypot(x - m[0], y - m[1]) < m[2] + 1) return false;
+    for (const river of w.rivers || []) for (let i = 0; i + 3 < river.length; i += 2) {
+      const ax = river[i], ay = river[i + 1], dx = river[i + 2] - ax, dy = river[i + 3] - ay;
+      const u = Math.max(0, Math.min(1, ((x-ax)*dx + (y-ay)*dy) / (dx*dx + dy*dy || 1)));
+      if (Math.hypot(x - ax - u*dx, y - ay - u*dy) < 8) return false;
+    }
+    return true;
+  }
+  const tuftG = new THREE.BufferGeometry();
+  // Two intersecting tapered blades, double-sided; local base at ground level.
+  tuftG.setAttribute('position', new THREE.Float32BufferAttribute([
+    -0.22,0,0, 0.22,0,0, 0.04,1,0, 0,0,-0.22, 0,0,0.22, 0.02,1,0.04
+  ], 3)); tuftG.setIndex([0,1,2,3,4,5]); tuftG.computeVertexNormals();
+  const tuftMat = new THREE.MeshStandardMaterial({ color: 0x819356, side: THREE.DoubleSide, roughness: 1 });
+  const placements = [];
+  for (let i = 0; i < 5200; i++) {
+    const lane = w.lanes[i % w.lanes.length], pts = lane.pts;
+    const index = Math.floor(detailNoise(i, 12) * Math.max(1, pts.length - 1));
+    const a = pts[index], b = pts[Math.min(index + 1, pts.length - 1)];
+    const dx = b[0]-a[0], dy = b[1]-a[1], len = Math.hypot(dx,dy) || 1;
+    const side = detailNoise(i, 31) < 0.5 ? -1 : 1;
+    const off = lane.w / 2 + 5 + 22 * detailNoise(i, 19);
+    const x = a[0] - dy / len * off * side, y = a[1] + dx / len * off * side;
+    if (clearVerge(x, y)) placements.push([x, y, off - lane.w/2, i]);
+  }
+  const tufts = new THREE.InstancedMesh(tuftG, tuftMat, placements.length);
+  const dummy = new THREE.Object3D(), color = new THREE.Color();
+  placements.forEach(([x,y,off,i], idx) => {
+    const h = (off < 9 ? 0.13 : 0.3) + detailNoise(i, 5) * (off < 9 ? 0.18 : 0.55);
+    dummy.position.set(x, 0, -y); dummy.rotation.set(0, detailNoise(i, 8) * Math.PI, 0);
+    dummy.scale.set(0.6 + detailNoise(i, 6), h, 0.6 + detailNoise(i, 7)); dummy.updateMatrix(); tufts.setMatrixAt(idx, dummy.matrix);
+    color.setHSL(0.20 + detailNoise(i, 1) * 0.10, 0.32 + detailNoise(i, 2) * 0.14, 0.23 + detailNoise(i, 3) * 0.15); tufts.setColorAt(idx, color);
+  });
+  scene.add(tufts);
 
   // Celestial Sky: Glowing Sun Disc, Cratered Illuminated Moon, 800 Stars, Volumetric 3D Clouds & Rain!
   {
@@ -1574,7 +1670,20 @@ function buildWorld(w) {
       }
       cl.position.set(-1050 + ((i * 211) % 2100), 108 + (i % 4) * 18, -850 + ((i * 347) % 1700));
       cl.userData.spd = 1.4 + (i % 5) * 0.55;
+      cl.userData.type = 'cumulus';
       cloudGrp.add(cl);
+    }
+    // Layered rain cloud banks (stylized in-scene, not literal cloud altitude).
+    const overcastMat = new THREE.MeshLambertMaterial({ color: 0x9caab5, transparent: true, opacity: 0.8, fog: false, depthWrite: false });
+    window._overcastMat = overcastMat;
+    for (let i = 0; i < 28; i++) {
+      const bank = new THREE.Group();
+      const m = new THREE.Mesh(puffGeo, overcastMat);
+      m.scale.set(100 + (i % 4) * 20, 16 + (i % 3) * 7, 85 + (i % 5) * 10);
+      bank.add(m);
+      bank.position.set(-1050 + ((i * 307) % 2100), 160 + (i % 3) * 14, -850 + ((i * 433) % 1700));
+      bank.userData.spd = 1.0 + (i % 5) * 0.3; bank.userData.type = 'layer';
+      cloudGrp.add(bank);
     }
     scene.add(cloudGrp);
 
@@ -1900,11 +2009,14 @@ function buildWorld(w) {
 
   // Potholes
   const potholeMat = new THREE.MeshLambertMaterial({ color: 0x23272c });
+  window._puddleMat = new THREE.MeshStandardMaterial({ color: 0x637987, roughness: 0.18, transparent: true, opacity: 0, depthWrite: false });
   for (const ph of w.potholes || []) {
     const d = new THREE.Mesh(new THREE.CircleGeometry(ph[2] * 0.7, 12), potholeMat);
     d.rotation.x = -Math.PI / 2;
     d.position.set(ph[0], 0.03, -ph[1]);
     scene.add(d);
+    const puddle = new THREE.Mesh(new THREE.CircleGeometry(ph[2] * 0.52, 16), window._puddleMat);
+    puddle.rotation.x = -Math.PI / 2; puddle.position.set(ph[0], 0.04, -ph[1]); scene.add(puddle);
   }
 
   // Construction sites
@@ -1968,6 +2080,17 @@ function buildWorld(w) {
     scene.add(g);
   }
 
+  // Authored, physics-backed off-road sand and rocky patches.
+  // Sand uses a warm-tinted fine-aggregate photograph until a dedicated scan is available.
+  const patchMats = {
+    6: new THREE.MeshStandardMaterial({ map: environmentTexture('gravel01_c.jpg', true, 14, 14), color: 0xcbb388, roughness: 1 }),
+    7: new THREE.MeshStandardMaterial({ map: environmentTexture('rocks01_c.jpg', true, 9, 9), color: 0xb3aa99, roughness: 1 })
+  };
+  for (const p of w.terrainPatches || []) {
+    const patch = new THREE.Mesh(new THREE.CircleGeometry(p[2], 64), patchMats[p[3]]);
+    patch.rotation.x = -Math.PI / 2; patch.position.set(p[0], -0.065, -p[1]); scene.add(patch);
+  }
+
   // Mud pits & Fords
   const mudMat = new THREE.MeshLambertMaterial({ color: 0x3d2f20 });
   for (const mp of w.mudpits || []) {
@@ -2011,6 +2134,8 @@ function buildWorld(w) {
   });
   window._wallMats = wallMats;
   const roofCapM = new THREE.MeshStandardMaterial({ color: 0x2c3540, roughness: 0.78 });
+  const foundationMat = new THREE.MeshStandardMaterial({ map: environmentTexture('stone01_c.jpg', true, 2, 1), color: 0xb3b0a5, roughness: 1 });
+  const doorMat = new THREE.MeshStandardMaterial({ color: 0x353d42, roughness: 0.75, metalness: 0.12 });
   const beaconRedM = new THREE.MeshBasicMaterial({ color: 0xef4444 });
   const boxG = new THREE.BoxGeometry(1, 1, 1);
   for (let bi = 0; bi < w.buildings.length; bi++) {
@@ -2022,6 +2147,13 @@ function buildWorld(w) {
     mesh.scale.set(b[2], height, b[3]);
     mesh.position.set(b[0], height / 2, -b[1]);
     scene.add(mesh);
+    // A plinth and recessed-looking entrance provide scale without changing the
+    // authoritative rectangular collision footprint.
+    const foundation = new THREE.Mesh(boxG, foundationMat);
+    foundation.scale.set(b[2], 0.42, b[3]); foundation.position.set(b[0], 0.21, -b[1]); scene.add(foundation);
+    const door = new THREE.Mesh(boxG, doorMat);
+    door.scale.set(kind === 1 ? 3.2 : 1.4, kind === 1 ? 2.6 : 2.25, 0.08);
+    door.position.set(b[0], door.scale.y * 0.5, -b[1] + b[3] * 0.5 + 0.05); scene.add(door);
     // Parapet cornice + rooftop mechanical penthouse & aviation beacon on tall towers
     const cap = new THREE.Mesh(boxG, roofCapM);
     cap.scale.set(b[2] + 0.35, 0.35, b[3] + 0.35);
@@ -4504,6 +4636,10 @@ function update(stateNow, pose, dt) {
     const bOp = (tod.dark || 0) > 0.22 ? Math.min(0.95, 0.25 + (tod.dark || 0) * 0.85) : 0.12;
     for (const bm of boulevardLights) bm.opacity = bOp;
   }
+  for (const tree of windTrees) {
+    tree.crown.rotation.z = Math.sin(animClock * (0.55 + rainAmt * 0.45) + tree.phase) * (0.012 + rainAmt * 0.024);
+    tree.crown.rotation.x = Math.sin(animClock * 0.41 + tree.phase) * (0.008 + rainAmt * 0.012);
+  }
   if (cloudGrp && window._cloudMat) {
     const phase = tod.phase || 'MIDDAY';
     const isGolden = phase === 'MORNING' || phase === 'EVENING' || phase === 'DAWN' || phase === 'DUSK';
@@ -4514,17 +4650,24 @@ function update(stateNow, pose, dt) {
     if (rainAmt > 0.1) cTarget.lerp(new THREE.Color(0x334155), Math.min(1, rainAmt * 0.85));
     window._cloudMat.color.copy(cTarget);
     window._cloudMat.opacity = isNight ? (0.34 + rainAmt * 0.35) : (0.68 + rainAmt * 0.22);
+    cloudGrp.position.set(rx, 0, -ry);
+    const regime = (stateNow.weather && stateNow.weather.cloud) || 'cumulus';
+    if (window._overcastMat) {
+      window._overcastMat.color.copy(cTarget);
+      window._overcastMat.opacity = regime === 'nimbostratus' ? 0.91 : 0.65;
+    }
     cloudGrp.children.forEach((cl) => {
+      cl.visible = cl.userData.type === 'layer' ? regime !== 'cumulus' : regime !== 'nimbostratus';
       cl.position.x += cl.userData.spd * (1 + rainAmt * 1.4) * dt;
       if (cl.position.x > 1080) cl.position.x = -1080;
     });
   }
+  if (window._puddleMat) window._puddleMat.opacity = Math.min(0.65, ((stateNow.weather && stateNow.weather.wetness) || 0) * 0.85);
   if (window._roadStdMats) {
-    const wetRough = 0.76 - rainAmt * 0.56;
-    const wetMetal = 0.08 + rainAmt * 0.36;
+    const wetness = (stateNow.weather && stateNow.weather.wetness) || 0;
     for (const rm of window._roadStdMats) {
-      rm.roughness = wetRough;
-      rm.metalness = wetMetal;
+      rm.roughness = 0.82 - wetness * 0.48;
+      rm.metalness = 0;
     }
   }
   if (window._lampMat)
@@ -4540,7 +4683,10 @@ function update(stateNow, pose, dt) {
   const cpPose = (vehParts && vehParts.cockpitPose) || {
     eyeX: rig.len / 2 - 1.4, eyeY: 2.26, seatSide: -0.48, dashX: rig.len / 2 - 0.72, dashY: 1.72
   };
-  if (camMode === 'orbit' || camMode === 'free360' || rmbDown) {
+  if (camMode === 'scenic' && !rmbDown) {
+    const view = scenicViews[scenicIndex];
+    camera.position.set(...view.pos); camera.lookAt(...view.target); camera.fov = 54;
+  } else if (camMode === 'orbit' || camMode === 'free360' || rmbDown) {
     const a = ryaw + orbit.relYaw;
     const cp = Math.cos(orbit.pitch), sp = Math.sin(orbit.pitch);
     const offs = new THREE.Vector3(Math.cos(a) * cp, sp, -Math.sin(a) * cp).multiplyScalar(orbit.dist);
@@ -4636,7 +4782,7 @@ function updateRain(dt, rx, ry, ryaw, uVel) {
       for (let i = 0; i < arr.length; i += 6) {
         arr[i + 1] -= fall;
         arr[i + 4] -= fall;
-        if (arr[i + 4] < -0.5) {
+        if (arr[i + 4] < cam.y - 12 || Math.abs(arr[i] - cam.x) > 50 || Math.abs(arr[i + 2] - cam.z) > 50) {
           const nx = cam.x + (Math.random() - 0.5) * 86;
           const ny = cam.y + 22 + Math.random() * 14;
           const nz = cam.z + (Math.random() - 0.5) * 86;
@@ -5026,7 +5172,7 @@ function updateHud() {
     const p = state.player;
     const paxLine = pax ? ` · Pax Onboard: <b>${pax.onboard}/${pax.cap}</b> (€${Math.round(pax.fareTotal || 0)} fares)` : '';
     envEl.innerHTML =
-      `Phase: <b>${t.phase} (${hh}:${mm})</b> · Surface: <b>${state.surf.n}</b> (μ=${state.surf.mu.toFixed(2)}) · Rain: <b>${rainPct}%</b> · Vis: <b>${Math.round(t.vis * 100)}%</b><br>` +
+      `Phase: <b>${t.phase} (${hh}:${mm})</b> · Surface: <b>${state.surf.n}</b> (μ=${state.surf.mu.toFixed(2)}) · Rain: <b>${rainPct}%</b> · Clouds: <b>${(state.weather && state.weather.cloud) || 'cumulus'}</b> · Surface wetness: <b>${Math.round(((state.weather && state.weather.wetness) || 0) * 100)}%</b> · Vis: <b>${Math.round(t.vis * 100)}%</b><br>` +
       `Wheel ω (F / R): <b>${(p.wSpinF || 0).toFixed(1)}</b> / <b>${(p.wSpin || 0).toFixed(1)} rad/s</b> · Torque: <b>${Math.round(p.wTorque || 0)} Nm</b> · Contacts: <b>${p.vehHits || 0}</b>${paxLine}<br>` +
       `Elevation: <b>${(p.elevation || 0).toFixed(2)} m</b> · Grade: <b>${((p.slope || 0) * 100).toFixed(1)}%</b> · Tyres: <b>${(p.tirePressure || []).map(v => Math.round(v)).join(" / ")} kPa</b> · Firing: <b>${(p.firingHz || 0).toFixed(1)} Hz</b><br>` +
       `Axle Loads (F / R): <b>${((p.fzF || 0) / 1000).toFixed(1)}</b> / <b>${((p.fzR || 0) / 1000).toFixed(1)} kN</b> · Accel (Long / Lat): <b>${(p.ax || 0).toFixed(2)}</b> / <b>${(p.ay || 0).toFixed(2)} m/s²</b>`;
@@ -5223,6 +5369,7 @@ addEventListener('blur', () => {
 });
 
 function setView(preset) {
+  document.querySelectorAll('#viewpoints button').forEach(b => b.classList.remove('on'));
   document.querySelectorAll('#cambar button').forEach(b =>
       b.classList.toggle('on', b.dataset.cam === preset));
   if (['chase', 'cockpit', 'free360', 'cabin', 'dash', 'mech'].includes(preset)) {
@@ -5362,6 +5509,14 @@ document.querySelectorAll('#catChips button[data-cat]').forEach((b) => {
 });
 document.querySelectorAll('#cambar button[data-cam]').forEach((b) => {
   b.addEventListener('click', () => setView(b.dataset.cam));
+});
+document.querySelectorAll('#viewpoints button[data-viewpoint]').forEach(button => {
+  button.addEventListener('click', () => {
+    scenicIndex = Number(button.dataset.viewpoint); camMode = 'scenic';
+    document.querySelectorAll('#cambar button').forEach(b => b.classList.remove('on'));
+    document.querySelectorAll('#viewpoints button').forEach(b => b.classList.toggle('on', b === button));
+    syncGaugeHudVisibility();
+  });
 });
 $('bpModal').addEventListener('click', () => $('bpModal').classList.remove('open'));
 

@@ -23,9 +23,11 @@ enum class SurfaceType : int {
     Dirt = 3,
     Mud = 4,
     Grass = 5,  // off-road ground (fields, verges)
+    Sand = 6,   // loose sand (approximate off-road tuning)
+    Rock = 7,   // exposed rocky ground (approximate off-road tuning)
 };
 
-constexpr int kSurfaceTypeCount = 6;
+constexpr int kSurfaceTypeCount = 8;
 
 struct SurfaceSpec {
     const char* name;
@@ -49,6 +51,8 @@ constexpr SurfaceSpec kSurfaceSpecs[kSurfaceTypeCount] = {
     {"dirt",    0.60, 0.050, 0.75, 1.00, 0.75, 0.62, 1.60},
     {"mud",     0.35, 0.100, 0.00, 1.00, 0.50, 0.85, 1.20},
     {"grass",   0.55, 0.120, 0.15, 0.20, 0.90, 0.80, 1.30},
+    {"sand",    0.42, 0.100, 0.90, 0.20, 0.70, 0.90, 1.10},
+    {"rock",    0.65, 0.040, 0.45, 0.35, 0.95, 0.75, 1.15},
 };
 
 inline const SurfaceSpec& surfaceSpec(SurfaceType t) {
@@ -70,6 +74,8 @@ inline SurfaceType surfaceFromString(const std::string& s) {
     if (s == "dirt") return SurfaceType::Dirt;
     if (s == "mud") return SurfaceType::Mud;
     if (s == "grass") return SurfaceType::Grass;
+    if (s == "sand") return SurfaceType::Sand;
+    if (s == "rock") return SurfaceType::Rock;
     return SurfaceType::Asphalt;
 }
 

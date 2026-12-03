@@ -1190,6 +1190,28 @@
         "minOffset": 8,
         "maxOffset": 26,
         "kind": 0
+      },
+      {
+        "lane": 6,
+        "s0": 135,
+        "s1": 465,
+        "side": 1,
+        "count": 18,
+        "spread": 17,
+        "minOffset": 27,
+        "maxOffset": 52,
+        "kind": 1
+      },
+      {
+        "lane": 6,
+        "s0": 135,
+        "s1": 465,
+        "side": -1,
+        "count": 18,
+        "spread": 17,
+        "minOffset": 27,
+        "maxOffset": 52,
+        "kind": 1
       }
     ],
     "trees": [],
@@ -1406,6 +1428,20 @@
         "s0": 200.0,
         "s1": 320.0,
         "name": "Shortcut construction"
+      }
+    ],
+    "terrainPatches": [
+      {
+        "x": -320,
+        "y": -490,
+        "r": 42,
+        "surface": "sand"
+      },
+      {
+        "x": -710,
+        "y": 100,
+        "r": 40,
+        "surface": "rock"
       }
     ]
   }

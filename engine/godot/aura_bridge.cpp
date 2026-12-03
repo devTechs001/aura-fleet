@@ -172,6 +172,7 @@ bool SimLoopBridge::loadWorld(const std::string& worldJsonPath,
 void SimLoopBridge::stepFrame(double frameDt) {
     // Per-frame: advance the clock + compute the sky (drives darkness for
     // auto headlights, AI night speed, visibility; shell lighting rig).
+    world::stepWeatherExposure(weather_, frameDt);
     world::stepTimeOfDay(tod_, todCfg_, frameDt);
     sky_ = world::computeSky(tod_, weather_.rain01);
     weather_.darkness01 = sky_.darkness;
@@ -212,7 +213,8 @@ void SimLoopBridge::stepFrame(double frameDt) {
         const world::Lane& lane = net_.lane(playerLane_);
         if (bestD > 0.5 * lane.width + 0.5) {
             // Off the road: grass ground (measured field Crr).
-            surface_ = world::surfaceFromType(world::SurfaceType::Grass,
+            const auto* patch = world::terrainPatchAt(env_, player_.x, player_.y);
+            surface_ = world::surfaceFromType(patch ? patch->surface : world::SurfaceType::Grass,
                                               weather_.rain01);
         } else {
             surface_ = world::effectiveSurface(lane, weather_.rain01);
@@ -1534,6 +1536,11 @@ void SimLoopBridge::treePose(int tree, double& x, double& y) const {
 int SimLoopBridge::treeKind(int tree) const {
     if (tree < 0 || tree >= static_cast<int>(env_.trees.size())) return -1;
     return env_.trees[static_cast<std::size_t>(tree)].kind;
+}
+
+double SimLoopBridge::treeRadius(int tree) const {
+    if (tree < 0 || tree >= static_cast<int>(env_.trees.size())) return 0.0;
+    return env_.trees[static_cast<std::size_t>(tree)].trunkR;
 }
 
 std::vector<double> SimLoopBridge::riverPoly(int river) const {

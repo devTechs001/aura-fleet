@@ -69,6 +69,12 @@ struct MudPatch {
     double r{8.0}; // disc radius [m]
 };
 
+// Optional authored off-road contact patches. Roads take precedence.
+struct TerrainPatch {
+    double x{0.0}, y{0.0}, r{10.0};
+    SurfaceType surface{SurfaceType::Sand};
+};
+
 struct Ford {
     int lane{-1};
     double s0{0.0}, s1{0.0}; // lane arclength window (shallow water zone)
@@ -107,6 +113,7 @@ struct EnvironmentWorld {
     std::vector<RiverPath> rivers;
     std::vector<Streetlight> streetlights; // on sett/city lanes, 45 m grid
     std::vector<Building> buildings;       // cities + roadside (7.9b)
+    std::vector<TerrainPatch> terrainPatches; // sand / rock off-road areas
     std::vector<MudPatch> mudPatches;      // off-road mud (7.9d)
     std::vector<Ford> fords;               // shallow crossings (7.9d)
     std::vector<Pothole> potholes;         // rural ride quality (9)
@@ -128,6 +135,8 @@ const Building* buildingAt(const EnvironmentWorld& env, double x, double y,
                            double vehicleRadius);
 
 // Mud probe: disc test, nullptr when clear.
+const TerrainPatch* terrainPatchAt(const EnvironmentWorld& env, double x, double y);
+
 const MudPatch* mudAt(const EnvironmentWorld& env, double x, double y);
 
 // Ford probe: true when (lane, s) is inside an authored ford window.

@@ -25,8 +25,8 @@ AURA_TEST(environment_parses_and_generates_deterministically) {
         rt::paths::resolveData("worlds/four_biome_loop.json"), net, a, err));
     EXPECT_TRUE(world::loadEnvironment(
         rt::paths::resolveData("worlds/four_biome_loop.json"), net, b, err));
-    // 4 forest clusters x (14 + 14 + 12 + 10) = 50 generated trees.
-    EXPECT_NEAR(static_cast<double>(a.trees.size()), 50.0, 1e-9);
+    // Two additional deeper woodland clusters supplement the roadside trees.
+    EXPECT_NEAR(static_cast<double>(a.trees.size()), 86.0, 1e-9);
     // Deterministic: identical world on reload (no RNG).
     EXPECT_TRUE(a.trees.size() == b.trees.size());
     for (std::size_t i = 0; i < a.trees.size(); ++i) {
@@ -222,4 +222,22 @@ AURA_TEST(river_queries_and_tree_probes_pure_functions) {
     env.trees.push_back({10.0, 0.0, 0.45, 0});
     EXPECT_TRUE(world::treeAt(env, 10.0, 0.0, 1.9) != nullptr);
     EXPECT_TRUE(world::treeAt(env, 13.0, 0.0, 1.9) == nullptr); // 3 m away
+}
+
+AURA_TEST(weather_exposure_is_bounded_and_dries_gradually) {
+    world::Weather a, b;
+    a.rain01 = b.rain01 = 0.8;
+    world::stepWeatherExposure(a, 18.0);
+    for (int i = 0; i < 180; ++i) world::stepWeatherExposure(b, 0.1);
+    EXPECT_NEAR(a.surfaceWetness01, b.surfaceWetness01, 1e-9);
+    EXPECT_TRUE(a.surfaceWetness01 > 0.4 && a.surfaceWetness01 < 0.8);
+    a.rain01 = 0;
+    const double wet = a.surfaceWetness01;
+    world::stepWeatherExposure(a, 10);
+    EXPECT_TRUE(a.surfaceWetness01 < wet && a.surfaceWetness01 > wet * 0.9);
+    world::stepWeatherExposure(a, -1);
+    EXPECT_TRUE(a.surfaceWetness01 >= 0 && a.surfaceWetness01 <= 1);
+    EXPECT_TRUE(std::string(world::cloudRegime(0)) == "cumulus");
+    EXPECT_TRUE(std::string(world::cloudRegime(0.4)) == "stratocumulus");
+    EXPECT_TRUE(std::string(world::cloudRegime(0.9)) == "nimbostratus");
 }
