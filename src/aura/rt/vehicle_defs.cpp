@@ -24,6 +24,59 @@ struct Ctx {
     bool ok() const { return errors.empty(); }
 };
 
+template <std::size_t N>
+bool inSet(const std::string& val, const char* const (&allowed)[N]) {
+    for (std::size_t i = 0; i < N; ++i) {
+        if (val == allowed[i]) return true;
+    }
+    return false;
+}
+
+constexpr const char* kValidCasings[] = {
+    "generic",          "touring_coach",    "stealth_coach",
+    "city_transit",     "safari_midibus",   "scania_s_nextgen",
+    "daf_xf_space",     "renault_t_high",   "man_tgx_euro6",
+    "actros_mp4_giga",  "sleeper_6x4",      "retro_classic",
+    "crane_mobile",     "luxury_sedan",     "mercedes_tourismo",
+    "mercedes_citaro",  "scania_touring",   "isuzu_bus",
+    "sport_fastback",   "suv_4x4",
+};
+
+constexpr const char* kValidAxleLayouts[] = {"4x2", "6x2", "6x4", "8x4"};
+
+constexpr const char* kValidEngineConfigs[] = {
+    "I4_turbodiesel", "I6_turbodiesel", "V8_turbodiesel",
+    "I6_biturbo",     "V8_biturbo",
+};
+
+constexpr const char* kValidChassisTypes[] = {
+    "ladder_heavy",     "integral_spaceframe", "low_floor_portal",
+    "ladder_light",     "unibody_subframe",    "crane_carrier_box",
+};
+
+constexpr const char* kValidSuspensionTypes[] = {
+    "parabolic_leaf_air",  "full_air_ecass",  "leaf_heavy_duty",
+    "double_wishbone_air", "coil_live_axle",  "hydropneumatic",
+};
+
+constexpr const char* kValidCabinFlavours[] = {
+    "standard",         "continental_teal", "executive_blue",
+    "safari_shuttle",   "crimson_lounge",   "vip_onyx",
+    "urban_transit",    "truck_ergonomic",  "crane_ecos",
+    "luxury_wood_leather",
+};
+
+constexpr const char* kValidDashFlavours[] = {
+    "standard",          "modern_blue_mfd",   "crane_dual_ecos",
+    "luxury_walnut_chrono", "coach_glass_cockpit", "heavy_truck_midi",
+};
+
+constexpr const char* kValidLiveryPatterns[] = {
+    "stripe",           "v_spear",          "geo_spear",
+    "motorsport_diag",  "curve_wave",       "eagle_wing",
+    "touring_sweep",    "crimson_night",    "classic_two_tone",
+};
+
 bool numField(const json& j, const char* key, double& out, Ctx& c,
               bool required, double lo, double hi) {
     const std::string k(key);
@@ -80,10 +133,10 @@ void loadThermal(const json& j, sim::ThermalParams& t, Ctx& c) {
 }
 
 void loadDrivetrain(const json& j, sim::DrivetrainParams& d, Ctx& c) {
-    numField(j, "idleRpm", d.idleRpm, c, true, 300.0, 1200.0);
-    numField(j, "maxRpm", d.maxRpm, c, true, 1200.0, 4000.0);
-    numField(j, "shiftUpRpm", d.shiftUpRpm, c, false, 800.0, 4000.0);
-    numField(j, "shiftDownRpm", d.shiftDownRpm, c, false, 300.0, 4000.0);
+    numField(j, "idleRpm", d.idleRpm, c, true, 300.0, 1500.0);
+    numField(j, "maxRpm", d.maxRpm, c, true, 1200.0, 8500.0);
+    numField(j, "shiftUpRpm", d.shiftUpRpm, c, false, 800.0, 8500.0);
+    numField(j, "shiftDownRpm", d.shiftDownRpm, c, false, 300.0, 6000.0);
     numField(j, "shiftTimeS", d.shiftTime, c, false, 0.05, 3.0);
     numField(j, "engineBrakeNm", d.engineBrakeNm, c, false, 0.0, 8000.0);
     numField(j, "reverseRatio", d.reverseRatio, c, false, 1.0, 30.0);
@@ -144,8 +197,8 @@ void loadDrivetrain(const json& j, sim::DrivetrainParams& d, Ctx& c) {
                 }
                 const double rpm = knot[0].get<double>();
                 const double nm = knot[1].get<double>();
-                if (!(rpm >= 0.0 && rpm <= 5000.0) || !(nm >= 0.0 && nm <= 6000.0)) {
-                    c.err("torqueCurve: knot values out of range (rpm 0..5000, Nm 0..6000)");
+                if (!(rpm >= 0.0 && rpm <= 9000.0) || !(nm >= 0.0 && nm <= 6000.0)) {
+                    c.err("torqueCurve: knot values out of range (rpm 0..9000, Nm 0..6000)");
                     valuesOk = false;
                     break;
                 }
@@ -224,7 +277,7 @@ bool loadVehicleDef(const std::filesystem::path& path, VehicleDef& out, std::str
         if (j.contains("resistances") && j.at("resistances").is_object()) {
             const json& rs = j.at("resistances");
             c.path = "resistances.";
-            numField(rs, "dragAreaCdA", p.CdA, c, false, 1.0, 20.0);
+            numField(rs, "dragAreaCdA", p.CdA, c, false, 0.40, 20.0);
             numField(rs, "rollingResistance", p.rollResist, c, false, 0.001, 0.05);
         }
 
@@ -356,11 +409,54 @@ bool loadVehicleDef(const std::filesystem::path& path, VehicleDef& out, std::str
             }
 
             // Optional body.rig (Phase 7.8): casing, parts at attachment
-            // points, engine placement, dashboard instruments.
+            // points, engine placement, cabin interior & dashboard flavours.
             if (b.contains("rig") && b.at("rig").is_object()) {
                 const json& r = b.at("rig");
                 c.path = "body.rig.";
                 world::VehicleRig rig;
+                if (r.contains("casing")) {
+                    if (!r.at("casing").is_string()) {
+                        c.err("casing: must be a string");
+                    } else {
+                        const std::string cs = r.at("casing").get<std::string>();
+                        if (!inSet(cs, kValidCasings))
+                            c.err("casing: unknown casing '" + cs + "'");
+                        else rig.casing = cs;
+                    }
+                }
+                if (r.contains("axleLayout")) {
+                    if (!r.at("axleLayout").is_string()) {
+                        c.err("axleLayout: must be a string");
+                    } else {
+                        const std::string ax =
+                            r.at("axleLayout").get<std::string>();
+                        if (!inSet(ax, kValidAxleLayouts))
+                            c.err("axleLayout: must be 4x2|6x2|6x4|8x4");
+                        else rig.axleLayout = ax;
+                    }
+                }
+                if (r.contains("cabinFlavour")) {
+                    if (!r.at("cabinFlavour").is_string()) {
+                        c.err("cabinFlavour: must be a string");
+                    } else {
+                        const std::string cf =
+                            r.at("cabinFlavour").get<std::string>();
+                        if (!inSet(cf, kValidCabinFlavours))
+                            c.err("cabinFlavour: unknown flavour '" + cf + "'");
+                        else rig.cabinFlavour = cf;
+                    }
+                }
+                if (r.contains("dashFlavour")) {
+                    if (!r.at("dashFlavour").is_string()) {
+                        c.err("dashFlavour: must be a string");
+                    } else {
+                        const std::string df =
+                            r.at("dashFlavour").get<std::string>();
+                        if (!inSet(df, kValidDashFlavours))
+                            c.err("dashFlavour: unknown flavour '" + df + "'");
+                        else rig.dashFlavour = df;
+                    }
+                }
                 if (r.contains("shell") && r.at("shell").is_object()) {
                     const json& sh = r.at("shell");
                     const auto dim = [&](const char* k, double lo, double hi,
@@ -374,18 +470,78 @@ bool loadVehicleDef(const std::filesystem::path& path, VehicleDef& out, std::str
                     };
                     dim("length", 3.0, 30.0, rig.length);
                     dim("width", 1.5, 4.0, rig.width);
-                    dim("height", 1.5, 5.5, rig.height);
+                    dim("height", 1.2, 5.5, rig.height);
+                    if (sh.contains("casing")) {
+                        if (!sh.at("casing").is_string()) {
+                            c.err("shell.casing: must be a string");
+                        } else {
+                            const std::string cs =
+                                sh.at("casing").get<std::string>();
+                            if (!inSet(cs, kValidCasings))
+                                c.err("shell.casing: unknown casing '" + cs + "'");
+                            else rig.casing = cs;
+                        }
+                    }
+                    if (sh.contains("axleLayout")) {
+                        if (!sh.at("axleLayout").is_string()) {
+                            c.err("shell.axleLayout: must be a string");
+                        } else {
+                            const std::string ax =
+                                sh.at("axleLayout").get<std::string>();
+                            if (!inSet(ax, kValidAxleLayouts))
+                                c.err("shell.axleLayout: must be 4x2|6x2|6x4|8x4");
+                            else rig.axleLayout = ax;
+                        }
+                    }
+                }
+                if (r.contains("chassisType")) {
+                    if (!r.at("chassisType").is_string()) {
+                        c.err("chassisType: must be a string");
+                    } else {
+                        const std::string ct = r.at("chassisType").get<std::string>();
+                        if (!inSet(ct, kValidChassisTypes))
+                            c.err("chassisType: unknown '" + ct + "'");
+                        else rig.chassisType = ct;
+                    }
+                }
+                if (r.contains("suspensionType")) {
+                    if (!r.at("suspensionType").is_string()) {
+                        c.err("suspensionType: must be a string");
+                    } else {
+                        const std::string st = r.at("suspensionType").get<std::string>();
+                        if (!inSet(st, kValidSuspensionTypes))
+                            c.err("suspensionType: unknown '" + st + "'");
+                        else rig.suspensionType = st;
+                    }
                 }
                 if (r.contains("engine") && r.at("engine").is_object()) {
                     const json& e = r.at("engine");
                     if (e.contains("position")) {
                         const std::string pos = e.value("position", "front");
-                        if (pos != "front" && pos != "mid" && pos != "rear")
-                            c.err("engine.position: front|mid|rear");
+                        if (pos != "front" && pos != "mid" && pos != "rear" &&
+                            pos != "cab_over")
+                            c.err("engine.position: front|mid|rear|cab_over");
                         else rig.enginePosition = pos;
                     }
                     if (e.contains("model"))
                         rig.engineModel = e.value("model", rig.engineModel);
+                    if (e.contains("configuration")) {
+                        if (!e.at("configuration").is_string()) {
+                            c.err("engine.configuration: must be a string");
+                        } else {
+                            const std::string cfg =
+                                e.at("configuration").get<std::string>();
+                            if (!inSet(cfg, kValidEngineConfigs))
+                                c.err("engine.configuration: unknown '" + cfg + "'");
+                            else rig.engineConfig = cfg;
+                        }
+                    }
+                    if (e.contains("cylinders")) {
+                        const int cyl = e.value("cylinders", 6);
+                        if (cyl < 3 || cyl > 16)
+                            c.err("engine.cylinders: must be 3..16");
+                        else rig.engineCylinders = cyl;
+                    }
                     if (e.contains("displacementL")) {
                         const double d = e.value("displacementL", 8.9);
                         if (d < 1.0 || d > 20.0)
@@ -538,6 +694,34 @@ bool loadVehicleDef(const std::filesystem::path& path, VehicleDef& out, std::str
                             continue;
                         }
                     }
+                    if (lj.contains("pattern")) {
+                        if (!lj.at("pattern").is_string()) {
+                            c.err("livery.pattern: must be a string");
+                            continue;
+                        }
+                        const std::string pat =
+                            lj.at("pattern").get<std::string>();
+                        if (!inSet(pat, kValidLiveryPatterns)) {
+                            c.err("livery.pattern: unknown pattern '" + pat +
+                                  "'");
+                            continue;
+                        }
+                        livery.pattern = pat;
+                    }
+                    if (lj.contains("cabinFlavour")) {
+                        if (!lj.at("cabinFlavour").is_string()) {
+                            c.err("livery.cabinFlavour: must be a string");
+                            continue;
+                        }
+                        const std::string cf =
+                            lj.at("cabinFlavour").get<std::string>();
+                        if (!cf.empty() && !inSet(cf, kValidCabinFlavours)) {
+                            c.err("livery.cabinFlavour: unknown flavour '" +
+                                  cf + "'");
+                            continue;
+                        }
+                        livery.cabinFlavour = cf;
+                    }
                     if (lj.contains("plate")) {
                         const std::string pl = lj.value("plate", "");
                         if (pl.size() > 12) {
@@ -634,10 +818,12 @@ std::string summarizeVehicleDef(const VehicleDef& def) {
         peakNm = std::max(peakNm, nm);
         peakPowerW = std::max(peakPowerW, nm * rpm * core::kTwoPi / 60.0);
     }
-    char buf[192];
+    char buf[256];
     std::snprintf(buf, sizeof(buf),
-                  "%s | %s | %.0f kg | %d-speed | peak %.0f Nm / %.0f kW | brakes F/R %.0f/%.0f Nm",
-                  def.name.c_str(), def.vehicleClass.c_str(), def.params.mass,
+                  "%s | %s (%s, %s) | %.0f kg | %d-speed | peak %.0f Nm / %.0f kW | brakes F/R %.0f/%.0f Nm",
+                  def.name.c_str(), def.vehicleClass.c_str(),
+                  def.rig.casing.c_str(), def.rig.axleLayout.c_str(),
+                  def.params.mass,
                   static_cast<int>(d.gearRatios.size()), peakNm,
                   peakPowerW * d.efficiency / 1000.0, def.params.brakeTorqueFront,
                   def.params.brakeTorqueRear);

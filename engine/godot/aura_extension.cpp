@@ -186,17 +186,42 @@ protected:
                              &AuraSimLoop::getCameraShake);
         ClassDB::bind_method(D_METHOD("get_player_class"),
                              &AuraSimLoop::getPlayerClass);
-        // body rig (Phase 7.8)
+        // body rig (Phase 7.8 + casing/cabin/dash flavours)
+        ClassDB::bind_method(D_METHOD("get_vehicle_display_name"),
+                             &AuraSimLoop::getVehicleDisplayName);
         ClassDB::bind_method(D_METHOD("get_shell_length"),
                              &AuraSimLoop::getShellLength);
         ClassDB::bind_method(D_METHOD("get_shell_width"),
                              &AuraSimLoop::getShellWidth);
         ClassDB::bind_method(D_METHOD("get_shell_height"),
                              &AuraSimLoop::getShellHeight);
+        ClassDB::bind_method(D_METHOD("get_shell_casing"),
+                             &AuraSimLoop::getShellCasing);
+        ClassDB::bind_method(D_METHOD("get_axle_layout"),
+                             &AuraSimLoop::getAxleLayout);
+        ClassDB::bind_method(D_METHOD("get_cabin_flavour"),
+                             &AuraSimLoop::getCabinFlavour);
+        ClassDB::bind_method(D_METHOD("get_dash_flavour"),
+                             &AuraSimLoop::getDashFlavour);
+        ClassDB::bind_method(D_METHOD("get_livery_pattern"),
+                             &AuraSimLoop::getLiveryPattern);
         ClassDB::bind_method(D_METHOD("get_engine_position"),
                              &AuraSimLoop::getEnginePosition);
         ClassDB::bind_method(D_METHOD("get_engine_model"),
                              &AuraSimLoop::getEngineModel);
+        ClassDB::bind_method(D_METHOD("get_engine_config"),
+                             &AuraSimLoop::getEngineConfig);
+        ClassDB::bind_method(D_METHOD("get_chassis_type"),
+                             &AuraSimLoop::getChassisType);
+        ClassDB::bind_method(D_METHOD("get_suspension_type"),
+                             &AuraSimLoop::getSuspensionType);
+        ClassDB::bind_method(D_METHOD("set_drive_controls", "reverse",
+                                      "retarder", "diff_lock"),
+                             &AuraSimLoop::setDriveControls);
+        ClassDB::bind_method(D_METHOD("set_gear_mode", "mode"),
+                             &AuraSimLoop::setGearMode);
+        ClassDB::bind_method(D_METHOD("shift_manual_gear", "delta"),
+                             &AuraSimLoop::shiftManualGear);
         ClassDB::bind_method(D_METHOD("get_engine_displacement"),
                              &AuraSimLoop::getEngineDisplacement);
         ClassDB::bind_method(D_METHOD("get_seat_count"),
@@ -543,10 +568,20 @@ public:
         return String(bridge_.playerClass().c_str());
     }
 
-    // --- body rig (Phase 7.8) -------------------------------------------------
+    // --- body rig (Phase 7.8 + casing/cabin/dash flavours) -------------------
+    String getVehicleDisplayName() const {
+        return String(bridge_.vehicleDisplayName());
+    }
     double getShellLength() const { return bridge_.shellLength(); }
     double getShellWidth() const { return bridge_.shellWidth(); }
     double getShellHeight() const { return bridge_.shellHeight(); }
+    String getShellCasing() const { return String(bridge_.shellCasing()); }
+    String getAxleLayout() const { return String(bridge_.axleLayout()); }
+    String getCabinFlavour() const { return String(bridge_.cabinFlavour()); }
+    String getDashFlavour() const { return String(bridge_.dashFlavour()); }
+    String getLiveryPattern() const {
+        return String(bridge_.liveryPattern());
+    }
     String getEnginePosition() const {
         return String(bridge_.enginePosition());
     }
@@ -629,6 +664,20 @@ public:
     // --- player -------------------------------------------------------------
     void setPlayerInputs(double throttle, double brake, double steer) {
         bridge_.setPlayerInputs(throttle, brake, steer);
+    }
+    void setDriveControls(bool reverse, double retarder, bool diffLock) {
+        bridge_.setDriveControls(reverse, retarder, diffLock);
+    }
+    void setGearMode(int mode) { bridge_.setGearMode(mode); }
+    void shiftManualGear(int delta) { bridge_.shiftManualGear(delta); }
+    String getEngineConfig() const {
+        return String(bridge_.engineConfig());
+    }
+    String getChassisType() const {
+        return String(bridge_.chassisType());
+    }
+    String getSuspensionType() const {
+        return String(bridge_.suspensionType());
     }
     double getPlayerSpeed() const {
         return bridge_.hasPlayer() ? bridge_.playerSpeed() : 0.0;

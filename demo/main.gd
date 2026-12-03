@@ -39,12 +39,35 @@ var smoke_t := 0.0
 var smoke_phase := 0
 var paint := Color(0.93, 0.66, 0.23)
 var lane_surfaces: Array = []
+var lane_widths: Array = []
 var bridge_decks: Array = []
 var bridge_rails: Array = []
 var tree_poses: Array = []
 var tree_kinds: Array = []
 var river_polys: Array = []
 var streetlights: Array = []
+var fleet_index := 4
+const FLEET_FILES := [
+	"res://data/vehicles/mercedes_tourismo.json",
+	"res://data/vehicles/scania_touring.json",
+	"res://data/vehicles/speed_coach.json",
+	"res://data/vehicles/city_bus.json",
+	"res://data/vehicles/isuzu_mv123.json",
+	"res://data/vehicles/journey_midibus.json",
+	"res://data/vehicles/coach.json",
+	"res://data/vehicles/actros_mp4.json",
+	"res://data/vehicles/scania_r730.json",
+	"res://data/vehicles/man_tgx.json",
+	"res://data/vehicles/daf_xf.json",
+	"res://data/vehicles/renault_t.json",
+	"res://data/vehicles/sleeper_tractor.json",
+	"res://data/vehicles/rigid_truck.json",
+	"res://data/vehicles/retro_classic.json",
+	"res://data/vehicles/crane_utility.json",
+	"res://data/vehicles/luxury_cruiser.json",
+	"res://data/vehicles/mercedes_amg_gt.json",
+	"res://data/vehicles/isuzu_mux.json",
+]
 const SURFACE_COLORS := [
 	Color(0.24, 0.26, 0.30), # asphalt
 	Color(0.42, 0.40, 0.36), # sett (cobbles)
@@ -151,6 +174,23 @@ func _process(dt: float) -> void:
 	if smoke:
 		_smoke_tick(dt)
 
+func _unhandled_key_input(event: InputEvent) -> void:
+	if not loaded or smoke or not (event is InputEventKey) or not event.pressed or event.echo:
+		return
+	var ke := event as InputEventKey
+	if ke.keycode == KEY_BRACKETLEFT or ke.keycode == KEY_BRACKETRIGHT:
+		var delta := 1 if ke.keycode == KEY_BRACKETRIGHT else -1
+		fleet_index = posmod(fleet_index + delta, FLEET_FILES.size())
+		if sim.load_world("res://data/worlds/four_biome_loop.json",
+				FLEET_FILES[fleet_index], 6):
+			sim.set_livery(0)
+			paint = sim.get_paint_color()
+	elif ke.keycode == KEY_K:
+		var lc := sim.get_livery_count()
+		if lc > 0:
+			sim.set_livery((sim.get_livery_index() + 1) % lc)
+			paint = sim.get_paint_color()
+
 func _draw() -> void:
 	if not loaded:
 		return
@@ -199,8 +239,10 @@ func _draw() -> void:
 	var pos := Vector2(pp.x, -pp.y)
 	var fwd := Vector2(cos(yaw), -sin(yaw))
 	var right := Vector2(sin(yaw), cos(yaw))
-	var hl := TRUCK_LEN * 0.5
-	var hw := TRUCK_W * 0.5
+	var shell_len := maxf(4.5, sim.get_shell_length())
+	var shell_w := maxf(1.8, sim.get_shell_width())
+	var hl := shell_len * 0.5
+	var hw := shell_w * 0.5
 	var corners := PackedVector2Array([
 		pos + fwd * hl + right * hw, pos + fwd * hl - right * hw,
 		pos - fwd * hl - right * hw, pos - fwd * hl + right * hw,
@@ -216,7 +258,7 @@ func _draw() -> void:
 	_draw_body_rig(pos, fwd, right)
 	# Wipers working? Draw the swept arc when it is raining and they run.
 	if sim.get_audio_wiper_hz() > 0.0:
-		draw_arc(pos + fwd * (hl - 1.0), TRUCK_W * 1.6,
+		draw_arc(pos + fwd * (hl - 1.0), shell_w * 1.6,
 				-0.6 + yaw, 0.6 + yaw, 12, Color(1, 1, 1, 0.25), 2.0)
 	# Headlight cone when the (effective) lamps are on.
 	if sim.get_dash_lights():
@@ -348,11 +390,13 @@ func _update_hud() -> void:
 	var bars := "▁▂▃▄▅▆▇"
 	var h := clampi(int(round(sim.get_audio_load() * 6.0)), 0, 6)
 	var road := clampi(int(round(sim.get_road_noise_gain() * 6.0)), 0, 6)
-	hud["help"].text = ("W/S drive  A/D steer  SPACE handbrake\n" +
-		"Q/E doors  R/T windows  V wipers(%s)  L lights\n" +
-		"H hood  B boot  F fuel flap  G battery cover\n" +
+	hud["help"].text = ("%s  [%s · %s · cabin:%s · dash:%s · wrap:%s]\n" +
+		"W/S drive  A/D steer  SPACE handbrake  [ / ] switch 14-vehicle fleet  K cycle skin\n" +
+		"Q/E doors  R/T windows  V wipers(%s)  L lights  H hood  B boot  F fuel  G battery  M mirrors  J hold\n" +
 		"Zones: GREEN load  PURPLE deliver  YELLOW fuel  BLUE wash  ORANGE garage\n" +
 		"audio: %3dHz %s turbo %3d%% road %s  events %d") % [
+			sim.get_vehicle_display_name(), sim.get_shell_casing(), sim.get_axle_layout(),
+			sim.get_cabin_flavour(), sim.get_dash_flavour(), sim.get_livery_pattern(),
 			wmode, int(round(eng)), bars.substr(0, h + 1),
 			int(round(sim.get_turbo_gain() * 100.0)), bars.substr(0, road + 1),
 			sim.get_audio_event_count()]

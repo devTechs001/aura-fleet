@@ -13,11 +13,14 @@
 namespace aura::rt {
 
 // A purchasable skin (Phase 7.8b skin system, sim half): paint + accent
-// colors, license plate, operator/company branding and garage price.
+// colors, wrap pattern, optional cabin interior override, license plate,
+// operator/company branding and garage price.
 struct Livery {
     std::string name;            // required, <= 24 chars
     int rgb[3]{232, 161, 58};    // base paint
     int accent[3]{40, 44, 52};   // stripes / skirt / roof band
+    std::string pattern{"stripe"}; // wrap graphic style
+    std::string cabinFlavour;    // optional per-livery cabin override
     std::string plate;           // e.g. "KDB 287C" (Kenyan format), <= 12
     std::string company;         // operator branding text, <= 28
     double price{0.0};           // EUR; 0 = owned by default

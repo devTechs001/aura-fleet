@@ -30,6 +30,7 @@ bool SimLoopBridge::loadWorld(const std::string& worldJsonPath,
     }
     aiParams_ = def.params;
     playerParams_ = def.params;
+    vehicleName_ = def.name;
     playerClass_ = def.vehicleClass;
     rig_ = def.rig;
     rigReset(rig_);
@@ -47,6 +48,8 @@ bool SimLoopBridge::loadWorld(const std::string& worldJsonPath,
         accent_[i] = liveries_[0].accent[i];
     }
     body_.style.paintName = liveries_[0].name;
+    liveryPattern_ = liveries_[0].pattern;
+    activeCabinFlavour_ = liveries_[0].cabinFlavour;
     plate_ = liveries_[0].plate;
     company_ = liveries_[0].company;
     agents_.clear();
@@ -119,6 +122,9 @@ bool SimLoopBridge::loadWorld(const std::string& worldJsonPath,
     prevJobComplete_ = false;
     smTh_ = smBr_ = smSt_ = 0.0;
     rawTh_ = rawBr_ = rawSt_ = 0.0;
+    gearMode_ = 1;
+    manualGear_ = 1;
+    playerInputs_ = sim::VehicleInputs{};
     potholeHits_ = 0;
     potholeContact_ = false;
     potholeJolt_ = 0.0;
@@ -214,6 +220,23 @@ void SimLoopBridge::stepFrame(double frameDt) {
                 playerInputs_.throttle = smTh_;
                 playerInputs_.brake = smBr_;
                 playerInputs_.steer = smSt_;
+                if (gearMode_ == -1) {
+                    playerInputs_.reverse = true;
+                } else if (gearMode_ == 0) {
+                    playerInputs_.reverse = false;
+                    player_.drivetrain.gear = 0;
+                } else if (gearMode_ == 2) {
+                    playerInputs_.reverse = false;
+                    const int maxG = std::max(1, gearCount());
+                    manualGear_ = std::clamp(manualGear_, 1, maxG);
+                    if (!player_.drivetrain.shifting) {
+                        player_.drivetrain.gear = manualGear_;
+                        player_.drivetrain.decisionGuard = 1.0;
+                    }
+                } else {
+                    if (player_.drivetrain.gear == 0)
+                        player_.drivetrain.gear = 1;
+                }
                 cockpitView_ = world::stepCockpit(cockpit_, cockpitCmds_,
                                                   weather_, dt);
                 cockpitCmds_.clearToggles(); // targets latch, toggles are edges
@@ -641,6 +664,52 @@ void SimLoopBridge::setPlayerInputs(double throttle, double brake,
     playerInputs_.enableTc = true;
 }
 
+void SimLoopBridge::setDriveControls(bool reverse, double retarder,
+                                     bool diffLock) {
+    playerInputs_.reverse = reverse;
+    playerInputs_.retarder = std::clamp(retarder, 0.0, 1.0);
+    playerInputs_.diffLock = diffLock;
+    if (reverse) {
+        gearMode_ = -1;
+    } else if (gearMode_ == -1) {
+        gearMode_ = 1;
+    }
+}
+
+void SimLoopBridge::setGearMode(int mode) {
+    gearMode_ = std::clamp(mode, -1, 2);
+    if (gearMode_ == -1) {
+        playerInputs_.reverse = true;
+    } else {
+        playerInputs_.reverse = false;
+        if (gearMode_ == 2) {
+            const int cur = player_.drivetrain.gear;
+            manualGear_ = std::clamp(cur >= 1 ? cur : 1, 1,
+                                     std::max(1, gearCount()));
+        }
+    }
+}
+
+void SimLoopBridge::shiftManualGear(int delta) {
+    const int maxG = std::max(1, gearCount());
+    if (gearMode_ != 2) {
+        manualGear_ = std::clamp(
+            player_.drivetrain.gear >= 1 ? player_.drivetrain.gear : 1, 1,
+            maxG);
+        gearMode_ = 2;
+        playerInputs_.reverse = false;
+    }
+    const int nextG = std::clamp(manualGear_ + delta, 1, maxG);
+    if (nextG != manualGear_) {
+        manualGear_ = nextG;
+        player_.drivetrain.gear = manualGear_;
+        player_.drivetrain.shifting = true;
+        player_.drivetrain.shiftTimer =
+            std::min(0.25, playerParams_.drivetrain.shiftTime);
+        ++player_.drivetrain.shifts;
+    }
+}
+
 double SimLoopBridge::playerSpeed() const { return player_.u; }
 double SimLoopBridge::playerDistance() const { return playerDist_; }
 void SimLoopBridge::playerPose(double& x, double& y, double& yaw) const {
@@ -847,6 +916,17 @@ double SimLoopBridge::liveryPrice(int i) const {
     return liveries_[static_cast<std::size_t>(i)].price;
 }
 
+const char* SimLoopBridge::liveryPatternAt(int i) const {
+    if (i < 0 || i >= static_cast<int>(liveries_.size())) return "stripe";
+    return liveries_[static_cast<std::size_t>(i)].pattern.c_str();
+}
+
+const char* SimLoopBridge::liveryCabinAt(int i) const {
+    if (i < 0 || i >= static_cast<int>(liveries_.size())) return "";
+    const std::string& cf = liveries_[static_cast<std::size_t>(i)].cabinFlavour;
+    return cf.empty() ? rig_.cabinFlavour.c_str() : cf.c_str();
+}
+
 void SimLoopBridge::setLivery(int i) {
     if (i < 0 || i >= static_cast<int>(liveries_.size())) return;
     const rt::Livery& l = liveries_[static_cast<std::size_t>(i)];
@@ -856,6 +936,8 @@ void SimLoopBridge::setLivery(int i) {
         accent_[k] = l.accent[k];
     }
     body_.style.paintName = l.name;
+    liveryPattern_ = l.pattern;
+    activeCabinFlavour_ = l.cabinFlavour;
     plate_ = l.plate;
     company_ = l.company;
 }

@@ -1,0 +1,343 @@
+{
+  "name": "Mercedes-Benz S 500 L Saloon",
+  "class": "car",
+  "description": "W223 long-wheelbase executive saloon: front longitudinal M256 3.0L Twin-Turbo Inline-6, 9G-TRONIC 9-speed, AIRMATIC wishbone suspension, burled walnut & cognac cabin.",
+  "audio": {
+    "cylinders": 6,
+    "turbo": true,
+    "exhaustNote": 0.62
+  },
+  "chassis": {
+    "massKg": 2150.0,
+    "yawInertiaKgM2": 4200.0,
+    "cgToFrontAxleM": 1.48,
+    "cgToRearAxleM": 1.58,
+    "cgHeightM": 0.54,
+    "trackWidthM": 1.66
+  },
+  "wheels": {
+    "radiusM": 0.35,
+    "inertiaKgM2": 1.4,
+    "brakeTorqueFrontNm": 4800.0,
+    "brakeTorqueRearNm": 3400.0
+  },
+  "resistances": {
+    "dragAreaCdA": 0.56,
+    "rollingResistance": 0.009
+  },
+  "steering": {
+    "maxAngleDeg": 36.0,
+    "rateDegPerS": 180.0
+  },
+  "surface": {
+    "mu": 0.94
+  },
+  "safety": {
+    "absSlipTarget": 0.11,
+    "absSlipBand": 0.05,
+    "tcSlipTarget": 0.11,
+    "tcSlipBand": 0.05
+  },
+  "tires": {
+    "front": {
+      "nominalLoadN": 10800.0,
+      "peakMuLateral": 0.98
+    },
+    "rear": {
+      "nominalLoadN": 10600.0,
+      "peakMuLateral": 0.98
+    }
+  },
+  "thermal": {
+    "front": {
+      "thermalMassJPerK": 32000.0,
+      "basePressureKPa": 240.0,
+      "blowoutPressureKPa": 420.0
+    },
+    "rear": {
+      "thermalMassJPerK": 32000.0,
+      "basePressureKPa": 240.0,
+      "blowoutPressureKPa": 420.0
+    }
+  },
+  "drivetrain": {
+    "idleRpm": 680.0,
+    "maxRpm": 6400.0,
+    "shiftUpRpm": 5200.0,
+    "shiftDownRpm": 1650.0,
+    "shiftTimeS": 0.14,
+    "engineBrakeNm": 145.0,
+    "reverseRatio": 4.93,
+    "finalDrive": 2.82,
+    "efficiency": 0.95,
+    "gearRatios": [
+      5.35,
+      3.33,
+      2.31,
+      1.66,
+      1.21,
+      1.0,
+      0.86,
+      0.72,
+      0.6
+    ],
+    "torqueCurve": [
+      [
+        650,
+        290
+      ],
+      [
+        1200,
+        440
+      ],
+      [
+        1800,
+        520
+      ],
+      [
+        2800,
+        540
+      ],
+      [
+        4500,
+        520
+      ],
+      [
+        5800,
+        470
+      ],
+      [
+        6400,
+        390
+      ]
+    ]
+  },
+  "body": {
+    "paint": {
+      "name": "Obsidian Executive",
+      "rgb": [
+        24,
+        28,
+        36
+      ],
+      "metallic": 0.72,
+      "roughness": 0.2
+    },
+    "rig": {
+      "casing": "luxury_sedan",
+      "axleLayout": "4x2",
+      "cabinFlavour": "luxury_wood_leather",
+      "dashFlavour": "modern_blue_mfd",
+      "shell": {
+        "length": 5.29,
+        "width": 1.95,
+        "height": 1.5,
+        "casing": "luxury_sedan",
+        "axleLayout": "4x2"
+      },
+      "engine": {
+        "position": "front",
+        "model": "Mercedes M256 3.0TT I6",
+        "configuration": "I6_biturbo",
+        "cylinders": 6,
+        "displacementL": 3.0
+      },
+      "seats": 5,
+      "instruments": [
+        "tach_temp",
+        "mfd_range",
+        "speedo_fuel"
+      ],
+      "parts": [
+        {
+          "kind": "panel",
+          "name": "sculpted_bonnet",
+          "x": 4.35,
+          "y": 0.0,
+          "w": 1.45,
+          "h": 1.68,
+          "attach": "hinged_rear",
+          "material": "painted"
+        },
+        {
+          "kind": "panel",
+          "name": "boot_lid",
+          "x": 0.55,
+          "y": 0.0,
+          "w": 0.95,
+          "h": 1.56,
+          "attach": "hinged_front",
+          "material": "painted"
+        },
+        {
+          "kind": "door",
+          "name": "door_front_left",
+          "x": 3.05,
+          "y": 0.96,
+          "w": 1.05,
+          "h": 1.15,
+          "attach": "hinged_front",
+          "material": "painted"
+        },
+        {
+          "kind": "door",
+          "name": "door_front_right",
+          "x": 3.05,
+          "y": -0.96,
+          "w": 1.05,
+          "h": 1.15,
+          "attach": "hinged_front",
+          "material": "painted"
+        },
+        {
+          "kind": "mirror",
+          "name": "mirror_left",
+          "x": 3.55,
+          "y": 1.08,
+          "w": 0.22,
+          "h": 0.14,
+          "attach": "arm",
+          "material": "painted"
+        },
+        {
+          "kind": "mirror",
+          "name": "mirror_right",
+          "x": 3.55,
+          "y": -1.08,
+          "w": 0.22,
+          "h": 0.14,
+          "attach": "arm",
+          "material": "painted"
+        },
+        {
+          "kind": "hold",
+          "name": "executive_trunk",
+          "x": 0.55,
+          "y": 0.0,
+          "w": 0.9,
+          "h": 1.35,
+          "attach": "latched",
+          "material": "fabric"
+        },
+        {
+          "kind": "wheel",
+          "name": "wheel_front_left",
+          "x": 4.12,
+          "y": 0.84,
+          "w": 0.25,
+          "h": 1.65,
+          "attach": "bolted",
+          "material": "rubber"
+        },
+        {
+          "kind": "wheel",
+          "name": "wheel_front_right",
+          "x": 4.12,
+          "y": -0.84,
+          "w": 0.25,
+          "h": 1.65,
+          "attach": "bolted",
+          "material": "rubber"
+        },
+        {
+          "kind": "wheel",
+          "name": "wheel_rear_left",
+          "x": 1.06,
+          "y": 0.84,
+          "w": 0.27,
+          "h": 1.65,
+          "attach": "bolted",
+          "material": "rubber"
+        },
+        {
+          "kind": "wheel",
+          "name": "wheel_rear_right",
+          "x": 1.06,
+          "y": -0.84,
+          "w": 0.27,
+          "h": 1.65,
+          "attach": "bolted",
+          "material": "rubber"
+        },
+        {
+          "kind": "windscreen",
+          "name": "acoustic_windscreen",
+          "x": 3.58,
+          "y": 0.0,
+          "w": 0.12,
+          "h": 1.62,
+          "attach": "bonded",
+          "material": "glass"
+        },
+        {
+          "kind": "screen",
+          "name": "infotainment_center",
+          "x": 3.25,
+          "y": 0.0,
+          "w": 0.2,
+          "h": 0.34,
+          "attach": "bolted",
+          "material": "glass"
+        }
+      ],
+      "chassisType": "unibody_subframe",
+      "suspensionType": "double_wishbone_air"
+    },
+    "liveries": [
+      {
+        "name": "Obsidian Walnut",
+        "rgb": [
+          24,
+          28,
+          36
+        ],
+        "accent": [
+          196,
+          142,
+          84
+        ],
+        "pattern": "stripe",
+        "cabinFlavour": "luxury_wood_leather",
+        "plate": "KDK 001V",
+        "company": "AURA EXECUTIVE FLEET",
+        "price": 0
+      },
+      {
+        "name": "Champagne Quartz",
+        "rgb": [
+          212,
+          202,
+          184
+        ],
+        "accent": [
+          145,
+          92,
+          42
+        ],
+        "pattern": "stripe",
+        "cabinFlavour": "luxury_wood_leather",
+        "plate": "KDK 002W",
+        "company": "DIPLOMATIC SERVICE",
+        "price": 12000
+      },
+      {
+        "name": "Sapphire Blue MFD",
+        "rgb": [
+          22,
+          62,
+          134
+        ],
+        "accent": [
+          64,
+          178,
+          255
+        ],
+        "pattern": "touring_sweep",
+        "cabinFlavour": "luxury_wood_leather",
+        "plate": "KDK 003X",
+        "company": "FLEET DIRECTOR",
+        "price": 14000
+      }
+    ]
+  }
+}

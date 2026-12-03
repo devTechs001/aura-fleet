@@ -108,3 +108,62 @@ AURA_TEST(bad_livery_data_rejected_and_default_synthesized) {
     EXPECT_TRUE(def2.liveries[0].name == "Fleet Orange");
     EXPECT_TRUE(def2.liveries[0].rgb[0] == 232);
 }
+
+AURA_TEST(livery_pattern_and_cabin_flavour_override_without_polluting_state_hash) {
+    engine::SimLoopBridge br;
+    std::string err;
+    EXPECT_TRUE(br.loadWorld(
+        rt::paths::resolveData("worlds/four_biome_loop.json"),
+        rt::paths::resolveData("vehicles/coach.json"), 2, true, err));
+    EXPECT_TRUE(std::string(br.cabinFlavour()) == "continental_teal");
+    EXPECT_TRUE(std::string(br.liveryPattern()) == "touring_sweep");
+    const std::uint64_t h0 = br.stateHash();
+
+    // Switching livery updates active cabin interior & UV wrap pattern,
+    // while keeping deterministic simulation stateHash completely unchanged.
+    br.setLivery(1);
+    EXPECT_TRUE(std::string(br.cabinFlavour()) == "executive_blue");
+    EXPECT_TRUE(br.stateHash() == h0);
+
+    br.setLivery(2);
+    EXPECT_TRUE(std::string(br.cabinFlavour()) == "crimson_lounge");
+    EXPECT_TRUE(std::string(br.liveryPattern()) == "crimson_night");
+    EXPECT_TRUE(br.stateHash() == h0);
+
+    // Verify Scania 880S L.VAD Super wrap is present on scania_r730.json.
+    EXPECT_TRUE(br.loadWorld(
+        rt::paths::resolveData("worlds/four_biome_loop.json"),
+        rt::paths::resolveData("vehicles/scania_r730.json"), 2, true, err));
+    EXPECT_TRUE(br.liveryCount() == 3);
+    EXPECT_TRUE(std::string(br.liveryName(2)) == "880S L.VAD Super");
+    EXPECT_TRUE(std::string(br.liveryPatternAt(2)) == "v_spear");
+}
+
+AURA_TEST(invalid_casing_cabin_dash_or_pattern_rejected) {
+    std::string path, err;
+    rt::VehicleDef def;
+
+    EXPECT_TRUE(writeTemp(
+        R"({"name":"BadCasing","class":"truck","body":{"rig":{"shell":{"casing":"spaceship"}}}})",
+        path));
+    EXPECT_TRUE(!rt::loadVehicleDef(path, def, err));
+    EXPECT_TRUE(err.find("shell.casing") != std::string::npos);
+
+    EXPECT_TRUE(writeTemp(
+        R"({"name":"BadAxle","class":"truck","body":{"rig":{"shell":{"axleLayout":"10x10"}}}})",
+        path));
+    EXPECT_TRUE(!rt::loadVehicleDef(path, def, err));
+    EXPECT_TRUE(err.find("shell.axleLayout") != std::string::npos);
+
+    EXPECT_TRUE(writeTemp(
+        R"({"name":"BadDash","class":"truck","body":{"rig":{"dashFlavour":"hologram"}}})",
+        path));
+    EXPECT_TRUE(!rt::loadVehicleDef(path, def, err));
+    EXPECT_TRUE(err.find("rig.dashFlavour") != std::string::npos);
+
+    EXPECT_TRUE(writeTemp(
+        R"({"name":"BadPattern","class":"truck","body":{"liveries":[{"name":"Wrap","rgb":[20,30,40],"pattern":"polka_dots"}]}})",
+        path));
+    EXPECT_TRUE(!rt::loadVehicleDef(path, def, err));
+    EXPECT_TRUE(err.find("livery.pattern") != std::string::npos);
+}

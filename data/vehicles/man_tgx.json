@@ -1,5 +1,5 @@
 {
-  "name": "TGX Heavy Hauler",
+  "name": "MAN TGX 18.510 Euro 6",
   "class": "truck",
   "description": "Traditional European heavy haulage for construction cargo.",
   "body": {
@@ -14,15 +14,21 @@
       "roughness": 0.55
     },
     "rig": {
+      "casing": "man_tgx_euro6",
+      "axleLayout": "4x2",
+      "cabinFlavour": "truck_ergonomic",
+      "dashFlavour": "heavy_truck_midi",
       "shell": {
         "length": 8.4,
         "width": 2.5,
-        "height": 3.1
+        "height": 3.45
       },
       "engine": {
-        "position": "front",
-        "model": "D2666OF",
-        "displacementL": 12.1
+        "position": "cab_over",
+        "model": "MAN D3876 LF12 I6",
+        "displacementL": 15.2,
+        "configuration": "I6_turbodiesel",
+        "cylinders": 6
       },
       "seats": 3,
       "instruments": [
@@ -174,7 +180,9 @@
           "attach": "bolted",
           "material": "plastic"
         }
-      ]
+      ],
+      "chassisType": "ladder_heavy",
+      "suspensionType": "parabolic_leaf_air"
     },
     "liveries": [
       {
@@ -189,6 +197,7 @@
           90,
           50
         ],
+        "pattern": "curve_wave",
         "plate": "KCZ 771T",
         "company": "BUILD-RITE",
         "price": 0
@@ -205,6 +214,7 @@
           190,
           20
         ],
+        "pattern": "curve_wave",
         "plate": "KCZ 772T",
         "company": "BUILD-RITE",
         "price": 12000

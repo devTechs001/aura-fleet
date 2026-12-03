@@ -14,6 +14,10 @@
       "roughness": 0.55
     },
     "rig": {
+      "casing": "actros_mp4_giga",
+      "axleLayout": "4x2",
+      "cabinFlavour": "truck_ergonomic",
+      "dashFlavour": "heavy_truck_midi",
       "shell": {
         "length": 8.4,
         "width": 2.5,
@@ -189,6 +193,7 @@
           126,
           32
         ],
+        "pattern": "stripe",
         "plate": "KDB 287C",
         "company": "TRANSPARES",
         "price": 0
@@ -205,9 +210,27 @@
           44,
           52
         ],
+        "pattern": "stripe",
         "plate": "KDA 118X",
         "company": "AURA FLEET",
         "price": 0
+      },
+      {
+        "name": "Die Macher Ice",
+        "rgb": [
+          192,
+          214,
+          232
+        ],
+        "accent": [
+          38,
+          78,
+          122
+        ],
+        "pattern": "eagle_wing",
+        "plate": "KDB 100M",
+        "company": "DIE MACHER LOGISTICS",
+        "price": 15000
       }
     ]
   },
