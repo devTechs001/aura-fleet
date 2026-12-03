@@ -146,3 +146,44 @@ AURA_TEST(ai_drives_slower_at_night) {
     night.rain01 = 0.65;
     EXPECT_NEAR(night.speedFactor(), 0.90 - 0.20 * 0.65, 1e-9);
 }
+
+AURA_TEST(fog_is_independent_of_rain_and_reduces_visibility_and_ai_speed) {
+    const world::TimeOfDay noon{12.0};
+    const auto clear = world::computeSky(noon, 0.0, 0.0);
+    const auto fog = world::computeSky(noon, 0.0, 0.8);
+    EXPECT_TRUE(fog.visibility < clear.visibility);
+    EXPECT_NEAR(fog.visibility, 0.52, 1e-9);
+    EXPECT_NEAR(world::computeSky(noon, 0.0, 3.0).visibility, 0.4, 1e-9);
+    world::Weather w;
+    w.fog01 = 0.8;
+    EXPECT_TRUE(w.speedFactor() < world::Weather{}.speedFactor());
+    world::stepWeatherExposure(w, 30.0);
+    EXPECT_NEAR(w.surfaceWetness01, 0.0, 1e-12);
+    world::CockpitState c;
+    world::stepCockpit(c, world::CockpitCommands{}, w, 0.016);
+    EXPECT_TRUE(c.lightsOnEffective);
+    w.fog01 = 0.0;
+    world::stepCockpit(c, world::CockpitCommands{}, w, 0.016);
+    EXPECT_FALSE(c.lightsOnEffective);
+}
+
+AURA_TEST(bridge_fog_does_not_change_surface_grip_or_precipitation) {
+    engine::SimLoopBridge br;
+    std::string err;
+    EXPECT_TRUE(br.loadWorld(rt::paths::resolveData("worlds/kenya_training_loop.json"),
+                             rt::paths::resolveData("vehicles/rigid_truck.json"),
+                             0, true, err));
+    br.setWeatherRain(0.0);
+    br.setTimeOfDay(12.0);
+    const double dryMu = br.surfaceMu();
+    br.setWeatherFog(0.8);
+    EXPECT_NEAR(br.fog01(), 0.8, 1e-9);
+    EXPECT_NEAR(br.visibility01(), 0.52, 1e-9);
+    for (int i = 0; i < 60; ++i) br.stepFrame(1.0 / 60.0);
+    EXPECT_NEAR(br.rain01(), 0.0, 1e-12);
+    EXPECT_NEAR(br.surfaceWetness01(), 0.0, 1e-12);
+    EXPECT_NEAR(br.surfaceMu(), dryMu, 1e-12);
+    EXPECT_TRUE(br.cockpit().lightsOnEffective);
+    br.setWeatherFog(0.0);
+    EXPECT_NEAR(br.visibility01(), 1.0, 1e-9);
+}

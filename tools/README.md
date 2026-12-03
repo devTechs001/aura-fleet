@@ -18,6 +18,13 @@ The left-hand training loop is fictional, not a surveyed Kenyan location. It
 changes lane targets and boarding side, not the entire traffic-rule or vehicle
 cockpit model. See `docs/research/kenya_environment_plan.md` for limitations.
 
+In the 3D menu, choose **No Rain**, **Rain Showers** or **Heavy Storm** to
+manually hold precipitation. Wet roads dry gradually. Select **Scenario Rain**
+to let the delivery job's existing scripted rain resume. Fog controls are
+independent of rain; they change the rendering, visibility, AI speed target
+and automatic headlights but do not add road moisture. Fog and rain settings
+are global approximations, not a local weather forecast or meteorological model.
+
 Routes: `/` (3D game), `/2d` (top-down fallback), `/world`, `/state`,
 `POST /input`, `POST /action`, `POST /vehicle {"name":"coach"}`
 (state adds steer angle, wheel spin, brake input and door/window
@@ -29,6 +36,9 @@ fractions for the 3D shells).
 - `GET /state` — advances the sim by wall-clock time (60 Hz frames) and
   returns a full snapshot (player, dash, sky/day-night, weather, surface,
   audio mix + event queue, camera rig, job, agents, the whole body rig)
+- `POST /env {"rain":0.4,"fog":0.9}` — set manual rain and fog intensities
+  (0..1). `POST /env {"rainMode":"scenario"}` returns rain control to the
+  scripted delivery hazard; it leaves fog and retained wetness unchanged.
 - `POST /input {th,br,st}` — manual drive (the autopilot resumes after 4 s)
 - `POST /action {"name":...}` — handbrake, lights, wiper(+auto), doors,
   windows, hood/boot/fuel/battery, mirror fold, hold release

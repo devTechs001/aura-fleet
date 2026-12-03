@@ -430,9 +430,16 @@
       </div>
       <div class="secTitle">Weather &amp; Wet Road Physics</div>
       <div class="ctrlGrid3" id="rainBar">
-        <button class="actBtn on" data-rain="0"><span>Clear &amp; Dry</span></button>
+        <button class="actBtn" data-rain="0"><span>No Rain</span></button>
         <button class="actBtn" data-rain="0.4"><span>Rain Showers</span></button>
         <button class="actBtn" data-rain="0.9"><span>Heavy Storm</span></button>
+        <button class="actBtn on" id="scenarioRain"><span>Scenario Rain</span></button>
+      </div>
+      <div class="secTitle">Fog (independent of rain)</div>
+      <div class="ctrlGrid3" id="fogBar">
+        <button class="actBtn on" data-fog="0"><span>Clear Air</span></button>
+        <button class="actBtn" data-fog="0.45"><span>Light Fog</span></button>
+        <button class="actBtn" data-fog="0.9"><span>Dense Fog</span></button>
       </div>
       <div class="secTitle">Cabin Lighting, Headlamps &amp; HUD</div>
       <div class="ctrlGrid">
@@ -862,7 +869,7 @@ const AudioSys = (() => {
     }
 
     // 3. Road, Wet Rain Tire Spray Hiss, Wind, Skid & Reverse Beeper
-    const rainWet = (stFull && stFull.weather && stFull.weather.rain) || 0;
+    const rainWet = (stFull && stFull.weather && stFull.weather.wetness) || 0;
     roadFilt.frequency.setTargetAtTime(160 + 1100 * (a.rough || 0) + 950 * rainWet, ctx.currentTime, 0.12);
     roadGain.gain.setTargetAtTime((0.28 + 0.16 * rainWet) * (a.road || 0), ctx.currentTime, 0.1);
     windGain.gain.setTargetAtTime(0.18 * (a.wind || 0), ctx.currentTime, 0.12);
@@ -4706,8 +4713,9 @@ function update(stateNow, pose, dt) {
   }
   renderer.setClearColor(skyC);
   fog.color.copy(skyC);
-  fog.near = Math.max(32, 75 - rainAmt * 35);
-  fog.far = Math.max(180, (110 + 1050 * (tod.vis !== undefined ? tod.vis : 1.0)) * (1 - rainAmt * 0.38));
+  const fogAmt = (stateNow.weather && stateNow.weather.fog) || 0;
+  fog.near = Math.max(10, 75 - rainAmt * 35 - fogAmt * 58);
+  fog.far = Math.max(fog.near + 40, (110 + 1050 * (tod.vis !== undefined ? tod.vis : 1.0)) * (1 - rainAmt * 0.38) * (1 - fogAmt * 0.65));
 
   const sunAngle = (((tod.h !== undefined ? tod.h : 12) - 6) / 12) * Math.PI;
   const sunX = Math.cos(sunAngle) * 880;
@@ -5296,7 +5304,14 @@ function updateHud() {
   const hh = String(t.h | 0).padStart(2, '0'), mm = String(t.mm | 0).padStart(2, '0');
   $('clock').textContent = `${hh}:${mm} ${t.phase}`;
   const rainPct = Math.round(((state.weather && state.weather.rain) || 0) * 100);
-  $('surface').textContent = `${state.surf.n} μ=${state.surf.mu.toFixed(2)}${rainPct > 2 ? ' · Rain ' + rainPct + '%' : ''}`;
+  const fogPct = Math.round(((state.weather && state.weather.fog) || 0) * 100);
+  $('surface').textContent = `${state.surf.n} μ=${state.surf.mu.toFixed(2)}${rainPct > 2 ? ' · Rain ' + rainPct + '%' : ''}${fogPct > 2 ? ' · Fog ' + fogPct + '%' : ''}`;
+  const w = state.weather || {};
+  document.querySelectorAll('#rainBar button[data-rain]').forEach(b =>
+    b.classList.toggle('on', !!w.rainManual && Math.abs(Number(b.dataset.rain) - (w.rain || 0)) < 0.01));
+  $('scenarioRain').classList.toggle('on', !w.rainManual);
+  document.querySelectorAll('#fogBar button[data-fog]').forEach(b =>
+    b.classList.toggle('on', Math.abs(Number(b.dataset.fog) - (w.fog || 0)) < 0.01));
 
   const ev = (a.events || []).map(e => e.n.replace(/_/g, ' ')).join('  ·  ');
   if (ev) $('eventsbig').textContent = ev.split('  ·  ').slice(-2).join('  ·  ');
@@ -5313,7 +5328,7 @@ function updateHud() {
     const p = state.player;
     const paxLine = pax ? ` · Pax Onboard: <b>${pax.onboard}/${pax.cap}</b> (€${Math.round(pax.fareTotal || 0)} fares)` : '';
     envEl.innerHTML =
-      `Phase: <b>${t.phase} (${hh}:${mm})</b> · Surface: <b>${state.surf.n}</b> (μ=${state.surf.mu.toFixed(2)}) · Rain: <b>${rainPct}%</b> · Clouds: <b>${(state.weather && state.weather.cloud) || 'cumulus'}</b> · Surface wetness: <b>${Math.round(((state.weather && state.weather.wetness) || 0) * 100)}%</b> · Vis: <b>${Math.round(t.vis * 100)}%</b><br>` +
+      `Phase: <b>${t.phase} (${hh}:${mm})</b> · Surface: <b>${state.surf.n}</b> (μ=${state.surf.mu.toFixed(2)}) · Rain: <b>${rainPct}%</b> (${w.rainManual ? 'manual' : 'scenario'}) · Fog: <b>${fogPct}%</b> · Clouds: <b>${(state.weather && state.weather.cloud) || 'cumulus'}</b> · Surface wetness: <b>${Math.round(((state.weather && state.weather.wetness) || 0) * 100)}%</b> · Vis: <b>${Math.round(t.vis * 100)}%</b><br>` +
       `Wheel ω (F / R): <b>${(p.wSpinF || 0).toFixed(1)}</b> / <b>${(p.wSpin || 0).toFixed(1)} rad/s</b> · Torque: <b>${Math.round(p.wTorque || 0)} Nm</b> · Contacts: <b>${p.vehHits || 0}</b>${paxLine}<br>` +
       `Elevation: <b>${(p.elevation || 0).toFixed(2)} m</b> · Grade: <b>${((p.slope || 0) * 100).toFixed(1)}%</b> · Tyres: <b>${(p.tirePressure || []).map(v => Math.round(v)).join(" / ")} kPa</b> · Firing: <b>${(p.firingHz || 0).toFixed(1)} Hz</b><br>` +
       `Axle Loads (F / R): <b>${((p.fzF || 0) / 1000).toFixed(1)}</b> / <b>${((p.fzR || 0) / 1000).toFixed(1)} kN</b> · Accel (Long / Lat): <b>${(p.ax || 0).toFixed(2)}</b> / <b>${(p.ay || 0).toFixed(2)} m/s²</b>`;
@@ -5605,9 +5620,13 @@ document.querySelectorAll('#todBar button[data-tod]').forEach(b => {
 
 document.querySelectorAll('#rainBar button[data-rain]').forEach(b => {
   b.addEventListener('click', () => {
-    document.querySelectorAll('#rainBar button[data-rain]').forEach(x => x.classList.toggle('on', x === b));
     postEnv({ rain: parseFloat(b.dataset.rain) });
   });
+});
+
+$('scenarioRain').addEventListener('click', () => postEnv({ rainMode: 'scenario' }));
+document.querySelectorAll('#fogBar button[data-fog]').forEach(b => {
+  b.addEventListener('click', () => postEnv({ fog: parseFloat(b.dataset.fog) }));
 });
 
 document.querySelectorAll('.menuTabs button[data-tab]').forEach(b => {

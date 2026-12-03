@@ -20,6 +20,22 @@ The engine-independent C++ core has surface categories, tire and rolling resista
 
 This pass connects existing global `surfaceWetness01` to the playable vehicle, off-road mud, AI tire grip and road-water hiss. Precipitation still directly controls visibility, wipers and AI visibility/speed; water on the road now builds and dries gradually rather than vanishing with the rain. The 18 s wetting and 150 s drying time constants are **gameplay tuning in real simulation seconds**, not measured Kenyan drainage. Dirt still flips abruptly to the existing mud preset at a threshold. One global scalar cannot represent a sheltered tunnel, standing water, different soil permeability, road temperature, spatially varying storms or track grooves. Weather exposure is stepped once per bridge frame; deterministic replay across different frame schedules is not yet guaranteed. Any other caller of the traffic system must advance `stepWeatherExposure` itself or initialize wetness explicitly for a pre-wet scenario.
 
+## Independent fog and manual precipitation
+
+The web training loop now has independent fog controls. Fog reduces the
+normalized visibility value and AI target speed, enables automatic headlights
+at high intensity, and drives the preview's distance fog. It does not itself
+produce rainfall or wet the road. Manual rain selection takes precedence over
+the scripted delivery rain until **Scenario Rain** is selected again; wetness
+continues to accumulate or dry gradually in either mode. Restoring scenario
+control does not forcibly clear fog or already-fallen rain.
+
+These are global, instantaneous controls with gameplay-tuned values: no
+localized valley fog, transition model, physical visibility in metres,
+condensation, measured AI reaction distance, or calibrated scattering. There
+is no seasonal weather generator or snow system yet. Godot's demo does not
+provide these new menu controls. The fictional world is not a real forecast.
+
 ## Left-hand training loop
 
 `data/worlds/kenya_training_loop.json` is a **fictional copy** of the existing loop with `"trafficSide": "left"`; it is not Nairobi or a real route. The web preview uses it by default; set `AURA_WORLD=legacy` for the previous right-hand loop. A missing `trafficSide` defaults to `"right"`; invalid values fail loading. The bridge spawns and targets AI in the chosen outer lane, moves the player spawn and web autopilot target to the left for the training loop, and keeps terminal pedestrians and passenger boarding at the traffic-side curb. Single-lane roads use the center. Lane offsets assume equal-width sub-lanes across the full authored carriageway.

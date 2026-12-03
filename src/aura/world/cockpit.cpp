@@ -56,11 +56,11 @@ CockpitView stepCockpit(CockpitState& c, const CockpitCommands& cmds,
         c.wiper = r <= 0.02 ? 0 : (r < 0.35 ? 1 : (r < 0.7 ? 2 : 3));
     }
     if (cmds.toggleLights) c.lightsOn = !c.lightsOn;
-    // Auto headlights (Phase 7.5): as dusk settles, the lamps come on unless
-    // the driver manually switched them on already. Effective state drives
-    // the dashboard + shell light meshes.
+    // Approximate automatic lights: darkness or dense fog enables lamps.
+    // The effective state drives the dashboard and shell light meshes.
     c.lightsOnEffective = c.lightsOn ||
-                          (c.lightsAuto && weather.darkness01 > kHeadlightAuto);
+                          (c.lightsAuto && (weather.darkness01 > kHeadlightAuto ||
+                                            weather.fog01 > 0.5));
     if (cmds.toggleHandbrake) c.handbrake = !c.handbrake;
 
     CockpitView view;

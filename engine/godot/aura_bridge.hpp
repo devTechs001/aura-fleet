@@ -170,6 +170,8 @@ public:
     double surfaceSpray() const { return surface_.spray; }
     bool onBridge() const;
     double rain01() const { return weather_.rain01; }
+    double fog01() const { return weather_.fog01; }
+    bool rainManual() const { return weather_.rainManual; }
     double surfaceWetness01() const { return weather_.surfaceWetness01; }
     const char* cloudRegime() const { return world::cloudRegime(weather_.rain01); }
     int railEvents() const { return railEvents_; }
@@ -240,8 +242,18 @@ public:
     void setHeadlightAuto(bool on);
     bool headlightAuto() const { return cockpit_.lightsAuto; }
     void setWeatherRain(double rain01) {
+        if (!std::isfinite(rain01)) return;
         weather_.rain01 = std::clamp(rain01, 0.0, 1.0);
-        sky_ = world::computeSky(tod_, weather_.rain01);
+        weather_.rainManual = true;
+        sky_ = world::computeSky(tod_, weather_.rain01, weather_.fog01);
+        weather_.darkness01 = sky_.darkness;
+    }
+    // Resume the scripted delivery weather without resetting retained wetness.
+    void setScenarioRain() { weather_.rainManual = false; }
+    void setWeatherFog(double fog01) {
+        if (!std::isfinite(fog01)) return;
+        weather_.fog01 = std::clamp(fog01, 0.0, 1.0);
+        sky_ = world::computeSky(tod_, weather_.rain01, weather_.fog01);
         weather_.darkness01 = sky_.darkness;
     }
     void setTimeOfDay(double hours, double dayLengthS = -1.0) {
@@ -249,7 +261,7 @@ public:
         while (hours >= 24.0) hours -= 24.0;
         tod_.hours = hours;
         if (dayLengthS > 0.0) todCfg_.dayLengthS = dayLengthS;
-        sky_ = world::computeSky(tod_, weather_.rain01);
+        sky_ = world::computeSky(tod_, weather_.rain01, weather_.fog01);
         weather_.darkness01 = sky_.darkness;
     }
     double dayLengthSeconds() const { return todCfg_.dayLengthS; }

@@ -59,6 +59,9 @@ A **headless, deterministic vehicle simulation** in plain C++ (no engine, no GPU
 - **Kenya-first training loop**: a fictional left-hand-traffic test world,
   with player/AI lane targets and curb-side boarding. It is not a surveyed
   Kenyan map and does not yet simulate oncoming traffic or RHD cockpits.
+- **Independent fog and weather controls**: fog reduces visibility and AI
+  target speeds and can trigger automatic headlights without making a dry
+  road wet. Manual rain selections now persist over the delivery rain hazard.
 - **Retained road moisture**: wetting and drying now feed player and traffic
   grip, rolling resistance and road-water noise; rain stopping does not
   instantly make roads dry. This is a global, uncalibrated approximation.

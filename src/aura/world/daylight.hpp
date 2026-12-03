@@ -36,15 +36,15 @@ void skyColors(const TimeOfDay& tod, double sky[3], double sun[3],
 struct SkyState {
     double sunElevation{0.0}; // normalized arc [-1, 1]
     double darkness{0.0};     // 0 day .. 1 night
-    double visibility{1.0};   // rain + darkness, clamped >= 0.2
+    double visibility{1.0};   // rain + darkness + fog, clamped >= 0.2
     double sky[3]{0.55, 0.70, 0.95};
     double sun[3]{1.0, 0.96, 0.85};
     double ambient[3]{0.35, 0.38, 0.42};
     double ambientEnergy{1.0};
 };
 
-// Full sky state under the current clock + rain (visibility coupling).
-SkyState computeSky(const TimeOfDay& tod, double rain01);
+// Full sky state: normalized visibility from rain, darkness and fog.
+SkyState computeSky(const TimeOfDay& tod, double rain01, double fog01 = 0.0);
 
 // Streetlight ON threshold (shell queries darkness and applies this).
 constexpr double kStreetlightOn = 0.35;
