@@ -85,14 +85,15 @@ void skyColors(const TimeOfDay& tod, double sky[3], double sun[3],
     bandColors(tod.hours, sky, sun, ambient, ambientEnergy);
 }
 
-SkyState computeSky(const TimeOfDay& tod, double rain01) {
+SkyState computeSky(const TimeOfDay& tod, double rain01, double fog01) {
     SkyState s;
     s.sunElevation = sunArc(tod);
     s.darkness = darkness01(tod);
     bandColors(tod.hours, s.sky, s.sun, s.ambient, s.ambientEnergy);
-    // Visibility: rain and night both cut it; heavy rain at night worst.
+    // Normalized gameplay visibility, not meteorological visibility distance.
     s.visibility = std::clamp(1.0 - 0.30 * std::clamp(rain01, 0.0, 1.0) -
-                                  0.45 * s.darkness,
+                                  0.45 * s.darkness -
+                                  0.60 * std::clamp(fog01, 0.0, 1.0),
                               0.20, 1.0);
     return s;
 }

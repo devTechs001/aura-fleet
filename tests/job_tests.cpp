@@ -402,3 +402,28 @@ AURA_TEST(bridge_player_spawns_loads_and_hauls) {
     EXPECT_TRUE(maxU > 15.0); // ~54 km/h reached in 45 s under load
     EXPECT_TRUE(br.jobFuelFrac() < 0.65); // burned fuel while hauling
 }
+
+AURA_TEST(manual_rain_overrides_scenario_until_reenabled) {
+    engine::SimLoopBridge br;
+    std::string err;
+    EXPECT_TRUE(br.loadWorld(rt::paths::resolveData("worlds/four_biome_loop.json"),
+                             rt::paths::resolveData("vehicles/rigid_truck.json"),
+                             0, true, err));
+    br.setWeatherRain(0.0);
+    EXPECT_TRUE(br.rainManual());
+    // Parked at the depot, cargo loading arms the scenario rain.
+    for (int i = 0; i < 60 * 8; ++i) br.stepFrame(1.0 / 60.0);
+    EXPECT_NEAR(br.rain01(), 0.0, 1e-12);
+    EXPECT_NEAR(br.surfaceWetness01(), 0.0, 1e-12);
+    br.setScenarioRain();
+    EXPECT_FALSE(br.rainManual());
+    for (int i = 0; i < 60 * 4; ++i) br.stepFrame(1.0 / 60.0);
+    EXPECT_TRUE(br.rain01() > 0.05);
+    EXPECT_TRUE(br.surfaceWetness01() > 0.0);
+    const double wet = br.surfaceWetness01();
+    br.setWeatherRain(0.0);
+    for (int i = 0; i < 60 * 2; ++i) br.stepFrame(1.0 / 60.0);
+    EXPECT_NEAR(br.rain01(), 0.0, 1e-12);
+    EXPECT_TRUE(br.surfaceWetness01() < wet);
+    EXPECT_TRUE(br.surfaceWetness01() > 0.0);
+}

@@ -8,7 +8,9 @@
 namespace aura::world {
 
 struct Weather {
-    double rain01{0.0};     // 0 = dry, 1 = pouring
+    double rain01{0.0};     // 0 = no rain, 1 = pouring
+    double fog01{0.0};      // normalized visual/visibility intensity; no water added
+    bool rainManual{false}; // scenario may drive rain only when false
     // Shared surface exposure history for rendering and tire contact. It is
     // an approximate global scalar, not per-location hydrology.
     double surfaceWetness01{0.0};
@@ -20,8 +22,9 @@ struct Weather {
     // Drivers trade speed for grip: target-speed factor at full rain.
     double speedFactor() const {
         // Rain costs grip; darkness costs visibility (night driving is
-        // slower - the AI trades speed for reaction distance).
-        return 1.0 - 0.20 * rain01 - 0.10 * darkness01;
+        // slower - the AI trades speed for reaction distance). Fog is a
+        // separate visibility hazard, even in the absence of rain.
+        return 1.0 - 0.20 * rain01 - 0.10 * darkness01 - 0.25 * fog01;
     }
 };
 

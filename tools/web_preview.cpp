@@ -956,7 +956,9 @@ struct GameServer {
           << sky[1] << "," << sky[2] << "],\"sun\":[" << sun[0] << ","
           << sun[1] << "," << sun[2] << "],\"ambE\":"
           << bridge.ambientEnergy() << "},\"weather\":{\"rain\":"
-          << bridge.rain01() << ",\"wetness\":" << bridge.surfaceWetness01()
+          << bridge.rain01() << ",\"fog\":" << bridge.fog01()
+          << ",\"rainManual\":" << (bridge.rainManual() ? "true" : "false")
+          << ",\"wetness\":" << bridge.surfaceWetness01()
           << ",\"cloud\":\"" << bridge.cloudRegime() << "\"},\"surf\":{\"t\":" << bridge.surfaceType()
           << ",\"n\":\"" << surfaceName(bridge.surfaceType())
           << "\",\"mu\":" << bridge.surfaceMu() << "},\"audio\":{\"cls\":\""
@@ -1434,7 +1436,10 @@ void handle(int fd, const std::string& req) {
         if (hr >= 0.0) g.bridge.setTimeOfDay(hr, dayLen);
         else if (dayLen > 0.0)
             g.bridge.setTimeOfDay(g.bridge.timeOfDayHours(), dayLen);
+        if (jStr("rainMode") == "scenario") g.bridge.setScenarioRain();
         if (jNum("rain", rainV)) g.bridge.setWeatherRain(rainV);
+        double fogV = 0.0;
+        if (jNum("fog", fogV)) g.bridge.setWeatherFog(fogV);
         payload = "{\"ok\":true}";
     } else if (route.rfind("/world", 0) == 0) {
         payload = g.worldJson();

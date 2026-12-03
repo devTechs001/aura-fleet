@@ -174,7 +174,7 @@ void SimLoopBridge::stepFrame(double frameDt) {
     // auto headlights, AI night speed, visibility; shell lighting rig).
     world::stepWeatherExposure(weather_, frameDt);
     world::stepTimeOfDay(tod_, todCfg_, frameDt);
-    sky_ = world::computeSky(tod_, weather_.rain01);
+    sky_ = world::computeSky(tod_, weather_.rain01, weather_.fog01);
     weather_.darkness01 = sky_.darkness;
     // Per-frame: nearest lane under the player + the surface blended with
     // the current weather (cheap enough at 60 Hz; applied at 1 kHz below).

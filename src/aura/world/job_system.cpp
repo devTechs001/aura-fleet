@@ -111,7 +111,7 @@ void JobSystem::step(const RoadNetwork& net, Weather& weather,
     if (!rainRamped_ && job_.events >= 1) {
         rainRamped_ = true;
     }
-    if (rainRamped_ && weather.rain01 < 0.65) {
+    if (rainRamped_ && !weather.rainManual && weather.rain01 < 0.65) {
         weather.rain01 = std::min(0.65, weather.rain01 + 0.65 * dt / 20.0);
     }
 
