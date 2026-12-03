@@ -72,6 +72,9 @@ struct VehicleRig {
     double engineDisplacementL{8.9};
     std::string chassisType{"ladder_heavy"}; // ladder_heavy|integral_spaceframe|low_floor_portal|ladder_light|unibody_subframe|crane_carrier_box
     std::string suspensionType{"parabolic_leaf_air"}; // parabolic_leaf_air|full_air_ecass|leaf_heavy_duty|double_wishbone_air|coil_live_axle|hydropneumatic
+    std::string hornStyle{"air_chime"};     // hadley_train_triple|scania_twin_pneumatic|mercedes_dual_disc|isuzu_safari_air|marco_melodic_fanfare|industrial_klaxon|air_chime
+    std::string engineVoice{"euro6_i6"};    // om470_i6|scania_v8|scania_dc13|isuzu_di|volvo_d11|man_d26|cummins_isl|amg_m177_v8|mb_m256_i6|vintage_om352|euro6_i6
+    std::string brakeVoice{"ebs_pneumatic"}; // knorr_ebs_aquatarder|wabco_retarder|isuzu_exhaust_brake|zf_intarder|hydraulic_brembo|vintage_air_drum|ebs_pneumatic
     int seats{2}; // buses/coaches: passenger capacity
     // Dashboard cluster instruments (left to right), for the shell cluster.
     std::vector<std::string> instruments{"speedo", "tach", "fuel"};

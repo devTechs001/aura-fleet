@@ -19,6 +19,7 @@
 #include <array>
 #include <atomic>
 #include <cctype>
+#include <cerrno>
 #include <chrono>
 #include <cmath>
 #include <csignal>
@@ -79,9 +80,10 @@ const char* surfaceName(int t) {
 }
 
 const char* dayPhase(double h) {
-    if (h >= 7.0 && h < 17.0) return "DAY";
-    if (h >= 17.0 && h < 19.0) return "DUSK";
-    if (h >= 5.0 && h < 7.0) return "DAWN";
+    if (h >= 5.25 && h < 9.5) return "MORNING";
+    if (h >= 9.5 && h < 14.5) return "MIDDAY";
+    if (h >= 14.5 && h < 17.25) return "AFTERNOON";
+    if (h >= 17.25 && h < 20.0) return "EVENING";
     return "NIGHT";
 }
 
@@ -102,8 +104,14 @@ struct Autopilot {
     double laneCacheFor{-999};
     std::vector<std::array<double, 2>> laneCache;
 
-    void drive(SimLoopBridge& br, const WorldCache& wc, double& th,
-               double& brk, double& steer) {
+    void drive(SimLoopBridge& br, const WorldCache& wc, int nextTermIdx,
+               bool holdAtStop, double& th, double& brk, double& steer) {
+        if (holdAtStop) {
+            th = 0.0;
+            brk = 0.75;
+            steer = 0.0;
+            return;
+        }
         const int lane = br.playerLane();
         if (lane != laneCacheFor) {
             const std::vector<double> flat = br.lanePoly(lane, 5.0);
@@ -130,11 +138,9 @@ struct Autopilot {
                 best = i;
             }
         }
-        // Aim point: walk look/5 segments forward from the nearest point.
-        // Closed-loop lanes WRAP (no seam snap at s = 1000 -> 0); open
-        // connectors clamp to the last point. Interpolate inside the
-        // segment so the aim slides smoothly at corner geometry.
-        const double look = std::clamp(8.0 + 0.8 * u, 10.0, 40.0);
+        // Aim point: walk look/5 segments forward AND offset into the right
+        // sub-lane so Autopilot holds proper lane discipline alongside AI.
+        const double look = std::clamp(9.0 + 0.85 * std::max(0.0, u), 10.0, 42.0);
         const bool closed =
             std::hypot(laneCache.front()[0] - laneCache.back()[0],
                        laneCache.front()[1] - laneCache.back()[1]) < 2.0;
@@ -147,37 +153,74 @@ struct Autopilot {
             } else if (closed) {
                 seg = 0;
             } else {
-                break; // open lane: clamp at the end
+                break;
             }
             stepsF -= 1.0;
         }
         const std::size_t nxt =
             (seg + 1 < n) ? seg + 1 : (closed ? 0 : seg);
         const double frac = std::clamp(stepsF, 0.0, 1.0);
-        const double aimX = laneCache[seg][0] +
-                            frac * (laneCache[nxt][0] - laneCache[seg][0]);
-        const double aimY = laneCache[seg][1] +
-                            frac * (laneCache[nxt][1] - laneCache[seg][1]);
+        const double baseX = laneCache[seg][0] +
+                             frac * (laneCache[nxt][0] - laneCache[seg][0]);
+        const double baseY = laneCache[seg][1] +
+                             frac * (laneCache[nxt][1] - laneCache[seg][1]);
+        double segDx = laneCache[nxt][0] - laneCache[seg][0];
+        double segDy = laneCache[nxt][1] - laneCache[seg][1];
+        if (std::hypot(segDx, segDy) < 1e-4 && seg > 0) {
+            segDx = laneCache[seg][0] - laneCache[seg - 1][0];
+            segDy = laneCache[seg][1] - laneCache[seg - 1][1];
+        }
+        const double segH = std::atan2(segDy, segDx);
+        const double lWidth = br.laneWidth(lane);
+        const double subLaneOff = -std::max(0.0, 0.5 * lWidth - 1.75);
+        const double aimX = baseX - std::sin(segH) * subLaneOff;
+        const double aimY = baseY + std::cos(segH) * subLaneOff;
         const double aimHeading = std::atan2(aimY - py, aimX - px);
         const double err = wrapAngle(aimHeading - yaw);
-        steer = std::clamp(1.15 * err, -1.0, 1.0); // sim smooths the rate
-        const int target = (br.jobPhase() >= 2 && br.jobPhase() <= 3)
-                               ? wc.parkingZone
-                               : wc.depotZone;
-        double cruise = 11.0;
-        if (target >= 0 &&
-            target < static_cast<int>(wc.zoneMid.size())) {
-            const double zx = wc.zoneMid[static_cast<std::size_t>(target)][0];
-            const double zy = wc.zoneMid[static_cast<std::size_t>(target)][1];
-            const double d = std::sqrt((zx - px) * (zx - px) +
-                                       (zy - py) * (zy - py));
-            const double stopEnv = std::max(14.0, u * u / (2.0 * 4.5));
-            if (d < stopEnv) cruise = std::clamp(d * 0.35, 0.0, 2.0);
-            if (d < 4.0) cruise = 0.0;
+        steer = std::clamp(1.15 * err, -1.0, 1.0);
+        double cruise = 13.5;
+        const std::string& pCls = br.playerClass();
+        const bool isPaxVeh = (pCls == "coach" || pCls == "bus");
+        if (isPaxVeh && nextTermIdx >= 0 && nextTermIdx < br.terminalCount()) {
+            double rx = 0.0, ry = 0.0;
+            br.terminalRoad(nextTermIdx, rx, ry);
+            const double d = std::hypot(rx - px, ry - py);
+            const double stopEnv = std::max(18.0, u * u / (2.0 * 3.8));
+            if (d < stopEnv) cruise = std::clamp((d - 3.0) * 0.30, 0.0, 3.2);
+            if (d < 6.5) cruise = 0.0;
+        } else {
+            const int target = (br.jobPhase() >= 2 && br.jobPhase() <= 3)
+                                   ? wc.parkingZone
+                                   : wc.depotZone;
+            if (target >= 0 &&
+                target < static_cast<int>(wc.zoneMid.size())) {
+                const double zx = wc.zoneMid[static_cast<std::size_t>(target)][0];
+                const double zy = wc.zoneMid[static_cast<std::size_t>(target)][1];
+                const double d = std::hypot(zx - px, zy - py);
+                const double stopEnv = std::max(14.0, u * u / (2.0 * 4.5));
+                if (d < stopEnv) cruise = std::clamp(d * 0.35, 0.0, 2.0);
+                if (d < 4.0) cruise = 0.0;
+            }
+        }
+        // Car-follow ahead of any AI vehicle within 28 m in front cone.
+        for (int i = 0; i < br.agentCount(); ++i) {
+            double ax = 0.0, ay = 0.0, ayaw = 0.0;
+            br.agentPose(i, ax, ay, ayaw);
+            const double dx = ax - px, dy = ay - py;
+            const double dist = std::hypot(dx, dy);
+            if (dist < 30.0) {
+                const double fwd = dx * std::cos(yaw) + dy * std::sin(yaw);
+                const double lat = -dx * std::sin(yaw) + dy * std::cos(yaw);
+                if (fwd > 2.0 && std::fabs(lat) < 2.6) {
+                    const double safeV =
+                        std::max(0.0, br.agentSpeed(i) + (fwd - 15.0) * 0.45);
+                    cruise = std::min(cruise, safeV);
+                }
+            }
         }
         const double uErr = cruise - u;
-        th = std::clamp(0.8 * uErr, 0.0, 1.0);
-        brk = std::clamp(-1.6 * uErr, 0.0, 1.0);
+        th = std::clamp(0.75 * uErr, 0.0, 1.0);
+        brk = std::clamp(-1.35 * uErr, 0.0, 1.0);
     }
 };
 
@@ -192,9 +235,31 @@ struct GameServer {
     std::string threeJs;
     std::string vehicleName{"mercedes_tourismo"};
     double manualTh{0.0}, manualBr{0.0}, manualSt{0.0};
+    double brakeHoldTime{0.0};
     bool autopilotEnabled{true};
     bool smartReverseLatch{false};
     double lastTh{0.0}, lastBr{0.0}, lastSt{0.0};
+    // Engine Start/Stop Ignition: 0=OFF, 1=CRANKING, 2=RUNNING, 3=STOPPING
+    int engineState{2};
+    double ignTimer{0.0};
+    double flareTimer{0.0};
+    double synthRpm{600.0};
+    std::string ignAudioEvent;
+    int hornStyleOverride{-1}; // -1 = vehicle default, 0..5 = user-picked horn
+    // Live Passenger Boarding & Alighting State Machine
+    std::vector<int> termQueue{12, 9, 14};
+    double termSpawnTimer{0.0};
+    int paxOnboard{14};
+    int paxToAlight{0};
+    int paxBoardedThisStop{0};
+    int activeTerm{-1};
+    int lastServicedTerm{-1};
+    int nextTargetTerm{0};
+    double paxStepTimer{0.0};
+    int totalPaxCarried{14};
+    double paxRevenueEur{0.0};
+    bool autoDoorOpened{false};
+    bool paxEventBoarded{false};
     std::atomic<bool> running{true};
 
     struct CatalogueItem {
@@ -205,10 +270,15 @@ struct GameServer {
 
     static constexpr CatalogueItem kRoster[] = {
         {"mercedes_tourismo", "vehicles/mercedes_tourismo.json", 38500.0},
+        {"volvo_9900",        "vehicles/volvo_9900.json",        42500.0},
+        {"man_lions_coach",   "vehicles/man_lions_coach.json",   41000.0},
+        {"marcopolo_dd",      "vehicles/marcopolo_dd.json",      54000.0},
         {"scania_touring",    "vehicles/scania_touring.json",    40500.0},
+        {"yutong_zk6122",     "vehicles/yutong_zk6122.json",     31500.0},
         {"speed_coach",       "vehicles/speed_coach.json",       44000.0},
         {"city_bus",          "vehicles/city_bus.json",          24000.0},
         {"isuzu_mv123",       "vehicles/isuzu_mv123.json",       26500.0},
+        {"isuzu_frr_shuttle", "vehicles/isuzu_frr_shuttle.json", 21500.0},
         {"midibus",           "vehicles/journey_midibus.json",   18500.0},
         {"coach",             "vehicles/coach.json",             36000.0},
         {"actros",            "vehicles/actros_mp4.json",        39000.0},
@@ -268,6 +338,9 @@ struct GameServer {
               << ",\"disp\":" << def.rig.engineDisplacementL
               << ",\"chassis\":\"" << jsonEscape(def.rig.chassisType)
               << "\",\"susp\":\"" << jsonEscape(def.rig.suspensionType)
+              << "\",\"horn\":\"" << jsonEscape(def.rig.hornStyle)
+              << "\",\"engVoice\":\"" << jsonEscape(def.rig.engineVoice)
+              << "\",\"brkVoice\":\"" << jsonEscape(def.rig.brakeVoice)
               << "\",\"gears\":" << def.params.drivetrain.gearRatios.size()
               << ",\"maxRpm\":" << def.params.drivetrain.maxRpm
               << ",\"price\":" << it.price
@@ -283,7 +356,7 @@ struct GameServer {
         std::string err;
         if (!bridge.loadWorld(
                 rt::paths::resolveData("worlds/four_biome_loop.json"),
-                rt::paths::resolveData(defPath(name)), 12, true, err)) {
+                rt::paths::resolveData(defPath(name)), 14, true, err)) {
             std::fprintf(stderr, "loadWorld(%s) failed: %s\n", name.c_str(),
                          err.c_str());
             return;
@@ -294,9 +367,38 @@ struct GameServer {
         ap.laneCacheFor = -999;
         smartReverseLatch = false;
         manualTh = manualBr = manualSt = 0.0;
+        brakeHoldTime = 0.0;
+        engineState = 2; // RUNNING
+        ignTimer = 0.0;
+        flareTimer = 0.0;
+        synthRpm = bridge.playerIdleRpm();
+        hornStyleOverride = -1;
+        const int tCnt = std::max(3, bridge.terminalCount());
+        termQueue.assign(static_cast<std::size_t>(tCnt), 10);
+        for (int i = 0; i < tCnt; ++i)
+            termQueue[static_cast<std::size_t>(i)] = 8 + (i * 5) % 11;
+        const std::string& pCls = bridge.playerClass();
+        const int cap = std::max(1, bridge.seatCount());
+        paxOnboard = (pCls == "coach" || pCls == "bus")
+                         ? std::min(cap - 2, std::max(6, cap / 3))
+                         : 0;
+        paxToAlight = 0;
+        paxBoardedThisStop = 0;
+        activeTerm = -1;
+        lastServicedTerm = -1;
+        nextTargetTerm = 0;
+        autoDoorOpened = false;
     }
 
     void load() {
+        // Starter-unlock a rich selection of buses/trucks/cars alongside Career
+        bridge.careerCredit(65000.0, "Fleet seed capital");
+        (void)bridge.careerBuyVehicle("mercedes_tourismo", 0.0);
+        (void)bridge.careerBuyVehicle("volvo_9900", 0.0);
+        (void)bridge.careerBuyVehicle("marcopolo_dd", 0.0);
+        (void)bridge.careerBuyVehicle("isuzu_frr_shuttle", 0.0);
+        loadVehicle(vehicleName);
+        wc.zoneMid.clear();
         for (int z = 0; z < bridge.zoneCount(); ++z) {
             const std::vector<double> poly = bridge.zonePoly(z, 10.0);
             double mx = 0.0, my = 0.0;
@@ -315,25 +417,168 @@ struct GameServer {
             if (t == 0) wc.depotZone = z;
             if (t == 1 && wc.parkingZone < 0) wc.parkingZone = z;
         }
-        loadVehicle(vehicleName);
     }
 
     // One fixed 60 Hz sim tick (sim-thread only).
     void tick(double dt) {
         std::lock_guard<std::mutex> lock(mtx);
+        // --- 1. Engine Start/Stop Ignition State Machine ---
+        const double idleRpm = bridge.playerIdleRpm();
+        if (engineState == 1) { // CRANKING
+            ignTimer -= dt;
+            synthRpm = 190.0 + 36.0 * std::sin(ignTimer * 31.0);
+            if (ignTimer <= 0.0) {
+                engineState = 2; // RUNNING
+                flareTimer = 0.72;
+                ignAudioEvent = "engine_start_catch";
+            }
+        } else if (engineState == 3) { // STOPPING
+            ignTimer -= dt;
+            synthRpm = std::max(0.0, synthRpm - (idleRpm * 2.1) * dt) +
+                       18.0 * std::sin(ignTimer * 44.0) *
+                           std::clamp(ignTimer / 0.55, 0.0, 1.0);
+            if (ignTimer <= 0.0) {
+                engineState = 0; // OFF
+                synthRpm = 0.0;
+            }
+        } else if (engineState == 0) { // OFF
+            synthRpm = std::max(0.0, synthRpm - 900.0 * dt);
+        } else { // RUNNING
+            if (flareTimer > 0.0) flareTimer = std::max(0.0, flareTimer - dt);
+            const double trueRpm = bridge.playerTrueRpm();
+            const double targetRpm =
+                trueRpm + 420.0 * std::sin(3.14159 * (flareTimer / 0.72));
+            synthRpm += (targetRpm - synthRpm) * std::min(1.0, 14.0 * dt);
+        }
+
+        // --- 2. Live Passenger Terminal Queue & Boarding Workflow ---
+        const std::string& pCls = bridge.playerClass();
+        const bool isPaxVeh = (pCls == "coach" || pCls == "bus");
+        const int tCnt = bridge.terminalCount();
+        if (static_cast<int>(termQueue.size()) < tCnt)
+            termQueue.resize(static_cast<std::size_t>(tCnt), 8);
+        termSpawnTimer += dt;
+        if (termSpawnTimer >= 9.0) {
+            termSpawnTimer = 0.0;
+            for (int t = 0; t < tCnt; ++t) {
+                int& q = termQueue[static_cast<std::size_t>(t)];
+                if (q < 18) ++q;
+            }
+        }
+        double px = 0.0, py = 0.0, pyaw = 0.0;
+        bridge.playerPose(px, py, pyaw);
+        const double uNow = bridge.playerSpeed();
+        int nearTerm = -1;
+        double nearDist = 1e9;
+        for (int t = 0; t < tCnt; ++t) {
+            double rx = 0.0, ry = 0.0;
+            bridge.terminalRoad(t, rx, ry);
+            const double d = std::hypot(rx - px, ry - py);
+            if (d < nearDist) {
+                nearDist = d;
+                nearTerm = t;
+            }
+        }
+        bool holdAutopilotForBoarding = false;
+        if (isPaxVeh && nearTerm >= 0 && nearDist < 18.0) {
+            // Reset serviced latch once we leave a terminal (> 34 m away)
+            if (std::fabs(uNow) < 0.85 && nearTerm != lastServicedTerm) {
+                if (activeTerm != nearTerm) {
+                    activeTerm = nearTerm;
+                    paxToAlight = std::min(paxOnboard, std::max(0, paxOnboard / 3));
+                    paxBoardedThisStop = 0;
+                    paxStepTimer = 0.45;
+                }
+                if (autopilotEnabled && bridge.cockpit().doorRight < 0.5 &&
+                    !autoDoorOpened) {
+                    bridge.setCockpitTargets(-1, 1.0, -1, -1, -1, false, false,
+                                             false);
+                    autoDoorOpened = true;
+                }
+                const int cap = std::max(1, bridge.seatCount());
+                int& qWait = termQueue[static_cast<std::size_t>(nearTerm)];
+                const bool moreWork =
+                    (paxToAlight > 0) ||
+                    (qWait > 0 && paxOnboard < cap && paxBoardedThisStop < 14);
+                if (moreWork) {
+                    holdAutopilotForBoarding = true;
+                    if (bridge.cockpit().doorRight > 0.55) {
+                        paxStepTimer -= dt;
+                        if (paxStepTimer <= 0.0) {
+                            if (paxToAlight > 0) {
+                                --paxToAlight;
+                                paxOnboard = std::max(0, paxOnboard - 1);
+                                paxStepTimer = 0.70;
+                            } else if (qWait > 0 && paxOnboard < cap) {
+                                --qWait;
+                                ++paxOnboard;
+                                ++paxBoardedThisStop;
+                                ++totalPaxCarried;
+                                const double fare =
+                                    (pCls == "coach") ? 26.0 : 12.0;
+                                paxRevenueEur += fare;
+                                bridge.careerCredit(fare, "Passenger fare");
+                                paxEventBoarded = true;
+                                paxStepTimer = 0.82;
+                            }
+                        }
+                    }
+                } else {
+                    lastServicedTerm = nearTerm;
+                    activeTerm = -1;
+                    if (tCnt > 0) nextTargetTerm = (nearTerm + 1) % tCnt;
+                    if (autoDoorOpened && bridge.cockpit().doorRight > 0.2) {
+                        bridge.setCockpitTargets(-1, 0.0, -1, -1, -1, false,
+                                                 false, false);
+                        autoDoorOpened = false;
+                    }
+                }
+            }
+        } else {
+            activeTerm = -1;
+            if (lastServicedTerm >= 0) {
+                double lrx = 0.0, lry = 0.0;
+                bridge.terminalRoad(lastServicedTerm, lrx, lry);
+                if (std::hypot(lrx - px, lry - py) > 36.0)
+                    lastServicedTerm = -1;
+            }
+            if (autoDoorOpened && std::fabs(uNow) > 1.2) {
+                bridge.setCockpitTargets(-1, 0.0, -1, -1, -1, false, false,
+                                         false);
+                autoDoorOpened = false;
+            }
+        }
+
+        // --- 3. Progressive Analog Controls / Autopilot ---
         double th = 0.0, brk = 0.0, steer = 0.0;
         if (!autopilotEnabled) {
             const double u = bridge.playerSpeed();
             const int gm = bridge.gearMode();
-            th = manualTh;
-            brk = manualBr;
-            steer = manualSt;
+            // Progressive dual-stage service brake: gentle chauffeur tip-in on
+            // short taps, building smoothly to full pneumatic pressure on hold.
+            if (manualBr > 0.05) {
+                brakeHoldTime = std::min(1.4, brakeHoldTime + dt);
+            } else {
+                brakeHoldTime = std::max(0.0, brakeHoldTime - 3.5 * dt);
+            }
+            const double shapedTh =
+                manualTh > 0.001 ? std::pow(manualTh, 1.25) : 0.0;
+            const double progressiveBr =
+                manualBr *
+                std::clamp(0.38 + 0.62 * (brakeHoldTime / 0.55), 0.38, 1.0);
+            // Smooth cubic-blended steering for steady highway center feel
+            const double uRatio = std::clamp(std::fabs(u) / 28.0, 0.0, 1.0);
+            const double shapedSt =
+                (0.68 * manualSt + 0.32 * manualSt * manualSt * manualSt) *
+                (1.0 - 0.28 * uRatio);
+            th = shapedTh;
+            brk = progressiveBr;
+            steer = shapedSt;
             // Smart Reverse in Auto Drive / Reverse:
-            // Holding S while nearly stopped engages Reverse smoothly;
-            // pressing W while in Smart Reverse brakes to a stop & shifts to D.
             if (gm == 1 || smartReverseLatch) {
                 if (!smartReverseLatch) {
-                    if (manualBr > 0.25 && manualTh < 0.05 && u < 0.30) {
+                    if (manualBr > 0.25 && manualTh < 0.05 && u < 0.28 &&
+                        brakeHoldTime > 0.35) {
                         smartReverseLatch = true;
                         bridge.setGearMode(-1);
                     }
@@ -342,15 +587,15 @@ struct GameServer {
                     if (manualTh > 0.15) {
                         if (u < -0.35) {
                             th = 0.0;
-                            brk = manualTh;
+                            brk = shapedTh;
                         } else {
                             smartReverseLatch = false;
                             bridge.setGearMode(1);
-                            th = manualTh;
+                            th = shapedTh;
                             brk = 0.0;
                         }
                     } else if (manualBr > 0.05) {
-                        th = manualBr;
+                        th = std::pow(manualBr, 1.2);
                         brk = 0.0;
                     } else {
                         th = 0.0;
@@ -359,9 +604,19 @@ struct GameServer {
                 }
             }
         } else {
+            if (engineState == 0) {
+                engineState = 1;
+                ignTimer = 1.05;
+                ignAudioEvent = "engine_crank";
+            }
             if (bridge.gearMode() == -1 || bridge.gearMode() == 0)
                 bridge.setGearMode(1);
-            ap.drive(bridge, wc, th, brk, steer);
+            ap.drive(bridge, wc, nextTargetTerm, holdAutopilotForBoarding, th,
+                     brk, steer);
+        }
+        // Engine OFF/CRANKING/STOPPING interlock: starter must catch before drive
+        if (engineState != 2) {
+            th = 0.0;
         }
         lastTh = th;
         lastBr = brk;
@@ -453,7 +708,7 @@ struct GameServer {
             if (i) o << ",";
             o << "[" << tx << "," << ty << "," << bridge.terminalRadius(i)
               << "," << bridge.terminalYaw(i) << "," << rx << "," << ry
-              << "]";
+              << ",\"" << jsonEscape(bridge.terminalName(i)) << "\"]";
         }
         o << "],\"sites\":[";
         for (int i = 0; i < bridge.siteCount(); ++i) {
@@ -557,6 +812,7 @@ struct GameServer {
         o << "{\"vehicle\":\"" << jsonEscape(vehicleName)
           << "\",\"player\":{\"x\":" << px << ",\"y\":" << py
           << ",\"yaw\":" << pyaw << ",\"u\":" << bridge.playerSpeed()
+          << ",\"v\":" << bridge.playerLateralVel()
           << ",\"lane\":" << bridge.playerLane()
           << ",\"dirt\":" << bridge.bodyDirt()
           << ",\"steer\":" << bridge.playerSteerAngle()
@@ -576,6 +832,7 @@ struct GameServer {
           << ",\"wb\":" << bridge.playerWheelbaseM()
           << ",\"hcg\":" << bridge.playerCgHeightM()
           << ",\"jolt\":" << bridge.potholeJolt()
+          << ",\"vehHits\":" << bridge.vehicleHits()
           << "},\"drive\":{\"mode\":" << bridge.gearMode()
           << ",\"manGear\":" << bridge.manualGear()
           << ",\"gearCount\":" << bridge.gearCount()
@@ -584,6 +841,8 @@ struct GameServer {
           << ",\"diffLock\":" << (bridge.playerDiffLock() ? "true" : "false")
           << ",\"maxRpm\":" << bridge.playerMaxRpm()
           << ",\"idleRpm\":" << bridge.playerIdleRpm()
+          << ",\"engState\":" << engineState
+          << ",\"hornIdx\":" << hornStyleOverride
           << "},\"body\":{\"hood\":" << bridge.bodyPart(0)
           << ",\"boot\":" << bridge.bodyPart(1)
           << ",\"fuelFlap\":" << bridge.bodyPart(2)
@@ -616,8 +875,9 @@ struct GameServer {
               << jsonEscape(bridge.liveryCabinAt(li)) << "\"}";
         }
         o << "]},\"dash\":{"
-          << "\"speed\":" << d.speedKmh << ",\"rpm\":" << d.rpm
-          << ",\"gear\":" << d.gear << ",\"fuel\":" << d.fuelFrac
+          << "\"speed\":" << d.speedKmh << ",\"rpm\":" << synthRpm
+          << ",\"gear\":" << (engineState == 2 ? d.gear : 0)
+          << ",\"fuel\":" << d.fuelFrac
           << ",\"lights\":" << (c.lightsOnEffective ? "true" : "false")
           << ",\"handbrake\":" << (d.handbrakeOn ? "true" : "false")
           << ",\"wiper\":" << d.wiper
@@ -633,7 +893,8 @@ struct GameServer {
           << "},\"tod\":{\"h\":" << h << ",\"mm\":" << mm << ",\"phase\":\""
           << dayPhase(h) << "\",\"dark\":" << bridge.darkness01()
           << ",\"vis\":" << bridge.visibility01() << ",\"elev\":"
-          << bridge.sunElevation() << ",\"sky\":[" << sky[0] << ","
+          << bridge.sunElevation() << ",\"dayLen\":"
+          << bridge.dayLengthSeconds() << ",\"sky\":[" << sky[0] << ","
           << sky[1] << "," << sky[2] << "],\"sun\":[" << sun[0] << ","
           << sun[1] << "," << sun[2] << "],\"ambE\":"
           << bridge.ambientEnergy() << "},\"weather\":{\"rain\":"
@@ -641,10 +902,14 @@ struct GameServer {
           << ",\"n\":\"" << surfaceName(bridge.surfaceType())
           << "\",\"mu\":" << bridge.surfaceMu() << "},\"audio\":{\"cls\":\""
           << jsonEscape(bridge.playerClass()) << "\",\"fire\":"
-          << a.engine.firingHz << ",\"load\":" << a.engine.load
+          << (engineState == 2 ? a.engine.firingHz
+                               : (engineState == 1 ? 14.0 : 0.0))
+          << ",\"load\":" << (engineState == 2 ? a.engine.load : 0.0)
           << ",\"brake\":" << a.brakeGain
-          << ",\"turbo\":" << a.turboGain << ",\"intake\":" << a.intakeGain
-          << ",\"clat\":" << a.clatterGain << ",\"gHz\":" << a.gearWhineHz
+          << ",\"turbo\":" << (engineState == 2 ? a.turboGain : 0.0)
+          << ",\"intake\":" << (engineState == 2 ? a.intakeGain : 0.0)
+          << ",\"clat\":" << (engineState == 2 ? a.clatterGain : 0.0)
+          << ",\"gHz\":" << a.gearWhineHz
           << ",\"gG\":" << a.gearWhineGain << ",\"road\":" << a.road.gain
           << ",\"rough\":" << a.road.roughness << ",\"skid\":"
           << a.skidGain << ",\"wind\":" << a.windGain
@@ -652,10 +917,21 @@ struct GameServer {
           << a.engine.harmonics[0] << "," << a.engine.harmonics[1] << ","
           << a.engine.harmonics[2] << "," << a.engine.harmonics[3] << ","
           << a.engine.harmonics[4] << "],\"events\":[";
+        int evEmitted = 0;
         for (int e = 0; e < bridge.audioEventCount(); ++e) {
-            if (e) o << ",";
+            if (evEmitted++) o << ",";
             o << "{\"n\":\"" << jsonEscape(bridge.audioEventName(e))
               << "\",\"i\":" << bridge.audioEventIntensity(e) << "}";
+        }
+        if (!ignAudioEvent.empty()) {
+            if (evEmitted++) o << ",";
+            o << "{\"n\":\"" << jsonEscape(ignAudioEvent) << "\",\"i\":0.9}";
+            ignAudioEvent.clear();
+        }
+        if (paxEventBoarded) {
+            if (evEmitted++) o << ",";
+            o << "{\"n\":\"pax_fare_beep\",\"i\":0.75}";
+            paxEventBoarded = false;
         }
         o << "]},\"cam\":{\"fov\":" << cam.fovAddDeg
           << ",\"shake\":" << cam.shake << ",\"sway\":" << cam.lateralSway
@@ -735,7 +1011,20 @@ struct GameServer {
             o << "[" << px3 << "," << py3 << "," << pyaw << ","
               << bridge.pedPhase(i) << "]";
         }
-        o << "],\"rig\":{\"title\":\""
+        o << "],\"pax\":{\"onboard\":" << paxOnboard
+          << ",\"cap\":" << bridge.seatCount()
+          << ",\"alight\":" << paxToAlight
+          << ",\"boarded\":" << paxBoardedThisStop
+          << ",\"activeTerm\":" << activeTerm
+          << ",\"nextTerm\":" << nextTargetTerm
+          << ",\"total\":" << totalPaxCarried
+          << ",\"rev\":" << paxRevenueEur
+          << ",\"q\":[";
+        for (std::size_t ti = 0; ti < termQueue.size(); ++ti) {
+            if (ti) o << ",";
+            o << termQueue[ti];
+        }
+        o << "]},\"rig\":{\"title\":\""
           << jsonEscape(bridge.vehicleDisplayName())
           << "\",\"casing\":\"" << jsonEscape(bridge.shellCasing())
           << "\",\"axle\":\"" << jsonEscape(bridge.axleLayout())
@@ -743,6 +1032,9 @@ struct GameServer {
           << "\",\"dash\":\"" << jsonEscape(bridge.dashFlavour())
           << "\",\"chassis\":\"" << jsonEscape(bridge.chassisType())
           << "\",\"susp\":\"" << jsonEscape(bridge.suspensionType())
+          << "\",\"horn\":\"" << jsonEscape(bridge.hornStyle())
+          << "\",\"engVoice\":\"" << jsonEscape(bridge.engineVoice())
+          << "\",\"brkVoice\":\"" << jsonEscape(bridge.brakeVoice())
           << "\",\"engConfig\":\"" << jsonEscape(bridge.engineConfig())
           << "\",\"cyl\":" << bridge.engineCylinders()
           << ",\"len\":" << bridge.shellLength()
@@ -783,6 +1075,9 @@ void handle(int fd, const std::string& req) {
             if (sp2 != std::string::npos)
                 route = req.substr(sp + 1, sp2 - sp - 1);
         }
+        const std::size_t qpos = route.find('?');
+        if (qpos != std::string::npos) route.resize(qpos);
+        if (route.empty()) route = "/";
         const std::size_t sep = req.find("\r\n\r\n");
         if (sep != std::string::npos) body = req.substr(sep + 4);
     }
@@ -819,7 +1114,7 @@ void handle(int fd, const std::string& req) {
     std::string payload;
     const char* type = "application/json";
     if (route == "/" || route.rfind("/index", 0) == 0) {
-        payload = g.html3d;
+        payload = readFileOr("tools/web_preview3d.html", g.html3d);
         type = "text/html; charset=utf-8";
     } else if (route.rfind("/2d", 0) == 0) {
         payload = g.html2d;
@@ -1015,7 +1310,53 @@ void handle(int fd, const std::string& req) {
                 br.setDriveControls(br.playerReverse(), br.playerRetarder(),
                                     !br.playerDiffLock());
             }
+            if (name == "engine_toggle" || name == "engine_start" ||
+                name == "engine_stop") {
+                const bool wantStart =
+                    (name == "engine_start") ||
+                    (name == "engine_toggle" &&
+                     (g.engineState == 0 || g.engineState == 3));
+                if (wantStart && g.engineState != 2 && g.engineState != 1) {
+                    g.engineState = 1; // CRANKING
+                    const std::string cfg = br.engineConfig();
+                    g.ignTimer =
+                        (cfg.find("biturbo") != std::string::npos) ? 0.85
+                                                                   : 1.25;
+                    g.ignAudioEvent = "engine_crank";
+                } else if (!wantStart && g.engineState == 2) {
+                    g.autopilotEnabled = false;
+                    g.engineState = 3; // STOPPING
+                    g.ignTimer = 0.55;
+                    g.ignAudioEvent = "engine_stop";
+                }
+            }
+            if (name == "horn_style") {
+                double idx = -99.0;
+                if (jNum("i", idx)) {
+                    g.hornStyleOverride = std::clamp(static_cast<int>(idx), -1, 5);
+                } else {
+                    g.hornStyleOverride = (g.hornStyleOverride + 2) % 7 - 1;
+                }
+            }
         }
+        payload = "{\"ok\":true}";
+    } else if (route.rfind("/env", 0) == 0) {
+        std::lock_guard<std::mutex> lock(g.mtx);
+        std::string preset = jStr("preset");
+        if (preset.empty()) preset = jStr("tod");
+        double hr = -1.0, rainV = -1.0, dayLen = -1.0;
+        if (preset == "morning") { hr = 6.75; dayLen = 1e9; }
+        else if (preset == "midday") { hr = 12.0; dayLen = 1e9; }
+        else if (preset == "afternoon") { hr = 15.6; dayLen = 1e9; }
+        else if (preset == "evening") { hr = 18.15; dayLen = 1e9; }
+        else if (preset == "night") { hr = 22.5; dayLen = 1e9; }
+        else if (preset == "dynamic") { dayLen = 360.0; }
+        (void)jNum("hour", hr);
+        (void)jNum("dayLen", dayLen);
+        if (hr >= 0.0) g.bridge.setTimeOfDay(hr, dayLen);
+        else if (dayLen > 0.0)
+            g.bridge.setTimeOfDay(g.bridge.timeOfDayHours(), dayLen);
+        if (jNum("rain", rainV)) g.bridge.setWeatherRain(rainV);
         payload = "{\"ok\":true}";
     } else if (route.rfind("/world", 0) == 0) {
         payload = g.worldJson();
@@ -1028,10 +1369,21 @@ void handle(int fd, const std::string& req) {
     resp += type;
     resp += "\r\nContent-Length: ";
     resp += std::to_string(payload.size());
+    resp += "\r\nCache-Control: no-store, no-cache, must-revalidate";
     resp += "\r\nAccess-Control-Allow-Origin: *\r\nConnection: close\r\n\r\n";
     resp += payload;
-    const ssize_t unused = write(fd, resp.data(), resp.size());
-    (void)unused;
+    const char* ptr = resp.data();
+    std::size_t rem = resp.size();
+    while (rem > 0) {
+        const ssize_t w = ::write(fd, ptr, rem);
+        if (w < 0) {
+            if (errno == EINTR) continue;
+            break;
+        }
+        if (w == 0) break;
+        ptr += w;
+        rem -= static_cast<std::size_t>(w);
+    }
 }
 
 } // namespace
@@ -1074,23 +1426,24 @@ int main() {
         std::perror("bind");
         return 1;
     }
-    ::listen(srv, 64);
+    ::listen(srv, 128);
     std::printf("aura 3D game server on 0.0.0.0:%d\n", port);
     std::fflush(stdout);
-    for (;;) {
-        const int fd = ::accept(srv, nullptr, nullptr);
-        if (fd < 0) continue;
+    std::atomic<int> activeWorkers{0};
+    auto serveClient = [&](int cfd) {
         timeval tv{};
-        tv.tv_sec = 0;
-        tv.tv_usec = 250000;
-        setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));
+        tv.tv_sec = 4;
+        tv.tv_usec = 0;
+        setsockopt(cfd, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));
+        setsockopt(cfd, SOL_SOCKET, SO_SNDTIMEO, &tv, sizeof(tv));
         std::string req;
         req.reserve(1024);
         char buf[4096];
         std::size_t headerEnd = std::string::npos;
         std::size_t contentLen = 0;
-        while (req.size() < 32768) {
-            const ssize_t n = ::read(fd, buf, sizeof(buf));
+        while (req.size() < 65536) {
+            const ssize_t n = ::read(cfd, buf, sizeof(buf));
+            if (n < 0 && errno == EINTR) continue;
             if (n <= 0) break;
             req.append(buf, static_cast<std::size_t>(n));
             if (headerEnd == std::string::npos) {
@@ -1112,7 +1465,21 @@ int main() {
                 break;
             }
         }
-        if (!req.empty()) handle(fd, req);
-        ::close(fd);
+        if (!req.empty()) handle(cfd, req);
+        ::shutdown(cfd, SHUT_WR);
+        ::close(cfd);
+    };
+    for (;;) {
+        const int fd = ::accept(srv, nullptr, nullptr);
+        if (fd < 0) continue;
+        if (activeWorkers.load() < 32) {
+            activeWorkers.fetch_add(1);
+            std::thread([&, fd] {
+                serveClient(fd);
+                activeWorkers.fetch_sub(1);
+            }).detach();
+        } else {
+            serveClient(fd);
+        }
     }
 }

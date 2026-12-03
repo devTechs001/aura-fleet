@@ -178,7 +178,10 @@
           "attach": "bolted",
           "material": "plastic"
         }
-      ]
+      ],
+      "hornStyle": "scania_twin_pneumatic",
+      "engineVoice": "cummins_isl",
+      "brakeVoice": "wabco_retarder"
     },
     "liveries": [
       {

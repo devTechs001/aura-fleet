@@ -93,3 +93,56 @@ AURA_TEST(bridge_is_deterministic_across_instances) {
     }
     EXPECT_TRUE(a.stateHash() == b.stateHash());
 }
+
+AURA_TEST(player_and_ai_vehicles_collide_solidly_without_pass_through) {
+    engine::SimLoopBridge br;
+    std::string err;
+    // Also verify new bus JSON & acoustic fields first.
+    EXPECT_TRUE(br.loadWorld(
+        rt::paths::resolveData("worlds/four_biome_loop.json").string(),
+        rt::paths::resolveData("vehicles/volvo_9900.json").string(), 1, true,
+        err));
+    EXPECT_TRUE(std::string(br.hornStyle()) == "hadley_train_triple");
+    EXPECT_TRUE(std::string(br.engineVoice()) == "volvo_d11");
+
+    // Spawn 1 AI agent: AI #0 starts at s = 40 m on lane 0, passes the player
+    // during the 3 s depot loading phase, and cruises at the 70 km/h speed
+    // limit while the player sprints up to 120+ km/h and overtakes into AI #0.
+    EXPECT_TRUE(br.loadWorld(
+        rt::paths::resolveData("worlds/four_biome_loop.json").string(),
+        rt::paths::resolveData("vehicles/mercedes_amg_gt.json").string(), 1,
+        true, err));
+    br.setCockpitTargets(-1.0, -1.0, -1.0, -1.0, -1, false, false, true);
+    double minCenterDist = 1e9;
+    bool sawHitAudio = false;
+    for (int f = 0; f < 60 * 36; ++f) {
+        double ax = 0, ay = 0, ayaw = 0;
+        double px = 0, py = 0, pyaw = 0;
+        br.agentPose(0, ax, ay, ayaw);
+        br.playerPose(px, py, pyaw);
+        double th = 0.0, brk = 0.0, steer = 0.0;
+        if (f > 180) {
+            double errBrg = std::atan2(ay - py, ax - px) - pyaw;
+            while (errBrg > 3.141592653589793) errBrg -= 6.283185307179586;
+            while (errBrg < -3.141592653589793) errBrg += 6.283185307179586;
+            steer = std::clamp(1.6 * errBrg, -1.0, 1.0);
+            th = 1.0;
+        }
+        br.setPlayerInputsRaw(th, brk, steer);
+        br.stepFrame(1.0 / 60.0);
+        br.agentPose(0, ax, ay, ayaw);
+        br.playerPose(px, py, pyaw);
+        minCenterDist = std::min(minCenterDist, std::hypot(px - ax, py - ay));
+        for (int e = 0; e < br.audioEventCount(); ++e) {
+            if (std::string(br.audioEventName(e)) == "vehicle_hit")
+                sawHitAudio = true;
+        }
+        br.clearAudioEvents();
+        if (br.vehicleHits() >= 1 && sawHitAudio) break;
+    }
+    EXPECT_TRUE(br.vehicleHits() >= 1);
+    EXPECT_TRUE(sawHitAudio);
+    // Centers never pass through each other (< 2.5 m).
+    EXPECT_TRUE(minCenterDist > 2.5);
+}
+

@@ -289,7 +289,10 @@
         }
       ],
       "chassisType": "ladder_heavy",
-      "suspensionType": "parabolic_leaf_air"
+      "suspensionType": "parabolic_leaf_air",
+      "hornStyle": "hadley_train_triple",
+      "engineVoice": "om470_i6",
+      "brakeVoice": "knorr_ebs_aquatarder"
     },
     "liveries": [
       {

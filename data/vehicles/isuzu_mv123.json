@@ -313,7 +313,10 @@
           "attach": "bonded",
           "material": "glass"
         }
-      ]
+      ],
+      "hornStyle": "isuzu_safari_air",
+      "engineVoice": "isuzu_di",
+      "brakeVoice": "isuzu_exhaust_brake"
     },
     "liveries": [
       {

@@ -293,7 +293,10 @@
         }
       ],
       "chassisType": "ladder_heavy",
-      "suspensionType": "parabolic_leaf_air"
+      "suspensionType": "parabolic_leaf_air",
+      "hornStyle": "scania_twin_pneumatic",
+      "engineVoice": "volvo_d11",
+      "brakeVoice": "zf_intarder"
     },
     "liveries": [
       {

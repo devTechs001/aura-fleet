@@ -182,7 +182,10 @@
         }
       ],
       "chassisType": "ladder_heavy",
-      "suspensionType": "full_air_ecass"
+      "suspensionType": "full_air_ecass",
+      "hornStyle": "scania_twin_pneumatic",
+      "engineVoice": "scania_v8",
+      "brakeVoice": "wabco_retarder"
     },
     "liveries": [
       {

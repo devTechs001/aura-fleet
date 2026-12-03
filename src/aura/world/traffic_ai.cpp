@@ -141,21 +141,32 @@ void stepTrafficAgent(const RoadNetwork& net, const Weather& weather,
         in.brake = 1.0; // hold at the stop line
     }
 
-    // --- 4. pure-pursuit steering -----------------------------------------
+    // --- 4. pure-pursuit + Stanley sub-lane steering -----------------------
     // Lookahead scales with speed; clamp so city speeds keep a stable point.
     const double lookahead = std::clamp(6.0 + 0.9 * uNow, 8.0, 45.0);
     double sTarget = agent.s + lookahead;
     int targetLane = agent.lane;
     const Lane& tl = net.lane(targetLane);
-    if (!tl.closed && sTarget > tl.length && !tl.next.empty()) {
+    if (tl.closed && tl.length > 1.0) {
+        sTarget = std::fmod(sTarget, tl.length);
+        if (sTarget < 0.0) sTarget += tl.length;
+    } else if (!tl.closed && sTarget > tl.length && !tl.next.empty()) {
         sTarget -= tl.length;
         targetLane = tl.next[static_cast<std::size_t>(0)];
     }
+    const LaneSample cur =
+        net.sampleLane(agent.lane, std::clamp(agent.s, 0.0, tl.length));
     const LaneSample aim = net.sampleLane(targetLane, sTarget);
-    const double alpha = wrapAngle(aim.heading - st.yaw) +
-                         std::atan(-tune.lateralGain *
-                                   (agent.lateral - agent.lateralTarget) /
-                                   std::max(lookahead, 1.0));
+    // Half-arc chord heading eliminates the 2x curve over-steer that caused
+    // AI vehicles to cut across the median on tight bends, while the cross-
+    // track Stanley term locks onto agent.lateralTarget.
+    const double chordHeading =
+        cur.heading + 0.5 * wrapAngle(aim.heading - cur.heading);
+    const double latErr = agent.lateral - agent.lateralTarget;
+    const double alpha =
+        wrapAngle(chordHeading - st.yaw) +
+        std::atan(-1.35 * tune.lateralGain * latErr /
+                  std::max(lookahead, 1.0));
     const double L = p.a + p.b;
     const double delta =
         std::atan2(2.0 * L * std::sin(alpha), lookahead);

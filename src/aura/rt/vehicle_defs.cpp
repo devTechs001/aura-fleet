@@ -33,16 +33,18 @@ bool inSet(const std::string& val, const char* const (&allowed)[N]) {
 }
 
 constexpr const char* kValidCasings[] = {
-    "generic",          "touring_coach",    "stealth_coach",
-    "city_transit",     "safari_midibus",   "scania_s_nextgen",
-    "daf_xf_space",     "renault_t_high",   "man_tgx_euro6",
-    "actros_mp4_giga",  "sleeper_6x4",      "retro_classic",
-    "crane_mobile",     "luxury_sedan",     "mercedes_tourismo",
-    "mercedes_citaro",  "scania_touring",   "isuzu_bus",
-    "sport_fastback",   "suv_4x4",
+    "generic",            "touring_coach",      "stealth_coach",
+    "city_transit",       "safari_midibus",     "scania_s_nextgen",
+    "daf_xf_space",       "renault_t_high",     "man_tgx_euro6",
+    "actros_mp4_giga",    "sleeper_6x4",        "retro_classic",
+    "crane_mobile",       "luxury_sedan",       "mercedes_tourismo",
+    "mercedes_citaro",    "scania_touring",     "isuzu_bus",
+    "sport_fastback",     "suv_4x4",            "volvo_9900",
+    "man_lions_coach",    "double_decker_coach","yutong_express",
+    "isuzu_shuttle",
 };
 
-constexpr const char* kValidAxleLayouts[] = {"4x2", "6x2", "6x4", "8x4"};
+constexpr const char* kValidAxleLayouts[] = {"4x2", "6x2", "6x4", "8x2", "8x4"};
 
 constexpr const char* kValidEngineConfigs[] = {
     "I4_turbodiesel", "I6_turbodiesel", "V8_turbodiesel",
@@ -513,6 +515,15 @@ bool loadVehicleDef(const std::filesystem::path& path, VehicleDef& out, std::str
                             c.err("suspensionType: unknown '" + st + "'");
                         else rig.suspensionType = st;
                     }
+                }
+                if (r.contains("hornStyle") && r.at("hornStyle").is_string()) {
+                    rig.hornStyle = r.at("hornStyle").get<std::string>();
+                }
+                if (r.contains("engineVoice") && r.at("engineVoice").is_string()) {
+                    rig.engineVoice = r.at("engineVoice").get<std::string>();
+                }
+                if (r.contains("brakeVoice") && r.at("brakeVoice").is_string()) {
+                    rig.brakeVoice = r.at("brakeVoice").get<std::string>();
                 }
                 if (r.contains("engine") && r.at("engine").is_object()) {
                     const json& e = r.at("engine");

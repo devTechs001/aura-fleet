@@ -59,12 +59,22 @@ bool SimLoopBridge::loadWorld(const std::string& worldJsonPath,
         a.st = sim::makeVehicleState(aiParams_);
         const int lane = kSpawnLanes[i % 8];
         const double s = 40.0 + 300.0 * static_cast<double>(i / 8);
+        const world::Lane& ln = net_.lane(lane);
         const world::LaneSample sm = net_.sampleLane(lane, s);
-        a.st.x = sm.x;
-        a.st.y = sm.y;
+        // Spawn directly inside the right-hand sub-lane (or inner right
+        // sub-lane on 4+/8-lane carriageways in player mode) so AI never
+        // starts straddling the road median.
+        double latInit = -(0.5 * ln.width - 1.75);
+        if (withPlayer && ln.lanes >= 4 && (i % 2 == 1)) {
+            latInit = std::min(-1.75, latInit + 3.5);
+        }
+        a.st.x = sm.x - std::sin(sm.heading) * latInit;
+        a.st.y = sm.y + std::cos(sm.heading) * latInit;
         a.st.yaw = sm.heading;
         a.agent.lane = lane;
         a.agent.s = s;
+        a.agent.lateral = latInit;
+        a.agent.lateralTarget = latInit;
         a.length = aiParams_.a + aiParams_.b;
     }
     withPlayer_ = withPlayer;
@@ -115,6 +125,8 @@ bool SimLoopBridge::loadWorld(const std::string& worldJsonPath,
                                peds_);
     treeHits_ = 0;
     buildingHits_ = 0;
+    vehicleHits_ = 0;
+    vehicleHitCooldown_ = 0.0;
     waterContact_ = false;
     // The job wallet restarted — rebase the career mirror (career itself
     // persists across vehicle switches).
@@ -180,26 +192,87 @@ void SimLoopBridge::stepFrame(double frameDt) {
         clock.tick([&](double dt) {
             std::vector<world::TrafficAgentView> views;
             views.reserve(agents_.size() + 1);
+            world::LaneProjection playerViewProj{};
+            bool playerOnRoad = false;
+            if (withPlayer_ && net_.laneCount() > 0) {
+                playerViewProj = net_.projectToLane(playerLane_, player_.x,
+                                                    player_.y);
+                playerOnRoad =
+                    std::fabs(playerViewProj.lateral) <=
+                    0.5 * net_.lane(playerLane_).width + 1.2;
+            }
             for (const BridgeAgent& a : agents_) {
                 views.push_back({a.agent.lane, a.agent.s, a.st.u, a.length});
             }
             // AI traffic.
             for (std::size_t i = 0; i < agents_.size(); ++i) {
                 BridgeAgent& a = agents_[i];
-                // Keep to the rightmost sub-lane of the carriageway
-                // (left-positive convention; auto-follows lane switches).
-                // The target DRIFTS at 1 m/s so carriageway entries are a
-                // smooth lane change and steering error stays bounded.
-                const double laneTgt =
-                    -(0.5 * net_.lane(a.agent.lane).width - 1.75);
-                const double maxStep = 1.0 * dt;
+                const world::Lane& aLane = net_.lane(a.agent.lane);
+                double laneTgt = -(0.5 * aLane.width - 1.75);
+                if (withPlayer_ && aLane.lanes >= 4 && (i % 2 == 1)) {
+                    laneTgt = std::min(-1.75, laneTgt + 3.5);
+                }
+                // Multi-lane cooperative overtake around a stopped/slow player
+                // bus in the outer lane; on 2-lane roads, car-follow behind.
+                std::vector<world::TrafficAgentView> localViews = views;
+                if (playerOnRoad && a.agent.lane == playerLane_) {
+                    const double ds = playerViewProj.s - a.agent.s;
+                    const bool sameSubLane =
+                        std::fabs(playerViewProj.lateral - a.agent.lateral) <
+                        2.6;
+                    if (aLane.lanes >= 4 && ds > 4.0 && ds < 48.0 &&
+                        std::fabs(player_.u) < 4.0 &&
+                        std::fabs(playerViewProj.lateral - laneTgt) < 2.4) {
+                        laneTgt = std::min(-1.75, laneTgt + 3.5);
+                    } else if (sameSubLane) {
+                        localViews.push_back(
+                            {playerLane_, playerViewProj.s,
+                             std::max(0.0, player_.u),
+                             std::max(5.0, rig_.length)});
+                    }
+                }
+                const double maxStep = 1.25 * dt;
                 a.agent.lateralTarget +=
                     std::clamp(laneTgt - a.agent.lateralTarget, -maxStep,
                                maxStep);
-                world::stepTrafficAgent(net_, weather_, tune_, views,
+                world::stepTrafficAgent(net_, weather_, tune_, localViews,
                                         static_cast<int>(i), aiParams_, a.st,
                                         a.agent, t_, dt);
                 a.distance += (a.st.u > 0.0 ? a.st.u : 0.0) * dt;
+            }
+            // Solid AI-vs-AI separation so traffic never overlaps at merges.
+            for (std::size_t i = 0; i < agents_.size(); ++i) {
+                for (std::size_t j = i + 1; j < agents_.size(); ++j) {
+                    BridgeAgent& ai = agents_[i];
+                    BridgeAgent& aj = agents_[j];
+                    const double dxC = ai.st.x - aj.st.x;
+                    const double dyC = ai.st.y - aj.st.y;
+                    if (dxC * dxC + dyC * dyC > 256.0) continue;
+                    const double cI = std::cos(ai.st.yaw), sI = std::sin(ai.st.yaw);
+                    const double cJ = std::cos(aj.st.yaw), sJ = std::sin(aj.st.yaw);
+                    const double spanI = std::max(0.0, ai.length - 2.4);
+                    const double spanJ = std::max(0.0, aj.length - 2.4);
+                    constexpr double kFrac3[3] = {-0.40, 0.0, 0.40};
+                    constexpr double rA = 1.18;
+                    for (double fi : kFrac3) {
+                        const double xi = ai.st.x + cI * (fi * spanI);
+                        const double yi = ai.st.y + sI * (fi * spanI);
+                        for (double fj : kFrac3) {
+                            const double xj = aj.st.x + cJ * (fj * spanJ);
+                            const double yj = aj.st.y + sJ * (fj * spanJ);
+                            double nx = xi - xj, ny = yi - yj;
+                            const double d2 = nx * nx + ny * ny;
+                            const double minD = 2.0 * rA;
+                            if (d2 < minD * minD) {
+                                const double d = std::max(std::sqrt(d2), 1e-5);
+                                nx /= d; ny /= d;
+                                const double pen = 0.5 * (minD - d);
+                                ai.st.x += nx * pen; ai.st.y += ny * pen;
+                                aj.st.x -= nx * pen; aj.st.y -= ny * pen;
+                            }
+                        }
+                    }
+                }
             }
             // Player: cockpit -> body -> interlocked inputs -> job/physics.
             if (withPlayer_) {
@@ -425,6 +498,119 @@ void SimLoopBridge::stepFrame(double frameDt) {
                         player_.r *= 0.55;
                         lastImpactVn_ = -vn;
                         ++buildingHits_;
+                    }
+                }
+                // Solid multi-disc OBB vehicle-to-vehicle contact physics:
+                // neither the player nor AI traffic can pass through each
+                // other; contacts exchange momentum, friction & yaw impulse.
+                if (vehicleHitCooldown_ > 0.0) {
+                    vehicleHitCooldown_ = std::max(0.0, vehicleHitCooldown_ - dt);
+                }
+                if (!agents_.empty()) {
+                    const double pLen = std::max(4.4, rig_.length);
+                    const double pWid = std::clamp(rig_.width, 1.75, 3.0);
+                    const double rP = 0.46 * pWid;
+                    const double spanP = std::max(0.0, pLen - 2.0 * rP);
+                    const double mP = std::max(1000.0, playerParams_.mass);
+                    const double mA = std::max(1000.0, aiParams_.mass);
+                    const double wP = mA / (mP + mA);
+                    const double wA = mP / (mP + mA);
+                    constexpr double kFrac5[5] = {-0.46, -0.23, 0.0, 0.23, 0.46};
+                    constexpr double kFracA[3] = {-0.40, 0.0, 0.40};
+                    constexpr double rA = 1.18;
+                    for (BridgeAgent& a : agents_) {
+                        const double dxC = player_.x - a.st.x;
+                        const double dyC = player_.y - a.st.y;
+                        const double maxReach = 0.5 * pLen + 0.5 * a.length + 2.5;
+                        if (dxC * dxC + dyC * dyC > maxReach * maxReach) continue;
+                        const double cP = std::cos(player_.yaw), sP = std::sin(player_.yaw);
+                        const double cA = std::cos(a.st.yaw), sA = std::sin(a.st.yaw);
+                        const double spanA = std::max(0.0, a.length - 2.0 * rA);
+                        double bestPen = 0.0;
+                        double bestNx = 1.0, bestNy = 0.0;
+                        double hitOffPx = 0.0, hitOffPy = 0.0;
+                        for (double fp : kFrac5) {
+                            const double oxP = cP * (fp * spanP);
+                            const double oyP = sP * (fp * spanP);
+                            const double pxK = player_.x + oxP;
+                            const double pyK = player_.y + oyP;
+                            for (double fa : kFracA) {
+                                const double axM = a.st.x + cA * (fa * spanA);
+                                const double ayM = a.st.y + sA * (fa * spanA);
+                                const double dx = pxK - axM;
+                                const double dy = pyK - ayM;
+                                const double d2 = dx * dx + dy * dy;
+                                const double minD = rP + rA;
+                                if (d2 < minD * minD) {
+                                    const double d = std::max(std::sqrt(d2), 1e-5);
+                                    const double pen = minD - d;
+                                    if (pen > bestPen) {
+                                        bestPen = pen;
+                                        bestNx = dx / d;
+                                        bestNy = dy / d;
+                                        hitOffPx = oxP;
+                                        hitOffPy = oyP;
+                                    }
+                                }
+                            }
+                        }
+                        if (bestPen > 0.0) {
+                            const double sep = bestPen + 0.015;
+                            player_.x += bestNx * sep * wP;
+                            player_.y += bestNy * sep * wP;
+                            a.st.x -= bestNx * sep * wA;
+                            a.st.y -= bestNy * sep * wA;
+                            if (net_.laneCount() > 0) {
+                                const world::LaneProjection prA =
+                                    net_.projectToLane(a.agent.lane, a.st.x, a.st.y);
+                                a.agent.s = prA.s;
+                                a.agent.lateral = prA.lateral;
+                            }
+                            double vPx = player_.u * cP - player_.v * sP;
+                            double vPy = player_.u * sP + player_.v * cP;
+                            double vAx = a.st.u * cA - a.st.v * sA;
+                            double vAy = a.st.u * sA + a.st.v * cA;
+                            const double rvx = vPx - vAx;
+                            const double rvy = vPy - vAy;
+                            const double vn = rvx * bestNx + rvy * bestNy;
+                            if (vn < 0.0) {
+                                constexpr double kVehBounce = 0.22;
+                                constexpr double kVehMu = 0.34;
+                                const double jN = -(1.0 + kVehBounce) * vn;
+                                const double tx = rvx - vn * bestNx;
+                                const double ty = rvy - vn * bestNy;
+                                const double tMag = std::max(std::hypot(tx, ty), 1e-6);
+                                const double jT = -std::min(kVehMu * jN, tMag);
+                                const double ix = jN * bestNx + jT * (tx / tMag);
+                                const double iy = jN * bestNy + jT * (ty / tMag);
+                                vPx += ix * wP;
+                                vPy += iy * wP;
+                                vAx -= ix * wA;
+                                vAy -= iy * wA;
+                                player_.u = vPx * cP + vPy * sP;
+                                player_.v = -vPx * sP + vPy * cP;
+                                a.st.u = std::max(0.0, vAx * cA + vAy * sA);
+                                a.st.v = -vAx * sA + vAy * cA;
+                                player_.r = std::clamp(
+                                    player_.r + world::contactYawKick(
+                                                    hitOffPx, hitOffPy, ix * wP,
+                                                    iy * wP),
+                                    -2.2, 2.2);
+                                if (vehicleHitCooldown_ <= 0.0 && -vn > 0.35) {
+                                    ++vehicleHits_;
+                                    vehicleHitCooldown_ = 0.22;
+                                    const double hitSpd = -vn;
+                                    potholeJolt_ = std::min(
+                                        2.8, potholeJolt_ + 0.22 * hitSpd);
+                                    if (hitSpd > 3.0) {
+                                        (void)world::rigImpact(rig_, hitSpd * 0.7);
+                                    }
+                                    audioEvents_.push_back(
+                                        {"vehicle_hit",
+                                         std::clamp(hitSpd / 10.0, 0.35, 1.0)});
+                                }
+                            }
+                        }
                     }
                 }
                 // Mud pits (Phase 7.9d): heavy rolling, low grip, spray,

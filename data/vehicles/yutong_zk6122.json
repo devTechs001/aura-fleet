@@ -1,0 +1,475 @@
+{
+  "name": "Yutong ZK6122H9 Express Coach",
+  "class": "coach",
+  "description": "Yutong ZK6122H9 12.2m 4x2 intercity express coach: rear Cummins ISL8.9 8.9L I6 turbodiesel (280 kW / 1700 Nm), 6-speed overdrive synchromesh, heavy-duty tropical cooling & air suspension for trans-regional highways.",
+  "audio": {
+    "cylinders": 6,
+    "turbo": true,
+    "exhaustNote": 1.05
+  },
+  "chassis": {
+    "massKg": 14600.0,
+    "yawInertiaKgM2": 182000.0,
+    "cgToFrontAxleM": 4.1,
+    "cgToRearAxleM": 2.15,
+    "cgHeightM": 1.22,
+    "trackWidthM": 2.52
+  },
+  "wheels": {
+    "radiusM": 0.5,
+    "inertiaKgM2": 12.0,
+    "brakeTorqueFrontNm": 40000.0,
+    "brakeTorqueRearNm": 40000.0
+  },
+  "resistances": {
+    "dragAreaCdA": 7.5,
+    "rollingResistance": 0.007
+  },
+  "steering": {
+    "maxAngleDeg": 37.24147,
+    "rateDegPerS": 91.673247
+  },
+  "surface": {
+    "mu": 0.85
+  },
+  "safety": {
+    "absSlipTarget": 0.1,
+    "absSlipBand": 0.06,
+    "tcSlipTarget": 0.12,
+    "tcSlipBand": 0.06
+  },
+  "tires": {
+    "front": {
+      "stiffnessFactorBx": 12.0,
+      "shapeFactorCx": 1.65,
+      "curvatureFactorEx": -0.6,
+      "peakMuLongitudinal": 1.0,
+      "stiffnessFactorBy": 16.0,
+      "shapeFactorCy": 1.35,
+      "curvatureFactorEy": -0.6,
+      "peakMuLateral": 0.85,
+      "nominalLoadN": 72000.0,
+      "loadSensitivity": 0.3
+    },
+    "rear": {
+      "stiffnessFactorBx": 12.0,
+      "shapeFactorCx": 1.65,
+      "curvatureFactorEx": -0.6,
+      "peakMuLongitudinal": 1.0,
+      "stiffnessFactorBy": 16.0,
+      "shapeFactorCy": 1.35,
+      "curvatureFactorEy": -0.6,
+      "peakMuLateral": 0.85,
+      "nominalLoadN": 105000.0,
+      "loadSensitivity": 0.3
+    }
+  },
+  "thermal": {
+    "front": {
+      "ambientC": 25.0,
+      "optimalC": 85.0,
+      "windowC": 45.0,
+      "heatEfficiency": 0.1,
+      "thermalMassJPerK": 110000.0,
+      "coolingWPerK": 260.0,
+      "basePressureKPa": 850.0,
+      "baseTempC": 25.0,
+      "blowoutPressureKPa": 1450.0,
+      "blowoutTempC": 230.0,
+      "muMinAfterBlow": 0.35
+    },
+    "rear": {
+      "ambientC": 25.0,
+      "optimalC": 85.0,
+      "windowC": 45.0,
+      "heatEfficiency": 0.1,
+      "thermalMassJPerK": 120000.0,
+      "coolingWPerK": 260.0,
+      "basePressureKPa": 850.0,
+      "baseTempC": 25.0,
+      "blowoutPressureKPa": 1450.0,
+      "blowoutTempC": 230.0,
+      "muMinAfterBlow": 0.35
+    }
+  },
+  "drivetrain": {
+    "idleRpm": 650.0,
+    "maxRpm": 2200.0,
+    "shiftUpRpm": 1780.0,
+    "shiftDownRpm": 1080.0,
+    "shiftTimeS": 0.44,
+    "engineBrakeNm": 880.0,
+    "reverseRatio": 11.2,
+    "finalDrive": 3.73,
+    "efficiency": 0.94,
+    "gearRatios": [
+      6.98,
+      4.06,
+      2.45,
+      1.49,
+      1.0,
+      0.78
+    ],
+    "torqueCurve": [
+      [
+        600,
+        980
+      ],
+      [
+        900,
+        1460
+      ],
+      [
+        1150,
+        1700
+      ],
+      [
+        1500,
+        1700
+      ],
+      [
+        1800,
+        1490
+      ],
+      [
+        2050,
+        1210
+      ],
+      [
+        2200,
+        920
+      ]
+    ]
+  },
+  "body": {
+    "paint": {
+      "name": "Tahmeed Coastal Gold",
+      "rgb": [
+        232,
+        172,
+        36
+      ],
+      "metallic": 0.42,
+      "roughness": 0.3
+    },
+    "rig": {
+      "casing": "yutong_express",
+      "axleLayout": "4x2",
+      "cabinFlavour": "safari_shuttle",
+      "dashFlavour": "modern_blue_mfd",
+      "shell": {
+        "length": 12.2,
+        "width": 2.55,
+        "height": 3.72,
+        "casing": "yutong_express",
+        "axleLayout": "4x2"
+      },
+      "engine": {
+        "position": "rear",
+        "model": "Cummins ISL8.9E5 8.9L I6",
+        "configuration": "I6_turbodiesel",
+        "cylinders": 6,
+        "displacementL": 8.9
+      },
+      "seats": 49,
+      "instruments": [
+        "speedo",
+        "tach",
+        "air1",
+        "air2",
+        "fuel",
+        "coolant",
+        "eco"
+      ],
+      "parts": [
+        {
+          "kind": "panel",
+          "name": "roof_panel",
+          "x": 6.1,
+          "y": 0.0,
+          "w": 12.2,
+          "h": 2.55,
+          "attach": "welded",
+          "material": "painted"
+        },
+        {
+          "kind": "panel",
+          "name": "skirt_left",
+          "x": 6.1,
+          "y": 1.29,
+          "w": 11.2,
+          "h": 0.5,
+          "attach": "bolted",
+          "material": "painted"
+        },
+        {
+          "kind": "panel",
+          "name": "skirt_right",
+          "x": 6.1,
+          "y": -1.29,
+          "w": 11.2,
+          "h": 0.5,
+          "attach": "bolted",
+          "material": "painted"
+        },
+        {
+          "kind": "panel",
+          "name": "engine_hatch_rear",
+          "x": 0.9,
+          "y": 0.0,
+          "w": 1.6,
+          "h": 2.2,
+          "attach": "latched",
+          "material": "alu_polished"
+        },
+        {
+          "kind": "door",
+          "name": "door_front",
+          "x": 11.0,
+          "y": -1.28,
+          "w": 1.15,
+          "h": 2.1,
+          "attach": "hinged_front",
+          "material": "painted"
+        },
+        {
+          "kind": "door",
+          "name": "door_mid",
+          "x": 6.4,
+          "y": -1.28,
+          "w": 1.15,
+          "h": 2.1,
+          "attach": "hinged_front",
+          "material": "painted"
+        },
+        {
+          "kind": "mirror",
+          "name": "mirror_left",
+          "x": 11.5,
+          "y": 1.55,
+          "w": 0.4,
+          "h": 0.26,
+          "attach": "arm",
+          "material": "plastic"
+        },
+        {
+          "kind": "mirror",
+          "name": "mirror_right",
+          "x": 11.5,
+          "y": -1.55,
+          "w": 0.4,
+          "h": 0.26,
+          "attach": "arm",
+          "material": "plastic"
+        },
+        {
+          "kind": "hold",
+          "name": "hold_left",
+          "x": 4.5,
+          "y": 1.29,
+          "w": 3.0,
+          "h": 0.72,
+          "attach": "latched",
+          "material": "alu_polished"
+        },
+        {
+          "kind": "hold",
+          "name": "hold_right",
+          "x": 4.5,
+          "y": -1.29,
+          "w": 3.0,
+          "h": 0.72,
+          "attach": "latched",
+          "material": "alu_polished"
+        },
+        {
+          "kind": "windscreen",
+          "name": "windscreen",
+          "x": 11.9,
+          "y": 0.0,
+          "w": 0.12,
+          "h": 2.45,
+          "attach": "bonded",
+          "material": "glass"
+        },
+        {
+          "kind": "screen",
+          "name": "cctv_monitor",
+          "x": 11.0,
+          "y": 0.55,
+          "w": 0.28,
+          "h": 0.4,
+          "attach": "bolted",
+          "material": "plastic"
+        },
+        {
+          "kind": "screen",
+          "name": "infotainment",
+          "x": 6.0,
+          "y": 0.0,
+          "w": 0.5,
+          "h": 0.9,
+          "attach": "bolted",
+          "material": "plastic"
+        },
+        {
+          "kind": "wheel",
+          "name": "wheel_fl",
+          "x": 9.55,
+          "y": 1.24,
+          "w": 1.0,
+          "h": 0.34,
+          "attach": "bolted",
+          "material": "rubber"
+        },
+        {
+          "kind": "wheel",
+          "name": "wheel_fr",
+          "x": 9.55,
+          "y": -1.24,
+          "w": 1.0,
+          "h": 0.34,
+          "attach": "bolted",
+          "material": "rubber"
+        },
+        {
+          "kind": "wheel",
+          "name": "wheel_ml",
+          "x": 3.25,
+          "y": 1.24,
+          "w": 1.0,
+          "h": 0.34,
+          "attach": "bolted",
+          "material": "rubber"
+        },
+        {
+          "kind": "wheel",
+          "name": "wheel_mr",
+          "x": 3.25,
+          "y": -1.24,
+          "w": 1.0,
+          "h": 0.34,
+          "attach": "bolted",
+          "material": "rubber"
+        }
+      ],
+      "chassisType": "integral_spaceframe",
+      "suspensionType": "full_air_ecass",
+      "hornStyle": "marco_melodic_fanfare",
+      "engineVoice": "cummins_isl",
+      "brakeVoice": "wabco_retarder"
+    },
+    "liveries": [
+      {
+        "name": "Diamond Silver",
+        "rgb": [
+          228,
+          234,
+          242
+        ],
+        "accent": [
+          16,
+          112,
+          168
+        ],
+        "pattern": "touring_sweep",
+        "cabinFlavour": "continental_teal",
+        "plate": "S-MB 1600",
+        "company": "MERCEDES TOURISMO",
+        "priceEur": 0
+      },
+      {
+        "name": "Alpine Sapphire",
+        "rgb": [
+          20,
+          74,
+          148
+        ],
+        "accent": [
+          235,
+          240,
+          248
+        ],
+        "pattern": "v_spear",
+        "cabinFlavour": "executive_blue",
+        "plate": "M-TR 4700",
+        "company": "EUROLINE STAR",
+        "priceEur": 1400
+      },
+      {
+        "name": "Bordeaux Night",
+        "rgb": [
+          128,
+          22,
+          42
+        ],
+        "accent": [
+          218,
+          182,
+          98
+        ],
+        "pattern": "crimson_night",
+        "cabinFlavour": "crimson_lounge",
+        "plate": "B-VIP 900",
+        "company": "GRAND CONTINENTAL",
+        "priceEur": 2200
+      }
+    ]
+  },
+  "liveries": [
+    {
+      "name": "Tahmeed Coastal Gold",
+      "rgb": [
+        232,
+        172,
+        36
+      ],
+      "accent": [
+        142,
+        28,
+        36
+      ],
+      "pattern": "chevron",
+      "cabin": "safari_shuttle",
+      "plate": "KDS 612Y",
+      "company": "COASTLINE EXPRESS",
+      "price": 0
+    },
+    {
+      "name": "Mash East Africa Maroon",
+      "rgb": [
+        128,
+        22,
+        42
+      ],
+      "accent": [
+        244,
+        204,
+        84
+      ],
+      "pattern": "stripe",
+      "cabin": "crimson_lounge",
+      "plate": "KDT 889M",
+      "company": "EAST AFRICA LUXURY",
+      "price": 1900
+    },
+    {
+      "name": "Simba Pearl White",
+      "rgb": [
+        240,
+        244,
+        248
+      ],
+      "accent": [
+        18,
+        92,
+        184
+      ],
+      "pattern": "ribbon",
+      "cabin": "executive_blue",
+      "plate": "T 940 DKM",
+      "company": "SIMBA INTERCITY",
+      "price": 2300
+    }
+  ]
+}

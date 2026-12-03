@@ -1,0 +1,481 @@
+{
+  "name": "MAN Lion's Coach R08 6x2",
+  "class": "coach",
+  "description": "MAN Lion's Coach R08 13.36m 6x2 grand touring coach: rear MAN D2676 LOH 12.4L I6 turbodiesel (375 kW / 2500 Nm), 12-speed TipMatic Coach with ZF Intarder, piano-black Lion mask & LED light signature.",
+  "audio": {
+    "cylinders": 6,
+    "turbo": true,
+    "exhaustNote": 0.88
+  },
+  "chassis": {
+    "massKg": 17900.0,
+    "yawInertiaKgM2": 242000.0,
+    "cgToFrontAxleM": 4.55,
+    "cgToRearAxleM": 2.4,
+    "cgHeightM": 1.25,
+    "trackWidthM": 2.55
+  },
+  "wheels": {
+    "radiusM": 0.5,
+    "inertiaKgM2": 12.0,
+    "brakeTorqueFrontNm": 40000.0,
+    "brakeTorqueRearNm": 40000.0
+  },
+  "resistances": {
+    "dragAreaCdA": 7.5,
+    "rollingResistance": 0.007
+  },
+  "steering": {
+    "maxAngleDeg": 37.24147,
+    "rateDegPerS": 91.673247
+  },
+  "surface": {
+    "mu": 0.85
+  },
+  "safety": {
+    "absSlipTarget": 0.1,
+    "absSlipBand": 0.06,
+    "tcSlipTarget": 0.12,
+    "tcSlipBand": 0.06
+  },
+  "tires": {
+    "front": {
+      "stiffnessFactorBx": 12.0,
+      "shapeFactorCx": 1.65,
+      "curvatureFactorEx": -0.6,
+      "peakMuLongitudinal": 1.0,
+      "stiffnessFactorBy": 16.0,
+      "shapeFactorCy": 1.35,
+      "curvatureFactorEy": -0.6,
+      "peakMuLateral": 0.85,
+      "nominalLoadN": 72000.0,
+      "loadSensitivity": 0.3
+    },
+    "rear": {
+      "stiffnessFactorBx": 12.0,
+      "shapeFactorCx": 1.65,
+      "curvatureFactorEx": -0.6,
+      "peakMuLongitudinal": 1.0,
+      "stiffnessFactorBy": 16.0,
+      "shapeFactorCy": 1.35,
+      "curvatureFactorEy": -0.6,
+      "peakMuLateral": 0.85,
+      "nominalLoadN": 105000.0,
+      "loadSensitivity": 0.3
+    }
+  },
+  "thermal": {
+    "front": {
+      "ambientC": 25.0,
+      "optimalC": 85.0,
+      "windowC": 45.0,
+      "heatEfficiency": 0.1,
+      "thermalMassJPerK": 110000.0,
+      "coolingWPerK": 260.0,
+      "basePressureKPa": 850.0,
+      "baseTempC": 25.0,
+      "blowoutPressureKPa": 1450.0,
+      "blowoutTempC": 230.0,
+      "muMinAfterBlow": 0.35
+    },
+    "rear": {
+      "ambientC": 25.0,
+      "optimalC": 85.0,
+      "windowC": 45.0,
+      "heatEfficiency": 0.1,
+      "thermalMassJPerK": 120000.0,
+      "coolingWPerK": 260.0,
+      "basePressureKPa": 850.0,
+      "baseTempC": 25.0,
+      "blowoutPressureKPa": 1450.0,
+      "blowoutTempC": 230.0,
+      "muMinAfterBlow": 0.35
+    }
+  },
+  "drivetrain": {
+    "idleRpm": 580.0,
+    "maxRpm": 2100.0,
+    "shiftUpRpm": 1620.0,
+    "shiftDownRpm": 980.0,
+    "shiftTimeS": 0.3,
+    "engineBrakeNm": 1240.0,
+    "reverseRatio": 11.2,
+    "finalDrive": 2.93,
+    "efficiency": 0.94,
+    "gearRatios": [
+      15.86,
+      12.33,
+      9.57,
+      7.44,
+      5.87,
+      4.57,
+      3.47,
+      2.7,
+      2.1,
+      1.63,
+      1.29,
+      1.0
+    ],
+    "torqueCurve": [
+      [
+        550,
+        1420
+      ],
+      [
+        800,
+        2150
+      ],
+      [
+        950,
+        2500
+      ],
+      [
+        1400,
+        2500
+      ],
+      [
+        1680,
+        2140
+      ],
+      [
+        1900,
+        1680
+      ],
+      [
+        2100,
+        1180
+      ]
+    ]
+  },
+  "body": {
+    "paint": {
+      "name": "Bavarian Cobalt Metallic",
+      "rgb": [
+        24,
+        78,
+        158
+      ],
+      "metallic": 0.5,
+      "roughness": 0.26
+    },
+    "rig": {
+      "casing": "man_lions_coach",
+      "axleLayout": "6x2",
+      "cabinFlavour": "executive_blue",
+      "dashFlavour": "modern_blue_mfd",
+      "shell": {
+        "length": 13.36,
+        "width": 2.55,
+        "height": 3.87,
+        "casing": "man_lions_coach",
+        "axleLayout": "6x2"
+      },
+      "engine": {
+        "position": "rear",
+        "model": "MAN D2676 LOH 12.4L I6",
+        "configuration": "I6_turbodiesel",
+        "cylinders": 6,
+        "displacementL": 12.4
+      },
+      "seats": 57,
+      "instruments": [
+        "speedo",
+        "tach",
+        "air1",
+        "air2",
+        "fuel",
+        "coolant",
+        "eco"
+      ],
+      "parts": [
+        {
+          "kind": "panel",
+          "name": "roof_panel",
+          "x": 6.1,
+          "y": 0.0,
+          "w": 12.2,
+          "h": 2.55,
+          "attach": "welded",
+          "material": "painted"
+        },
+        {
+          "kind": "panel",
+          "name": "skirt_left",
+          "x": 6.1,
+          "y": 1.29,
+          "w": 11.2,
+          "h": 0.5,
+          "attach": "bolted",
+          "material": "painted"
+        },
+        {
+          "kind": "panel",
+          "name": "skirt_right",
+          "x": 6.1,
+          "y": -1.29,
+          "w": 11.2,
+          "h": 0.5,
+          "attach": "bolted",
+          "material": "painted"
+        },
+        {
+          "kind": "panel",
+          "name": "engine_hatch_rear",
+          "x": 0.9,
+          "y": 0.0,
+          "w": 1.6,
+          "h": 2.2,
+          "attach": "latched",
+          "material": "alu_polished"
+        },
+        {
+          "kind": "door",
+          "name": "door_front",
+          "x": 11.0,
+          "y": -1.28,
+          "w": 1.15,
+          "h": 2.1,
+          "attach": "hinged_front",
+          "material": "painted"
+        },
+        {
+          "kind": "door",
+          "name": "door_mid",
+          "x": 6.4,
+          "y": -1.28,
+          "w": 1.15,
+          "h": 2.1,
+          "attach": "hinged_front",
+          "material": "painted"
+        },
+        {
+          "kind": "mirror",
+          "name": "mirror_left",
+          "x": 11.5,
+          "y": 1.55,
+          "w": 0.4,
+          "h": 0.26,
+          "attach": "arm",
+          "material": "plastic"
+        },
+        {
+          "kind": "mirror",
+          "name": "mirror_right",
+          "x": 11.5,
+          "y": -1.55,
+          "w": 0.4,
+          "h": 0.26,
+          "attach": "arm",
+          "material": "plastic"
+        },
+        {
+          "kind": "hold",
+          "name": "hold_left",
+          "x": 4.5,
+          "y": 1.29,
+          "w": 3.0,
+          "h": 0.72,
+          "attach": "latched",
+          "material": "alu_polished"
+        },
+        {
+          "kind": "hold",
+          "name": "hold_right",
+          "x": 4.5,
+          "y": -1.29,
+          "w": 3.0,
+          "h": 0.72,
+          "attach": "latched",
+          "material": "alu_polished"
+        },
+        {
+          "kind": "wheel",
+          "name": "wheel_front_left",
+          "x": 9.7,
+          "y": 1.05,
+          "w": 0.31,
+          "h": 2.1,
+          "attach": "bolted",
+          "material": "rubber"
+        },
+        {
+          "kind": "wheel",
+          "name": "wheel_front_right",
+          "x": 9.7,
+          "y": -1.05,
+          "w": 0.31,
+          "h": 2.1,
+          "attach": "bolted",
+          "material": "rubber"
+        },
+        {
+          "kind": "wheel",
+          "name": "wheel_rear_left",
+          "x": 3.4,
+          "y": 1.05,
+          "w": 0.62,
+          "h": 2.1,
+          "attach": "bolted",
+          "material": "rubber"
+        },
+        {
+          "kind": "wheel",
+          "name": "wheel_rear_right",
+          "x": 3.4,
+          "y": -1.05,
+          "w": 0.62,
+          "h": 2.1,
+          "attach": "bolted",
+          "material": "rubber"
+        },
+        {
+          "kind": "windscreen",
+          "name": "windscreen",
+          "x": 11.9,
+          "y": 0.0,
+          "w": 0.12,
+          "h": 2.45,
+          "attach": "bonded",
+          "material": "glass"
+        },
+        {
+          "kind": "screen",
+          "name": "cctv_monitor",
+          "x": 11.0,
+          "y": 0.55,
+          "w": 0.28,
+          "h": 0.4,
+          "attach": "bolted",
+          "material": "plastic"
+        },
+        {
+          "kind": "screen",
+          "name": "infotainment",
+          "x": 6.0,
+          "y": 0.0,
+          "w": 0.5,
+          "h": 0.9,
+          "attach": "bolted",
+          "material": "plastic"
+        }
+      ],
+      "chassisType": "integral_spaceframe",
+      "suspensionType": "full_air_ecass",
+      "hornStyle": "marco_melodic_fanfare",
+      "engineVoice": "man_d26",
+      "brakeVoice": "zf_intarder"
+    },
+    "liveries": [
+      {
+        "name": "Diamond Silver",
+        "rgb": [
+          228,
+          234,
+          242
+        ],
+        "accent": [
+          16,
+          112,
+          168
+        ],
+        "pattern": "touring_sweep",
+        "cabinFlavour": "continental_teal",
+        "plate": "S-MB 1600",
+        "company": "MERCEDES TOURISMO",
+        "priceEur": 0
+      },
+      {
+        "name": "Alpine Sapphire",
+        "rgb": [
+          20,
+          74,
+          148
+        ],
+        "accent": [
+          235,
+          240,
+          248
+        ],
+        "pattern": "v_spear",
+        "cabinFlavour": "executive_blue",
+        "plate": "M-TR 4700",
+        "company": "EUROLINE STAR",
+        "priceEur": 1400
+      },
+      {
+        "name": "Bordeaux Night",
+        "rgb": [
+          128,
+          22,
+          42
+        ],
+        "accent": [
+          218,
+          182,
+          98
+        ],
+        "pattern": "crimson_night",
+        "cabinFlavour": "crimson_lounge",
+        "plate": "B-VIP 900",
+        "company": "GRAND CONTINENTAL",
+        "priceEur": 2200
+      }
+    ]
+  },
+  "liveries": [
+    {
+      "name": "Bavarian Cobalt Metallic",
+      "rgb": [
+        24,
+        78,
+        158
+      ],
+      "accent": [
+        226,
+        232,
+        240
+      ],
+      "pattern": "stripe",
+      "cabin": "executive_blue",
+      "plate": "M-LC 5100",
+      "company": "EUROLINE TOURING",
+      "price": 0
+    },
+    {
+      "name": "Flix Lime Highway",
+      "rgb": [
+        115,
+        215,
+        0
+      ],
+      "accent": [
+        255,
+        118,
+        18
+      ],
+      "pattern": "chevron",
+      "cabin": "continental_teal",
+      "plate": "M-FX 2088",
+      "company": "INTERCITY GREENLINE",
+      "price": 2200
+    },
+    {
+      "name": "Munich Obsidian VIP",
+      "rgb": [
+        28,
+        32,
+        40
+      ],
+      "accent": [
+        212,
+        175,
+        55
+      ],
+      "pattern": "ribbon",
+      "cabin": "vip_onyx",
+      "plate": "KDT 510M",
+      "company": "LION EXECUTIVE",
+      "price": 3400
+    }
+  ]
+}
