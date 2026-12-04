@@ -148,3 +148,23 @@ prisms. `serve_regions.py --port 8081` runs an allowlisted static preview, or op
 [Full source/reproduction/limits](../docs/REGIONAL_EXPLORER.md). Terrain has no DEM
 and stays explicitly unavailable; no new buildings, rail connectivity, terrain
 collision or simulator world connections are inferred.
+
+
+### City road-construction readiness (Nakuru first)
+
+`python3 tools/audit_road_readiness.py --city nakuru` consumes pinned local
+major-road/railway data and schema-2 corridors. It writes a source/input-bound
+JSON audit and self-contained HTML review under `data/generated/road_readiness/`.
+Use `--check-report` to reject changed/tampered reports or inputs; `--require-ready`
+currently exits 2 by design. Coordinate contacts are not shared OSM node IDs;
+near fragments and rail intersections are review findings, never connections.
+No physical roads or geometry repairs are made. See
+[method, results, research refresh and acquisition gates](../docs/NAKURU_ROAD_READINESS.md).
+
+`inspect_road_candidate.py FILE --sha256 DIGEST --output
+data/generated/road_readiness/candidate.json` is a separate offline OSMnx CSV
+research inspector, **not ingestion or a readiness certifier**. It checks bytes,
+WKT coordinates, opaque ID/tag counts and repeated/reversed sequences without
+merging geometry. Output is confined to ignored generated storage; construction
+and navigation always remain false. See [candidate pins, reproduction and
+rejection reasons](../docs/research/nakuru_road_candidates.md).

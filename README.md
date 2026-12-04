@@ -41,6 +41,11 @@ road network. Start source-based construction with the new offline pipeline:
   protected areas, dams and airports; these are not detailed city street/building maps.
   Run `python3 tools/acquire_mombasa_draft.py --fetch`, then
   `python3 tools/build_city_network.py`; start with `AURA_START_VIEW=cities`.
+- **[Nakuru road-construction readiness](docs/NAKURU_ROAD_READINESS.md):** offline
+  source-fragment/contact, near-miss and road/rail crossing review, with a
+  source-bound JSON report and self-contained HTML map. **Not a connected road
+  network:** complete city extracts, source-node topology, widths/permissions and
+  terrain/deck review remain construction gates; no gap-filling connections.
 - **[47-county regional explorer](docs/REGIONAL_EXPLORER.md):** `/regions` adds
   pinned OSM-derived county boundaries, 336 source town/city anchors, water,
   protected areas, railways, dams and aerodromes, plus optional existing Nairobi/
