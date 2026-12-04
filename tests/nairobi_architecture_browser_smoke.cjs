@@ -15,7 +15,7 @@ const base=process.env.AURA_ENV_URL||'http://127.0.0.1:8080';
   await page.route('**/*',r=>{if(new URL(r.request().url()).origin!==new URL(base).origin){external.push(r.request().url());return r.abort();}return r.continue();});
   await page.request.post(base+'/env',{data:{preset:'midday',rain:0}});
   await page.goto(base+'/drive');
-  await page.waitForFunction(()=>window._nairobiDetail?.landmarks.length===4,null,{timeout:90000});
+  await page.waitForFunction(()=>window._nairobiDetail?.landmarks.length===7,null,{timeout:90000});
   await page.locator('#start .card h1').click();
   const audit=await page.evaluate(()=>{
    let invalid=0;scene.traverse(o=>{for(const n of o.geometry?.attributes?.position?.array||[])if(!Number.isFinite(n))invalid++;});
@@ -23,21 +23,21 @@ const base=process.env.AURA_ENV_URL||'http://127.0.0.1:8080';
    const bounds=landmarks.map(o=>({id:o.userData.sourceId,height:new THREE.Box3().setFromObject(o).max.y}));
    const realm=scene.children.find(o=>o.name==='Source CBD public realm');
    let pavingTriangles=0;realm.traverse(o=>{if(o.userData.type==='sourceFootway')pavingTriangles+=o.geometry.index.count/3;});
-   return {..._nairobiDetail,invalid,bounds,pavingTriangles,terrain:terrainMesh===null};
+   return {..._nairobiDetail,invalid,bounds,pavingTriangles,tags:scene.children.filter(o=>o.userData.type==='landmarkNameTag').length,terrain:terrainMesh===null};
   });
-  assert.equal(audit.footways,130);assert.equal(audit.greens,28);assert.equal(audit.landmarks.length,4);
+  assert.equal(audit.tags,7);assert.equal(audit.footways,130);assert.equal(audit.greens,28);assert.equal(audit.landmarks.length,7);
   assert.ok(audit.markedLanes>20);assert.ok(audit.pavingTriangles>100);assert.equal(audit.invalid,0);assert.equal(audit.terrain,true);
   assert.ok(Math.abs(audit.bounds.find(b=>b.id==='way/1396270912').height-105)<0.01);
   assert.ok(Math.abs(audit.bounds.find(b=>b.id==='way/123414930').height-34.64)<0.01);
   assert.ok(Math.abs(audit.bounds.find(b=>b.id==='way/101987509').height-120)<0.01);
   assert.match(await page.locator('#manufacturingDistrict').textContent(),/Industrial Area/);
-  assert.equal(await page.locator('#landmarkSelect option').count(),5);
+  assert.equal(await page.locator('#landmarkSelect option').count(),8);
   const out='data/generated/nairobi_architecture_review';fs.mkdirSync(out,{recursive:true});
   await page.screenshot({path:out+'/cbd-driving.png',timeout:90000});
   const options=await page.locator('#landmarkSelect option').evaluateAll(nodes=>nodes.slice(1).map(n=>({value:n.value,name:n.textContent})));
   for(const [i,o]of options.entries()){
    await page.locator('#landmarkSelect').selectOption(o.value);await page.waitForTimeout(600);
-   await page.screenshot({path:out+'/'+['kicc-tower','kicc-amphitheatre','teleposta','mcmillan-library'][i]+'.png',timeout:90000});
+   await page.screenshot({path:out+'/'+['kicc-tower','kicc-amphitheatre','teleposta','mcmillan-library','afya-centre','national-archives','times-tower'][i]+'.png',timeout:90000});
   }
   await page.locator('#landmarkSelect').selectOption('');
   assert.equal(await page.evaluate(()=>camMode),'chase');

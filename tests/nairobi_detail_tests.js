@@ -31,3 +31,21 @@ const clipped=N.createGround(THREE,{footways:paths},{},(x,n)=>x<4);
 const clip=clipped.children[0].geometry,cp=clip.attributes.position;
 assert.ok(clip.index.count>0);
 for(const i of clip.index.array)assert.ok(cp.getX(i)<4);
+
+for(const profile of ['afya-centre','national-archives','times-tower']){
+ const landmark=N.createLandmark(THREE,source,{sourceId:source.sourceId,profile},P.createPrism);
+ const box=new THREE.Box3().setFromObject(landmark);near(box.min.x,80);near(box.max.x,120);near(box.max.y,105);
+ assert.equal(JSON.stringify(source),original);
+}
+const shaders=[];
+for(const lightFlavour of ['amber','ivory','cool','teal']){
+ const material=N.facadeMaterial(THREE,{lightFlavour});
+ const shader={uniforms:{},vertexShader:THREE.ShaderLib.standard.vertexShader,fragmentShader:THREE.ShaderLib.standard.fragmentShader};material.onBeforeCompile(shader);
+ assert.ok(shader.fragmentShader.includes('occupied*uNairobiNight'));
+ assert.ok(shader.fragmentShader.includes('cityWindow'));shaders.push(shader.fragmentShader);
+}
+assert.equal(new Set(shaders).size,4);
+const paving=N.pavingMaterial(THREE,null,0xffffff),ps={uniforms:{},vertexShader:THREE.ShaderLib.standard.vertexShader,fragmentShader:THREE.ShaderLib.standard.fragmentShader};paving.onBeforeCompile(ps);
+assert.ok(ps.fragmentShader.includes('float joint='));assert.ok(ps.vertexShader.includes('vPaving=(modelMatrix'));
+assert.equal(N.setNight(1),1);assert.equal(N.setNight(0),0);
+console.log('PASS: new landmark envelopes unchanged, four distinct masked lighting flavours, running-bond paving shader, day/night clamp.');

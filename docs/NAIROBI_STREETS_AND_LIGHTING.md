@@ -192,3 +192,134 @@ transient city failure, optional lighting failure, permanent failure messaging
 and successful reload against the real C++ preview. The recovered scene retains
 1,109 road meshes and 1,203 building/landmark objects. This is a recovery fix,
 not replacement or fabrication of missing geographic data.
+
+## December 4 follow-up — eastern landmarks and engineer's yard
+
+### Acquired building supplement (separate dates, unchanged roads)
+
+The existing CBD mirror ends at longitude 36.825. Afya Centre and the National
+Archives are outside that box. Do **not** rename a nearby anonymous footprint.
+`data/sources/nairobi_landmarks.json` pins two OSM/Overpass cache files from
+`Denzy7/HKNA_VFR_Landmarks` at commit
+`a4118f4ebb3ff061e011ab027be257d0e521316c` with SHA-256 digests. Only three
+allowlisted building rings are imported; upstream Python, models, photos and
+imagery are neither executed nor copied. The repository's MIT code license
+**does not replace the OSM data's ODbL**.
+
+| Landmark | Source way | Cache timestamp (UTC) | Height treatment |
+|---|---|---|---|
+| Afya Centre | 1393762602 | 2026-10-25 14:30:06 | 21 source levels × artistic 3.2 m = 67.2 m; not a measured height |
+| Kenya National Archives | 78308386 | 2026-10-26 03:34:00 | 12 m source tag, unverified |
+| Times Tower | 1436349700 | 2026-10-25 14:30:06 | 134 m source tag, unverified; do not silently substitute a different popular height |
+
+Full cache URLs, digests and attribution are in the manifest. Generated buildings
+retain the date, checksum, URL and source tags; `geo.supplementalSources` lists
+these separately from the **unknown-date** original mirror. These do not acquire
+new roads, resolve vertical levels or provide a route to Mombasa Road. Buildings
+are ground-level simple prisms with original facade abstractions, not surveyed
+architectural replicas. The supplement uses the existing source-building contact
+pipeline. No motor lane, spawn, route edge, DEM or driving connection is changed.
+
+Reproduce (requires network only for the explicit fetch):
+
+```sh
+python3 tools/acquire_nairobi_draft.py --fetch
+# Fetch both supplementary caches only:
+python3 tools/acquire_nairobi_landmarks.py --fetch
+# Offline rebuild once all verified inputs exist:
+python3 tools/acquire_nairobi_draft.py
+```
+
+Cache integrity, complete closed node/geometry alignment, finite coordinates,
+local radius, allowlist, duplicate source identity and simple-ring checks fail
+closed. Missing input is an explicit acquisition error, not a guessed building.
+All downloads in the supplement are verified before any local input is replaced.
+Raw, intermediate and generated OSM data remain ignored. A public distribution
+must preserve © OpenStreetMap contributors attribution, ODbL notices and the
+applicable derivative-database access/share-alike obligations; the authored
+manifest/toolchain is not a substitute for offering any distributed database.
+
+### Appearance changes
+
+- Four deterministic window-light palettes: amber, ivory, cool blue and restrained
+  teal. Window occupancy remains masked and stable; night → morning → day fades
+  use the existing shared night uniform. No extra city point lights.
+- Afya's green palette/ribbon-window rhythm, cream Archives/green roof and a
+  narrow-bay Times Tower profile stay inside their exact source ring/envelope.
+  No invented second Afya tower or unbound Archives portico.
+- Billboard landmark name tags are **game wayfinding**, not replicas of existing
+  physical signs. They use depth testing and world scale; all seven source-bound
+  landmarks have tags and inspection-camera entries.
+- Original procedural running-bond paving joints and subtle per-block colour
+  variation; no height displacement. The same acquired public-footway geometry,
+  artistic untagged widths, road-overlap clipping and elevation exclusion remain.
+  These are not surveyed kerbs, accessibility ramps or current pavement conditions.
+
+### Research and intentionally unresolved geometry
+
+Research used for identity, not map coordinates or copied imagery (accessed
+December 4, 2026):
+
+- [Afya ownership / 21 storeys, Kenyans.co.ke, May 21 2023](https://www.kenyans.co.ke/news/89566-owners-behind-iconic-afya-centre-building).
+  [Afya's investment page](http://afyasacco.com/investments/) corroborates 21
+  storeys in search-index text; direct retrieval failed, so it is not a surveyed
+  dimensional reference.
+- [Commercial / OTC / Ambassadeur history, Kenyans.co.ke, September 27 2025](https://www.kenyans.co.ke/news/116613-commercial-otc-ambassadeur-interesting-ways-nairobi-stages-got-their-names).
+  OTC is a stage/area; the modern nine-floor Wholesale Mall is a **distinct
+  building identity**. Historical expansions of the abbreviation conflict among
+  secondary accounts, so no etymology is asserted in the scene. No identified
+  mall footprint was found in the acquired caches: OTC remains deferred, not a
+  randomly labelled tower.
+- [Centunion's T-Mall project](https://www.centunion.es/en/epc/turnkey-construction-of-t-mall-flyover-nairobi-kenya)
+  describes a steel double-platform flyover on **Langata Road**, 260 m elevated
+  plus 150 m ramps. This is **not** an alignment/elevation survey and not proof
+  that the user's “Nairobi West flyover” means T-Mall rather than another local
+  structure. The [2022 opening report](https://nation.africa/kenya/counties/nairobi/sh3bn-t-mall-flyover-now-opened-to-public-3906882)
+  provides context, not complete road geometry.
+- [KeNHA's expressway FAQ](https://kenha.co.ke/faqs/) describes the Mombasa
+  Road/Uhuru Highway corridor; the elevated Expressway must not be conflated
+  with T-Mall, Nyayo, Madaraka or Bunyala approaches. Continuous source nodes,
+  bridge profiles, clearance, ramps and junction reviews are still required.
+
+OTC, Mombasa Road and Nairobi West flyover construction are **not completed by
+this pass**. Their study entries are kept explicit in the construction brief.
+
+### Engineer's garage / manufacturing area
+
+`/workshop` opens a **separate fictional manufacturing-yard sandbox**, linked from
+Nairobi's study panel. It is not placed on Enterprise Road or attached to the CBD
+road graph. The mapped manufacturing parcel remains `null` and
+`drivableConnection: false`. No trip, teleport, wallet deduction, live repair or
+vehicle modification is implied.
+
+Original procedural scene: open inspection bay, mobile lift props and training
+chassis, fabrication bench, stock rack, gantry, parts bins, tool chests, quality
+bench, safety-walk paint and rear canopy. Two bounded workshop lamps and a
+night-shift control; orbit/zoom and station cameras work with mouse/touch or
+buttons. Training work order: inspect → fabricate/pick (either order) → quality
+check. Progress is session-only; reset is available. This is an interactive scene
+and training checklist, not a physical fabrication simulation, safe real-world
+maintenance instruction or structural design. Return to Nairobi is explicit.
+
+### Follow-up verification
+
+- Release C++ build and **2/2 CTest targets** passed; **168 offline Python tests**
+  and every JavaScript CPU/stub suite passed.
+- Live C++/Chromium architecture and lighting tests passed: **7 landmarks**,
+  **130 footways / 28 greens / 7,666 retained paving triangles**, 82 painted
+  study segments; 34 fixtures (3 mapped + 31 artistic) and unchanged four-light
+  city pool. Night → morning → midday dimming passed with no GLSL errors.
+- Supplemental-landmark GPU test passed: 7 depth-tested, non-depth-writing name
+  sprites; 67.2 m Afya / 12 m Archives / 134 m Times Tower source-bound envelopes.
+  Afya's night view was rendered and reviewed.
+- Engineer-yard GPU tests passed on desktop/mobile: **152 scene props/lamps**,
+  finite geometry, 2 lamps, ordered work-order gates, completion/reset, night
+  control and return link; no external requests or browser/GLSL errors.
+- Original-world comparison confirmed all **1,720 directed paths**, original
+  building entries, spawn, scenario, zones and bridges unchanged; only three
+  source buildings appended. Driving regression passed: 1,109 unique pavement
+  meshes, 1,106 textured, height error 0, preserved source corners/joins and all
+  three route overlays, no invented DEM or AI traffic.
+- Screenshots reviewed under ignored `data/generated/nairobi_architecture_review`,
+  `nairobi_lighting_review`, `engineer_yard_review`. Daytime workshop header
+  contrast was improved after visual review and the workshop browser test rerun.

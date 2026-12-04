@@ -222,3 +222,19 @@ adds a fourth landmark without changing motor geometry or factory-site status.
 - **S6 — Construction Kenya, skyline context (not a source for plan geometry):** https://www.constructionkenya.com/8330/tallest-buildings-kenya/
 - **S7 — Architect's project page, Times Tower:** https://triad.co.ke/times-tower/
 - **S8 — Business Daily, City Hall architectural account:** https://www.businessdailyafrica.com/bd/lifestyle/society/neo-classical-city-hall-stands-tall-more-than-half-a-century-on-as-seat-of-power-2137808
+
+## Eastern-landmark / workshop follow-up
+
+The December 4 follow-up in [streets and lighting](NAIROBI_STREETS_AND_LIGHTING.md)
+adds three separately sourced building rings: Afya Centre, Kenya National Archives
+and Times Tower. The previous Times Tower deferral above records the earlier
+acquisition state: its source-bound main ring is now available, while unsourced
+subparts/elevations remain unresolved. Seven landmarks now have name tags and
+camera views. Roads and existing landmark envelopes remain unchanged.
+
+`/workshop` is a separate fictional engineer manufacturing-yard sandbox with
+inspection, fabrication, parts and quality-control stations. It does not resolve
+the mapped Industrial Area parcel (`parcel: null`) or create a driveable access
+link. Its work order is an interactive training checklist, not a repair to the
+live simulation vehicle. OTC and the Mombasa Road / Nairobi West flyover expansion
+are still acquisition/review tasks; do not fill their gaps with straight roads.
