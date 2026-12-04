@@ -288,6 +288,9 @@ public:
     double timeOfDayDays() const { return tod_.days; }
     double darkness01() const { return sky_.darkness; }
     double sunElevation() const { return sky_.sunElevation; }
+    bool geographicSunEnabled() const { return todCfg_.solar.enabled; }
+    const world::SolarPosition& sunPosition() const { return sky_.solar; }
+    double sunUtcOffsetHours() const { return todCfg_.solar.utcOffsetHours; }
     double visibility01() const { return sky_.visibility; }
     // Moon (master plan 1.5 / day-night): elevation, phase 0..1,
     // illuminated fraction and the soft night-light contribution.
@@ -323,10 +326,10 @@ public:
         weather_.darkness01 = sky_.darkness;
     }
     void setTimeOfDay(double hours, double dayLengthS = -1.0) {
-        while (hours < 0.0) hours += 24.0;
-        while (hours >= 24.0) hours -= 24.0;
-        tod_.hours = hours;
-        if (dayLengthS > 0.0) todCfg_.dayLengthS = dayLengthS;
+        if (!std::isfinite(hours)) return;
+        tod_.hours = std::fmod(std::fmod(hours, 24.0) + 24.0, 24.0);
+        if (std::isfinite(dayLengthS) && dayLengthS > 0.0 && dayLengthS <= 1e9)
+            todCfg_.dayLengthS = dayLengthS;
         sky_ = world::computeSky(tod_, weather_.rain01, weather_.fog01, &todCfg_);
         weather_.darkness01 = sky_.darkness;
     }

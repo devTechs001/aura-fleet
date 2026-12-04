@@ -1,0 +1,19 @@
+{
+  "name": "synthetic-geographic-sun-regression",
+  "description": "Synthetic road; author-selected Nairobi lighting origin, NOT source map geometry",
+  "trafficSide": "left",
+  "lanes": [
+    {"id": 0, "closed": false, "width": 7.0, "lanes": 2, "speedLimit": 8.33, "mu": 0.85, "surface": "asphalt", "points": [[0, 0], [200, 0]], "next": []}
+  ],
+  "zones": [], "lights": [],
+  "environment": {"buildings": {"perZone": 0, "roadsideStride": 1000000000000}},
+  "daylight": {
+    "model": "geographic",
+    "date": "2026-12-03",
+    "dateStatus": "authored-scenario-not-map-snapshot",
+    "latitudeDeg": -1.286389,
+    "longitudeDeg": 36.817223,
+    "utcOffsetHours": 3,
+    "dayLengthS": 600
+  }
+}

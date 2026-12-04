@@ -77,6 +77,17 @@ class SourceBuildingTests(unittest.TestCase):
             self.assertFalse(world['geo']['validation']['navigationReady'])
             self.assertEqual(world['environment']['sourceBuildings'][0]['sourceId'],'way/12')
             self.assertEqual(world['geo']['source']['mirrorSha256'],spec['sha256'])
+            self.assertEqual(world['daylight']['model'], 'geographic')
+            self.assertEqual(world['daylight']['date'], '2026-12-03')
+            self.assertEqual(world['daylight']['utcOffsetHours'], 3)
+            self.assertEqual(world['daylight']['latitudeDeg'], spec['originLatLon'][0])
+            self.assertEqual(world['daylight']['longitudeDeg'], spec['originLatLon'][1])
+            self.assertEqual(world['daylight']['dateStatus'], 'authored-scenario-not-map-snapshot')
+            from audit_world import fingerprint
+            self.assertEqual(world['geo']['audit']['inputFingerprint'], fingerprint(world))
+            changed = json.loads(json.dumps(world))
+            changed['daylight']['date'] = '2026-12-04'
+            self.assertNotEqual(changed['geo']['audit']['inputFingerprint'], fingerprint(changed))
             before=output.read_bytes()
             input_path.write_bytes(raw+b' ')
             with self.assertRaisesRegex(ValueError,'SHA-256'):

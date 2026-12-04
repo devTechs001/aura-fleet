@@ -94,3 +94,11 @@ source-polygon presentation remain future work.
 plan-view review diagnostics without repairs. `--check-report` detects changed
 input. Nairobi acquisition embeds the report automatically; `/survey` can filter,
 map and select findings. See [scope and results](../docs/WORLD_ENGINEERING_AUDIT.md).
+
+### Geographic sun (browser + shared core)
+
+Nairobi acquisition now authors an opt-in `daylight` configuration: fixed
+scenario date, cell location, UTC+3 and clock rate. `solar_lighting.js` maps the
+core ENU vector to Three.js and keeps the directional-light target player-relative.
+The moon is explicitly stylized; this is not a full atmosphere/shadow renderer.
+See [authoring, numerical tests and limits](../docs/GEOGRAPHIC_SUNLIGHT.md).

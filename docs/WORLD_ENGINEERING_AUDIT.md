@@ -122,3 +122,11 @@ and relations, review the flagged sites, acquire licensed terrain/elevation,
 author road decks/junctions and controls, then validate driving clearance before
 traffic expansion. Authentic assets/audio and full 3D collision remain separate
 unfinished work.
+
+### Subsequent lighting configuration
+
+[Geographic sunlight](GEOGRAPHIC_SUNLIGHT.md) adds explicit scenario settings to
+the Nairobi acquisition. They do not change the 89 review / 180 info findings,
+but they **do** change the input fingerprint: regenerate/check reports for the
+new world instead of reusing the pre-sunlight fingerprint recorded above.
+The scenario date must not be mistaken for the still-unknown source map date.

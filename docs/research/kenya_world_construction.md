@@ -148,13 +148,21 @@ limitations of its calculators.
 [1](https://gml.noaa.gov/grad/solcalc/solareqns.PDF)
 [2](https://gml.noaa.gov/grad/solcalc/calcdetails.html)
 
-**Decision:** preserve the current clock-driven lighting while acknowledging its
+**Initial decision:** preserve the clock-driven lighting while acknowledging its
 fixed stylized sun arc and opposite moon arc. A physically located sky needs
 calendar date + timezone (EAT for these cells), longitude/latitude, atmospheric
 refraction assumptions and sun direction. A credible moon needs a separate
 lunar ephemeris—not simply the sun on the opposite side. Streetlights and AI
 headlights should use sun altitude / visibility with hysteresis, not a hard-coded
 universal 18:00 cutoff. This pass does **not** implement that astronomy upgrade.
+
+**Implemented continuation:** [Geographic sunlight](../GEOGRAPHIC_SUNLIGHT.md)
+now adds an opt-in approximate NOAA geometric sun, explicit authored scenario
+date/fixed UTC offset, Gregorian rollover, shared core darkness and browser ENU
+light direction. The mirror map date is not inferred from the scenario date.
+Moon, radiance, refraction, terrain horizons and full shadow rendering are not
+upgraded; existing threshold hysteresis remains future work. See
+[research/validation conventions](geographic_sunlight.md).
 
 ### 2.5 Rendering, vegetation and sound
 

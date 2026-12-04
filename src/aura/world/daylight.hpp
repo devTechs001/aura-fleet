@@ -3,12 +3,18 @@
 // colors (shell), darkness (physics-adjacent behavior: auto headlights,
 // AI night speed trade, visibility) and the streetlight ON state.
 //
-// The sun runs a sinusoidal day arc (peak at 12:00, below the horizon at
+// By default the sun runs a sinusoidal day arc (peak at 12:00, below the horizon at
 // night). Darkness blends through dawn/dusk bands. The MOON runs the
 // opposite arc with a phase that advances one lunar cycle per ~30 days of
 // game time; its illumination adds a soft night light (moonlight) to the
 // sky state for the shell. Everything is a pure function of the clock —
 // the same clock always yields the same sky.
+// Opt-in geographic sun: scenario date + location + UTC offset replace only
+// the sun path; the legacy opposite-arc moon remains explicitly stylized.
+#include <string>
+
+#include "aura/world/solar_position.hpp"
+
 namespace aura::world {
 
 struct DaylightConfig {
@@ -19,7 +25,11 @@ struct DaylightConfig {
     double moonPhase01{0.5};
     // Game days per real lunar cycle (29.53 real days; compressed here).
     double lunarCycleDays{30.0};
+    SolarConfig solar{};
 };
+
+// Missing daylight section -> legacy defaults; malformed opt-in config fails.
+bool loadDaylightConfig(const std::string& worldPath, DaylightConfig& out, std::string& error);
 
 struct TimeOfDay {
     double hours{8.0}; // 0..24 (wraps)
@@ -27,6 +37,7 @@ struct TimeOfDay {
 };
 
 // Advance the clock; wraps at 24 h and rolls the day counter. Deterministic.
+// Negative/non-finite dt is ignored; hours are local fixed-offset civil time.
 void stepTimeOfDay(TimeOfDay& tod, const DaylightConfig& cfg, double dt);
 
 // Normalized sun elevation [-1, 1]: +1 at noon, 0 at 6:00/18:00, -1 at
@@ -53,7 +64,8 @@ void skyColors(const TimeOfDay& tod, double sky[3], double sun[3],
                double ambient[3], double& ambientEnergy);
 
 struct SkyState {
-    double sunElevation{0.0}; // normalized arc [-1, 1]
+    SolarPosition solar{};  // valid only for opt-in geographic sun
+    double sunElevation{0.0}; // legacy arc or geographic sin(altitude), [-1, 1]
     double darkness{0.0};     // 0 day .. 1 night
     double visibility{1.0};   // rain + darkness + fog, clamped >= 0.2
     double sky[3]{0.55, 0.70, 0.95};

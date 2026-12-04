@@ -1104,10 +1104,22 @@ struct GameServer {
           << dayPhase(h) << "\",\"dark\":" << bridge.darkness01()
           << ",\"vis\":" << bridge.visibility01() << ",\"elev\":"
           << bridge.sunElevation() << ",\"dayLen\":"
-          << bridge.dayLengthSeconds() << ",\"sky\":[" << sky[0] << ","
+          << bridge.dayLengthSeconds()
+          << ",\"solar\":{\"model\":\""
+          << (bridge.geographicSunEnabled() ? "noaa-fractional-year" : "stylized")
+          << "\",\"valid\":" << (bridge.sunPosition().valid ? "true" : "false")
+          << ",\"directionENU\":[" << bridge.sunPosition().east << ","
+          << bridge.sunPosition().north << "," << bridge.sunPosition().up << "]"
+          << ",\"altitudeDeg\":" << bridge.sunPosition().altitudeDeg
+          << ",\"azimuthDeg\":" << bridge.sunPosition().azimuthDeg
+          << ",\"localDate\":[" << bridge.sunPosition().year << ","
+          << bridge.sunPosition().month << "," << bridge.sunPosition().day << "]"
+          << ",\"utcOffsetHours\":" << bridge.sunUtcOffsetHours()
+          << ",\"dateStatus\":\"authored-scenario-not-map-snapshot\"}"
+          << ",\"sky\":[" << sky[0] << ","
           << sky[1] << "," << sky[2] << "],\"sun\":[" << sun[0] << ","
           << sun[1] << "," << sun[2] << "],\"ambE\":"
-          << bridge.ambientEnergy()  << ",\"moon\":{\"elev\":" << bridge.moonElevation() << ",\"phase\":" << bridge.moonPhase() << ",\"ill\":" << bridge.moonIllum() << ",\"light\":" << bridge.moonlight01()<< "}},\"weather\":{\"rain\":"
+          << bridge.ambientEnergy()  << ",\"moon\":{\"model\":\"stylized-opposite-clock-arc\",\"elev\":" << bridge.moonElevation() << ",\"phase\":" << bridge.moonPhase() << ",\"ill\":" << bridge.moonIllum() << ",\"light\":" << bridge.moonlight01()<< "}},\"weather\":{\"rain\":"
           << bridge.rain01() << ",\"fog\":" << bridge.fog01()
           << ",\"rainManual\":" << (bridge.rainManual() ? "true" : "false")
           << ",\"regionalClimate\":" << (bridge.regionalClimateActive() ? "true" : "false")
@@ -1345,6 +1357,9 @@ void handle(int fd, const std::string& req) {
     } else if (route.rfind("/2d", 0) == 0) {
         payload = g.html2d;
         type = "text/html; charset=utf-8";
+    } else if (route == "/solar-lighting.js") {
+        payload = readFileOr("tools/solar_lighting.js", "");
+        type = "application/javascript";
     } else if (route == "/source-building-mesh.js") {
         payload = readFileOr("tools/source_building_mesh.js", "");
         type = "application/javascript";

@@ -398,6 +398,16 @@ shift: 0–50 km/h 11.9 → **9.9 s**, 80→0 stop 35.7 → **35.0 m**.
 
 ## 17. Day/Night & Lighting State (Phase 7.5)
 
+**Geographic extension:** worlds can opt into `daylight.model = geographic`.
+The NOAA fractional-year approximation uses a fixed scenario date, location and
+UTC offset. It returns geometric ENU sun direction/calendar/angles; `computeSky`
+uses altitude-derived artistic twilight/darkness. The browser consumes that same
+direction with a player-relative light target; the moon stays stylized. Worlds
+without the section keep the legacy model described below. Invalid settings fail
+load; legacy hashes stay unchanged, geographic hashes also include astronomy
+configuration and state. See [contract and limits](GEOGRAPHIC_SUNLIGHT.md).
+
+
 * **Clock** (`world::daylight`): `TimeOfDay` hours advance deterministically
   (dayLengthS config, default 600 s real = 24 h); `sunArc` is a sinusoidal
   daylight half (peak 12:00); `darkness01` ramps through the dawn/dusk
