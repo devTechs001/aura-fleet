@@ -164,3 +164,15 @@ the browser. The fixed **2026-12-03 scenario date is not the unknown map date**;
 UTC+3 and the declared Nairobi cell origin drive the sun. Core darkness follows
 solar altitude; moon/sky exposure remain artistic. Source roads, barriers and
 traffic review requirements are unchanged. See [usage, research and validation](GEOGRAPHIC_SUNLIGHT.md).
+
+
+## Outer-county inspection expansion
+
+The existing preview now has a [metro 360° atlas](METRO_360_ATLAS.md) at `/atlas`.
+A separately pinned, local-evaluation road-inventory mirror extends displayed
+alignment coverage through Nairobi, Kiambu and a limited Machakos subset. The
+current CBD source prisms can be coordinate-overlaid. Inventory rights/snapshot
+remain unresolved; no new drivable junctions, access permissions, road elevations
+or outer-city buildings are inferred. This is distinct from this OSM draft's
+authoritative runtime lanes/contact; do not add the two datasets' counts as
+unique roads or use inventory crossings as new legal connections.

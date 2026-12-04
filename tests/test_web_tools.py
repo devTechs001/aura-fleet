@@ -9,6 +9,12 @@ ROOT = Path(__file__).resolve().parents[1]
 
 @unittest.skipUnless(shutil.which("node"), "Node.js is optional for inline JS syntax checks")
 class WebSyntaxTests(unittest.TestCase):
+    def test_atlas_core_and_viewer(self):
+        for path in ("tests/atlas_core_tests.js", "tests/atlas_viewer_tests.js"):
+            with self.subTest(script=path):
+                result = subprocess.run(["node", path], cwd=ROOT, capture_output=True, text=True, timeout=30)
+                self.assertEqual(result.returncode, 0, result.stderr)
+
     def test_actual_three_source_prism_geometry(self):
         result = subprocess.run(["node", "tests/source_mesh_tests.js"], cwd=ROOT,
                                 capture_output=True, text=True, timeout=30)
@@ -18,6 +24,11 @@ class WebSyntaxTests(unittest.TestCase):
         result = subprocess.run(["node", "tests/solar_lighting_tests.js"], cwd=ROOT,
                                 capture_output=True, text=True, timeout=30)
         self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_atlas_external_scripts_parse(self):
+        for path in ("tools/atlas_core.js", "tools/kenya_atlas.js"):
+            result = subprocess.run(["node", "--check", path], cwd=ROOT, capture_output=True, text=True, timeout=30)
+            self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_inspector_audit_interactions(self):
         result = subprocess.run(["node", "tests/world_inspector_tests.js"], cwd=ROOT,
@@ -33,11 +44,11 @@ for (const path of process.argv.slice(1)) {
     new vm.Script(match[1], {filename: path});
     count++;
   }
-  if (!count) throw Error('No inline scripts found in ' + path);
+  if (!count && !fs.readFileSync(path,'utf8').includes('<script src=')) throw Error('No scripts found in ' + path);
 }
 """
         result = subprocess.run(["node", "-e", script, "tools/world_inspector.html",
-                                 "tools/web_preview3d.html", "tools/web_preview.html"],
+                                 "tools/web_preview3d.html", "tools/web_preview.html", "tools/kenya_atlas.html"],
                                 cwd=ROOT, capture_output=True, text=True, timeout=30)
         self.assertEqual(result.returncode, 0, result.stderr)
 

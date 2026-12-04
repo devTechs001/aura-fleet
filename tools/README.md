@@ -102,3 +102,20 @@ scenario date, cell location, UTC+3 and clock rate. `solar_lighting.js` maps the
 core ENU vector to Three.js and keeps the directional-light target player-relative.
 The moon is explicitly stylized; this is not a full atmosphere/shadow renderer.
 See [authoring, numerical tests and limits](../docs/GEOGRAPHIC_SUNLIGHT.md).
+
+
+### Metro atlas and city-scale 360° viewing
+
+`python3 tools/build_kenya_atlas.py --fetch` verifies one pinned public inventory
+data file and writes an ignored local-evaluation atlas (offline rebuild omits
+`--fetch`). No downloaded project code is executed. The mirror's data license and
+original date are unresolved: raw/derived geometry is not committed or approved
+for release. It covers Nairobi/Kiambu/limited Machakos, not all of Kenya.
+
+Open `/atlas` on the existing preview. Optional `AURA_START_VIEW=atlas` makes it
+the landing view; `/drive` retains the existing 3D simulation. `AURA_ATLAS_DIR`
+selects a local generated folder. The city-scale camera is separate from the
+vehicle's 60 m orbit: pan/360° orbit/zoom, full-detail source inspection and
+single-part tours that stop rather than bridge gaps. CBD source prisms overlay
+when the current `AURA_WORLD_FILE` is the compatible Nairobi source draft.
+See [reproduction, scope and validation](../docs/METRO_360_ATLAS.md).

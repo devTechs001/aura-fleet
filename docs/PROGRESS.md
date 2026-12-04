@@ -267,3 +267,34 @@ executive summary._
   Godot sun-vector presentation, reviewed source acquisition/DEM/controls,
   authentic assets/audio and full 3D collision remain unfinished.
 - Usage, research and numerical outputs: `docs/GEOGRAPHIC_SUNLIGHT.md`.
+
+
+### 2026-12-03 — Metropolitan outer-county geometry and 360° exploration
+
+- Researched metropolitan scope, KRB inventory/reference portals and licensed
+  alternative metadata; acquired/hash-pinned a public inventory mirror for
+  **local evaluation only**. Checked actual contents: 32,207 features, Nairobi
+  17,925 / Kiambu 14,010 / Machakos 272; no Kajiado/Murang’a/Mombasa coverage.
+  Snapshot/provenance/data license remain unresolved; no source geometry is
+  committed or approved for redistribution. No license copied from other data.
+- Added deterministic offline atlas builder: original properties and multipart
+  identities, 681,498 source positions, 41 whole-feature ownership cells, bounded
+  simplified overview, generation-addressed publication and checksum safeguards.
+- Added `/atlas` to the existing simulation server with city/road-scale 360°
+  orbit/pan/zoom, viewpoints, county-attribute filters, source search/selection,
+  full local detail and single-source-part tours that stop at endpoints. Shared
+  source prism geometry aligns the existing 1,203 CBD buildings by declared
+  frame transforms; no invented outer-city blocks, decks or city connectors.
+- Preserved driving/physics and the old views; optional atlas landing mode uses
+  `AURA_START_VIEW=atlas`, with driving at `/drive`. This expands inspection,
+  **not authoritative driving/AI topology or legal routing coverage**.
+- Passed 250 C++ / 50 tooling tests, 2/2 CTest; replay hash b40816dfca919c63
+  stayed bit-identical. Live HTTP compared all 32,207 features / 681,498 source
+  positions / original properties across every cell; asset/path-traversal checks
+  passed. Rebuilds were byte-identical. Actual Three.js CPU geometry/camera and
+  DOM/WebGL-stub interaction tests passed; no GPU visual or geographic QA claim.
+- Construction gates remain source rights/provenance, complete adjoining-county
+  and Mombasa topology, independent alignment review, DEM/decks, outer-city
+  footprints, traffic/controls/access and full 3D shared collision authority.
+- Full scope/reproduction: `docs/METRO_360_ATLAS.md`; research:
+  `docs/research/metro_expansion_accuracy.md`.

@@ -1340,9 +1340,36 @@ void handle(int fd, const std::string& req) {
 
     std::string payload;
     const char* type = "application/json";
-    if (route == "/" || route.rfind("/index", 0) == 0) {
-        payload = readFileOr("tools/web_preview3d.html", g.html3d);
+    if (route == "/" || route == "/drive" || route.rfind("/index", 0) == 0) {
+        const char* startView = std::getenv("AURA_START_VIEW");
+        const bool atlasStart = route == "/" && startView && std::string(startView) == "atlas";
+        payload = atlasStart ? readFileOr("tools/kenya_atlas.html", "Atlas viewer missing") :
+            readFileOr("tools/web_preview3d.html", g.html3d);
         type = "text/html; charset=utf-8";
+    } else if (route == "/atlas" || route == "/atlas/") {
+        payload = readFileOr("tools/kenya_atlas.html", "Atlas viewer missing");
+        type = "text/html; charset=utf-8";
+    } else if (route == "/atlas.js") {
+        payload = readFileOr("tools/kenya_atlas.js", "");
+        type = "application/javascript";
+    } else if (route == "/atlas-core.js") {
+        payload = readFileOr("tools/atlas_core.js", "");
+        type = "application/javascript";
+    } else if (route == "/atlas.css") {
+        payload = readFileOr("tools/kenya_atlas.css", "");
+        type = "text/css; charset=utf-8";
+    } else if (route.rfind("/atlas-data/", 0) == 0) {
+        const std::string name = route.substr(12);
+        const bool safe = name.size() > 5 && name.size() < 90 &&
+            name.substr(name.size()-5) == ".json" &&
+            std::all_of(name.begin(), name.end()-5, [](unsigned char c) {
+                return (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '-';
+            });
+        const char* configured = std::getenv("AURA_ATLAS_DIR");
+        const std::string directory = configured && *configured ? configured : "data/generated/kenya_atlas";
+        payload = safe ? readFileOr(directory + "/" + name,
+            "{\"error\":\"Atlas data missing. Run python3 tools/build_kenya_atlas.py --fetch, then reload.\"}") :
+            "{\"error\":\"Invalid atlas file name\"}";
     } else if (route == "/survey") {
         payload = readFileOr("tools/world_inspector.html", "World inspector missing");
         type = "text/html; charset=utf-8";

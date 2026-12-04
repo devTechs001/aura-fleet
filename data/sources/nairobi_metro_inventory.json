@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "id": "nairobi-metro-inventory-mirror",
+  "repository": "KevKibush/kenya-roads-webmap",
+  "commit": "682b52a92d15f82e7c4824476d6736494d1224fc",
+  "path": "Data/Road_Network.geojson",
+  "url": "https://github.com/KevKibush/kenya-roads-webmap/blob/682b52a92d15f82e7c4824476d6736494d1224fc/Data/Road_Network.geojson",
+  "apiUrl": "https://api.github.com/repos/KevKibush/kenya-roads-webmap/contents/Data/Road_Network.geojson?ref=682b52a92d15f82e7c4824476d6736494d1224fc",
+  "sha256": "c14800dbe8512ac59a47349410052b63757052293581b246386df01840afa508",
+  "bytes": 49810658,
+  "retrievedDate": "2026-12-03",
+  "originalSnapshotDate": null,
+  "license": "Not declared by mirror; redistribution permission unresolved",
+  "redistributionApproved": false,
+  "attribution": "Road inventory mirror: KevKibush/kenya-roads-webmap; KRB-themed attributes, original provenance independently unverified",
+  "declaredCrs": "urn:ogc:def:crs:OGC:1.3:CRS84",
+  "originLatLon": [-1.286389, 36.817223],
+  "intendedUse": "Local engineering evaluation only; no raw or derived geometry committed or approved for release",
+  "limitations": [
+    "Only Nairobi, Kiambu and a limited Machakos subset occur in this file; county attributes are not authoritative county boundaries",
+    "All feature Year attributes equal 2023, but this does not establish a survey or geometry snapshot date",
+    "No demonstrated link to the separately licensed 2017 World Bank/KRB dataset: do not apply that dataset's CC-BY license to this mirror",
+    "Inventory geometries do not establish lane widths, direction, grade separation, access rights, legal turns or current road condition",
+    "No fabricated intersections, straight city connectors or invented outer-city buildings",
+    "No elevation, terrain datum, source building coverage or navigation readiness is provided"
+  ]
+}

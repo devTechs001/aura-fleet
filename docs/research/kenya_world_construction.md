@@ -11,6 +11,12 @@ date and absent restriction/polygon relations. Simple building rings now drive
 browser extrusion and planar polygon contact; complete reviewed sources remain
 pending. The following audit describes the initial baseline unless updated below.
 
+**Outer-county continuation:** [Metro 360° atlas](../METRO_360_ATLAS.md) adds
+a separately sourced, local-evaluation Nairobi/Kiambu/limited-Machakos road
+inventory and city-scale orbit/inspection. Rights/provenance remain unresolved;
+it is not expanded drivable topology or complete city construction. See
+[actual coverage and accuracy research](metro_expansion_accuracy.md).
+
 ## 1. Audit conclusion and scope
 
 The repository already owns useful C++ tire, drivetrain, suspension, surface,
