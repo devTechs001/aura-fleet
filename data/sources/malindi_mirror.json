@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "malindi-osm-mirror",
+  "status": "awaiting-licensed-source",
+  "purpose": "Full Malindi road + building OpenStreetMap extract for a source-shaped city construction draft. NOT yet acquired: no complete extract for this city was found on a reachable host.",
+  "repository": null,
+  "commit": null,
+  "url": null,
+  "sha256": null,
+  "retrievedDate": "2026-12-04",
+  "originLatLon": [-3.2192, 40.1169],
+  "dataLicense": null,
+  "attribution": null,
+  "limitations": [
+    "No pinned, SHA-256-verified complete road + building OSM extract for Malindi is present on an allowed host (github.com / codeload / api.github.com).",
+    "Coastal: shoreline, mangrove/drainage and bridge separation (e.g., the Sabaki/Galana bridge approaches) need verification before any water/terrain is built.",
+    "Turn restrictions, access limits and bridge/rail separations are not available from the corridor skeleton source and must come from a full extract.",
+    "Building footprints + heights (old town, beach resorts, the Malindi-Mombasa corridor) are not yet sourced."
+  ],
+  "corridorGeometryRef": "data/generated/corridor_geometry.json#north-coast (to Mombasa, 113 km)",
+  "researchNote": "Searched reachable GitHub hosts for a complete Malindi OSM extract. The only OSM-derived Kenya source reachable here is gflexx/Angani-Labs-Geo-Data, which publishes trunk/primary 'major roads' only (corridor skeleton), not a city street grid or building footprints. Geofabrik/HOT-OSM/HDX/WFP national extracts exist but their download hosts are outside the sandbox allowlist and were not acquired. See docs/research/rift_western_corridors.md.",
+  "storagePolicy": "Raw and derived geometry stay ignored under data/raw/ and data/generated/; retain OSM attribution and applicable ODbL derivative-database obligations before any distribution."
+}

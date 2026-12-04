@@ -34,16 +34,59 @@ landmark identity and facade materials have not been reconstructed.
   signals, bridge clearance or operational port permission.
 - **Intercity roads are NOT connected yet.** The catalog explicitly lists the
   Nairobi–Mombasa, Nairobi–Nakuru, Nakuru–Kisumu, Nakuru–Eldoret and
-  Mombasa–Malindi acquisition/review corridors. These have `drivable: false`
-  and `geometry: null`. No route is drawn between city-centre coordinates.
-- Nakuru, Kisumu, Eldoret and Malindi are visible acquisition states, **not built
-  maps**. Selecting one clears the previous geometry and shows why it is empty.
-  The work does not claim their construction is complete.
+  Mombasa–Malindi acquisition/review corridors. In the **published city-network
+  index** these keep `drivable: false` and `geometry: null` (that publisher does
+  not yet carry intercity geometry). Separately, a **corridor skeleton** is now
+  extracted from a pinned ODbL major-roads source and published to
+  `data/generated/corridor_geometry.json` (see
+  [Rift Valley & Western corridor research](../research/rift_western_corridors.md));
+  it connects Nakuru–Kisumu, Nakuru–Eldoret and the Nairobi/Mombasa links, so
+  Nakuru, Kisumu and Eldoret are reachable through the network.
+- Nakuru, Kisumu, Eldoret and Malindi are connected by the **corridor skeleton**
+  but remain acquisition states, **not built maps** — selecting one in `/cities`
+  still clears the city geometry and shows why it is empty. Their detailed street
+  grids and building footprints are not yet sourced. The work does not claim their
+  construction is complete.
 
 Continuous licensed corridor extracts, source-node seam review, legal directions
 and restrictions, elevation, bridge/ferry separation and independent geographic
 QA are still necessary before through-driving. The catalog's review-area lists
 are priorities, not evidence of an alignment or current road-project completion.
+
+### Intercity corridor skeleton (Rift Valley & Western)
+
+Nakuru, Kisumu and Eldoret are connected by a **trunk/primary corridor skeleton**
+extracted from a pinned, SHA‑256‑verified ODbL OpenStreetMap‑derived source
+(`gflexx/Angani-Labs-Geo-Data`, commit `81414c26…`, pushed 2026‑11‑22). It is the
+*only* OSM‑derived Kenya source reachable from the sandbox's allowed hosts that
+covers these cities; it publishes `roads_major.geojson` (trunk/primary/motorway
+LineStrings) and `settlements.geojson` (anchors) — **not** a city street grid or
+building footprints.
+
+Each catalog corridor is walked segment‑by‑segment through its documented review
+towns (e.g. Nakuru→Mau Summit→Kericho→Kisumu), solving a shortest‑path by true
+length through the major‑road graph inside a buffered band. Extracted lengths:
+Nairobi–Mombasa 455 km, Nairobi–Nakuru 134 km, Nakuru–Kisumu 175 km,
+Nakuru–Eldoret 142 km, Mombasa–Malindi 113 km — all reach both endpoints. The
+skeleton is **ref‑agnostic** (it does not depend on inconsistent `A104`/`A1`/`B1`
+tagging) and explicitly **not navigation‑ or driving‑ready**: no lanes, access,
+turn restrictions, surfaces or elevation.
+
+Reproduce:
+
+```sh
+python3 tools/acquire_major_roads.py --fetch     # pinned tarball, SHA-256 verified
+python3 tools/extract_corridors.py              # -> data/generated/corridor_geometry.json
+python3 tools/extract_corridors.py --check      # assert every corridor reaches both ends
+```
+
+Detailed **city maps** (Nakuru, Kisumu, Eldoret, Malindi) still require a complete
+licensed road + building OSM extract per city — none was found on a reachable host.
+Their manifests (`data/sources/{nakuru,kisumu,eldoret,malindi}_mirror.json`) are
+in `awaiting-licensed-source`; `tools/acquire_city_draft.py` acquires any such
+manifest the moment its `url`/`sha256`/`expectedCounts` are pinned (it fails closed
+until then). Per‑city accuracy research is in
+`docs/research/{nakuru,kisumu,eldoret}_world_research.md`.
 
 ## Reproduce
 

@@ -2,13 +2,27 @@
   "schemaVersion": 1,
   "type": "source-city-construction-catalog",
   "coordinateStatus": "City origins are approximate local construction-frame anchors, not roads or surveyed boundaries",
+  "corridorSource": {
+    "manifest": "data/sources/kenya_major_roads_mirror.json",
+    "geometry": "data/generated/corridor_geometry.json",
+    "status": "corridor-skeleton-from-major-roads",
+    "drivable": false,
+    "note": "Trunk/primary/motorway centre-line skeleton connecting city centres through documented review towns, extracted from a pinned ODbL OSM-derived source. No lanes, access, turn restrictions, surfaces or elevation. NOT navigation- or driving-ready; city street + building extracts remain acquisition targets. Regenerate with tools/acquire_major_roads.py + tools/extract_corridors.py.",
+    "corridors": {
+      "coast": {"cities": ["nairobi", "mombasa"], "lengthKm": 455.0},
+      "rift": {"cities": ["nairobi", "nakuru"], "lengthKm": 134.1},
+      "western": {"cities": ["nakuru", "kisumu"], "lengthKm": 175.1},
+      "north-rift": {"cities": ["nakuru", "eldoret"], "lengthKm": 141.5},
+      "north-coast": {"cities": ["mombasa", "malindi"], "lengthKm": 113.2}
+    }
+  },
   "cities": [
     {"id":"mombasa","name":"Mombasa","originLatLon":[-4.055,39.668],"manifest":"data/sources/mombasa_mirror.json","review":"Island, Makupa and partial Nyali approaches; sea, bridge decks, ferries and port permissions unresolved"},
     {"id":"nairobi","name":"Nairobi","originLatLon":[-1.286389,36.817223],"manifest":"data/sources/nairobi_mirror.json","review":"Small CBD extract only; not all Nairobi or the regional inventory atlas"},
-    {"id":"nakuru","name":"Nakuru","originLatLon":[-0.3031,36.08],"review":"Awaiting licensed, complete road and building extract; Rift Valley grades require elevation data"},
-    {"id":"kisumu","name":"Kisumu","originLatLon":[-0.0917,34.768],"review":"Awaiting licensed road/building extract and lakeshore alignment review"},
-    {"id":"eldoret","name":"Eldoret","originLatLon":[0.5143,35.2698],"review":"Awaiting licensed road/building extract and junction review"},
-    {"id":"malindi","name":"Malindi","originLatLon":[-3.2192,40.1169],"review":"Awaiting licensed road/building extract and coastal bridge/drainage review"}
+    {"id":"nakuru","name":"Nakuru","originLatLon":[-0.3031,36.08],"manifest":"data/sources/nakuru_mirror.json","review":"Connected by extracted corridor skeleton to Nairobi (rift, 134 km), Kisumu (western, 175 km) and Eldoret (north-rift, 142 km). Awaiting licensed complete road + building extract for the city map; Rift Valley grades require elevation data"},
+    {"id":"kisumu","name":"Kisumu","originLatLon":[-0.0917,34.768],"manifest":"data/sources/kisumu_mirror.json","review":"Connected by extracted corridor skeleton to Nakuru (western, 175 km) and thus the network. Awaiting licensed road/building extract and lakeshore alignment review"},
+    {"id":"eldoret","name":"Eldoret","originLatLon":[0.5143,35.2698],"manifest":"data/sources/eldoret_mirror.json","review":"Connected by extracted corridor skeleton to Nakuru (north-rift, 142 km) and thus the network. Awaiting licensed road/building extract and junction review"},
+    {"id":"malindi","name":"Malindi","originLatLon":[-3.2192,40.1169],"manifest":"data/sources/malindi_mirror.json","review":"Connected by extracted corridor skeleton to Mombasa (north-coast, 113 km). Awaiting licensed road/building extract and coastal bridge/drainage review"}
   ],
   "corridors": [
     {"id":"coast","name":"Nairobi–Mombasa / Northern Corridor","cities":["nairobi","mombasa"],"reviewAreas":["Mlolongo","Athi River","Emali","Makindu","Mtito Andei","Voi","Mariakani","Miritini","Changamwe"],"referencePolicy":"Review current source A8 and legacy A109/A104 labels separately; names are not geometry"},
