@@ -250,7 +250,8 @@
   <p style="color:#edc387">Procedural environment prototype — not a surveyed Kenyan road network.
     <a href="/cities" style="color:#80dfc6" onpointerdown="event.stopPropagation()" onclick="event.stopPropagation()">Mombasa &amp; Kenya city construction ↗</a><br>
     <a href="/atlas" style="color:#80dfc6" onpointerdown="event.stopPropagation()" onclick="event.stopPropagation()">Explore metro cities &amp; roads in 360° ↗</a><br>
-    <a href="/survey" style="color:#80dfc6" onpointerdown="event.stopPropagation()" onclick="event.stopPropagation()">Open world engineering lab ↗</a></p>
+    <a href="/survey" style="color:#80dfc6" onpointerdown="event.stopPropagation()" onclick="event.stopPropagation()">Open world engineering lab ↗</a><br>
+    <a href="/terrain-lab" style="color:#80dfc6" onpointerdown="event.stopPropagation()" onclick="event.stopPropagation()">Open terrain, grass &amp; sky studio ↗</a></p>
   <div class="keys">
     <kbd>Enter</kbd> Engine Start / Stop &nbsp; <kbd>W</kbd>/<kbd>S</kbd> Progressive Drive &amp; Brake &nbsp; <kbd>A</kbd>/<kbd>D</kbd> Steer<br>
     <kbd>C</kbd> Cockpit / Chase / 360° View &nbsp; <kbd>O</kbd> Cabin &amp; Saloon Lights &nbsp; <kbd>L</kbd> Headlamps<br>
@@ -515,6 +516,7 @@
 <script src="/source-building-mesh.js"></script>
 <script src="/solar-lighting.js"></script>
 <script src="/road-surface.js"></script>
+<script src="/terrain-nature.js"></script>
 <script>window.THREE || document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"><\\/script>');</script>
 <div id="err" style="position:fixed;top:60px;left:50%;transform:translateX(-50%);
     color:#ff8a8a;font-size:12px;z-index:99;max-width:70vw"></div>
@@ -980,7 +982,8 @@ let wheelSpinFront = 0, wheelSpinRear = 0, wheelSpinAngleF = 0, wheelSpinAngleR 
 let propShaftAngle = 0, fanSpinAngle = 0;
 let sprungPitch = 0, sprungRoll = 0, sprungHeave = 0, wiperPhase = 0;
 let xrayMode = false, explodedMode = false, explodeLerp = 0;
-let starPts = null, cloudGrp = null, boulevardLights = [];
+let starPts = null, boulevardLights = [];
+let natureSky = null, natureGrass = null, grassCandidates = [], grassAllow = null;
 const windTrees = [];
 let tlPosts = [];
 let agentMeshes = [];
@@ -1332,6 +1335,7 @@ function buildWorld(w) {
   ground.rotation.x = -Math.PI / 2;
   ground.position.y = -0.08;
   scene.add(ground);
+  window._naturePlanarGround = [ground];
 
   if (!sourceDraft) {
   // Woodland floor uses a second photographic ground type with a soft edge.
@@ -1348,6 +1352,7 @@ function buildWorld(w) {
   });
   const forestFloor = new THREE.Mesh(new THREE.PlaneGeometry(360, 680), forestMat);
   forestFloor.rotation.x = -Math.PI / 2; forestFloor.position.set(-800, -0.075, 0); scene.add(forestFloor);
+  window._naturePlanarGround.push(forestFloor);
 
   // Scenic distant ridges: presentation only, outside the road network.
   // The simulation remains planar apart from authored bridges/flyovers.
@@ -1799,68 +1804,26 @@ function buildWorld(w) {
     windTrees.push({ crown, branches: branchGroups, phase: ti * 1.7 });
   }
 
-  // Instanced roadside tufts, with short mown verge and taller outer clumps.
-  // Check every candidate against nearby carriageways and building footprints.
-  const grid = new Map(), cell = 45;
-  function key(x, y) { return Math.floor(x / cell) + ',' + Math.floor(y / cell); }
-  for (const ln of w.lanes) for (const p of ln.pts) {
-    const k = key(p[0], p[1]); if (!grid.has(k)) grid.set(k, []); grid.get(k).push([p[0], p[1], ln.w / 2]);
-  }
-  function clearVerge(x, y) {
-    const gx = Math.floor(x / cell), gy = Math.floor(y / cell);
-    for (let ix = gx - 1; ix <= gx + 1; ix++) for (let iy = gy - 1; iy <= gy + 1; iy++) {
-      for (const p of grid.get(ix + ',' + iy) || []) if (Math.hypot(x - p[0], y - p[1]) < p[2] + 4.5) return false;
+  // Synthetic roadside cover only. Segment exclusions and terrain sampling are shared with /terrain-lab.
+  grassCandidates = [];
+  if (!sourceDraft && w.lanes.length) {
+    const rand = AuraTerrainNature.random(2026);
+    for (let i=0;i<10000;i++) {
+      const lane=w.lanes[i%w.lanes.length],pts=lane.pts;
+      if (pts.length<2) continue;
+      const index=Math.floor(rand()*(pts.length-1)),a=pts[index],b=pts[index+1];
+      const dx=b[0]-a[0],dy=b[1]-a[1],length=Math.hypot(dx,dy)||1;
+      const offset=(lane.w/2+2+42*rand())*(rand()<0.5?-1:1),u=rand();
+      grassCandidates.push([a[0]+dx*u-dy/length*offset,a[1]+dy*u+dx/length*offset]);
     }
-    for (const b of w.buildings || []) if (Math.abs(x - b[0]) < b[2] / 2 + 2 && Math.abs(y - b[1]) < b[3] / 2 + 2) return false;
-    for (const m of [...(w.mudpits || []), ...(w.terrainPatches || [])])
-      if (Math.hypot(x - m[0], y - m[1]) < m[2] + 1) return false;
-    for (const [ri, river] of (w.rivers || []).entries()) for (let i = 0; i + 3 < river.length; i += 2) {
-      const ax = river[i], ay = river[i + 1], dx = river[i + 2] - ax, dy = river[i + 3] - ay;
-      const u = Math.max(0, Math.min(1, ((x-ax)*dx + (y-ay)*dy) / (dx*dx + dy*dy || 1)));
-      if (Math.hypot(x - ax - u*dx, y - ay - u*dy) < ((w.riverWidths || [])[ri] || 8) / 2 + 2) return false;
-    }
-    return true;
+    grassAllow=AuraTerrainNature.exclusion(w);
+    rebuildNatureGrass(null);
   }
-  const tuftG = new THREE.BufferGeometry();
-  // Two intersecting tapered blades, double-sided; local base at ground level.
-  tuftG.setAttribute('position', new THREE.Float32BufferAttribute([
-    -0.22,0,0, 0.22,0,0, 0.12,1,0, 0,0,-0.22, 0,0,0.22, -0.08,0.8,0.08,
-    -0.18,0,-0.18, 0.18,0,0.18, -0.12,0.65,0.06
-  ], 3)); tuftG.setIndex([0,1,2,3,4,5,6,7,8]); tuftG.computeVertexNormals();
-  const tuftMat = new THREE.MeshStandardMaterial({ color: 0x819356, side: THREE.DoubleSide, roughness: 1 });
-  window._grassWindUniform = { value: 0 };
-  tuftMat.onBeforeCompile = shader => {
-    shader.uniforms.grassTime = window._grassWindUniform;
-    shader.vertexShader = 'uniform float grassTime;\n' + shader.vertexShader;
-    shader.vertexShader = shader.vertexShader.replace('#include <begin_vertex>', `
-      #include <begin_vertex>
-      #ifdef USE_INSTANCING
-      float gust = sin(grassTime * 1.1 + instanceMatrix[3].x * 0.035 + instanceMatrix[3].z * 0.02);
-      transformed.x += gust * 0.10 * position.y * position.y;
-      #endif`);
-  };
-  const placements = [];
-  for (let i = 0; i < (sourceDraft ? 0 : 5200); i++) {
-    const lane = w.lanes[i % w.lanes.length], pts = lane.pts;
-    const index = Math.floor(detailNoise(i, 12) * Math.max(1, pts.length - 1));
-    const a = pts[index], b = pts[Math.min(index + 1, pts.length - 1)];
-    const dx = b[0]-a[0], dy = b[1]-a[1], len = Math.hypot(dx,dy) || 1;
-    const side = detailNoise(i, 31) < 0.5 ? -1 : 1;
-    const off = lane.w / 2 + 5 + 22 * detailNoise(i, 19);
-    const x = a[0] - dy / len * off * side, y = a[1] + dx / len * off * side;
-    if (clearVerge(x, y)) placements.push([x, y, off - lane.w/2, i]);
-  }
-  const tufts = new THREE.InstancedMesh(tuftG, tuftMat, placements.length);
-  const dummy = new THREE.Object3D(), color = new THREE.Color();
-  placements.forEach(([x,y,off,i], idx) => {
-    const h = (off < 9 ? 0.13 : 0.3) + detailNoise(i, 5) * (off < 9 ? 0.18 : 0.55);
-    dummy.position.set(x, 0, -y); dummy.rotation.set(0, detailNoise(i, 8) * Math.PI, 0);
-    dummy.scale.set(0.6 + detailNoise(i, 6), h, 0.6 + detailNoise(i, 7)); dummy.updateMatrix(); tufts.setMatrixAt(idx, dummy.matrix);
-    color.setHSL(0.20 + detailNoise(i, 1) * 0.10, 0.32 + detailNoise(i, 2) * 0.14, 0.23 + detailNoise(i, 3) * 0.15); tufts.setColorAt(idx, color);
-  });
-  scene.add(tufts);
+  natureSky = AuraTerrainNature.createSky(THREE); scene.add(natureSky.mesh);
+  window._naturePresentation = {sourceDraft, grassCount: natureGrass ? natureGrass.stats.instances : 0};
+  addEventListener('pagehide',()=>{if(natureGrass)natureGrass.dispose();if(natureSky)natureSky.dispose();},{once:true});
 
-  // Celestial Sky: Glowing Sun Disc, Cratered Illuminated Moon, 800 Stars, Volumetric 3D Clouds & Rain!
+  // Scenario celestial presentation: sun, stylized moon, stars and rain. Sky clouds are 2D procedural shading, NOT volumetric.
   {
     // Sun disc + corona
     sunOrb = new THREE.Group();
@@ -1904,49 +1867,6 @@ function buildWorld(w) {
     starPts = new THREE.Points(sg, new THREE.PointsMaterial(
         { color: 0xdbeafe, size: 2.3, transparent: true, opacity: 0, fog: false, sizeAttenuation: false }));
     scene.add(starPts);
-
-    // Soft, camera-facing cloud impostors replace the faceted solid puffs.
-    // Their altitudes are scenic scale, not an atmospheric simulation.
-    const cloudCanvas = document.createElement('canvas');
-    cloudCanvas.width=256; cloudCanvas.height=128;
-    const cc=cloudCanvas.getContext('2d'), img=cc.createImageData(256,128);
-    const lobes=[[0.20,0.61,0.17,0.29],[0.36,0.46,0.19,0.37],
-      [0.53,0.39,0.20,0.43],[0.69,0.50,0.18,0.34],[0.82,0.62,0.14,0.24]];
-    for (let y=0;y<128;y++) for (let x=0;x<256;x++) {
-      let shape=0;
-      for (const [cx,cy,rx,ry] of lobes) {
-        const dx=(x/256-cx)/rx, dy=(y/128-cy)/ry;
-        shape=Math.max(shape, 1-Math.sqrt(dx*dx+dy*dy));
-      }
-      const noise=(detailNoise(Math.floor(x/4)+Math.floor(y/4)*73, 9)-0.5)*0.12;
-      const alpha=Math.max(0,Math.min(1,(shape+noise)*4));
-      const shade=Math.round(250-30*Math.max(0,(y/128-0.4)));
-      const k=(y*256+x)*4; img.data[k]=shade; img.data[k+1]=shade;
-      img.data[k+2]=Math.min(255,shade+2); img.data[k+3]=Math.round(alpha*210);
-    }
-    cc.putImageData(img,0,0);
-    const cloudTex = new THREE.CanvasTexture(cloudCanvas); cloudTex.encoding=THREE.sRGBEncoding;
-    cloudGrp = new THREE.Group();
-    const cloudPuffMat = new THREE.SpriteMaterial({ map: cloudTex, color: 0xffffff,
-      transparent: true, opacity: 0.8, depthWrite: false, fog: false });
-    window._cloudMat = cloudPuffMat;
-    for (let i=0;i<32;i++) {
-      const cl=new THREE.Group(), sprite=new THREE.Sprite(cloudPuffMat);
-      const size=90+(i%5)*22;
-      sprite.scale.set(size*2.0,size*0.75,1); cl.add(sprite);
-      cl.position.set(-1050+((i*211)%2100), 145+(i%5)*22, -850+((i*347)%1700));
-      cl.userData.spd=1.4+(i%5)*0.55; cl.userData.type='cumulus'; cloudGrp.add(cl);
-    }
-    const overcastMat = new THREE.SpriteMaterial({ map: cloudTex, color: 0x9caab5,
-      transparent:true, opacity:0.8, depthWrite:false, fog:false });
-    window._overcastMat = overcastMat;
-    for (let i=0;i<36;i++) {
-      const bank=new THREE.Group(), sprite=new THREE.Sprite(overcastMat);
-      sprite.scale.set(300+(i%4)*40,85+(i%3)*12,1); bank.add(sprite);
-      bank.position.set(-1050+((i*307)%2100), 170+(i%3)*16, -850+((i*433)%1700));
-      bank.userData.spd=1+(i%5)*0.3; bank.userData.type='layer'; cloudGrp.add(bank);
-    }
-    scene.add(cloudGrp);
 
     // World-space 3D Rain Precipitation Streaks (1,000 falling streaks around camera)
     const rainCount = 1000;
@@ -4628,7 +4548,7 @@ function update(stateNow, pose, dt) {
       flow.userData.floodMat.opacity = Math.min(0.7, rFlood * 0.7);
     }
   }
-  if (window._grassWindUniform) window._grassWindUniform.value = animClock;
+  if (natureGrass) natureGrass.update(camera, animClock, (stateNow.weather || {}).wind || 0, 0.26);
   const buildKey = [stateNow.class, stateNow.vehicle, stateNow.liv.i,
     rig.casing || '', stateNow.liv.cabin || rig.cabin || ''].join('|');
   if (!vehGroup || vehParts.className !== buildKey) {
@@ -4942,27 +4862,13 @@ function update(stateNow, pose, dt) {
     tree.crown.rotation.x = Math.sin(animClock * 0.41 + tree.phase) * (swayAmp * 0.6 + rainAmt * 0.012);
     tree.branches.forEach((b,i) => { b.rotation.z = Math.sin(animClock * 1.15 + tree.phase + i * 0.8) * (swayAmp * 0.7 + rainAmt * 0.014); });
   }
-  if (cloudGrp && window._cloudMat) {
-    const phase = tod.phase || 'MIDDAY';
-    const isGolden = phase === 'MORNING' || phase === 'EVENING' || phase === 'DAWN' || phase === 'DUSK';
-    const isNight = phase === 'NIGHT';
-    const cTarget = isNight ? new THREE.Color(0x1e293b)
-                  : isGolden ? new THREE.Color(0xffe3c1)
-                  : new THREE.Color(0xf8fafc);
-    if (rainAmt > 0.1) cTarget.lerp(new THREE.Color(0x334155), Math.min(1, rainAmt * 0.85));
-    window._cloudMat.color.copy(cTarget);
-    window._cloudMat.opacity = isNight ? (0.34 + rainAmt * 0.35) : (0.68 + rainAmt * 0.22);
-    cloudGrp.position.set(rx, 0, -ry);
-    const regime = (stateNow.weather && stateNow.weather.cloud) || 'cumulus';
-    if (window._overcastMat) {
-      window._overcastMat.color.copy(cTarget);
-      window._overcastMat.opacity = regime === 'nimbostratus' ? 0.91 : 0.65;
-    }
-    cloudGrp.children.forEach((cl) => {
-      cl.visible = cl.userData.type === 'layer' ? regime !== 'cumulus' : regime !== 'nimbostratus';
-      cl.position.x += cl.userData.spd * (1 + rainAmt * 1.4) * dt;
-      if (cl.position.x > 1080) cl.position.x = -1080;
-    });
+  if (natureSky) {
+    natureSky.update(camera,{dt,wind:(stateNow.weather || {}).wind || 0,
+      regime:(stateNow.weather || {}).cloud || 'cumulus',rain:rainAmt,dark:tod.dark || 0,
+      sunDirection:geoSun || [sunX,sunY,sunZ],skyColor:skyC});
+    sunLight.intensity *= natureSky.state.transmission;
+    if (sunOrb && natureSky.state.index===5) sunOrb.visible=false;
+    if (starPts) starPts.material.opacity *= 1-natureSky.state.coverage;
   }
   if (window._puddleMat) window._puddleMat.opacity = Math.min(0.65, ((stateNow.weather && stateNow.weather.wetness) || 0) * 0.85);
   if (window._roadStdMats) {
@@ -5159,33 +5065,32 @@ function updateSnow(dt, rx, ry) {
   }
 }
 
+function rebuildNatureGrass(terrain) {
+  if (natureGrass) {scene.remove(natureGrass.group);natureGrass.dispose();natureGrass=null;}
+  if (!world || world.sourceDraft || !grassCandidates.length) return;
+  const sample=terrain ? AuraTerrainNature.terrainSampler(terrain) : ()=>({height:0,slope:0});
+  const placements=AuraTerrainNature.plant(grassCandidates,{profile:'mixed',sample,allow:grassAllow,max:10000});
+  natureGrass=AuraTerrainNature.createGrass(THREE,placements);
+  scene.add(natureGrass.group);
+  if (window._naturePresentation) window._naturePresentation.grassCount=placements.length;
+}
+
 function ensureTerrain(st) {
-  const t = st && st.terrain;
-  if (!t || !t.c || !t.r || !t.h || !t.h.length) return;
-  const sig = [t.c, t.r, t.cell, t.x0, t.y0, t.h.length].join(',');
-  if (terrainSig === sig && terrainMesh) return;
-  if (terrainMesh) { scene.remove(terrainMesh); terrainMesh.geometry.dispose(); terrainMesh.material.dispose(); }
-  const cols = t.c, rows = t.r, cell = t.cell || 60;
-  const x0 = t.x0 || 0, y0 = t.y0 || 0;
-  const geo = new THREE.PlaneGeometry(cols * cell, rows * cell, cols - 1, rows - 1);
-  geo.rotateX(-Math.PI / 2);
-  const pos = geo.attributes.position;
-  for (let i = 0; i < pos.count; i++) {
-    const cx = Math.floor(i / rows);
-    const cy = i % rows;
-    const h = t.h[cx * rows + cy] || 0;
-    pos.setY(i, h);
-  }
-  geo.computeVertexNormals();
-  const mat = new THREE.MeshStandardMaterial({
-    color: 0x6b7a52, roughness: 0.95, metalness: 0.0,
-    map: environmentTexture('grass01_c.jpg', true, 24, 24)
-  });
-  terrainMesh = new THREE.Mesh(geo, mat);
-  terrainMesh.position.set(x0 + (cols * cell) / 2, 0, -(y0 + (rows * cell) / 2));
-  terrainMesh.receiveShadow = true;
-  scene.add(terrainMesh);
-  terrainSig = sig;
+  // Source drafts have no verified DEM/land cover: never make terrain from scenario noise.
+  if (world && world.sourceDraft) return;
+  const t=st && st.terrain;
+  if (!AuraTerrainNature.validGrid(t)) return;
+  // Compare actual samples as well as metadata; equal-size edits must rebuild.
+  const sig=JSON.stringify(t);
+  if (terrainSig===sig && terrainMesh) return;
+  if (terrainMesh) {scene.remove(terrainMesh);terrainMesh.geometry.dispose();if(terrainMesh.material.map)terrainMesh.material.map.dispose();terrainMesh.material.dispose();}
+  const geometry=AuraTerrainNature.terrainGeometry(THREE,t);
+  const map=environmentTexture('grass01_c.jpg',true);
+  const material=AuraTerrainNature.createLandMaterial(THREE,map);
+  terrainMesh=new THREE.Mesh(geometry,material);terrainMesh.receiveShadow=true;scene.add(terrainMesh);
+  // Flat scenic ground must not cut through negative-height valleys and hide roots.
+  for (const plane of window._naturePlanarGround || []) plane.visible=false;
+  terrainSig=sig;rebuildNatureGrass(t);
 }
 
 // ============================== UNOBTRUSIVE HUD & COMMAND DRAWER ===========
