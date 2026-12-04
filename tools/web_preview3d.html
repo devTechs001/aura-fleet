@@ -250,6 +250,11 @@
   <label>Source-connected study <select id="routeSelect" style="max-width:270px"><option value="">No overlay</option></select></label>
   <p id="routeNotice" style="color:#edc387"></p>
   <label id="landmarkControls" style="display:none">Architecture view <select id="landmarkSelect"><option value="">Driving view</option></select></label>
+  <p id="streetContextControls" style="display:none">
+    <label>Street / junction study <select id="streetStudySelect" style="max-width:255px"><option value="">Driving view</option></select></label><br>
+    <label><input id="streetStudyOverlay" type="checkbox"> Show source alignment (not road paint)</label><br>
+    <small id="streetStudyNotice">Historical centreline only; no guessed island or current turn permissions.</small>
+  </p>
   <p id="manufacturingDistrict" style="display:none"></p>
   <a href="/workshop" style="color:#ffcd80">Enter engineer’s manufacturing yard ↗</a><br>
   <small>Separate fictional workshop · not a road connection</small>
@@ -1477,6 +1482,12 @@ function buildWorld(w) {
     window._nairobiDetail={footways:w.presentation.footways.length,greens:w.presentation.greens.length,markedLanes:0,landmarks:[]};
     } catch(e) {sceneWarning('Public-realm detail unavailable',e);}
   }
+  if(sourceDraft && w.presentation?.streetscape && window.AuraNairobiDetail?.createStreetscape){
+    try{
+      const context=AuraNairobiDetail.createStreetscape(THREE,w.presentation.streetscape);scene.add(context);
+      window._streetContext=context;
+    }catch(e){sceneWarning('Mapped roadside context unavailable',e);}
+  }
   const pavedSegments=new Set();
   w.lanes.forEach((ln, li) => {
     // Both directed graph lanes share one physical source carriageway.
@@ -1498,6 +1509,7 @@ function buildWorld(w) {
     const runs = [elevated];
     for (const run of runs) {
       const road=ribbon(run, ln.w, 0, 0.0, { material: mat, tileM: profile.tileM });
+      AuraRoadSurface.addEdgeAppearance?.(THREE,road.geometry);
       road.userData.type='roadSurface';road.userData.lane=li;scene.add(road);
       if(sourceDraft && detailedMarkings.has(li) && run.at(-1)[2]>20) {
         // Never paint through source junctions. Dimensions are visual tuning,
@@ -3605,7 +3617,7 @@ function buildVehicle(rig, paint, cls) {
   // Real-parts catalogue materials (vehicle_parts.js): shared with the garage
   // showrooms; head/brake lamp materials stay shared with the lights-on system.
   const partMats = (typeof AuraVehicleParts !== 'undefined')
-    ? AuraVehicleParts.makeMaterials(THREE, { paint: bodyCol.getHex(), headMat: lampMatH, brakeMat: lampB })
+    ? AuraVehicleParts.makeMaterials(THREE, { paint: bodyCol.getHex(), headMat: lampMatH, brakeMat: lampMatB })
     : null;
 
   const parts = (rig.parts && rig.parts.length) ? rig.parts : [
@@ -5994,9 +6006,9 @@ function flushInputImmediate(dt) {
   // Mercedes EBS vs crisp Scania Opticruise vs TipMatic MAN.
   const myCat = catalogue.find(v => v.slug === (state && state.vehicle)) || {};
   const ped = myCat.pedals ||
-    (stateNow.class === 'car' ? { thUp: 9.5, thDown: 16, brUp: 11.0, brDown: 16.0, hardBrake: 0.6, brakeLight: 0.10 }
+    (state?.class === 'car' ? { thUp: 9.5, thDown: 16, brUp: 11.0, brDown: 16.0, hardBrake: 0.6, brakeLight: 0.10 }
     : { thUp: 4.8, thDown: 8.4, brUp: 7.6, brDown: 12.0, hardBrake: 0.55, brakeLight: 0.08 });
-  vehParts.pedals = ped;
+  if (vehParts) vehParts.pedals = ped;
 
   // Progressive analog throttle, brake & speed-sensitive Ackermann self-centering steering!
   smoothedTh += (rawTh - smoothedTh) * Math.min(1, dt * (rawTh ? ped.thUp : ped.thDown));
@@ -6396,6 +6408,7 @@ async function startCityScene(){
         const option=document.createElement('option');option.value=idx;option.textContent=entry.name;$('landmarkSelect').append(option);
       }
       $('landmarkSelect').onchange=()=>{
+        if($('streetStudySelect').value!==''){$('streetStudySelect').value='';$('streetStudySelect').dispatchEvent(new Event('change'));}
         if($('landmarkSelect').value===''){setView('chase');return;}
         scenicIndex=Number($('landmarkSelect').value);camMode='scenic';
       };
@@ -6414,6 +6427,24 @@ async function startCityScene(){
       }
       $('manufacturingDistrict').style.display='block';
       $('manufacturingDistrict').textContent='Manufacturing study: '+w.presentation.manufacturing.preferredDistrict+' · Enterprise Road corridor. Parcel/access pending. Playable fictional yard available separately.';
+    }
+    if(w.presentation?.streetscape?.studies?.length && window.AuraNairobiDetail?.createStreetStudy){
+      $('streetContextControls').style.display='block';
+      const studies=w.presentation.streetscape.studies;let alignment=null;
+      const showStudy=()=>{
+        if(alignment){scene.remove(alignment);const materials=new Set();alignment.traverse(o=>{o.geometry?.dispose();if(o.material)materials.add(o.material);});materials.forEach(m=>m.dispose());alignment=null;}
+        const value=$('streetStudySelect').value;
+        if(value===''){$('streetStudyNotice').textContent='Historical source alignment; no guessed island or current turn permissions.';setView('chase');return;}
+        const study=studies[Number(value)],c=AuraNairobiDetail.center(study.points);
+        const radius=Math.max(18,...study.points.map(p=>Math.hypot(p[0]-c[0],p[1]-c[1])));
+        const view={pos:[c[0]+radius*1.25,radius*1.4+12,-c[1]+radius*1.3],target:[c[0],1,-c[1]]};
+        if(study._view===undefined){study._view=scenicViews.length;scenicViews.push(view);}
+        scenicIndex=study._view;camMode='scenic';$('landmarkSelect').value='';
+        if($('streetStudyOverlay').checked){alignment=AuraNairobiDetail.createStreetStudy(THREE,study);scene.add(alignment);}
+        $('streetStudyNotice').textContent=(study.kind==='roundabout'?'Exact source roundabout centreline; NOT an island boundary. ':'Exact shared source node; NOT turn permission. ')+study.sourceIds.join(', ');
+      };
+      studies.forEach((study,i)=>{const o=document.createElement('option');o.value=i;o.textContent=study.name;$('streetStudySelect').append(o);});
+      $('streetStudySelect').onchange=showStudy;$('streetStudyOverlay').onchange=showStudy;
     }
     $('routeSelect').onchange=()=>{
       for(const child of [...overlay.children]) {overlay.remove(child);child.geometry.dispose();child.material.dispose();}

@@ -156,6 +156,34 @@
       "references": [
         "https://triad.co.ke/times-tower/"
       ]
+    },
+    {
+      "sourceId": "way/274786676",
+      "name": "Kipande House · main envelope",
+      "profile": "heritage-stone",
+      "geometry": "Existing exact footprint and explicitly inferred height retained. Stone courses, arched window graphic and cornice are artistic. Clock tower footprint/elevation unresolved: not fabricated.",
+      "references": [
+        "https://museums.or.ke/wp-content/uploads/2023/12/Heritage-Tour.pdf",
+        "https://www.standardmedia.co.ke/business/amp/did-you-know/article/2001497037/why-some-buildings-on-kenyatta-avenue-have-a-distinctive-design"
+      ]
+    },
+    {
+      "sourceId": "way/434721209",
+      "name": "Nairobi Gallery",
+      "profile": "heritage-gallery",
+      "geometry": "Existing exact footprint, one source level at inferred 3.2 m. Warm plaster and masonry ornament are graphic abstractions; no invented dome or roof subfootprint.",
+      "references": [
+        "https://museums.or.ke/wp-content/uploads/2023/12/Heritage-Tour.pdf"
+      ]
+    },
+    {
+      "sourceId": "way/241193505",
+      "name": "Nairobi City Hall · main block",
+      "profile": "civic-stone",
+      "geometry": "Existing source ring and inferred default height retained; restrained civic facade and cornice, no guessed clock tower. City Hall Annexe remains a distinct footprint.",
+      "references": [
+        "https://www.businessdailyafrica.com/bd/lifestyle/society/neo-classical-city-hall-stands-tall-more-than-half-a-century-on-as-seat-of-power-2137808"
+      ]
     }
   ],
   "deferredLandmarks": [

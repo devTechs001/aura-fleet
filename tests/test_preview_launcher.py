@@ -1,0 +1,59 @@
+"""Offline launcher contracts. Mock commands; do not fetch or launch a server in CI."""
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+from unittest.mock import patch
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'tools'))
+from run_preview import prepare, needs_nairobi
+
+
+class PreviewLauncherTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp=tempfile.TemporaryDirectory();self.addCleanup(self.tmp.cleanup);self.root=Path(self.tmp.name)
+        (self.root/'data/sources').mkdir(parents=True)
+        (self.root/'data/sources/nairobi_landmarks.json').write_text(json.dumps({'files':[{'filename':'fixture.json'}]}))
+        self.calls=[]
+    def runner(self,args,**kwargs):self.calls.append(args)
+    def inputs(self):
+        (self.root/'data/raw/nairobi-landmarks').mkdir(parents=True)
+        (self.root/'data/raw/nairobi-cbd-mirror.json').write_text('{}');(self.root/'data/raw/nairobi-landmarks/fixture.json').write_text('{}')
+    @patch('run_preview.shutil.which',side_effect=lambda x,**k:'/usr/bin/cmake' if x=='cmake' else None)
+    def test_complete_inputs_offline_recompiled_and_native_dependencies_checked(self,_):
+        self.inputs();prepare(self.root,offline=True,env={},run=self.runner)
+        self.assertEqual(len(self.calls),3);self.assertNotIn('--fetch',self.calls[0])
+        self.assertIn('--build',self.calls[-1]);self.assertIn('aura_web_preview',self.calls[-1])
+        prepare(self.root,offline=True,env={},run=self.runner);self.assertEqual(len(self.calls),6,'always incremental, not HTML mtime only')
+    @patch('run_preview.shutil.which',return_value=None)
+    def test_cached_toolchain_is_reused_offline_with_local_module_path(self,_):
+        self.inputs();binary=self.root/'.cache/preview-tools/bin/cmake';binary.parent.mkdir(parents=True);binary.write_text('fixture')
+        env=prepare(self.root,offline=True,env={},run=self.runner)
+        self.assertEqual(len(self.calls),3);self.assertEqual(self.calls[1][0],str(binary))
+        self.assertIn(str(self.root/'.cache/preview-tools'),env['PYTHONPATH'])
+
+    def test_missing_inputs_offline_fails_without_network(self):
+        with self.assertRaisesRegex(ValueError,'offline'):prepare(self.root,offline=True,env={},run=self.runner)
+        self.assertEqual(self.calls,[])
+    @patch('run_preview.shutil.which',return_value='/usr/bin/cmake')
+    def test_restore_fetches_missing_pinned_inputs(self,_):
+        prepare(self.root,env={},run=self.runner);self.assertIn('--fetch',self.calls[0])
+    @patch('run_preview.shutil.which',return_value='/usr/bin/cmake')
+    def test_failed_verification_is_not_suppressed_or_refetched(self,_):
+        self.inputs()
+        def fail(args,**kwargs):raise subprocess.CalledProcessError(2,args)
+        with self.assertRaises(subprocess.CalledProcessError):prepare(self.root,env={},run=fail)
+    @patch('run_preview.shutil.which',return_value=None)
+    def test_offline_does_not_install_missing_toolchain(self,_):
+        self.inputs()
+        with self.assertRaisesRegex(ValueError,'CMake missing'):prepare(self.root,offline=True,env={},run=self.runner)
+        self.assertEqual(len(self.calls),1)
+    @patch('run_preview.shutil.which',side_effect=lambda x,**k:'/usr/bin/cmake' if x=='cmake' else None)
+    def test_explicit_world_does_not_fetch_nairobi(self,_):
+        for env in [{'AURA_WORLD':'legacy'},{'AURA_WORLD_FILE':'local/custom.json'}]:
+            self.calls=[];prepare(self.root,offline=True,env=env,run=self.runner);self.assertEqual(len(self.calls),2)
+        self.assertTrue(needs_nairobi({}));self.assertFalse(needs_nairobi({'AURA_WORLD':'kenya'}))
+
+if __name__=='__main__':unittest.main()

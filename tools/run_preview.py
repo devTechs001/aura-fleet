@@ -1,0 +1,73 @@
+#!/usr/bin/env python3
+"""Rebuild and run the preview after a clean/snapshot restore; fail visibly, never fake a city."""
+import argparse
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+
+ROOT=Path(__file__).resolve().parents[1]
+
+
+def needs_nairobi(env):
+    return not env.get('AURA_WORLD_FILE') and env.get('AURA_WORLD','nairobi') in ('','nairobi')
+
+
+def source_inputs(root):
+    manifest=json.loads((root/'data/sources/nairobi_landmarks.json').read_text())
+    return [root/'data/raw/nairobi-cbd-mirror.json']+[root/'data/raw/nairobi-landmarks'/s['filename'] for s in manifest['files']]
+
+
+def prepare(root=ROOT, *, offline=False, jobs=4, env=None, run=subprocess.run):
+    root=Path(root);env=dict(os.environ if env is None else env)
+    def command(args):
+        print('[preview] '+ ' '.join(map(str,args)),flush=True)
+        run(list(map(str,args)),cwd=root,env=env,check=True)
+    if needs_nairobi(env):
+        missing=[p for p in source_inputs(root) if not p.exists()]
+        if missing and offline:
+            raise ValueError('Pinned Nairobi inputs missing in offline mode; run tools/run_preview.sh once with network access.')
+        # Always recompile retained source data: pulled compiler/manifests must not
+        # silently reuse stale generated output. Existing corrupt inputs fail SHA checks.
+        command([sys.executable,'tools/acquire_nairobi_draft.py']+(['--fetch'] if missing else []))
+    cache=root/'.cache/preview-tools'
+    cmake=shutil.which('cmake',path=env.get('PATH'))
+    if not cmake:
+        cached=cache/'bin/cmake'
+        if not cached.exists():
+            if offline:raise ValueError('CMake missing in offline mode; install CMake first.')
+            command([sys.executable,'-m','pip','install','--target',cache,'cmake','ninja'])
+        env['PYTHONPATH']=str(cache)+os.pathsep+env.get('PYTHONPATH','')
+        env['PATH']=str(cache/'bin')+os.pathsep+env.get('PATH','')
+        cmake=str(cached)
+    # Always let CMake perform an incremental dependency check, including C++,
+    # headers and CMakeLists changes. HTML mtime alone is not a build dependency.
+    config=[cmake,'-S','.', '-B','build','-DCMAKE_BUILD_TYPE=Release']
+    if not (root/'build/CMakeCache.txt').exists() and shutil.which('ninja',path=env.get('PATH')):
+        config+=['-G','Ninja','-DCMAKE_MAKE_PROGRAM='+shutil.which('ninja',path=env.get('PATH'))]
+    command(config)
+    command([cmake,'--build','build','--target','aura_web_preview','-j',jobs])
+    return env
+
+
+def main(argv=None):
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--offline',action='store_true',help='never download map inputs or build tools')
+    parser.add_argument('--prepare-only',action='store_true',help='verify inputs and build, without launching a server')
+    parser.add_argument('--jobs',type=int,default=4)
+    args=parser.parse_args(argv)
+    if not 1<=args.jobs<=32:parser.error('--jobs must be 1..32')
+    try:
+        env=prepare(offline=args.offline,jobs=args.jobs)
+        if not args.prepare_only:
+            os.chdir(ROOT)
+            os.execve(str(ROOT/'build/aura_web_preview'),['aura_web_preview'],env)
+    except (OSError,ValueError,subprocess.CalledProcessError) as exc:
+        print('[preview] Setup failed; server was not started: '+str(exc),file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__=='__main__':sys.exit(main())

@@ -49,3 +49,22 @@ const paving=N.pavingMaterial(THREE,null,0xffffff),ps={uniforms:{},vertexShader:
 assert.ok(ps.fragmentShader.includes('float joint='));assert.ok(ps.vertexShader.includes('vPaving=(modelMatrix'));
 assert.equal(N.setNight(1),1);assert.equal(N.setNight(0),0);
 console.log('PASS: new landmark envelopes unchanged, four distinct masked lighting flavours, running-bond paving shader, day/night clamp.');
+
+for(const profile of ['heritage-stone','heritage-gallery','civic-stone']){
+ const landmark=N.createLandmark(THREE,source,{sourceId:source.sourceId,profile},P.createPrism);
+ const box=new THREE.Box3().setFromObject(landmark);near(box.min.x,80);near(box.max.x,120);near(box.max.y,105);
+ assert.equal(JSON.stringify(source),original);
+}
+const context={trees:[{sourceId:'node/1',position:[5,10],heightM:5}],boundaries:[{sourceId:'way/2',points:[[20,20],[40,20]],heightM:1.3,kind:'fence'}]};
+const saved=JSON.stringify(context),cg=N.createStreetscape(THREE,context);assert.equal(cg.userData.collision,false);assert.deepEqual(cg.userData.treeSources,['node/1']);assert.equal(JSON.stringify(context),saved);
+const matrix=new THREE.Matrix4();cg.children.find(o=>o.userData.kind==='trunk').getMatrixAt(0,matrix);near(matrix.elements[12],5);near(matrix.elements[14],-10);
+assert.ok(cg.children.length<=5);assert.throws(()=>N.createStreetscape(THREE,{trees:Array(401).fill(context.trees[0])}));
+const study=N.createStreetStudy(THREE,{id:'fixture-roundabout',sourceIds:['way/1'],points:[[0,0],[2,0],[1,2],[0,0]]});
+assert.equal(study.children[0].geometry.attributes.position.count,4);assert.equal(study.userData.type,'sourceStreetStudy');
+console.log('PASS: heritage/civic envelope invariance, mapped instanced context, exact source-tree coordinates, bounded draw calls, source-only study overlays.');
+
+const R=require('../tools/road_surface.js');
+const edgeGeometry=new THREE.BufferGeometry();edgeGeometry.setAttribute('position',new THREE.Float32BufferAttribute([-2,0,0,2,0,0,-2,0,10,2,0,10],3));
+const unchanged=Array.from(edgeGeometry.attributes.position.array);R.addEdgeAppearance(THREE,edgeGeometry);
+assert.deepEqual(Array.from(edgeGeometry.attributes.roadEdge.array),[-1,1,-1,1]);assert.deepEqual(Array.from(edgeGeometry.attributes.position.array),unchanged);
+console.log('PASS: asphalt edge appearance changes attributes only, never source coordinates or road widths.');

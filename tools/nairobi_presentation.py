@@ -127,6 +127,8 @@ def compile_presentation(world, raw, brief=None):
             item['frontEdge'] = edge
         landmarks.append(item)
 
+    from nairobi_streetscape import compile_streetscape
+    context = compile_streetscape(world, raw, frame)
     from nairobi_streets import compile_streets
     streets = compile_streets(world, raw, paths, frame)
 
@@ -140,6 +142,6 @@ def compile_presentation(world, raw, brief=None):
             markings.append(lane["id"])
     return {"schemaVersion": 1, "scope": "historical-source-CBD-artistic-detail",
             "footways": paths, "greens": greens, "landmarks": landmarks, "laneMarkings": markings,
-            "skippedInvalidPaths": skipped, "streets": streets,
+            "skippedInvalidPaths": skipped, "streets": streets, "streetscape": context,
             "notice": "Source footprints/paths retained. Paint, facade details, untagged widths and colors are artistic, not construction drawings or current navigation.",
             "manufacturing": brief["manufacturing"], "roadStudies": brief["roadStudies"]}
