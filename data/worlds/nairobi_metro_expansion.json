@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "type": "authoring-plan-not-runtime-world",
+  "coordinateStatus": "Author-selected approximate camera targets, not surveyed town centers or boundaries",
+  "metropolitanScopeReference": "https://namata.go.ke/",
+  "countyTargets": [
+    {"name": "Nairobi", "status": "partial-inventory-mirror-and-small-source-building-draft"},
+    {"name": "Kiambu", "status": "partial-inventory-mirror"},
+    {"name": "Machakos", "status": "limited-inventory-subset"},
+    {"name": "Kajiado", "status": "awaiting-source"},
+    {"name": "Murang’a", "status": "awaiting-source"},
+    {"name": "Mombasa", "status": "awaiting-source"}
+  ],
+  "views": [
+    {"id": "nairobi-cbd", "name": "Nairobi CBD", "latLon": [-1.286389,36.817223], "distanceM": 3000},
+    {"id": "kiambu", "name": "Kiambu approach", "latLon": [-1.172,36.835], "distanceM": 5500},
+    {"id": "ruiru", "name": "Ruiru / Thika Road", "latLon": [-1.148,36.961], "distanceM": 6500},
+    {"id": "thika", "name": "Thika approach", "latLon": [-1.039,37.073], "distanceM": 6500},
+    {"id": "kikuyu", "name": "Kikuyu approach", "latLon": [-1.246,36.663], "distanceM": 5500},
+    {"id": "limuru", "name": "Limuru approach", "latLon": [-1.113,36.642], "distanceM": 6500},
+    {"id": "mlolongo", "name": "Mlolongo approach (limited coverage)", "latLon": [-1.391,36.941], "distanceM": 5000}
+  ],
+  "constructionGates": [
+    "Resolve data license/provenance before redistribution",
+    "Acquire reviewed complete OSM extracts and restriction relations for adjoining local cells",
+    "Cross-check inventory alignment against independent authoritative references; preserve separate source identities",
+    "Acquire licensed DEM with vertical datum; author decks, ramps, crossfall and intersection curves",
+    "Acquire outer-city source building footprints; do not fill missing towns with random blocks",
+    "Review permissions, signals, crossings, road widths and legal turns before enabling AI or route guidance"
+  ]
+}

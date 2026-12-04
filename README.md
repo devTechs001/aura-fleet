@@ -24,6 +24,7 @@ road network. Start source-based construction with the new offline pipeline:
   Reproduce with `python3 tools/acquire_nairobi_draft.py --fetch` and start with
   `AURA_WORLD_FILE="$PWD/data/generated/nairobi_cbd_source_draft.json" ./build/aura_web_preview`.
   The mirror date/restrictions are unknown or absent; AI/autopilot default off.
+- **[Metro 360° road atlas](docs/METRO_360_ATLAS.md):** 32,207 source inventory features across Nairobi, Kiambu and limited Machakos coverage; city-scale orbit/pan/zoom, road inspection, source-part tours and coordinate-aligned CBD prisms. **Local evaluation only: mirror rights/date unresolved; not expanded drivable coverage.**
 - [Geographic sunlight](docs/GEOGRAPHIC_SUNLIGHT.md): opt-in scenario-date/location sun direction, browser lighting and shared darkness; moon remains stylized.
 - [Source-world engineering audit](docs/WORLD_ENGINEERING_AUDIT.md): source-bound graph, crossing, building and control review with mapped inspector findings.
 - [World pipeline & acquisition guide](docs/WORLD_PIPELINE.md): complete OSM

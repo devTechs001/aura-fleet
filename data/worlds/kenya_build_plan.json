@@ -180,5 +180,17 @@
     "Approve licensed local sound, vegetation and environment assets",
     "Run deterministic simulation, traffic, route continuity and frame-budget tests"
   ],
-  "africaExpansionPolicy": "Extend the same source/license/tile/country-rule pipeline after Kenya cells pass release gates; driving side and road regulations are country-specific"
+  "africaExpansionPolicy": "Extend the same source/license/tile/country-rule pipeline after Kenya cells pass release gates; driving side and road regulations are country-specific",
+  "regionalInspectionAtlas": {
+    "manifest": "data/sources/nairobi_metro_inventory.json",
+    "plan": "data/worlds/nairobi_metro_expansion.json",
+    "scope": "Local-evaluation 3D centerline atlas for Nairobi, Kiambu and limited Machakos subset; not expanded driving/topology coverage",
+    "redistributionApproved": false,
+    "dataLicenseStatus": "unresolved; no raw/derived geometry committed",
+    "pendingCounties": [
+      "Kajiado",
+      "Murang’a",
+      "Mombasa"
+    ]
+  }
 }
