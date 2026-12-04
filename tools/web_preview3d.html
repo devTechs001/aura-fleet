@@ -2037,10 +2037,209 @@ function buildWorld(w) {
     }
   }
 
-  // DEPOT ARRIVAL at the scenario spawn (Phase 9.7): a heavy service garage
-  // plus the three manufactured brand coaches parked on a pad right where
-  // the player spawns — the preview window shows vehicles + garage the
-  // moment it opens. Decorative (uncollidable), guarded for headless tests.
+  // Green-Park-style coach terminal builder (Phase 9.8). Returns
+  // { group, bays } — bays are the three nose-in coach bay positions
+  // [x, yLane] in world lane coordinates. Palette per the research: polished
+  // cabro paving, grey-and-blue passenger sheds, green fascia (in sync with
+  // the old Kenya Railways building colours), garden beds, solar masts.
+  function buildNairobiCoachTerminal(a0, tx2, ty2, nx2, ny2, depYaw, elev0) {
+    const T = new THREE.Group();
+    T.name = 'Nairobi coach terminal';
+    T.userData = { type: 'busTerminal', geolocated: false, drivableConnection: false };
+    const cabroMat = new THREE.MeshStandardMaterial({ color: 0xb9bfc6, roughness: 0.62, metalness: 0.05 });
+    const cabroDark = new THREE.MeshStandardMaterial({ color: 0x8f979e, roughness: 0.72 });
+    const bayMat = new THREE.MeshStandardMaterial({ color: 0x4a5258, roughness: 0.85 });
+    const lineMat = new THREE.MeshBasicMaterial({ color: 0xf2f5f7 });
+    const shedRoofMat = new THREE.MeshStandardMaterial({ color: 0x5b7285, metalness: 0.35, roughness: 0.5 });
+    const shedPostMat = new THREE.MeshStandardMaterial({ color: 0x39434d, metalness: 0.4, roughness: 0.5 });
+    const benchMat = new THREE.MeshStandardMaterial({ color: 0x6b7f92, roughness: 0.6 });
+    const greenFascia = new THREE.MeshStandardMaterial({ color: 0x0e7a52, emissive: 0x0b5f40, emissiveIntensity: 0.35, roughness: 0.45 });
+    const hallGlass = new THREE.MeshStandardMaterial({ color: 0x8fc3e8, metalness: 0.75, roughness: 0.16, transparent: true, opacity: 0.55 });
+    const soilMat = new THREE.MeshStandardMaterial({ color: 0x3d3226, roughness: 0.95 });
+    const hedgeMat = new THREE.MeshStandardMaterial({ color: 0x2f7a3d, roughness: 0.85 });
+    const mastMat = new THREE.MeshStandardMaterial({ color: 0x8a939c, metalness: 0.6, roughness: 0.4 });
+    const lampMat = new THREE.MeshStandardMaterial({ color: 0xfff3d6, emissive: 0xffe9b0, emissiveIntensity: 0.8 });
+    const boomMat = new THREE.MeshStandardMaterial({ color: 0xc23b32, roughness: 0.5 });
+
+    // World-position helper: forward-lane distance s, lateral offset o.
+    const P = (s, o) => [a0[0] + tx2 * s + nx2 * o, a0[1] + ty2 * s + ny2 * o];
+
+    // 1. Polished cabro apron (62 m along the lane x 30 m) + dark asphalt
+    //    coach lane + bay pads. One entrance / one exit per Green Park ops.
+    const apron = new THREE.Mesh(new THREE.BoxGeometry(62, 0.08, 30), cabroMat);
+    const [apX, apY] = P(31, 8.2);
+    apron.position.set(apX, elev0 + 0.05, -apY);
+    apron.rotation.y = depYaw;
+    T.add(apron);
+    const coachLane = new THREE.Mesh(new THREE.BoxGeometry(60, 0.09, 6.2), bayMat);
+    const [clX, clY] = P(31, 6.4);
+    coachLane.position.set(clX, elev0 + 0.07, -clY);
+    coachLane.rotation.y = depYaw;
+    T.add(coachLane);
+
+    // 2. Three nose-in coach bays (15 m x 4.6 m) with white bay lines.
+    const bays = [];
+    for (let b = 0; b < 3; b++) {
+      const s = 8 + b * 15.5, o = 14.5;
+      const pad = new THREE.Mesh(new THREE.BoxGeometry(14.2, 0.09, 4.6), cabroDark);
+      const [bx, by] = P(s, o);
+      pad.position.set(bx, elev0 + 0.10, -by);
+      pad.rotation.y = depYaw;
+      T.add(pad);
+      for (const e of [-2.35, 2.35]) {
+        const line = new THREE.Mesh(new THREE.BoxGeometry(14.2, 0.11, 0.14), lineMat);
+        const [lx, ly] = P(s, o + e);
+        line.position.set(lx, elev0 + 0.115, -ly);
+        line.rotation.y = depYaw;
+        T.add(line);
+      }
+      const stop = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.11, 0.16), lineMat);
+      const [sx, sy] = P(s - 7.0, o);
+      stop.position.set(sx, elev0 + 0.115, -sy);
+      stop.rotation.y = depYaw;
+      T.add(stop);
+      bays.push([bx, by]);
+    }
+
+    // 3. Passenger sheds: two grey-and-blue canopy rows (Green Park sheds)
+    //    with benches, along the hall walkway.
+    for (let r = 0; r < 2; r++) {
+      for (let k = 0; k < 4; k++) {
+        const shed = new THREE.Group();
+        const roof = new THREE.Mesh(new THREE.BoxGeometry(9.0, 0.14, 3.2), shedRoofMat);
+        roof.position.y = 2.75; shed.add(roof);
+        for (const px of [-4.0, 4.0]) {
+          for (const pz of [-1.4, 1.4]) {
+            const post = new THREE.Mesh(new THREE.BoxGeometry(0.14, 2.7, 0.14), shedPostMat);
+            post.position.set(px, 1.35, pz); shed.add(post);
+          }
+        }
+        for (const bz of [-0.9, 0.9]) {
+          const bench = new THREE.Mesh(new THREE.BoxGeometry(7.6, 0.1, 0.42), benchMat);
+          bench.position.set(0, 0.55, bz); shed.add(bench);
+          for (const bl of [-3.2, -1.1, 1.1, 3.2]) {
+            const leg = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.5, 0.36), shedPostMat);
+            leg.position.set(bl, 0.28, bz); shed.add(leg);
+          }
+        }
+        const [gx, gy] = P(4 + r * 11, 20.5);
+        shed.position.set(gx, elev0 + 0.10, -gy);
+        shed.rotation.y = depYaw;
+        T.add(shed);
+      }
+    }
+
+    // 4. Terminal hall: glass-front ticketing + business centre with green
+    //    fascia band and the big information screen (researched amenities).
+    const hall = new THREE.Group();
+    const hallBody = new THREE.Mesh(new THREE.BoxGeometry(18, 4.4, 7.2), cabroMat);
+    hallBody.position.y = 2.2; hall.add(hallBody);
+    const fascia = new THREE.Mesh(new THREE.BoxGeometry(18.3, 0.55, 7.5), greenFascia);
+    fascia.position.y = 4.65; hall.add(fascia);
+    const glass = new THREE.Mesh(new THREE.BoxGeometry(17.2, 2.4, 0.16), hallGlass);
+    glass.position.set(0, 1.9, 3.62); hall.add(glass);
+    const screen = new THREE.Mesh(new THREE.BoxGeometry(6.4, 1.5, 0.2),
+        new THREE.MeshStandardMaterial({ color: 0x0a1420, emissive: 0x2a7de1, emissiveIntensity: 0.85 }));
+    screen.position.set(-4.4, 5.35, 3.5); hall.add(screen);
+    for (const dx of [-6.6, 6.6]) {
+      const door = new THREE.Mesh(new THREE.BoxGeometry(2.2, 2.6, 0.14), shedPostMat);
+      door.position.set(dx, 1.3, 3.66); hall.add(door);
+    }
+    if (typeof document !== 'undefined') {
+      const c = document.createElement('canvas'); c.width = 512; c.height = 96;
+      const x2 = c.getContext('2d');
+      x2.fillStyle = '#0e5f42'; x2.fillRect(0, 0, 512, 96);
+      x2.fillStyle = '#eef6f2'; x2.font = '600 44px system-ui'; x2.textAlign = 'center';
+      x2.fillText('NAIROBI COACH TERMINAL', 256, 62);
+      const sign = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: new THREE.CanvasTexture(c), depthTest: true }));
+      sign.material.toneMapped = false;
+      sign.scale.set(11.5, 2.15, 1);
+      sign.position.set(0, 6.1, 3.9);
+      hall.add(sign);
+    }
+    const [hx, hy] = P(28, 20.5);
+    hall.position.set(hx, elev0 + 0.10, -hy);
+    hall.rotation.y = depYaw;
+    T.add(hall);
+
+    // 5. Garden beds (the "Green Park" name): raised planters with hedges.
+    for (let g = 0; g < 5; g++) {
+      const s = 4 + g * 13;
+      for (const o of [10.4, 24.6]) {
+        const bed = new THREE.Mesh(new THREE.BoxGeometry(4.6, 0.34, 1.5), soilMat);
+        const [bx, by] = P(s, o);
+        bed.position.set(bx, elev0 + 0.18, -by);
+        bed.rotation.y = depYaw;
+        T.add(bed);
+        const hedge = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.42, 1.1), hedgeMat);
+        hedge.position.set(bx, elev0 + 0.52, -by);
+        hedge.rotation.y = depYaw;
+        T.add(hedge);
+      }
+    }
+
+    // 6. Solar lighting masts (panel + lamp head).
+    for (let m = 0; m < 4; m++) {
+      const s = 5 + m * 17, o = 12.6;
+      const mast = new THREE.Group();
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.12, 7.2, 10), mastMat);
+      pole.position.y = 3.6; mast.add(pole);
+      const panel = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.06, 1.4),
+          new THREE.MeshStandardMaterial({ color: 0x1c2c4a, metalness: 0.5, roughness: 0.35 }));
+      panel.position.y = 7.25; panel.rotation.z = 0.18; mast.add(panel);
+      const head = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.16, 0.9), lampMat);
+      head.position.y = 6.9; mast.add(head);
+      const [mx, my] = P(s, o);
+      mast.position.set(mx, elev0 + 0.08, -my);
+      mast.rotation.y = depYaw;
+      T.add(mast);
+    }
+
+    // 7. Entrance boom barrier + bollard row (one entrance/one exit).
+    for (let b = 0; b < 6; b++) {
+      const bolt = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.75, 8), shedPostMat);
+      const [bx, by] = P(0.4 + b * 1.3, 9.4);
+      bolt.position.set(bx, elev0 + 0.42, -by);
+      T.add(bolt);
+    }
+    const boomPost = new THREE.Mesh(new THREE.BoxGeometry(0.3, 1.1, 0.3), shedPostMat);
+    const [bpx, bpy] = P(1.0, 11.4);
+    boomPost.position.set(bpx, elev0 + 0.65, -bpy);
+    boomPost.rotation.y = depYaw;
+    T.add(boomPost);
+    const boom = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.14, 8.4), boomMat);
+    boom.position.set(4.0, 1.05, 0);
+    boomPost.add(boom);
+    boom.position.set(0, 1.05, 4.0);
+
+    // 8. Boda / taxi rank: two shade umbrellas + marked pads by the exit.
+    for (let u = 0; u < 2; u++) {
+      const um = new THREE.Mesh(new THREE.ConeGeometry(1.7, 0.7, 10), shedRoofMat);
+      const [ux, uy] = P(46 + u * 6, 10.8);
+      um.position.set(ux, elev0 + 2.75, -uy);
+      T.add(um);
+      const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 2.5, 8), mastMat);
+      stick.position.set(ux, elev0 + 1.4, -uy);
+      T.add(stick);
+      const pad = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.09, 2.4), cabroDark);
+      pad.position.set(ux, elev0 + 0.095, -uy);
+      pad.rotation.y = depYaw;
+      T.add(pad);
+    }
+    return { group: T, bays };
+  }
+
+  // NAIROBI COACH TERMINAL at the scenario spawn (Phase 9.8): a polished
+  // Green-Park-style bus terminal — marked coach bays with the three
+  // manufactured brand coaches nose-in, grey-blue passenger sheds, terminal
+  // hall (ticketing + business centre) with the big information screen,
+  // garden beds, solar lighting masts, bollards, boda/taxi rank and the
+  // one-entrance boom barrier. Grounded in the researched NMS Green Park
+  // Terminal + Machakos Country Bus (docs/BUS_TERMINAL.md, sources in
+  // docs/research/nairobi_bus_terminal_research.md). Decorative
+  // (uncollidable), deterministic from the lane geometry, guarded for
+  // headless boot.
   if (w.scenario && w.scenario.spawn && w.lanes && w.lanes[w.scenario.spawn.lane]) {
     try {
       const spn = w.scenario.spawn;
@@ -2053,27 +2252,24 @@ function buildWorld(w) {
       const nx2 = -ty2, ny2 = tx2;
       const depYaw = Math.atan2(ty2, tx2);
       const elev0 = a0[3] || 0;
-      buildHeavyServiceGarage(a0[0], a0[1], depYaw, 15.5);
-      const depPad = new THREE.Mesh(new THREE.BoxGeometry(48, 0.10, 8.5),
-          new THREE.MeshStandardMaterial({ color: 0x556068, roughness: 0.9 }));
-      depPad.position.set(a0[0] + tx2 * 16 + nx2 * 7.8, elev0 + 0.06,
-          -(a0[1] + ty2 * 16 + ny2 * 7.8));
-      depPad.rotation.y = depYaw;
-      scene.add(depPad);
-      if (typeof AuraVehicleParts !== 'undefined' && AuraVehicleParts.brandPacks) {
-        const parkMats = AuraVehicleParts.makeMaterials(THREE, {});
-        const parkLens = { mercedes_tourismo: 13.12, scania_touring: 13.7, man_lions_coach: 13.901 };
-        ['mercedes_tourismo', 'scania_touring', 'man_lions_coach'].forEach((cas, i) => {
+      const term = buildNairobiCoachTerminal(a0, tx2, ty2, nx2, ny2, depYaw, elev0);
+      scene.add(term.group);
+      const parkMats = (typeof AuraVehicleParts !== 'undefined' && AuraVehicleParts.brandPacks)
+          ? AuraVehicleParts.makeMaterials(THREE, {}) : null;
+      const parkLens = { mercedes_tourismo: 13.12, scania_touring: 13.7, man_lions_coach: 13.901 };
+      ['mercedes_tourismo', 'scania_touring', 'man_lions_coach'].forEach((cas, i) => {
+        const bay = term.bays[i % term.bays.length];
+        if (parkMats) {
           const coach = AuraVehicleParts.buildBrandDisplayCoach(THREE, parkMats, cas,
               { L: parkLens[cas] || 13.12, W: 2.55, H: 3.9 });
-          const px = a0[0] + tx2 * (16 + i * 15.5) + nx2 * 7.8;
-          const py = a0[1] + ty2 * (16 + i * 15.5) + ny2 * 7.8;
-          coach.group.position.set(px, elev0 + 0.11, -py);
-          coach.group.rotation.y = depYaw;
+          coach.group.position.set(bay[0], elev0 + 0.13, -bay[1]);
+          coach.group.rotation.y = depYaw + Math.PI; // nose-in against the stop
           scene.add(coach.group);
-        });
-      }
-    } catch (e) { /* decorative depot must never break the boot */ }
+        }
+      });
+      // Heavy service garage stays behind the terminal (engineering row).
+      buildHeavyServiceGarage(a0[0], a0[1], depYaw, 15.5);
+    } catch (e) { /* decorative terminal must never break the boot */ }
   }
 
   // Full-Service Illuminated Petrol / Diesel Stations (zone type 1): High Canopy + 4 Pumps + Store + LED Totem!

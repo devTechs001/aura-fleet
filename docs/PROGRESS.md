@@ -492,3 +492,39 @@ window showing no vehicles/garage.
 - Tests: 273/273 C++ (2 new: graduated handbrake, control-feel variants);
   ctest 2/2; all 14 node suites PASS; certifications AFC-001/002/003 22/22
   with hashes unchanged (9456ebe7… / 06ff81fe… / 3c4295ad…).
+
+### 2026-12-04 — Slice 5: Nairobi coach terminal at spawn + preview reliability
+
+User direction: the vehicle should start at a well-polished bus station in
+Nairobi city — research the bus terminal and build one, maintaining the
+constructor's terms (provide a manual for guidance); the preview shows no
+buses / takes time to respond — review/reload.
+
+- **Research** (docs/research/nairobi_bus_terminal_research.md): NMS Green
+  Park Terminal — one entrance/exit, grey-and-blue sheds, big information
+  screen, garden beds ("Green Park"), solar lighting, police post,
+  dispensary, ablution blocks, business centre/restaurant/supermarket, taxi +
+  boda rank, design "in sync with the old Kenya Railways building even in
+  colours" (Star 2020/2021, Kenyan Digest 2022, Business Daily 2021);
+  Machakos Country Bus — long-distance SACCO terminus with company ticketing
+  sheds, on-site police (terminal-management study, Business Daily 2020).
+- **Built** `buildNairobiCoachTerminal` at the scenario spawn: polished cabro
+  apron + coach lane, 3 nose-in bays (white lines + stop bars) holding the
+  three manufactured brand coaches, 4 grey-blue passenger sheds with benches,
+  glass-front terminal hall with green fascia + departures screen + sign,
+  10 garden beds, 4 solar masts, boom barrier + bollards (one entrance),
+  boda/taxi umbrellas; service garage kept behind. Deterministic from the
+  spawn lane tangent/normal, off-lane placement, headless-guarded,
+  ≈110 bounded primitives.
+- **Manual**: docs/BUS_TERMINAL.md — boot procedure, site survey math,
+  component schedule, construction rules (single builder + return contract,
+  deterministic, off-lane, headless-safe, userData conventions), verification
+  checklist, extension guide.
+- **Preview reliability**: `tools/run_preview.sh` — one command that
+  reinstalls cmake, rebuilds (snapshots drop build/), regenerates the
+  Nairobi draft (snapshots drop data/raw + generated), then boots the
+  server; documents why the window shows nothing after a session restore.
+  Verified timings after boot: / 0.6 ms, /state 4.8 ms, /world 129 ms
+  (2.1 MB payload parsed once at boot).
+- Node suites 14/14 PASS, client JS checked; sim untouched (273/273 as of
+  the last build).
