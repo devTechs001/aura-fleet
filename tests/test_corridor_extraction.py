@@ -94,6 +94,43 @@ class CorridorExtractionTests(unittest.TestCase):
         self.assertFalse(none['reaches'])
         self.assertEqual(none['vertexCount'], 0)
 
+    def test_reverse_first_edge_preserves_orientation(self):
+        roads = synthetic_roads()
+        roads['features'][0]['geometry']['coordinates'].reverse()
+        poly, _, _ = ec.segment_path([0, 0], [1, 0], roads)
+        self.assertEqual(poly[0], [0, 0])
+        self.assertEqual(poly[-1], [1, 0])
+
+    def test_snapped_gap_never_becomes_a_drawn_join(self):
+        roads = synthetic_roads()
+        roads['features'][1]['geometry']['coordinates'][0] = [0.505, 0.0]
+        out = ec.extract_all(synthetic_catalog(), roads, synthetic_settlements())
+        corr = next(c for c in out['corridors'] if c['id'] == 'none')
+        self.assertTrue(corr['reaches'])  # approximate endpoint proximity only
+        self.assertFalse(corr['sourceContinuous'])
+        self.assertEqual(corr['geometry'], [])  # legacy flattening disabled
+        self.assertEqual(corr['gapCount'], 1)
+        self.assertEqual(len(corr['geometryParts']), 2)
+        source_edges = set()
+        for f in roads['features']:
+            pts = f['geometry']['coordinates']
+            for a, b in zip(pts, pts[1:]):
+                source_edges.add((tuple(a), tuple(b)))
+                source_edges.add((tuple(b), tuple(a)))
+        for part in corr['geometryParts']:
+            for a, b in zip(part, part[1:]):
+                self.assertIn((tuple(a), tuple(b)), source_edges)
+
+    def test_parallel_edges_use_shortest_geometry(self):
+        roads = {'features': [
+            {'geometry': {'coordinates': [[0, 0], [0.5, 0.1], [1, 0]]}},
+            {'geometry': {'coordinates': [[0, 0], [1, 0]]}},
+        ]}
+        poly, length, used = ec.segment_path([0, 0], [1, 0], roads)
+        self.assertEqual(poly, [[0, 0], [1, 0]])
+        self.assertAlmostEqual(length, ec.haversine_m(poly))
+        self.assertEqual(used, 1)
+
     def test_write_geometry_atomic_and_addressable(self):
         roads = synthetic_roads()
         settlements = synthetic_settlements()

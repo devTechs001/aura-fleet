@@ -55,29 +55,27 @@ are priorities, not evidence of an alignment or current road-project completion.
 
 ### Intercity corridor skeleton (Rift Valley & Western)
 
-Nakuru, Kisumu and Eldoret are connected by a **trunk/primary corridor skeleton**
-extracted from a pinned, SHA‑256‑verified ODbL OpenStreetMap‑derived source
-(`gflexx/Angani-Labs-Geo-Data`, commit `81414c26…`, pushed 2026‑11‑22). It is the
-*only* OSM‑derived Kenya source reachable from the sandbox's allowed hosts that
-covers these cities; it publishes `roads_major.geojson` (trunk/primary/motorway
-LineStrings) and `settlements.geojson` (anchors) — **not** a city street grid or
-building footprints.
+Nakuru, Kisumu and Eldoret now have **corridor-fragment studies and geographic
+context maps** from pinned, SHA-256-verified ODbL OSM-derived Angani layers
+(commit `81414c26…`). See [context map reproduction](CITY_CONTEXT_MAPS.md) and
+[corridor research](research/rift_western_corridors.md).
 
-Each catalog corridor is walked segment‑by‑segment through its documented review
-towns (e.g. Nakuru→Mau Summit→Kericho→Kisumu), solving a shortest‑path by true
-length through the major‑road graph inside a buffered band. Extracted lengths:
-Nairobi–Mombasa 455 km, Nairobi–Nakuru 134 km, Nakuru–Kisumu 175 km,
-Nakuru–Eldoret 142 km, Mombasa–Malindi 113 km — all reach both endpoints. The
-skeleton is **ref‑agnostic** (it does not depend on inconsistent `A104`/`A1`/`B1`
-tagging) and explicitly **not navigation‑ or driving‑ready**: no lanes, access,
-turn restrictions, surfaces or elevation.
+The source does not provide the city street grids or building footprints.
+The six studies include Kisumu–Eldoret via the authored Kakamega/Kapsabet review
+sequence (127.2 km of selected source features, not a verified route distance).
+All six pass approximate endpoint-proximity checks. **None is source-continuous.**
+The earlier extractor concatenated fragments incorrectly; schema 2 now orients
+edges correctly, preserves all source vertices and publishes `geometryParts`
+with gaps, never invented straight-line joins. A `reaches` result is not a
+continuous connection. These maps do not change `/cities` acquisition states or
+make intercity driving available.
 
 Reproduce:
 
 ```sh
 python3 tools/acquire_major_roads.py --fetch     # pinned tarball, SHA-256 verified
 python3 tools/extract_corridors.py              # -> data/generated/corridor_geometry.json
-python3 tools/extract_corridors.py --check      # assert every corridor reaches both ends
+python3 tools/extract_corridors.py --check      # endpoint-proximity only; not continuity
 ```
 
 Detailed **city maps** (Nakuru, Kisumu, Eldoret, Malindi) still require a complete

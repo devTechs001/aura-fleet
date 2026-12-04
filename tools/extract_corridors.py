@@ -6,7 +6,7 @@ LineStrings) plus ``settlements.geojson`` anchors, and the corridor definitions
 in ``data/worlds/kenya_city_network.json``. Each corridor is walked as a sequence
 of segments between its documented review towns; every segment solves a
 shortest-path (by true length) through the major-road graph inside a buffered
-band. The stitched polylines connect the city centres.
+band. Source gaps stay separate; approximate endpoint reach is not continuity.
 
 Output is a CORRIDOR SKELETON only: trunk/primary centre-lines, no lanes, no
 access or turn restrictions, no surfaces, no elevation, simplified geometry. It
@@ -25,6 +25,7 @@ import math
 from pathlib import Path
 import sys
 import tempfile
+from city_context_sources import load_verified
 
 ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = ROOT / 'data/sources/kenya_major_roads_mirror.json'
@@ -132,7 +133,7 @@ def nearest_node(nodes, pt):
     return min(range(len(nodes)), key=lambda i: math.hypot(nodes[i][0] - pt[0], nodes[i][1] - pt[1]))
 
 
-def segment_path(a, b, roads, half_width=HALF_WIDTH, tol=SNAP_TOL):
+def segment_path(a, b, roads, half_width=HALF_WIDTH, tol=SNAP_TOL, return_parts=False):
     """Shortest major-road path between a and b inside a buffered band."""
     feats = band_features(roads, a, b, half_width)
     if not feats:
@@ -142,17 +143,28 @@ def segment_path(a, b, roads, half_width=HALF_WIDTH, tol=SNAP_TOL):
     path, length = dijkstra(nodes, adj, s, t)
     if path is None:
         return None, 0.0, len(feats)
-    poly, used = [], 0
+    parts, used = [], 0
     for u, v in zip(path, path[1:]):
-        for vv, w, ei in adj[u]:
-            if vv == v:
-                c = edges[ei][3]
-                if poly and math.hypot(c[0][0] - poly[-1][0], c[0][1] - poly[-1][1]) > tol:
-                    c = list(reversed(c))
-                poly += (c if not poly else c[1:])
-                used += 1
-                break
-    return poly, length, used
+        # Retain the actual shortest parallel edge and orient from graph u.
+        _, _, ei = min((edge for edge in adj[u] if edge[0] == v), key=lambda e: e[1])
+        eu, ev, _, coords = edges[ei]
+        c = list(coords if eu == u else reversed(coords))
+        append_part(parts, c)
+        used += 1
+    if return_parts:
+        return parts, length, used
+    # Never flatten disjoint source parts into invented straight-line joins.
+    return (parts[0] if len(parts) == 1 else None), length, used
+
+
+def append_part(parts, coords):
+    """Merge only exact endpoint joins. Snapped graph gaps stay separate."""
+    if not coords:
+        return
+    if parts and parts[-1][-1] == coords[0]:
+        parts[-1].extend(coords[1:])
+    else:
+        parts.append(list(coords))
 
 
 def anchor_lookup(settlements):
@@ -182,7 +194,7 @@ def extract_corridor(corridor, roads, anchors, id_to_name, id_to_origin, half_wi
     waypoints = [a_name] + list(corridor.get('reviewAreas', [])) + [b_name]
     resolved, dropped = [], []
     for w in waypoints:
-        pt = anchors.get(w) or id_to_origin.get(w)
+        pt = anchors.get(w) or {a_name: a, b_name: b}.get(w)
         if pt is None:
             dropped.append(w)
             continue
@@ -191,15 +203,16 @@ def extract_corridor(corridor, roads, anchors, id_to_name, id_to_origin, half_wi
     full, total, used = [], 0.0, 0
     seg_fail = []
     for pa, pb in zip(resolved, resolved[1:]):
-        poly, length, fu = segment_path(pa, pb, roads, half_width)
+        poly, length, fu = segment_path(pa, pb, roads, half_width, return_parts=True)
         if poly is None:
             seg_fail.append((pa, pb))
             continue
-        full += (poly if not full else poly[1:])
+        for part in poly:
+            append_part(full, part)
         total += length
         used += fu
-    d_a = min(math.hypot(p[0] - a[0], p[1] - a[1]) for p in full) if full else 9
-    d_b = min(math.hypot(p[0] - b[0], p[1] - b[1]) for p in full) if full else 9
+    d_a = min(math.hypot(p[0] - a[0], p[1] - a[1]) for part in full for p in part) if full else 9
+    d_b = min(math.hypot(p[0] - b[0], p[1] - b[1]) for part in full for p in part) if full else 9
     reaches = bool(full) and d_a < REACH_TOL and d_b < REACH_TOL and not seg_fail
     return {
         'id': corridor['id'],
@@ -209,12 +222,15 @@ def extract_corridor(corridor, roads, anchors, id_to_name, id_to_origin, half_wi
         'droppedWaypoints': dropped,
         'anchors': {a_name: a, b_name: b},
         'lengthKm': round(total / 1000.0, 1),
-        'vertexCount': len(full),
+        'vertexCount': sum(len(part) for part in full),
+        'sourceContinuous': len(full) == 1 and not seg_fail,
+        'gapCount': max(0, len(full) - 1),
         'featureCount': used,
         'reaches': reaches,
         'segmentFailures': [f'{pa[0]:.3f},{pa[1]:.3f}->{pb[0]:.3f},{pb[1]:.3f}' for pa, pb in seg_fail],
         'drivable': False,
-        'geometry': full,
+        'geometry': full[0] if len(full) == 1 else [],
+        'geometryParts': full,
     }
 
 
@@ -226,13 +242,13 @@ def extract_all(catalog, roads, settlements, half_width=HALF_WIDTH):
                  for c in catalog['corridors']]
     spec = json.loads(MANIFEST.read_text())
     payload = {
-        'schemaVersion': 1,
+        'schemaVersion': 2,
         'type': 'kenya-corridor-skeleton',
         'generated': '2026-12-04',
         'status': 'corridor-skeleton-from-major-roads',
         'drivable': False,
-        'note': ('Trunk/primary/motorway centre-line skeleton connecting city centres through '
-                 'documented review towns. No lanes, access, turn restrictions, surfaces or '
+        'note': ('Trunk/primary/motorway centre-line fragments selected through '
+                 'review towns using approximate snapped topology. Source gaps are retained as separate parts; reaches is endpoint proximity, NOT continuity. No lanes, access, turn restrictions, surfaces or '
                  'elevation. NOT navigation- or driving-ready. City street + building extracts '
                  'remain acquisition targets.'),
         'source': {
@@ -270,18 +286,22 @@ def main():
     p.add_argument('--catalog', type=Path, default=DEFAULT_CATALOG)
     p.add_argument('--output', type=Path, default=DEFAULT_OUTPUT)
     p.add_argument('--half-width', type=float, default=HALF_WIDTH)
-    p.add_argument('--check', action='store_true', help='assert every corridor reaches both ends')
+    p.add_argument('--check', action='store_true', help='check endpoint proximity, NOT source continuity')
+    p.add_argument('--require-continuous', action='store_true',
+                   help='fail unless all corridors are exact-endpoint continuous and reach both end areas')
     a = p.parse_args()
     try:
-        roads = json.loads(Path(a.roads).read_text())
-        settlements = json.loads(Path(a.settlements).read_text())
+        roads = load_verified(a.roads)
+        settlements = load_verified(a.settlements)
         catalog = json.loads(Path(a.catalog).read_text())
         payload = extract_all(catalog, roads, settlements, a.half_width)
         digest = write_geometry(payload, a.output)
         for c in payload['corridors']:
             flag = 'OK ' if c['reaches'] else 'FAIL'
-            print(f"  [{flag}] {c['id']:13} {c.get('lengthKm','?'):>7} km  verts={c.get('vertexCount',0):5}  feats={c.get('featureCount',0):4}  reaches={c['reaches']}")
+            print(f"  [{flag}] {c['id']:13} {c.get('lengthKm','?'):>7} km  verts={c.get('vertexCount',0):5}  feats={c.get('featureCount',0):4}  reaches={c['reaches']} gaps={c.get('gapCount', '?')}")
         print(f"Wrote {a.output} (sha256:{digest})")
+        if a.require_continuous and not all(c['reaches'] and c.get('sourceContinuous') for c in payload['corridors']):
+            p.exit(2, 'source continuity gate FAILED: disjoint corridor fragments remain\n')
         if a.check and not all(c['reaches'] for c in payload['corridors']):
             p.exit(2, 'one or more corridors did not reach both endpoints\n')
     except (OSError, ValueError, KeyError, TypeError) as exc:

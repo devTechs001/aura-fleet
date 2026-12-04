@@ -32,11 +32,13 @@ road network. Start source-based construction with the new offline pipeline:
   **intercity through-driving is not built**.
 - **[Rift Valley & Western corridor geometry](docs/research/rift_western_corridors.md):**  
   a pinned, SHA‑256‑verified ODbL major‑roads source (`gflexx/Angani-Labs-Geo-Data`)  
-  now yields a trunk/primary **corridor skeleton** connecting Nakuru–Kisumu (~175 km),  
+  now yields trunk/primary **corridor fragments** for Nakuru–Kisumu (~175 km),
   Nakuru–Eldoret (~142 km) and the Nairobi/Mombasa links, so Nakuru, Kisumu and  
-  Eldoret are connected through the network. Skeleton only — no lanes, access, turn  
+  Eldoret have reproducible corridor studies. **Source gaps are retained**, not joined. No lanes, access, turn
   restrictions, surfaces or elevation; **not driving‑ready**. See  
   `docs/research/{nakuru,kisumu,eldoret}_world_research.md` for per‑city research.
+  [Offline context maps](docs/CITY_CONTEXT_MAPS.md) now show sourced lakes, railways,
+  protected areas, dams and airports; these are not detailed city street/building maps.
   Run `python3 tools/acquire_mombasa_draft.py --fetch`, then
   `python3 tools/build_city_network.py`; start with `AURA_START_VIEW=cities`.
 - **[Metro 360° road atlas](docs/METRO_360_ATLAS.md):** 32,207 source inventory features across Nairobi, Kiambu and limited Machakos coverage; city-scale orbit/pan/zoom, road inspection, source-part tours and coordinate-aligned CBD prisms. **Local evaluation only: mirror rights/date unresolved; not expanded drivable coverage.**

@@ -119,3 +119,18 @@ vehicle's 60 m orbit: pan/360° orbit/zoom, full-detail source inspection and
 single-part tours that stop rather than bridge gaps. CBD source prisms overlay
 when the current `AURA_WORLD_FILE` is the compatible Nairobi source draft.
 See [reproduction, scope and validation](../docs/METRO_360_ATLAS.md).
+
+
+### Pinned city context maps (Nakuru, Kisumu, Eldoret)
+
+See [context-map reproduction and limits](../docs/CITY_CONTEXT_MAPS.md).
+`acquire_major_roads.py --fetch` acquires seven pinned data layers;
+`extract_corridors.py --check` checks approximate endpoint proximity only and
+retains all source gaps in schema-2 `geometryParts`. `--require-continuous` is a
+separate stricter gate and currently fails, as expected.
+
+`build_city_context.py` creates a nearest-feature inventory;
+`render_city_map.py --check` creates six SVGs and a self-contained review gallery
+at `data/generated/maps/index.html`. Every tool is offline by default and checks
+source pins at consumption. No full street grid, buildings, terrain or driving
+connections are inferred; `/cities` acquisition states remain unchanged.
