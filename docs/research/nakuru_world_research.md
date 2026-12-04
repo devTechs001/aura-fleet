@@ -64,3 +64,25 @@ The corridor extractor now retains disjoint source parts (schema 2). Earlier
 "connected"/"reaches" wording above refers only to approximate snapped topology
 and endpoint proximity, **not source continuity**. No straight-line gap filling
 or intercity driving is enabled. The complete city OSM extract is still blocked.
+
+
+## Road-construction readiness audit (2026-12-04)
+
+[Readiness report and reproduction](../NAKURU_ROAD_READINESS.md) now audit a 20 km
+circle using pinned major-road/railway data and the three corridor approaches.
+It selects 75 road features and 54 railway LineStrings: 11 exact-coordinate
+contact components (not source-node topology), 14 near-fragment candidates and
+9 road/rail plan-intersection segment pairs. No audited road tags for lanes,
+width, direction, access, surface or grade separation are supplied. No candidates
+are joined and no road surfaces are constructed. The city extract manifest stays
+`awaiting-licensed-source`; source research was refreshed without finding a
+complete licensed Nakuru OSM extract on the reachable hosts.
+
+## Detailed source follow-up (2026-12-04)
+
+[Candidate dispositions and exact pins](nakuru_road_candidates.md) record a small
+98-row Nakuru OSMnx CSV with some lane/direction tags, but missing original
+junction IDs and restriction relations, tiny coverage and unresolved licence
+evidence. A second candidate is clipped zoom-13 vector-tile context, not an OSM
+source graph. Neither was adopted. An offline hash-bound CSV inspector now
+reproduces counts without converting geometry into roads or connecting fragments.

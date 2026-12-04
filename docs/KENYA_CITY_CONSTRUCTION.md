@@ -211,3 +211,14 @@ represent lanes or ground-truth road widths.
 
 The work is deliberately a partial source construction delivery. Full other-city
 maps and seamless intercity driving remain unfinished.
+
+
+## Nakuru road-construction readiness
+
+A new [road-readiness audit](NAKURU_ROAD_READINESS.md) studies the Nakuru major-road
+fragments and corridor approaches. It publishes a reproducible JSON report and
+self-contained review page with coordinate-contact components, near-fragment
+candidates, railway plan intersections, source tags and acquisition blockers.
+No candidate is auto-connected and no road surfaces are authored. Complete local
+extracts/source-node topology, access/turn rules, widths and terrain/deck review
+are still required before construction or through-driving.
