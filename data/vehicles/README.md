@@ -4,9 +4,10 @@ Validated JSON vehicle definitions consumed by `aura::rt::loadVehicleDef` and
 checked by `./build/aura_sim_cli vehicles`.
 
 ## Buses & Coaches (Mercedes, Scania & Isuzu)
-- `mercedes_tourismo.json` — **Mercedes-Benz Tourismo 16 RHD 6x2** (`rear` OM470 LA 10.7L I6, 8-speed PowerShift, integral spaceframe, ECAS 4-bag air, 55 seats)
+- `mercedes_tourismo.json` — **Mercedes-Benz Tourismo M/3 16 RHD 6x2** (`rear` OM470 LA 10.7L I6 335 kW/2,200 Nm, GO 250-8 PowerShift, integral spaceframe, ECAS air, 13.115 m, 6.09 m wheelbase + 1.35 m tag, 21.43 m turning circle, GVW 24.75 t, 55 seats; production order 001)
 - `city_bus.json` — **Mercedes-Benz Citaro O530** (`rear` OM936h 7.7L I6, 6-speed urban automatic, low-floor portal chassis, 39 seats)
-- `scania_touring.json` — **Scania Touring HD 6x2** (`rear` Scania DC13 115 12.7L XPI I6, 12-speed Opticruise, steerable tag axle, 57 seats)
+- `scania_touring.json` — **Scania Touring HD 13.7 m 6x2\*4** (`rear` Scania DC13 163 12.7L I6 302 kW/2,150 Nm @900–1,340, GRS895R 12-speed Opticruise, steered tag axle, AM700D IFS, 59 seats; production order 002)
+- `man_lions_coach.json` — **MAN Lion's Coach C R08 13.36 m 6x2** (`rear` MAN D2676 LOH 12.4L I6 375 kW/2,400 Nm, TipMatic 12-speed, 57 seats; production order 003)
 - `speed_coach.json` — **Scania Irizar i8 V8 Coach 6x2** (`rear` Scania DC16 16.4L V8, 10-speed, VIP Onyx cabin, 48 seats)
 - `isuzu_mv123.json` — **Isuzu MV123 Safari Bus** (`front` Isuzu 6HK1-TCS 7.8L I6, 6-speed synchromesh, heavy ladder frame + leaf springs + full-length propshaft, 62 seats)
 - `journey_midibus.json` — **Isuzu NQR 81 Shuttle Bus** (`front` Isuzu 4HK1-TCS 5.2L I4, 6-speed, light ladder frame, 29 seats)

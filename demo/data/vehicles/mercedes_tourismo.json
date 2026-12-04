@@ -1,7 +1,7 @@
 {
   "name": "Mercedes-Benz Tourismo 16 RHD",
   "class": "coach",
-  "description": "Mercedes-Benz Tourismo 16 RHD 6x2 high-deck coach: rear longitudinal OM 470 LA 10.7L Inline-6 (335 kW / 2200 Nm), GO 250-8 PowerShift 8-speed, integral spaceframe, ECAS 4-bag air suspension.",
+  "description": "Mercedes-Benz Tourismo M/3 16 RHD 6x2 high-deck coach: rear longitudinal OM 470 LA 10.7L Inline-6 (335 kW @1600 / 2200 Nm @1100 rpm), GO 250-8 PowerShift 8-speed, integral spaceframe, ECAS air suspension, ZF independent front axle; 13.115 x 2.55 x 3.68 m, wheelbase 6.09 m front-drive + 1.35 m tag, turning circle 21.43 m, GVW 24,750 kg (front 7.5 / drive 12.6 / tag 5.75 t), 55 seats, 295/80 R 22.5.",
   "audio": {
     "cylinders": 6,
     "turbo": true,
@@ -9,14 +9,14 @@
   },
   "chassis": {
     "massKg": 17400.0,
-    "yawInertiaKgM2": 228000.0,
-    "cgToFrontAxleM": 4.45,
-    "cgToRearAxleM": 2.35,
+    "yawInertiaKgM2": 182874,
+    "cgToFrontAxleM": 3.9854,
+    "cgToRearAxleM": 2.1046,
     "cgHeightM": 1.24,
     "trackWidthM": 2.55
   },
   "wheels": {
-    "radiusM": 0.5,
+    "radiusM": 0.5218,
     "inertiaKgM2": 12.0,
     "brakeTorqueFrontNm": 40000.0,
     "brakeTorqueRearNm": 40000.0
@@ -26,8 +26,8 @@
     "rollingResistance": 0.007
   },
   "steering": {
-    "maxAngleDeg": 37.24147,
-    "rateDegPerS": 91.673247
+    "maxAngleDeg": 29.61456,
+    "rateDegPerS": 76.0
   },
   "surface": {
     "mu": 0.85

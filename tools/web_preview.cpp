@@ -36,6 +36,8 @@
 #include <nlohmann/json.hpp>
 #include "aura/rt/paths.hpp"
 #include "aura/rt/vehicle_defs.hpp"
+#include "aura/rt/manufacturing.hpp"
+#include "aura/rt/paths.hpp"
 #include "aura/world/audio_model.hpp"
 #include "engine/godot/aura_bridge.hpp"
 
@@ -1323,10 +1325,109 @@ struct GameServer {
     }
 };
 
+// ---------------------------------------------------------------------------
+// Garage production line API (/manufacturing.json): run the deterministic
+// factory pipeline for one fleet vehicle (default: the first production
+// order, Mercedes-Benz Tourismo) and return the verification evidence from
+// the real physics stack. Read-only; no live vehicle/career state changes.
+// ---------------------------------------------------------------------------
+std::string manufacturingJson(const std::string& vehicleId) {
+    namespace mfg = aura::rt::manufacturing;
+    std::ostringstream o;
+    o << "{\"schema\":\"aurafleet.manufacturing.order/1\",\"vehicle\":\""
+      << jsonEscape(vehicleId) << "\"";
+    mfg::ReferenceData ref;
+    std::string err;
+    if (!mfg::loadReferenceData(
+            aura::rt::paths::resolveData("manufacturing/reference_specs.json"),
+            ref, err)) {
+        o << ",\"error\":\"reference specs unavailable\"}";
+        return o.str();
+    }
+    const mfg::ReferenceSpec* spec = mfg::findSpec(ref, vehicleId);
+    if (spec == nullptr) {
+        o << ",\"error\":\"no researched reference spec for this vehicle\"}";
+        return o.str();
+    }
+    aura::rt::VehicleDef def;
+    std::string defErr;
+    if (!aura::rt::loadVehicleDef(
+            aura::rt::paths::resolveData("vehicles/" + vehicleId + ".json"),
+            def, defErr)) {
+        o << ",\"error\":\"vehicle definition invalid\"}";
+        return o.str();
+    }
+    mfg::ProductionOrder order(vehicleId, def, ref);
+    o << ",\"model\":\"" << jsonEscape(spec->model) << "\",\"order\":"
+      << spec->productionOrder << ",\"axleLayout\":\""
+      << jsonEscape(spec->axleLayout) << "\",\"engine\":\""
+      << jsonEscape(spec->engineModel) << "\",\"gearboxSpec\":\""
+      << jsonEscape(spec->model) << "\",\"steps\":[";
+    bool stopped = false;
+    for (std::size_t i = 0; i < order.stepCount(); ++i) {
+        const mfg::StepSpec& step = mfg::pipelinePlan()[i];
+        if (i) o << ",";
+        o << "{\"i\":" << i << ",\"id\":\"" << jsonEscape(step.id)
+          << "\",\"kind\":\""
+          << (step.kind == mfg::StepKind::Component
+                  ? "component"
+                  : (step.kind == mfg::StepKind::Assembly ? "assembly"
+                                                          : "acceptance"))
+          << "\",\"station\":\"" << jsonEscape(step.station)
+          << "\",\"title\":\"" << jsonEscape(step.title)
+          << "\",\"detail\":\"" << jsonEscape(step.detail) << "\"";
+        if (!stopped && order.stepAvailable(i)) {
+            const bool pass = order.runStep(i);
+            const std::string& log = order.log().back().detail;
+            o << ",\"pass\":" << (pass ? "true" : "false")
+              << ",\"log\":\"" << jsonEscape(log) << "\"";
+            if (!pass) stopped = true;
+        } else {
+            o << ",\"pass\":null";
+        }
+        o << "}";
+    }
+    o << "],\"reports\":{"
+      << "\"dyno\":{\"peakTorqueNm\":" << order.dyno().peakTorqueNm
+      << ",\"peakTorqueRpm\":" << order.dyno().peakTorqueRpm
+      << ",\"peakPowerKw\":" << order.dyno().peakPowerKw
+      << ",\"peakPowerRpm\":" << order.dyno().peakPowerRpm
+      << ",\"firingHzIdle\":" << order.dyno().firingHzAtIdle
+      << ",\"firingHzRated\":" << order.dyno().firingHzRated
+      << ",\"pass\":" << (order.dyno().pass ? "true" : "false") << "}"
+      << ",\"tyres\":{\"peakMuLong\":" << order.tireRig().peakMuLong
+      << ",\"peakMuLat\":" << order.tireRig().peakMuLat
+      << ",\"tyreDiameterM\":" << order.tireRig().tyreDiameterM
+      << ",\"frontUtilPct\":" << order.tireRig().frontUtilPct
+      << ",\"driveUtilPct\":" << order.tireRig().driveUtilPct
+      << ",\"pass\":" << (order.tireRig().pass ? "true" : "false") << "}"
+      << ",\"geometry\":{\"wheelbaseM\":" << order.geometry().wheelbaseM
+      << ",\"turningCircleM\":" << order.geometry().turningCircleM
+      << ",\"radiusErrPct\":" << order.geometry().radiusErrPct
+      << ",\"pass\":" << (order.geometry().pass ? "true" : "false") << "}"
+      << "},\"weighbridge\":{\"frontKg\":"
+      << order.acceptance().weighbridge.frontKg
+      << ",\"driveKg\":" << order.acceptance().weighbridge.driveKg
+      << ",\"tagKg\":" << order.acceptance().weighbridge.tagKg
+      << ",\"totalKg\":" << order.acceptance().weighbridge.totalKg
+      << ",\"kenyaLegalPassengers\":"
+      << order.acceptance().weighbridge.kenyaLegalPassengers << "}"
+      << ",\"road\":{\"topSpeedKmh\":" << order.acceptance().road.topSpeedKmh
+      << ",\"brakeDecelMs2\":" << order.acceptance().road.brakeDecelMs2
+      << ",\"maxLateralG\":" << order.acceptance().road.maxLateralG
+      << ",\"dashSpeedErrPct\":" << order.acceptance().road.dashSpeedErrPct
+      << "},\"certified\":" << (order.certified() ? "true" : "false");
+    if (order.certified())
+        o << ",\"certificate\":\"" << jsonEscape(order.certificateId()) << "\"";
+    o << "}";
+    return o.str();
+}
+
 GameServer g;
 
 void handle(int fd, const std::string& req) {
     std::string route = "/";
+    std::string query;
     std::string body;
     {
         const std::size_t sp = req.find(' ');
@@ -1336,7 +1437,10 @@ void handle(int fd, const std::string& req) {
                 route = req.substr(sp + 1, sp2 - sp - 1);
         }
         const std::size_t qpos = route.find('?');
-        if (qpos != std::string::npos) route.resize(qpos);
+        if (qpos != std::string::npos) {
+            query = route.substr(qpos + 1);
+            route.resize(qpos);
+        }
         if (route.empty()) route = "/";
         const std::size_t sep = req.find("\r\n\r\n");
         if (sep != std::string::npos) body = req.substr(sep + 4);
@@ -1503,6 +1607,17 @@ void handle(int fd, const std::string& req) {
     } else if (route == "/workshop") {
         payload = readFileOr("tools/engineer_yard.html", "Workshop unavailable");
         type = "text/html; charset=utf-8";
+    } else if (route == "/manufacturing.json") {
+        std::string vehicleId = "mercedes_tourismo";
+        const std::size_t vp = query.find("vehicle=");
+        if (vp != std::string::npos) {
+            const std::size_t vs = vp + 8;
+            const std::size_t ve = query.find('&', vs);
+            vehicleId = query.substr(
+                vs, ve == std::string::npos ? std::string::npos : ve - vs);
+        }
+        payload = manufacturingJson(vehicleId);
+        type = "application/json";
     } else if (route == "/engineer-yard.js") {
         payload = readFileOr("tools/engineer_yard.js", "");
         type = "application/javascript";

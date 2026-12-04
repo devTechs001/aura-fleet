@@ -298,3 +298,62 @@ executive summary._
   footprints, traffic/controls/access and full 3D shared collision authority.
 - Full scope/reproduction: `docs/METRO_360_ATLAS.md`; research:
   `docs/research/metro_expansion_accuracy.md`.
+
+### 2026-12-04 — Garage manufacturing & assembly (production line)
+
+- **Researched first, then built** (per the engineering plan): verified the
+  fleet's coach specs from manufacturer sources — Mercedes-Benz Tourismo M/3
+  (16 RHD): 13.115 × 2.55 × 3.68 m, wheelbase 6.09 m front–drive + 1.35 m tag,
+  turning circle 21.428 m, OM 470 (2,200 Nm @1,100 rpm / 335 kW @1,600 rpm),
+  GO 250-8 PowerShift, GVW 24,750 kg (7.5/12.6/5.75 t axle limits), 55 seats,
+  295/80 R 22.5; Scania Touring HD (DC13 163: 302 kW / 2,150 Nm @900–1,340,
+  GRS895R 12-speed, 6x2*4 steered tag); MAN Lion's Coach (D2676 LOH 12.4 L,
+  TipMatic 12). Kenya weighbridge law pinned from the EAC Vehicle Load
+  Control Act, 2016 (8 t steer / 10 t single / 18 t tandem / 56 t GVW, 5%
+  axle tolerance). Factory-process research (Daimler Buses Mannheim/Neu-Ulm
+  bodyshell + cataphoresis + final assembly, Yutong dip/paint/shower/road
+  chain, Karosa leak cabin, HLE rain booth) grounds the garage facilities.
+  All sources: `docs/research/vehicle_manufacturing_research.md`.
+- **Vehicle data corrected to the researched reality**: Mercedes sim params
+  now use the true 6.09 m planar wheelbase (front static-load share kept),
+  yaw inertia rescaled with wheelbase², tyre radius 0.5218 m, and the max
+  steer angle derived from the published 21.428 m turning circle (29.61°);
+  Scania torque curve re-rated to the DC13 163 brochure figures (302 kW /
+  2,150 Nm, tyre 0.53775 m, 59 seats); MAN curve to the published 2,400 Nm
+  band; MAN first livery de-cloned from the Mercedes defaults.
+- **Garage construction finished** (`/workshop` production wing, fiction
+  unchanged): mixed-model chassis line with takt board, U-shaped body welding
+  shop (four numbered stations), dust-free paint booth, dyno cell +
+  transmission bench, axle & tyre bay (three axles, friction-rig stack),
+  fit-out hall (harness board, seat rack, cockpit cell), marriage bay (tall
+  gantry over a 6x2 coach body-in-white with six wheel ends), weighbridge,
+  dark room + rain chamber, squeak-and-rattle strip (seven surface patches)
+  and the QA gate. Lamp pool now four bounded workshop lamps; interactive
+  22-step production order with strict one-piece-at-a-time gates; live plant
+  QC evidence fetched from `/manufacturing.json`. Training work order kept
+  intact (same four-station contract).
+- **C++ production line** (`src/aura/rt/manufacturing.*`, `aura_rt`):
+  data-driven `ProductionOrder` over validated vehicle definitions +
+  `data/manufacturing/reference_specs.json`; verification gates — chassis
+  geometry/turning circle, body inventory + mass plan, **virtual dynamometer**
+  (torque/power sweep vs rated figures, firing-frequency map for the audio
+  engine), gearbox/top-speed estimate, brake-torque adequacy, **Pacejka
+  friction-circle rig**, harness/cluster checks, laden-CG rollover threshold,
+  paint/livery; ordered marriages; acceptance — **EAC weighbridge statics**
+  (rigid beam + ECAS tandem share, Kenya-legal passenger trim), dark room,
+  rain chamber, rattle track, vision scan, **road homologation on the real
+  VehicleSim** (governed speed, full-ABS stop ≥ 4.5 m/s², steady corner
+  ≤ 0.45 g accelerometer-frame, speedo error ≤ 3%). Deterministic
+  certificates (`AFC-001-mercedes_tourismo-b54b4e2c`, 002 Scania, 003 MAN);
+  a line refuses vehicles without a researched reference spec.
+- **Wiring**: `aura_sim_cli manufacture [id]` prints the whole run;
+  `/manufacturing.json?vehicle=id` returns the evidence JSON; the workshop
+  page displays it as plant QC data. Demo JSON copies synced.
+- **Tests**: 271/271 C++ (10 new manufacturing groups: gates, geometry, dyno,
+  rejection/rework, friction rig, weighbridge/EAC law, certification,
+  determinism, Scania/MAN orders), 2/2 CTest, offline Python suite OK, all
+  Node CPU suites OK, CI scenario smokes (determinism/brake/accel/grade/
+  drive/replay) OK. Playwright workshop smoke extended for the production
+  flow (runs where a browser is provisioned).
+- Full scope: `docs/MANUFACTURING.md`; research + sources:
+  `docs/research/vehicle_manufacturing_research.md`.

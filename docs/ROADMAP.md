@@ -347,6 +347,40 @@ surface change how the truck looks, sounds and handles.
 - [ ] Economy balancing via telemetry (fuel, wear, wages)
 - [ ] Save/load (deterministic snapshots)
 
+## Phase 9.5 — Manufacturing & Assembly ✅ **(this commit)**
+
+The engineer's garage becomes the fleet's factory: vehicles are **built and
+certified**, not just purchased. Research first
+([sources](research/vehicle_manufacturing_research.md)), then one piece at a
+time.
+
+- [x] Researched manufacturer reference data (`data/manufacturing/reference_specs.json`):
+  Mercedes-Benz Tourismo M/3 (13.115 m, 6.09 m front–drive wheelbase + 1.35 m tag,
+  21.428 m turning circle, OM 470 2,200 Nm @1,100 / 335 kW @1,600, GO 250-8,
+  GVW 24,750 kg, 55 seats), Scania Touring HD (DC13 163, GRS895R), MAN Lion's
+  Coach (D2676 LOH, TipMatic); EAC Vehicle Load Control Act, 2016 axle law
+  (8/10/18 t, 56 t GVW, 5% tolerance); fleet JSON corrected to the real geometry
+- [x] C++ production line (`rt::manufacturing::ProductionOrder`): 22 gated steps
+  — 10 component builds with physics verification (chassis geometry/turning
+  circle, body inventory + mass plan, virtual dynamometer sweep, gearbox
+  ratios, brake adequacy, Pacejka friction-circle rig, harness, laden-CG
+  rollover, dashboard, paint), 6 ordered marriages (axles → engine → body →
+  wiring → interior → fluids & first start), 6 acceptance tests (EAC
+  weighbridge statics + Kenya-legal trim, dark room, rain chamber, rattle
+  track, AI vision scan, road homologation on the real VehicleSim)
+- [x] Deterministic AuraFleet certificates (`AFC-001…003`); no production
+  without a researched spec; rejected components are reworkable, never lucky
+- [x] CLI `aura_sim_cli manufacture [vehicleId]`; read-only API
+  `/manufacturing.json` on the preview server
+- [x] `/workshop` production wing: chassis line, U-shaped body shop, paint
+  booth, dyno cell, axle & tyre bay, fit-out hall, marriage bay (6x2
+  body-in-white), weighbridge, dark room & rain chamber, rattle track & QA
+  gate; interactive work order with the same gates; bounded 4-lamp pool
+
+**Exit criteria met:** 271/271 C++ tests (10 new manufacturing groups);
+certified orders for all three researched coaches; plan/session parity
+between the C++ line and the workshop UI (22 steps, same ids/order).
+
 ## Phase 10 — Ship Early Access
 
 - [ ] Steam page, demo build, performance budget pass (1 kHz sim LOD for AI vehicles)

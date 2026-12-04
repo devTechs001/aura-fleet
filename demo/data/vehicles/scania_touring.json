@@ -1,7 +1,7 @@
 {
   "name": "Scania Touring HD 6x2",
   "class": "coach",
-  "description": "Scania Touring HD 13.7m 6x2 intercity coach: rear longitudinal Scania DC13 115 12.7L XPI Inline-6 (331 kW / 2350 Nm), 12-speed Opticruise GRSO895R, steerable rear tag axle.",
+  "description": "Scania Touring HD 13.7m 6x2*4 high-deck intercity coach: rear longitudinal Scania DC13 163 12.7L Inline-6 (302 kW @1900 / 2150 Nm @900-1340 rpm), GRS895R 12-speed Opticruise, steered rear tag axle (6x2*4), AM700D independent front suspension, EBS disc brakes + retarder, 13.7 x 2.55 x 3.8 m, 59 seats, 315/80 R 22.5.",
   "audio": {
     "cylinders": 6,
     "turbo": true,
@@ -16,7 +16,7 @@
     "trackWidthM": 2.55
   },
   "wheels": {
-    "radiusM": 0.5,
+    "radiusM": 0.53775,
     "inertiaKgM2": 12.0,
     "brakeTorqueFrontNm": 40000.0,
     "brakeTorqueRearNm": 40000.0
@@ -119,31 +119,31 @@
     "torqueCurve": [
       [
         550,
-        1320
+        1200
       ],
       [
-        850,
-        2050
+        800,
+        1900
       ],
       [
-        1000,
-        2350
+        900,
+        2150
       ],
       [
-        1300,
-        2350
+        1340,
+        2150
       ],
       [
         1600,
-        2020
+        1800
       ],
       [
         1900,
-        1600
+        1520
       ],
       [
         2100,
-        1120
+        1050
       ]
     ]
   },
@@ -172,12 +172,12 @@
       },
       "engine": {
         "position": "rear",
-        "model": "Scania DC13 115 XPI I6",
+        "model": "Scania DC13 163 XPI I6",
         "configuration": "I6_turbodiesel",
         "cylinders": 6,
         "displacementL": 12.7
       },
-      "seats": 57,
+      "seats": 59,
       "instruments": [
         "speedo",
         "tach",

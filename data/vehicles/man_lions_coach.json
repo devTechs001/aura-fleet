@@ -1,7 +1,7 @@
 {
   "name": "MAN Lion's Coach R08 6x2",
   "class": "coach",
-  "description": "MAN Lion's Coach R08 13.36m 6x2 grand touring coach: rear MAN D2676 LOH 12.4L I6 turbodiesel (375 kW / 2500 Nm), 12-speed TipMatic Coach with ZF Intarder, piano-black Lion mask & LED light signature.",
+  "description": "MAN Lion's Coach R08 13.36m 6x2 grand touring coach: rear MAN D2676 LOH 12.4L I6 turbodiesel (375 kW / 2400 Nm), 12-speed TipMatic Coach with ZF Intarder, piano-black Lion mask & LED light signature.",
   "audio": {
     "cylinders": 6,
     "turbo": true,
@@ -119,7 +119,7 @@
     "torqueCurve": [
       [
         550,
-        1420
+        1400
       ],
       [
         800,
@@ -127,11 +127,11 @@
       ],
       [
         950,
-        2500
+        2400
       ],
       [
         1400,
-        2500
+        2400
       ],
       [
         1680,
@@ -367,7 +367,7 @@
     },
     "liveries": [
       {
-        "name": "Diamond Silver",
+        "name": "Bavarian Cobalt",
         "rgb": [
           228,
           234,
@@ -380,8 +380,8 @@
         ],
         "pattern": "touring_sweep",
         "cabinFlavour": "continental_teal",
-        "plate": "S-MB 1600",
-        "company": "MERCEDES TOURISMO",
+        "plate": "M-LC 2600",
+        "company": "MAN LIONS COACH",
         "priceEur": 0
       },
       {
