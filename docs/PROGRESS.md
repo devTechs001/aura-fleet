@@ -528,3 +528,41 @@ buses / takes time to respond — review/reload.
   (2.1 MB payload parsed once at boot).
 - Node suites 14/14 PASS, client JS checked; sim untouched (273/273 as of
   the last build).
+
+### 2026-12-04 — Slice 6: Scania engineering set (parts manufacturing)
+
+User direction: pull, then continue with engineering / parts manufacturing —
+the chassis, starting with Scania: nose, lamps, dashboard, steering, cockpit,
+side mirrors, windscreens. (Branch synced to main incl. PR #56 — the
+parallel-session Tourismo reference work.)
+
+- **Chassis** `buildScaniaChassis`: C-channel ladder rails + 7
+  crossmembers; front axle with **AM700D-style independent suspension**
+  (double wishbones, coil springs, anti-roll bar, knuckles, hubs), steering
+  box + **drag link + tie rod** to the knuckles; **drive axle** (differential
+  bowl, axle tubes, disc + caliper each side, 4 air bellows on trailing
+  arms, driveshaft stub); **rear-steer tag axle** (steer beam + trailing
+  arms + discs) per the 6x2*4 layout; pneumatic **air lines along both
+  rails** — real connectivity (62 bounded meshes).
+- **Lamps** `buildScaniaLampModule`: xenon headlamp as a manufacturable
+  close-up part — dark case, twin bi-xenon projectors with chrome rings, LED
+  DRL blade, amber indicator, levelling adjuster, mounting lugs.
+- **Side mirrors** `buildScaniaMirrors`: the Touring's high-mount arms —
+  curved stems, main glass, wide-angle mirror below, LED indicator strip;
+  wired into the /drive body (replaces the generic mirror boxes for
+  scania_touring) and into the kit.
+- **Windscreens** `buildScaniaWindscreen`: the divided two-piece screen as a
+  standalone module — lower pane, division beam, upper pane, rubber pillar
+  seals, dark header band.
+- **Cockpit/steering** `buildScaniaCockpit` extended: steering column,
+  indicator + wiper stalks, **Opticruise gear selector** and retarder lever
+  beside the column (dashboard = deck + switch banks + console + header
+  display already distinct per earlier slices).
+- **Kit**: the Scania brand showroom grows 5 → **9 items** (fascia, cockpit,
+  engine, wheel, underbody + chassis, lamps, mirrors, windscreen); /workshop
+  brand panel shows them via the same UI loop; MB/MAN kits unchanged.
+- Tests: vehicle_parts suite extended (coil count, cylinder connectivity,
+  projector rings, mirror parts, seals, stalks, kit lengths); 19/19 node
+  suites PASS; C++ 275/275 (incl. PR #56 additions); certifications green
+  (Scania/MAN hashes unchanged; MB hash reflects PR #56's Tourismo data
+  update by the parallel session).

@@ -163,6 +163,18 @@ BRAND SHOWCASE section (focus camera + caption + brand photo per pad).
   docs consistent), Scania at 13.7 m, Tourismo at 13.115 m; the chase camera
   pulls back (18.6 m, 7.8 m up, 54° fov) so the longer coaches read big.
 
+## Scania engineering set (slice 6): chassis, lamps, mirrors, windscreens
+
+The parts-manufacturing programme continues per brand, Scania first —
+`buildScaniaChassis` (ladder rails, **AM700D-style independent front
+suspension** with wishbones/coils/anti-roll bar, steering box + drag link +
+tie rod, drive axle with diff/air bellows/discs, **rear-steer tag axle**
+per 6x2*4, air lines along the rails), `buildScaniaLampModule` (bi-xenon
+close-up part), `buildScaniaMirrors` (high-mount arms wired into the /drive
+body), `buildScaniaWindscreen` (divided two-pane module), and the cockpit
+gains its steering column with stalks, Opticruise selector and retarder
+lever. The Scania brand showroom now carries **9 manufactured parts**.
+
 ## Pedal mechanics & brake/gas sound variants (slice 4)
 
 - **`sim::ControlFeel`** (per vehicle, optional `controls` JSON): press and
