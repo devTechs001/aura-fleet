@@ -52,46 +52,47 @@ consecutive waypoints (city → town → … → city). For every segment it:
    (~16.5 km half-width) around the straight segment (equirectangular distance);
 2. builds a graph by snapping feature endpoints (~1.3 km tolerance);
 3. solves the shortest path **by true length** (haversine) through that graph;
-4. concatenates the per-segment polylines.
+4. orients each selected source edge by graph traversal and retains its vertices;
+   merges only **exact** endpoint matches, otherwise starts another part.
 
-The result is a stitched centre-line that follows the real road through the
-review towns, ref-agnostic (it does not depend on inconsistent `A104`/`A1`/`B1`
-tagging in the source).
+Schema 2 corrects the earlier flattening/orientation bug. `geometryParts` contains
+separate source parts; legacy `geometry` is empty when the result is disjoint.
+`sourceContinuous` and `gapCount` expose this explicitly. The snapped graph is a
+research aid, not a verified topology: its ~1.3 km endpoint tolerance can
+associate unrelated roads. No snap is drawn as a road connector.
 
-## Results (extracted 2026-12-04)
+The result is a selection of source centre-line fragments near the review
+sequence. It does not depend on inconsistent route-reference tags. Missing
+settlement anchors are reported as dropped, not fabricated.
 
-| Corridor | Cities | Via review towns | Length (km) | Vertices | Features | Reaches both ends |
-|---|---|---|---:|---:|---:|:---:|
-| `coast` | Nairobi–Mombasa | Mlolongo, Athi River, Emali, Makindu, Mtito Andei, Voi, Mariakani | 455.0 | 411 | 60 | ✓ |
-| `rift` | Nairobi–Nakuru | Limuru, Naivasha | 134.1 | 219 | 41 | ✓ |
-| `western` | Nakuru–Kisumu | Mau Summit, Kericho | 175.1 | 279 | 27 | ✓ |
-| `north-rift` | Nakuru–Eldoret | Mau Summit, Timboroa | 141.5 | 233 | 24 | ✓ |
-| `north-coast` | Mombasa–Malindi | Mtwapa, Kilifi | 113.2 | 119 | 14 | ✓ |
+## Results (extracted 2026-12-04, gap-preserving schema 2)
 
-Nakuru, Kisumu and Eldoret are now all connected through the skeleton:
-Nakuru↔Kisumu (`western`), Nakuru↔Eldoret (`north-rift`), and Nakuru↔Nairobi
-(`rift`) which in turn reaches Mombasa (`coast`). A direct Kisumu–Eldoret link is
-not a catalog corridor and was not extracted, but both cities reach Nakuru.
+| Corridor | Cities | Selected source length (km) | Vertices | Features | Part boundaries / gaps |
+|---|---|---:|---:|---:|---:|
+| `coast` | Nairobi–Mombasa | 455.0 | 452 | 60 | 47 |
+| `rift` | Nairobi–Nakuru | 134.1 | 245 | 41 | 32 |
+| `western` | Nakuru–Kisumu | 175.1 | 299 | 27 | 20 |
+| `north-rift` | Nakuru–Eldoret | 141.5 | 252 | 24 | 19 |
+| `north-coast` | Mombasa–Malindi | 113.2 | 122 | 14 | 4 |
+| `kisumu-eldoret` | Kisumu–Eldoret | 127.2 | 262 | 31 | 20 |
 
-Reference road distances for sanity (KeNHA-aligned routing calculators, 2026):
-Nairobi–Nakuru ≈ 160 km, Nakuru–Kisumu ≈ 170–185 km, Nakuru–Eldoret ≈ 150–180 km,
-Nairobi–Mombasa ≈ 485 km, Mombasa–Malindi ≈ 115 km. Extracted lengths are
-shorter because the simplified major-roads centre-lines omit intersections,
-roundabouts and minor deviation; they are topology/connection references, not
-survey distances.
+The new Kisumu–Eldoret study uses the authored Kakamega/Kapsabet review sequence;
+this is not a verified route designation. All six pass approximate endpoint
+proximity (`reaches`); **none is source-continuous**. Lengths sum selected source
+features (possibly revisited across waypoint segments), omit gap distances and
+are **not trip distances**. The earlier claim of a continuous network was too
+strong and is superseded by these explicit gaps.
 
 ## What this skeleton is — and is not
 
-- **Is:** a source-attributed, pinned, reproducible trunk/primary centre-line
-  network connecting the city centres through the QA review towns. Suitable for
-  world-map connection, route planning topology, and as the authoritative
-  intercity seam once full extracts exist.
-- **Is not:** a lane-level, navigation- or driving-ready graph. It has **no lanes,
-  no lane widths, no access or turn restrictions, no one-way, no surfaces, no
-  bridge/ferry separation, and no elevation/DEM**. It is simplified (Shapely) and
-  reflects an unknown OSM snapshot (export pushed 2026-11-22). The catalog
-  `corridors[]` remain `drivable: false` in the published city-network index, and
-  `data/generated/corridor_geometry.json` carries `drivable: false`.
+- **Is:** a pinned, reproducible selection of OSM-derived trunk/primary fragments
+  for geographic context and manual corridor research. Five additional pinned
+  major-feature layers now support [offline context maps](../CITY_CONTEXT_MAPS.md).
+- **Is not:** a continuous seam, routable network, or navigation/driving-ready
+  graph. No lane counts/widths, access/turn restrictions, one-way directions,
+  surfaces, bridge/ferry separation or elevation/DEM are established. The source
+  is simplified and its OSM snapshot date is unknown. `drivable` stays false;
+  actual city-network connections remain disabled until exact seams are sourced.
 
 ## Rejected or insufficient candidates
 
@@ -105,8 +106,9 @@ survey distances.
 | `drwjkirkpatrick-web/ascii-city` | Supplies the **Nairobi** mirror only (`nairobi_osm.json`). No other cities. |
 | GitHub code search for `nakuru.json` / `kisumu.json` / `eldoret.json` | Returns mostly small town-list JSON, not full OSM road+building extracts. No usable complete-city mirror found on an allowed host. |
 
-`gflexx/Angani-Labs-Geo-Data` was accepted **only** for the corridor skeleton
-(trunk/primary). Its building/settlement layers were not used as city geometry,
+`gflexx/Angani-Labs-Geo-Data` was accepted for corridor fragments
+(trunk/primary) and now the five documented geographic context layers.
+Settlement points are anchors, not city geometry,
 and its `roads_major` layer does **not** contain the local street grid or
 building footprints needed for a city map.
 
@@ -127,7 +129,7 @@ building footprints needed for a city map.
 ```sh
 python3 tools/acquire_major_roads.py --fetch      # pinned tarball, SHA-256 verified
 python3 tools/extract_corridors.py               # -> data/generated/corridor_geometry.json
-python3 tools/extract_corridors.py --check       # assert every corridor reaches both ends
+python3 tools/extract_corridors.py --check       # endpoint proximity only; not continuity
 ```
 
 The raw tarball and derived geometry stay under ignored `data/raw/` and

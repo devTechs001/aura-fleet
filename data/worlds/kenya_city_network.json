@@ -7,29 +7,32 @@
     "geometry": "data/generated/corridor_geometry.json",
     "status": "corridor-skeleton-from-major-roads",
     "drivable": false,
-    "note": "Trunk/primary/motorway centre-line skeleton connecting city centres through documented review towns, extracted from a pinned ODbL OSM-derived source. No lanes, access, turn restrictions, surfaces or elevation. NOT navigation- or driving-ready; city street + building extracts remain acquisition targets. Regenerate with tools/acquire_major_roads.py + tools/extract_corridors.py.",
+    "sourceContinuous": false,
+    "note": "Trunk/primary/motorway source fragments selected through review towns using approximate snapped topology. Endpoint proximity is NOT source continuity: source gaps stay separate; no straight-line joins are published. No lanes, access, turn restrictions, surfaces or elevation. NOT navigation- or driving-ready; city street + building extracts remain acquisition targets. Regenerate with tools/acquire_major_roads.py + tools/extract_corridors.py.",
     "corridors": {
       "coast": {"cities": ["nairobi", "mombasa"], "lengthKm": 455.0},
       "rift": {"cities": ["nairobi", "nakuru"], "lengthKm": 134.1},
       "western": {"cities": ["nakuru", "kisumu"], "lengthKm": 175.1},
       "north-rift": {"cities": ["nakuru", "eldoret"], "lengthKm": 141.5},
-      "north-coast": {"cities": ["mombasa", "malindi"], "lengthKm": 113.2}
+      "north-coast": {"cities": ["mombasa", "malindi"], "lengthKm": 113.2},
+      "kisumu-eldoret": {"cities": ["kisumu", "eldoret"], "lengthKm": 127.2}
     }
   },
   "cities": [
     {"id":"mombasa","name":"Mombasa","originLatLon":[-4.055,39.668],"manifest":"data/sources/mombasa_mirror.json","review":"Island, Makupa and partial Nyali approaches; sea, bridge decks, ferries and port permissions unresolved"},
     {"id":"nairobi","name":"Nairobi","originLatLon":[-1.286389,36.817223],"manifest":"data/sources/nairobi_mirror.json","review":"Small CBD extract only; not all Nairobi or the regional inventory atlas"},
-    {"id":"nakuru","name":"Nakuru","originLatLon":[-0.3031,36.08],"manifest":"data/sources/nakuru_mirror.json","review":"Connected by extracted corridor skeleton to Nairobi (rift, 134 km), Kisumu (western, 175 km) and Eldoret (north-rift, 142 km). Awaiting licensed complete road + building extract for the city map; Rift Valley grades require elevation data"},
-    {"id":"kisumu","name":"Kisumu","originLatLon":[-0.0917,34.768],"manifest":"data/sources/kisumu_mirror.json","review":"Connected by extracted corridor skeleton to Nakuru (western, 175 km) and thus the network. Awaiting licensed road/building extract and lakeshore alignment review"},
-    {"id":"eldoret","name":"Eldoret","originLatLon":[0.5143,35.2698],"manifest":"data/sources/eldoret_mirror.json","review":"Connected by extracted corridor skeleton to Nakuru (north-rift, 142 km) and thus the network. Awaiting licensed road/building extract and junction review"},
-    {"id":"malindi","name":"Malindi","originLatLon":[-3.2192,40.1169],"manifest":"data/sources/malindi_mirror.json","review":"Connected by extracted corridor skeleton to Mombasa (north-coast, 113 km). Awaiting licensed road/building extract and coastal bridge/drainage review"}
+    {"id":"nakuru","name":"Nakuru","originLatLon":[-0.3031,36.08],"manifest":"data/sources/nakuru_mirror.json","review":"Approximate corridor study (gaps retained, not continuously connected) to Nairobi (rift, 134 km), Kisumu (western, 175 km) and Eldoret (north-rift, 142 km). Awaiting licensed complete road + building extract for the city map; Rift Valley grades require elevation data"},
+    {"id":"kisumu","name":"Kisumu","originLatLon":[-0.0917,34.768],"manifest":"data/sources/kisumu_mirror.json","review":"Approximate corridor study (gaps retained, not continuously connected) to Nakuru (western, 175 km) in the study network only. Awaiting licensed road/building extract and lakeshore alignment review"},
+    {"id":"eldoret","name":"Eldoret","originLatLon":[0.5143,35.2698],"manifest":"data/sources/eldoret_mirror.json","review":"Approximate corridor study (gaps retained, not continuously connected) to Nakuru (north-rift, 142 km) in the study network only. Awaiting licensed road/building extract and junction review"},
+    {"id":"malindi","name":"Malindi","originLatLon":[-3.2192,40.1169],"manifest":"data/sources/malindi_mirror.json","review":"Approximate corridor study (gaps retained, not continuously connected) to Mombasa (north-coast, 113 km). Awaiting licensed road/building extract and coastal bridge/drainage review"}
   ],
   "corridors": [
     {"id":"coast","name":"Nairobi–Mombasa / Northern Corridor","cities":["nairobi","mombasa"],"reviewAreas":["Mlolongo","Athi River","Emali","Makindu","Mtito Andei","Voi","Mariakani","Miritini","Changamwe"],"referencePolicy":"Review current source A8 and legacy A109/A104 labels separately; names are not geometry"},
     {"id":"rift","name":"Nairobi–Nakuru","cities":["nairobi","nakuru"],"reviewAreas":["Limuru","Naivasha"],"referencePolicy":"Source topology, escarpment elevations and legal access required"},
     {"id":"western","name":"Nakuru–Kisumu","cities":["nakuru","kisumu"],"reviewAreas":["Mau Summit","Kericho"],"referencePolicy":"Review-area sequencing only, not verified alignment"},
     {"id":"north-rift","name":"Nakuru–Eldoret","cities":["nakuru","eldoret"],"reviewAreas":["Mau Summit","Timboroa"],"referencePolicy":"Review-area sequencing only, not verified alignment"},
-    {"id":"north-coast","name":"Mombasa–Malindi","cities":["mombasa","malindi"],"reviewAreas":["Nyali","Mtwapa","Kilifi"],"referencePolicy":"Review current A7 and legacy B8 source labels; no proposed bypass treated as built"}
+    {"id":"north-coast","name":"Mombasa–Malindi","cities":["mombasa","malindi"],"reviewAreas":["Nyali","Mtwapa","Kilifi"],"referencePolicy":"Review current A7 and legacy B8 source labels; no proposed bypass treated as built"},
+    {"id":"kisumu-eldoret","name":"Kisumu–Eldoret","cities":["kisumu","eldoret"],"reviewAreas":["Kakamega","Kapsabet"],"referencePolicy":"Review-area sequencing only, not verified alignment or route designation"}
   ],
   "releaseGates": ["Continuous complete source extracts including corridor towns", "Exact source-node joins and grade separation review", "Direction, access, turn restrictions and vehicle limits", "DEM and bridge/ferry separation", "Independent geographic and construction-date verification", "Source licenses and derivative database obligations"]
 }

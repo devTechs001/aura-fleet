@@ -55,3 +55,13 @@ a verified city survey; geometry comes from the corridor skeleton / future extra
   Acquire by pinning a licensed extract (Mombasa/Nairobi pattern) and running
   `tools/acquire_city_draft.py` once it exists. Lakeshore alignment + flood-plain
   review are required before terrain/water construction.
+
+## Context-map update (2026-12-04)
+
+[Offline context maps](../CITY_CONTEXT_MAPS.md) now use five additional pinned
+Angani layers: water bodies, railways, protected areas, dams and airports.
+They provide sourced geographic context, not a detailed street/building map.
+The corridor extractor now retains disjoint source parts (schema 2). Earlier
+"connected"/"reaches" wording above refers only to approximate snapped topology
+and endpoint proximity, **not source continuity**. No straight-line gap filling
+or intercity driving is enabled. The complete city OSM extract is still blocked.
