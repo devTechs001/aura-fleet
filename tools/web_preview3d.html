@@ -4545,6 +4545,15 @@ function buildVehicle(rig, paint, cls) {
       const my = isCar ? (isSuv ? 1.18 : 0.98) : (['stealth_coach', 'mercedes_tourismo', 'scania_touring', 'volvo_9900', 'man_lions_coach', 'double_decker_coach'].includes(casing) ? Math.min(3.15, H - 0.42) : (isCoach ? 2.52 : 2.35));
       const mx = ['stealth_coach', 'mercedes_tourismo', 'scania_touring', 'volvo_9900', 'man_lions_coach', 'double_decker_coach'].includes(casing) ? L / 2 + 0.18 : x;
       pivot.position.set(mx, my, z * 1.05);
+      if (partMats && casing === 'scania_touring' && AuraVehicleParts.buildScaniaMirrors) {
+        // BRAND mirrors: Scania Touring high-mount arms with main +
+        // wide-angle glass + LED indicator strip (per the press photos).
+        const side = p.y > 0 ? 1 : -1;
+        const brand = AuraVehicleParts.buildScaniaMirrors(THREE, partMats, { W });
+        brand.group.scale.z = side;
+        brand.group.position.x = 0.06;
+        pivot.add(brand.group);
+      } else {
       const arm = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.055, 0.38),
           casing === 'retro_classic' ? chromeMat : (isCoach ? bodyMat : darkMat));
       arm.position.z = z > 0 ? 0.16 : -0.16;
@@ -4553,6 +4562,7 @@ function buildVehicle(rig, paint, cls) {
           new THREE.MeshStandardMaterial({ color: p.brk ? 0x1c1f24 : 0x222933 }));
       head.position.z = z > 0 ? 0.34 : -0.34;
       pivot.add(head);
+      }
       bodyRoot.add(pivot);
       vehParts.mirrors.push({ pivot, side: p.y > 0 ? 1 : -1, brk: p.brk });
     } else if (p.k === 'hold') {

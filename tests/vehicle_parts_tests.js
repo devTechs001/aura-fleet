@@ -249,10 +249,11 @@ for (const file of ['data/vehicles/mercedes_tourismo.json','demo/data/vehicles/m
  }
 }
 
-// Per-brand showroom kits: 5 items each, images resolve for the brand row.
+// Per-brand showroom kits: images resolve for the brand row (scania grew to
+// 9 with the slice-6 engineering set; MAN stays at 5 until its slice).
 for(const c of ['scania_touring','man_lions_coach']){
  const bk=P.brandShowroomKit(null,c);
- assert.equal(bk.length,5,'brand kit items '+c);
+ assert.equal(bk.length,c==='scania_touring'?9:5,'brand kit items '+c);
  for(const it of bk){assert.ok(it.id&&it.label,'brand kit fields '+c);}
 }
 // Brand reference photos on disk (scania + man directories).
@@ -314,6 +315,45 @@ const scDisplay=P.buildBrandDisplayCoach(THREE,P.makeMaterials(THREE,{}),'scania
 let hornInCoach=false;
 scDisplay.group.traverse(o=>{if(o.geometry&&o.geometry.type==='ConeGeometry')hornInCoach=true;});
 assert.ok(hornInCoach,'Scania display coach wears its roof horns');
+
+// ---------------------------------------------------------------------------
+// Scania engineering set (slice 6 — parts manufacturing): chassis, lamp
+// module, mirrors, windscreen, cockpit column, per-brand kit growth.
+// ---------------------------------------------------------------------------
+const chassis=P.buildScaniaChassis(THREE,mats,{L:11.0,W:2.55,wheelR:0.538});
+assertFinite(chassis.group,'scania chassis',120);
+let coils=0,cylC=0;
+chassis.group.traverse(o=>{
+ if(o.geometry&&o.geometry.type==='CylinderGeometry')cylC++;
+ if(o.geometry&&o.geometry.type==='CylinderGeometry'&&o.geometry.parameters?.radiusTop&&
+    o.geometry.parameters.radiusTop<0.14&&o.geometry.parameters.height>0.4&&o.geometry.parameters.height<0.5)coils++;
+});
+assert.ok(coils>=2,'AM700D coil springs ('+coils+')');
+assert.ok(cylC>=12,'chassis driveline + brake + air-line cylinders ('+cylC+')');
+// Chassis axle stations: front + drive + rear-steer tag (6x2*4).
+const chB=new THREE.Box3().setFromObject(chassis.group);
+assert.ok(chB.max.x-chB.min.x>7,'chassis spans the axle stations');
+const lampMod=P.buildScaniaLampModule(THREE,mats);
+assertFinite(lampMod,'scania lamp module');
+let rings=0;
+lampMod.traverse(o=>{if(o.geometry&&o.geometry.type==='TorusGeometry')rings++;});
+assert.ok(rings>=2,'twin bi-xenon projector rings');
+const scMir=P.buildScaniaMirrors(THREE,mats,{W:2.55});
+assertFinite(scMir.group,'scania mirrors');
+assert.ok(scMir.group.children.length>=10,'main + wide-angle + LED per side');
+const scWs=P.buildScaniaWindscreen(THREE,mats,{W:2.55,H:3.8});
+assertFinite(scWs.group,'scania windscreen module');
+let seals=0;
+scWs.group.traverse(o=>{if(o.material===mats.rubber)seals++;});
+assert.ok(seals>=2,'rubber seals on both A-pillars');
+const scCk2=P.buildScaniaCockpit(THREE,mats,{W:2.55});
+let stalks=0;
+scCk2.group.traverse(o=>{if(o.geometry&&o.geometry.type==='CylinderGeometry'&&o.geometry.parameters?.height<0.22)stalks++;});
+assert.ok(stalks>=2,'column stalks (indicator + wiper)');
+// Pack + kit wiring: scania grows to 9 kit items; others stay at 5.
+assert.equal(P.brandShowroomKit(null,'scania_touring').length,9,'scania kit: nose/cockpit/engine/wheel/underbody/chassis/lamps/mirrors/windscreen');
+assert.equal(P.brandShowroomKit(null,'man_lions_coach').length,5,'MAN kit unchanged');
+assert.ok(P.brandPacks.scania_touring.chassis,'scania pack exposes chassis');
 
 // ---------------------------------------------------------------------------
 // Divided windscreens (slice 4): Scania + MAN two-piece screens with the
