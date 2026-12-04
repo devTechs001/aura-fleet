@@ -553,3 +553,51 @@ AURA_TEST(bridge_exposes_crossings_gas_curves_sway) {
     const double sw = br.treeSway(0, br.wind01(), 0.5);
     EXPECT_TRUE(sw >= -0.30 && sw <= 0.30);
 }
+
+AURA_TEST(river_grade_affects_speed_and_bends_do_not_mute_sound) {
+    world::RiverPath r;
+    r.px={0,100,100}; r.py={0,0,100}; r.width=8; r.flowSpeed=0.5;
+    r.bedSlope=0.002;
+    const double slow=world::riverFlowSpeedAt(r,50,0,nullptr);
+    EXPECT_NEAR(slow,0.5,1e-9);
+    // Endpoints' midpoint (50,50) is not in this L-shaped channel.
+    EXPECT_NEAR(world::riverFlowNorm(r,nullptr),0.25,1e-9);
+    r.bedSlope=0.008;
+    EXPECT_NEAR(world::riverFlowSpeedAt(r,50,0,nullptr),2*slow,1e-9);
+    r.bedSlope=0.2;
+    EXPECT_NEAR(world::riverFlowSpeedAt(r,50,0,nullptr),2.5*slow,1e-9);
+}
+
+AURA_TEST(river_ambience_uses_nearest_bank_not_distant_fast_river) {
+    world::EnvironmentWorld env;
+    world::RiverPath near;
+    near.px={0,100}; near.py={0,0}; near.width=20; near.flowSpeed=0.2; near.bedSlope=0.002;
+    auto far=near; far.py={500,500}; far.flowSpeed=2.0;
+    env.rivers={near,far};
+    double distance=0, flow=0;
+    world::riverSoundAt(env,50,12,nullptr,distance,flow);
+    EXPECT_NEAR(distance,2.0,1e-9);
+    EXPECT_NEAR(flow,0.1,1e-9);
+    world::riverSoundAt(env,50,0,nullptr,distance,flow);
+    EXPECT_NEAR(distance,0.0,1e-9);
+    env.rivers.clear();
+    world::riverSoundAt(env,50,0,nullptr,distance,flow);
+    EXPECT_TRUE(distance>=1e9 && flow==0.0);
+}
+
+AURA_TEST(road_wear_roughness_is_bounded_repeatable_and_fades_at_edges) {
+    world::EnvironmentWorld env;
+    env.roadWear.push_back({0,10,90,0.8});
+    EXPECT_NEAR(world::roadWearHeightAt(env,0,10,0),0,1e-12);
+    EXPECT_NEAR(world::roadWearHeightAt(env,0,90,0),0,1e-12);
+    EXPECT_NEAR(world::roadWearHeightAt(env,1,30,0),0,1e-12);
+    double energy=0;
+    for (int i=0;i<800;++i) {
+        const double s=10+i*0.1, h=world::roadWearHeightAt(env,0,s,0.8);
+        EXPECT_TRUE(std::isfinite(h) && std::fabs(h)<=0.012);
+        EXPECT_NEAR(h,world::roadWearHeightAt(env,0,s,0.8),1e-12);
+        energy+=h*h;
+    }
+    EXPECT_TRUE(energy>0.001);
+    EXPECT_TRUE(std::fabs(world::roadWearHeightAt(env,0,10.001,0))<1e-7);
+}

@@ -20,7 +20,7 @@ struct AmbienceInputs {
     double snowAccum{0.0};
     double wind01{0.0};     // authored/scenario wind strength 0..1
     double darkness{0.0};   // 0 day .. 1 night (time-of-day variation)
-    double riverDist{1e9};  // m to nearest river
+    double riverDist{1e9};  // m to nearest bank (zero while inside channel)
     double riverFlow{0.5};  // normalized current strength 0..1
     double forestDist{1e9}; // m to nearest tree
     double cityDist{1e9};   // m to nearest building

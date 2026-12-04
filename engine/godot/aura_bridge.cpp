@@ -449,19 +449,30 @@ void SimLoopBridge::stepFrame(double frameDt) {
                         playerSlopeRad_ = 0.0;
                     }
                 }
-                // Sample the same authored hump profile at each tire location.
+                // Sample authored humps and radial pothole bowls at each tire location.
                 // The planar bridge uses kinematic wheels and a two-axle
                 // sprung-mass approximation, not the Jolt 6-DOF chassis.
                 roadWheelHeight_.fill(0.0);
-                double humpSlope[2] = {0.0, 0.0};
-                bool laneHasHump = false;
-                for (const auto& h : env_.speedHumps) if (h.lane == playerLane_) laneHasHump = true;
-                if (net_.laneCount() > 0 && laneHasHump) {
+                double roadProfileSlope[2] = {0.0, 0.0};
+                bool laneHasProfile = false;
+                double potholeDepth = 0.0;
+                for (const auto& h : env_.speedHumps) if (h.lane == playerLane_) laneHasProfile = true;
+                for (const auto& h : env_.potholes) if (h.lane == playerLane_) laneHasProfile = true;
+                for (const auto& w : env_.roadWear) if (w.lane == playerLane_) laneHasProfile = true;
+                if (net_.laneCount() > 0 && laneHasProfile) {
                     const auto center = net_.projectToLane(playerLane_, player_.x, player_.y);
                     bool nearby = false;
                     for (const auto& h : env_.speedHumps) {
                         if (h.lane == playerLane_ && std::fabs(center.s - h.s) <
                             h.length * 0.5 + std::max(playerParams_.a, playerParams_.b) + 4.0) nearby = true;
+                    }
+                    for (const auto& h : env_.potholes) {
+                        if (h.lane == playerLane_ && std::fabs(center.s - h.s) <
+                            h.r + std::max(playerParams_.a, playerParams_.b) + 4.0) nearby = true;
+                    }
+                    for (const auto& w : env_.roadWear) {
+                        const double margin = std::max(playerParams_.a, playerParams_.b) + 4.0;
+                        if (w.lane == playerLane_ && center.s >= w.s0-margin && center.s <= w.s1+margin) nearby = true;
                     }
                     if (nearby) {
                         const double co = std::cos(player_.yaw), si = std::sin(player_.yaw);
@@ -472,10 +483,16 @@ void SimLoopBridge::stepFrame(double frameDt) {
                             const auto p = net_.projectToLane(playerLane_, player_.x + along*co - across*si,
                                                               player_.y + along*si + across*co);
                             auto sample = [&](double station) {
-                                return world::speedHumpAt(env_, playerLane_, station, p.lateral, laneWidth);
+                                return world::speedHumpAt(env_, playerLane_, station, p.lateral, laneWidth) +
+                                       (std::fabs(p.lateral) <= laneWidth * 0.5 ?
+                                        world::potholeHeightAt(env_, playerLane_, station, p.lateral) +
+                                        world::roadWearHeightAt(env_, playerLane_, station, p.lateral) : 0.0);
                             };
                             roadWheelHeight_[ax*2 + side] = sample(p.s);
-                            humpSlope[ax] += 0.5 * (sample(p.s + 0.02) - sample(p.s - 0.02)) / 0.04 *
+                            if (std::fabs(p.lateral) <= laneWidth * 0.5)
+                                potholeDepth = std::max(potholeDepth, -world::potholeHeightAt(
+                                    env_, playerLane_, p.s, p.lateral));
+                            roadProfileSlope[ax] += 0.5 * (sample(p.s + 0.02) - sample(p.s - 0.02)) / 0.04 *
                                              std::cos(player_.yaw - p.heading);
                         }
                     }
@@ -488,7 +505,7 @@ void SimLoopBridge::stepFrame(double frameDt) {
                 player_.roadLoadDelta[0] = roadSuspension_.loadDelta[0];
                 player_.roadLoadDelta[1] = roadSuspension_.loadDelta[1];
                 const double wheelbase = playerParams_.a + playerParams_.b;
-                const double grade = (humpSlope[0] * playerParams_.b + humpSlope[1] * playerParams_.a) / wheelbase;
+                const double grade = (roadProfileSlope[0] * playerParams_.b + roadProfileSlope[1] * playerParams_.a) / wheelbase;
                 player_.slopeAngle = playerSlopeRad_ + std::atan(grade);
                 if (nearJoint && !jointContact_ && std::fabs(player_.u) > 1.5) {
                     const double jImp =
@@ -641,20 +658,17 @@ void SimLoopBridge::stepFrame(double frameDt) {
                         player_.rollResistScale +=
                             world::kWearRollBump * wr->severity;
                     }
-                    // Potholes (Phase 9): rural ride quality — edge-counted
-                    // hit, suspension jolt (camera shake), brief grip dip.
-                    const world::Pothole* ph =
-                        world::potholeAt(env_, playerLane_, proj.s);
-                    if (ph != nullptr) {
+                    // Tire contact, not a centerline-only trigger. Physical heave,
+                    // pitch and load transfer come from the suspension above;
+                    // this event supplies sound/camera feedback, not a second kick.
+                    if (potholeDepth > 0.001 && std::fabs(player_.u) > 0.2) {
                         if (!potholeContact_) {
                             ++potholeHits_;
                             potholeJolt_ = std::min(
-                                2.5, potholeJolt_ + 1.4 * ph->depth * 6.0);
-                            wheelBumpImpulse_ = std::min(1.5, wheelBumpImpulse_ +
-                                std::clamp(ph->depth * 6.0, 0.1, 0.8));
+                                2.5, potholeJolt_ + potholeDepth * std::min(8.4, std::fabs(player_.u) * 0.5));
                             audioEvents_.push_back(
                                 {"pothole_thud",
-                                 std::clamp(0.4 + ph->depth * 2.0, 0.4,
+                                 std::clamp(0.15 + potholeDepth * std::fabs(player_.u), 0.4,
                                             1.0)});
                             if (audioEvents_.size() > 32) {
                                 audioEvents_.erase(
@@ -1186,23 +1200,10 @@ void SimLoopBridge::stepFrame(double frameDt) {
         ai.snowAccum = weather_.snowAccum01;
         ai.wind01 = weather_.wind01;
         ai.darkness = sky_.darkness;
-        ai.riverDist = world::nearestRiverDist(env_, player_.x, player_.y);
+        world::riverSoundAt(env_, player_.x, player_.y, &terrain_, ai.riverDist, ai.riverFlow);
         ai.forestDist = world::nearestTreeDist(env_, player_.x, player_.y);
         ai.cityDist = world::nearestBuildingDist(env_, player_.x, player_.y);
         ai.marketDist = world::nearestMarketDist(env_, player_.x, player_.y);
-        // Nearest river's flow character (the player's own current when
-        // actually in the water is already recorded by the substep).
-        ai.riverFlow = playerRiverFlow_;
-        if (ai.riverDist > 5.0) {
-            ai.riverFlow = 0.0;
-            for (const world::RiverPath& r : env_.rivers) {
-                const double d = world::riverDistance(r, player_.x, player_.y);
-                if (d >= 0.0) {
-                    ai.riverFlow =
-                        std::max(ai.riverFlow, world::riverFlowNorm(r, &terrain_));
-                }
-            }
-        }
         ambience_ = world::computeAmbience(ai);
     }
     playerInputs_ = sim::VehicleInputs{};
@@ -1740,6 +1741,18 @@ double SimLoopBridge::riverFlood(int river) const {
     return env_.rivers[static_cast<std::size_t>(river)].flood01;
 }
 
+double SimLoopBridge::riverCurrentSpeed(int river) const {
+    if (river < 0 || river >= riverCount()) return 0.0;
+    const auto& r = env_.rivers[static_cast<std::size_t>(river)];
+    const auto n = std::min(r.px.size(), r.py.size());
+    for (std::size_t i=1; i<n; ++i) {
+        if (std::hypot(r.px[i]-r.px[i-1],r.py[i]-r.py[i-1]) <= 1e-6) continue;
+        return world::riverFlowSpeedAt(r,(r.px[i]+r.px[i-1])*0.5,
+                                      (r.py[i]+r.py[i-1])*0.5,&terrain_);
+    }
+    return 0.0;
+}
+
 double SimLoopBridge::riverFlowNorm(int river) const {
     if (river < 0 || river >= static_cast<int>(env_.rivers.size())) return 0.0;
     return world::riverFlowNorm(env_.rivers[static_cast<std::size_t>(river)],
@@ -1988,6 +2001,11 @@ void SimLoopBridge::potholePose(int i, double& x, double& y) const {
     const world::LaneSample smp = net_.sampleLane(p.lane, p.s);
     x = smp.x;
     y = smp.y;
+}
+
+double SimLoopBridge::potholeDepth(int i) const {
+    if (i < 0 || i >= potholeCount()) return 0.0;
+    return env_.potholes[static_cast<std::size_t>(i)].depth;
 }
 
 double SimLoopBridge::potholeRadius(int i) const {

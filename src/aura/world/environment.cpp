@@ -88,33 +88,31 @@ bool nearestRiverTangent(const RiverPath& r, double x, double y, double& tx,
     return found;
 }
 
+// Manning-inspired relative response, not a shallow-water/volume solver.
+// A fixed reference grade is essential: dividing slope by itself cancels it.
+double effectiveRiverSpeed(const RiverPath& r, const TerrainField* terrain) {
+    double slope = r.bedSlope;
+    if (!(slope > 0.0) && terrain && terrain->valid())
+        slope = terrain->slopeAlongPolyline(r.px, r.py);
+    if (!(slope > 0.0) || !std::isfinite(slope)) slope = 0.002;
+    const double flood = std::isfinite(r.flood01) ? std::clamp(r.flood01, 0.0, 1.0) : 0.0;
+    const double factor = std::pow(1.0 + 0.8 * flood, 2.0 / 3.0) * std::sqrt(slope / 0.002);
+    return std::isfinite(r.flowSpeed) ? std::max(0.0, r.flowSpeed) * std::clamp(factor, 0.5, 2.5) : 0.0;
+}
 } // namespace
 
 bool riverFlowAt(const RiverPath& r, double x, double y,
                  const TerrainField* terrain, double& vx, double& vy,
                  double& depthM) {
-    vx = vy = 0.0;
+    vx = vy = depthM = 0.0;
     if (!riverAt(r, x, y)) return false;
-    double tx = 0.0, ty = 0.0;
-    if (!nearestRiverTangent(r, x, y, tx, ty)) return false;
-
-    // Manning-style velocity scaling: V = V0 * (h/h0)^(2/3) * sqrt(S/S0).
-    // h includes flood rise; S is the authored bed slope, or the terrain
-    // slope along the river when no bed slope was authored.
-    const double h0 = std::max(0.2, r.depth);
-    depthM = h0 * (1.0 + 0.8 * r.flood01);
-    double slope = r.bedSlope;
-    if (slope <= 0.0 && terrain != nullptr && terrain->valid()) {
-        slope = terrain->slopeAlongPolyline(r.px, r.py);
-    }
-    const double slope0 = std::max(1e-4, slope);
-    const double factor = std::pow(depthM / h0, 2.0 / 3.0) *
-                          std::sqrt(slope / slope0);
-    const double speed = r.flowSpeed *
-                         std::clamp(factor, 0.5, 2.5) *
-                         (1.0 + 0.25 * r.flood01);
-    vx = tx * speed;
-    vy = ty * speed;
+    // Reuse the nearest non-degenerate segment tangent, including at bends.
+    double dx = 0.0, dy = 0.0;
+    if (!nearestRiverTangent(r, x, y, dx, dy)) return false;
+    const double speed = effectiveRiverSpeed(r, terrain);
+    vx = dx * speed;
+    vy = dy * speed;
+    depthM = std::max(0.05, r.depth) * (1.0 + 0.8 * std::clamp(r.flood01, 0.0, 1.0));
     return true;
 }
 
@@ -136,12 +134,28 @@ void stepRiverFlood(EnvironmentWorld& env, double rain01, double dt) {
 }
 
 double riverFlowNorm(const RiverPath& r, const TerrainField* terrain) {
-    // Reference current strength: flow speed at the midpoint, normalized.
-    if (r.px.empty() || r.py.empty()) return 0.0;
-    const double mx = 0.5 * (r.px.front() + r.px.back());
-    const double my = 0.5 * (r.py.front() + r.py.back());
-    const double spd = riverFlowSpeedAt(r, mx, my, terrain);
-    return std::clamp(spd / 2.0, 0.0, 1.0);
+    // Current magnitude is uniform along this authored channel. Sampling the
+    // endpoint midpoint fails on curved rivers where that point is on land.
+    const std::size_t n = std::min(r.px.size(), r.py.size());
+    for (std::size_t i = 1; i < n; ++i)
+        if (std::hypot(r.px[i]-r.px[i-1], r.py[i]-r.py[i-1]) > 1e-6)
+            return std::clamp(effectiveRiverSpeed(r, terrain) / 2.0, 0.0, 1.0);
+    return 0.0;
+}
+
+void riverSoundAt(const EnvironmentWorld& env, double x, double y,
+                  const TerrainField* terrain, double& bankDist, double& flow01) {
+    bankDist = 1e9;
+    flow01 = 0.0;
+    for (const auto& r : env.rivers) {
+        const double d = riverDistance(r, x, y);
+        if (d < 0.0) continue;
+        const double bank = std::max(0.0, d - std::max(0.0, r.width) * 0.5);
+        if (bank < bankDist) {
+            bankDist = bank;
+            flow01 = riverFlowNorm(r, terrain);
+        }
+    }
 }
 
 double nearestRiverDist(const EnvironmentWorld& env, double x, double y) {
@@ -188,23 +202,11 @@ double nearestMarketDist(const EnvironmentWorld& env, double x, double y) {
 bool riverCurrentAt(const RiverPath& r, double x, double y, double& vx, double& vy) {
     vx = vy = 0.0;
     if (!riverAt(r, x, y)) return false;
-    double best = 1e300;
-    bool found = false;
-    const std::size_t count = std::min(r.px.size(), r.py.size());
-    for (std::size_t i = 0; i + 1 < count; ++i) {
-        const double dx = r.px[i+1]-r.px[i], dy = r.py[i+1]-r.py[i];
-        const double len2 = dx*dx + dy*dy;
-        if (len2 < 1e-12) continue;
-        const double t = std::clamp(((x-r.px[i])*dx + (y-r.py[i])*dy)/len2, 0.0, 1.0);
-        const double ex = x-r.px[i]-t*dx, ey = y-r.py[i]-t*dy;
-        const double d2 = ex*ex + ey*ey;
-        if (d2 < best) {
-            best = d2; found = true;
-            const double invLen = 1.0 / std::sqrt(len2);
-            vx = dx * invLen * r.flowSpeed; vy = dy * invLen * r.flowSpeed;
-        }
-    }
-    return found;
+    double tx=0.0, ty=0.0;
+    if (!nearestRiverTangent(r,x,y,tx,ty)) return false;
+    vx = tx * r.flowSpeed;
+    vy = ty * r.flowSpeed;
+    return true;
 }
 
 void applyRiverDrag(double& vx, double& vy, double cx, double cy, double rate, double dt) {
@@ -268,6 +270,21 @@ const Site* siteAt(const EnvironmentWorld& env, int lane, double s) {
         if (st.lane == lane && s >= st.s0 && s <= st.s1) return &st;
     }
     return nullptr;
+}
+
+double roadWearHeightAt(const EnvironmentWorld& env, int lane, double s, double lateral) {
+    double height = 0.0;
+    for (const auto& w : env.roadWear) {
+        if (w.lane != lane || s <= w.s0 || s >= w.s1) continue;
+        const double edge = std::min({1.0, (s-w.s0)/3.0, (w.s1-s)/3.0});
+        const double fade = edge*edge*(3.0-2.0*edge);
+        // Band-limited synthetic roughness, not surveyed pavement or a
+        // crack-as-hole model. Same road position always gives same height.
+        const double wave = 0.65*std::sin(s*2.1 + lateral*0.7) +
+                            0.35*std::sin(s*4.7 - lateral*1.3);
+        height += 0.012*std::clamp(w.severity,0.0,1.0)*fade*wave;
+    }
+    return std::clamp(height,-0.025,0.025);
 }
 
 const RoadWear* wearAt(const EnvironmentWorld& env, int lane, double s) {
@@ -378,6 +395,18 @@ void computeCurves(const RoadNetwork& net, EnvironmentWorld& out) {
             }
         }
     }
+}
+
+double potholeHeightAt(const EnvironmentWorld& env, int lane, double s, double lateral) {
+    double height = 0.0;
+    for (const auto& p : env.potholes) {
+        if (p.lane != lane || !(p.r > 0.0) || !(p.depth > 0.0)) continue;
+        const double distance = std::hypot(s - p.s, lateral);
+        if (distance >= p.r) continue;
+        // Zero gradient at both center and rim; bounded overlap (deepest bowl).
+        height = std::min(height, -p.depth * 0.5 * (1.0 + std::cos(3.141592653589793 * distance / p.r)));
+    }
+    return height;
 }
 
 const Pothole* potholeAt(const EnvironmentWorld& env, int lane,
@@ -684,6 +713,12 @@ bool loadEnvironment(const std::filesystem::path& path,
                     p.depth = pj.value("depth", 0.12);
                     if (p.lane >= 0 &&
                         p.lane < static_cast<int>(net.lanes.size())) {
+                        if (!std::isfinite(p.s) || !std::isfinite(p.r) || !std::isfinite(p.depth) ||
+                            p.s < 0.0 || p.s > net.lane(p.lane).length || p.r <= 0.0 || p.r > 10.0 ||
+                            p.depth <= 0.0 || p.depth > 0.5) {
+                            error = "pothole needs a valid station, radius (0,10] m and depth (0,0.5] m";
+                            return false;
+                        }
                         out.potholes.push_back(p);
                     }
                 }

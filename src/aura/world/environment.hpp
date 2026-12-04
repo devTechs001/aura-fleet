@@ -111,13 +111,13 @@ struct Ford {
 struct Pothole {
     int lane{-1};
     double s{0.0};      // arclength position on the lane
-    double r{2.0};      // influence radius (drive-through window)
-    double depth{0.12}; // jolt strength
+    double r{2.0};      // bowl radius [m], centered on lane
+    double depth{0.12}; // maximum bowl depth [m]
 };
 
 // Regional road wear / tears (environment master plan §3.1): a continuous
 // degradation zone along a lane — rutting, cracking, raveling. Distinct
-// from potholes (discrete jolts) and construction sites (gravel dip):
+// from potholes (radial depressions) and construction sites (gravel dip):
 // wear lowers grip and rolling smoothness over the whole window and gives
 // the shell its cracked/rutted texture factor.
 struct RoadWear {
@@ -241,12 +241,18 @@ const MudPatch* mudAt(const EnvironmentWorld& env, double x, double y);
 const Ford* fordAt(const EnvironmentWorld& env, int lane, double s);
 
 // Pothole probe: nearest pothole within its radius window, else nullptr.
+// Smooth radial depression; lateral is measured from the lane center [m].
+double potholeHeightAt(const EnvironmentWorld& env, int lane, double s, double lateral);
+
 const Pothole* potholeAt(const EnvironmentWorld& env, int lane, double s);
 
 // Roadworks probe: inside an active works window, else nullptr.
 const Site* siteAt(const EnvironmentWorld& env, int lane, double s);
 
 // Regional wear probe: nearest wear zone covering (lane, s), else nullptr.
+// Provisional, deterministic centimeter-scale roughness, smoothly faded at ends.
+double roadWearHeightAt(const EnvironmentWorld& env, int lane, double s, double lateral);
+
 const RoadWear* wearAt(const EnvironmentWorld& env, int lane, double s);
 
 // Crossing probe: true when (lane, s) is inside an authored crossing window.
@@ -314,7 +320,8 @@ bool riverAt(const RiverPath& r, double x, double y);
 // Flowage physics (environment master plan 1.2): effective current at a
 // point. Direction is the nearest segment tangent; magnitude is the
 // authored flow speed scaled by a Manning-style depth/slope factor
-// V = V0 * (h/h0)^(2/3) * sqrt(S/S0), clamped. When terrain is supplied and
+// V = V0 * (h/h0)^(2/3) * sqrt(S/0.002), clamped.
+// V0 is the game reference speed at a 0.2% grade, not a measured discharge. When terrain is supplied and
 // the river has no authored bed slope, S is the terrain slope along the
 // river polyline. depthM is the local depth including flood rise.
 bool riverFlowAt(const RiverPath& r, double x, double y,
@@ -331,6 +338,10 @@ void stepRiverFlood(EnvironmentWorld& env, double rain01, double dt);
 
 // Normalized current strength 0..1 for audio/shell (speed / 2 m/s).
 double riverFlowNorm(const RiverPath& r, const TerrainField* terrain);
+
+// Nearest bank and that river's current, never a distant river's maximum.
+void riverSoundAt(const EnvironmentWorld& env, double x, double y,
+                  const TerrainField* terrain, double& bankDist, double& flow01);
 
 // Proximity helpers (ambience inputs; environment master plan section 4):
 // distance to the nearest environment feature from a world point, or 1e9.
