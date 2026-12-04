@@ -1508,6 +1508,12 @@ double SimLoopBridge::liveryPrice(int i) const {
     return liveries_[static_cast<std::size_t>(i)].price;
 }
 
+int SimLoopBridge::liveryColorAt(int i, int channel) const {
+    if (i < 0 || i >= static_cast<int>(liveries_.size()) || channel < 0 || channel >= 3)
+        return 0;
+    return liveries_[static_cast<std::size_t>(i)].rgb[channel];
+}
+
 const char* SimLoopBridge::liveryPatternAt(int i) const {
     if (i < 0 || i >= static_cast<int>(liveries_.size())) return "stripe";
     return liveries_[static_cast<std::size_t>(i)].pattern.c_str();

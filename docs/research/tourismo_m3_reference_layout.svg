@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 620" role="img" aria-labelledby="title desc">
+<title id="title">Tourismo M/3 nominal datum schematic</title>
+<desc id="desc">Schematic with rear to front positions 0, 2.785, 4.135, 10.225 and 13.115 metres, plus overall height and centre aisle height. Not a body outline or fabrication drawing.</desc>
+<defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto-start-reverse"><path d="M8 0L0 4L8 8" fill="#345267"/></marker></defs>
+<rect width="1160" height="620" fill="#f6f9fa"/>
+<g font-family="Arial,sans-serif" fill="#18364a">
+<text x="52" y="45" font-size="25" font-weight="bold">Tourismo M/3 · nominal datum schematic</text>
+<text x="52" y="70" font-size="15">13.115 m body · rear at left, front at right · not an OEM drawing or body shape</text>
+<!-- Schematic datum rectangle, 72 pixels per metre, not a representation of external panels. -->
+<rect x="100" y="95.04" width="944.28" height="264.96" fill="#e5f0f3" stroke="#829da9" stroke-width="2" stroke-dasharray="8 6"/>
+<line x1="100" y1="261.36" x2="1044.28" y2="261.36" stroke="#168477" stroke-width="2" stroke-dasharray="9 5"/>
+<text x="112" y="249" font-size="15" fill="#126b60">Centre aisle datum: 1.370 m above road</text>
+<line x1="80" y1="360" x2="1068" y2="360" stroke="#304956" stroke-width="3"/>
+<text x="1049" y="382" font-size="14">Road</text>
+<!-- Circles are datum markers, not wheel drawings. -->
+<g fill="#ffffff" stroke="#126f7f" stroke-width="3">
+<circle cx="300.52" cy="322.43" r="10"/><circle cx="397.72" cy="322.43" r="10"/><circle cx="836.2" cy="322.43" r="10"/>
+</g>
+<g stroke="#8da4ad" stroke-width="1.5" stroke-dasharray="4 4">
+<line x1="100" y1="90" x2="100" y2="478"/><line x1="300.52" y1="300" x2="300.52" y2="478"/><line x1="397.72" y1="300" x2="397.72" y2="478"/><line x1="836.2" y1="300" x2="836.2" y2="478"/><line x1="1044.28" y1="90" x2="1044.28" y2="478"/>
+</g>
+<g font-size="15" text-anchor="middle">
+<text x="100" y="403">Rear end</text><text x="300.52" y="403">Trailing</text><text x="397.72" y="423">Drive</text><text x="836.2" y="403">Front axle</text><text x="1044.28" y="403">Front end</text>
+<text x="200.26" y="450">2.785 m</text><text x="349.12" y="450">1.350 m</text><text x="616.96" y="450">6.090 m</text><text x="940.24" y="450">2.890 m</text>
+<text x="572.14" y="510" font-weight="bold">Overall body length: 13.115 m</text>
+</g>
+<g stroke="#345267" stroke-width="1.5" marker-start="url(#arrow)" marker-end="url(#arrow)">
+<line x1="100" y1="463" x2="300.52" y2="463"/><line x1="300.52" y1="463" x2="397.72" y2="463"/><line x1="397.72" y1="463" x2="836.2" y2="463"/><line x1="836.2" y1="463" x2="1044.28" y2="463"/><line x1="100" y1="490" x2="1044.28" y2="490"/>
+<line x1="65" y1="95.04" x2="65" y2="360"/>
+</g>
+<text x="53" y="230" font-size="15" text-anchor="middle" transform="rotate(-90 53 230)">Height ~3.680 m incl. A/C</text>
+<text x="52" y="554" font-size="15">Body width: 2.550 m · Nominal tyre: 295/80 R 22.5 · axle markers are not tyre outlines</text>
+<text x="52" y="580" font-size="14" fill="#536c78">Source: Mercedes-Benz Tourismo facts sheet and 2018 technical brochure; see accompanying research notes.</text>
+</g></svg>

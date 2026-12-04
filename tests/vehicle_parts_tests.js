@@ -25,6 +25,25 @@ const mats=P.makeMaterials(THREE,{});
 assert.ok(Object.keys(mats).length>=18,'material kit');
 const dims={L:13.115,W:2.55,H:3.68};
 
+// Mercedes framework is an independent conceptual assembly, with separately
+// inspectable rear/centre/front sections inside the published envelope.
+const frame=P.buildTourismoFrameStudy(THREE,mats,dims);
+assert.equal(frame.group.userData.type,'tourismoFrameStudy');
+assert.equal(frame.group.userData.visualOnly,true);
+assert.equal(frame.floorY,1.37);
+assert.deepEqual(frame.sections.map(s=>s.userData.section),['rear','centre','front']);
+assert.ok(frame.sections.every(s=>s.userData.visualOnly&&s.children.length>0));
+assertFinite(frame.group,'Mercedes frame study',160);
+let floorCross=0,hoops=0;
+frame.group.traverse(o=>{if(o.userData.type==='tourismoFrameFloor')floorCross++;if(o.userData.type==='tourismoFrameHoop')hoops++;});
+assert.equal(floorCross,7,'conceptual rings share a continuous floor datum');
+assert.ok(hoops>30,'ring studies have side and roof members');
+frame.group.updateMatrixWorld(true);
+const bounds=new THREE.Box3().setFromObject(frame.group);
+assert.ok(bounds.max.x<=dims.L/2&&bounds.min.x>=-dims.L/2,'frame fits length envelope');
+assert.ok(bounds.max.z<=dims.W/2&&bounds.min.z>=-dims.W/2,'frame fits width envelope');
+assert.ok(bounds.min.y>=0&&bounds.max.y<dims.H,'frame fits height envelope');
+
 // Front fascia: raked windscreen, star badge, headlamps, wiper pivots.
 const nose=P.buildFrontNose(THREE,mats,dims);
 assertFinite(nose.group,'front nose');
@@ -32,9 +51,43 @@ assert.equal(nose.wipers.length,2);
 assert.ok(nose.noseLen>1.5&&nose.noseLen<2.6);
 let hasStar=false,hasGlass=false;
 nose.group.traverse(o=>{if(o.geometry&&o.geometry.type==='TorusGeometry')hasStar=true;});
-nose.group.traverse(o=>{if(o.material===mats.glass)hasGlass=true;});
+nose.group.traverse(o=>{if(o.userData.type==='tourismoWindscreen'&&o.material.transparent)hasGlass=true;});
 assert.ok(hasStar,'chrome star badge present');
 assert.ok(hasGlass,'windscreen glass present');
+assert.equal(nose.windscreen.userData.type,'tourismoWindscreen');
+assert.notEqual(nose.windscreen.material,mats.glass,'independent cockpit opacity');
+assert.equal(nose.windscreen.material.side,THREE.DoubleSide,'visible from cockpit');
+const screenPos=nose.windscreen.geometry.attributes.position;
+const bottom=6,top=5*13+6;
+assert.ok(screenPos.getY(top)>dims.H-0.2,'screen reaches the roof');
+assert.ok(screenPos.getX(top)<screenPos.getX(bottom),'screen top rakes rearward');
+assert.ok(screenPos.getX(6)>screenPos.getX(0),'screen has a curved front');
+assert.ok(nose.windscreen.geometry.attributes.normal.getX(6)>0.9,'outward-facing glass');
+assert.ok(nose.group.children.some(o=>o.userData.type==='tourismoScreenSeal'));
+
+// Grille and headlamp surfaces must sit in front of the painted fascia;
+// otherwise they disappear behind the mid-panel when seen from the front.
+const grille=nose.group.children.find(o=>o.userData.type==='tourismoGrille');
+const blades=nose.group.children.filter(o=>o.userData.type==='tourismoGrilleBlade');
+const lampCases=nose.group.children.filter(o=>o.userData.type==='tourismoLampCase');
+assert.ok(grille&&grille.material===mats.grilleDark,'dark contoured grille');
+assert.equal(blades.length,2,'two bright grille blades');
+assert.equal(lampCases.length,2,'two lamp cases');
+assert.ok(grille.position.x>dims.L/2-0.18,'grille visible in front of fascia');
+for(const lamp of lampCases) assert.ok(lamp.position.x>dims.L/2-0.18,'lamp visible in front of fascia');
+assert.equal(nose.group.children.filter(o=>o.userData.type==='tourismoLampSignature').length,4,'bent lamp signatures');
+
+
+// Tourismo-specific body finish is shared by the drive and the showroom.
+const side=P.buildTourismoSideDetail(THREE,mats,dims);
+assertFinite(side.group,'Tourismo side finish');
+assert.equal(side.group.userData.type,'tourismoSideDetail');
+assert.equal(side.group.children.filter(c=>c.userData.type==='cargoHandle').length,8);
+assert.ok(side.group.children.every(c=>Math.abs(c.position.z)>dims.W/2));
+const driveSource=fs.readFileSync(path.join(__dirname,'..','tools','web_preview3d.html'),'utf8');
+assert.ok(driveSource.includes('AuraVehicleParts.buildTourismoSideDetail'));
+assert.ok(driveSource.includes('vehParts.windscreen = nose.windscreen'),'drive uses the shared nose');
+assert.ok(driveSource.includes('vehParts.wipers.push(...nose.wipers)'),'nose wipers are animated');
 
 // Rear module: tail lamps + louvres; roof: dome + pod.
 assertFinite(P.buildRearModule(THREE,mats,dims).group,'rear module');
@@ -92,7 +145,7 @@ assert.equal(packs.mercedes_tourismo.exhaustNote,0.85);
 assert.ok(packs.scania_touring.exhaustNote<packs.man_lions_coach.exhaustNote,'DC13 deeper than D2676');
 assert.ok(packs.man_lions_coach.exhaustNote<packs.mercedes_tourismo.exhaustNote,'D2676 deeper than OM470');
 assert.equal(packs.scania_touring.wheelR,0.538,'Scania 315/80 R 22.5 (1.0755 m dia)');
-assert.equal(packs.mercedes_tourismo.wheelR,0.522,'295/80 R 22.5');
+assert.equal(packs.mercedes_tourismo.wheelR,0.52175,'nominal 295/80 R 22.5 radius');
 
 const bDims={L:13.1,W:2.55,H:3.95};
 // Scania nose: black mask + LED DRL blades + xenon projectors, 2 wipers.
@@ -147,6 +200,36 @@ for(const c of Object.keys(packs)){
  assertFinite(coach.group,'display coach '+c,600);
  assert.ok(coach.group.children.length>=8,'display coach assembled ('+c+')');
 }
+// M/3 axle layout is anchored to the manufacturer's overhang and wheelbases.
+const m3=P.tourismoAxlePositions(13.115);
+assert.ok(Math.abs(m3.front-3.6675)<1e-9);
+assert.ok(Math.abs(m3.drive-(-2.4225))<1e-9);
+assert.ok(Math.abs(m3.tag-(-3.7725))<1e-9);
+const mbDisplay=P.buildBrandDisplayCoach(THREE,P.makeMaterials(THREE,{}),'mercedes_tourismo',dims);
+const displayWheels=mbDisplay.group.children.filter(o=>o.userData.type==='displayAxleWheel');
+assert.equal(displayWheels.length,6);
+for (const [role,x] of Object.entries(m3)) {
+ const wheels=displayWheels.filter(o=>o.userData.axle===role);
+ assert.equal(wheels.length,2,role+' display pair');
+ for(const w of wheels){
+  assert.ok(Math.abs(w.position.x-x)<1e-9,role+' axle position');
+  assert.ok(Math.abs(Math.abs(w.rotation.y)-Math.PI/2)<1e-9,'wheel axle is lateral');
+  assert.ok(Math.abs(w.position.z)+0.15>dims.W/2,'wheel face visible outside the placeholder shell');
+ }
+}
+for (const file of ['data/vehicles/mercedes_tourismo.json','demo/data/vehicles/mercedes_tourismo.json']) {
+ const rig=JSON.parse(fs.readFileSync(path.join(__dirname,'..',file),'utf8')).body.rig;
+ assert.equal(rig.shell.length,13.115,file+' length');
+ for(const [role,x] of [['front',10.225],['rear',4.135],['tag',2.785]]) {
+  const wheels=rig.parts.filter(p=>p.kind==='wheel'&&p.name.startsWith('wheel_'+role+'_'));
+  assert.equal(wheels.length,2,file+' '+role+' pair');
+  for(const w of wheels){
+   assert.ok(Math.abs(w.x-x)<1e-9,file+' '+role+' position');
+   assert.ok(Math.abs(w.y)+w.w/2>rig.shell.width/2,'wheel face outside placeholder shell');
+  }
+ }
+}
+
 // Per-brand showroom kits: 5 items each, images resolve for the brand row.
 for(const c of ['scania_touring','man_lions_coach']){
  const bk=P.brandShowroomKit(null,c);

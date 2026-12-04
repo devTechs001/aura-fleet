@@ -8,9 +8,15 @@ a time")._
 This file pins the **real-world engineering facts** behind the AuraFleet
 manufacturing system (`src/aura/rt/manufacturing.*`,
 `data/manufacturing/reference_specs.json`, the `/workshop` production wing).
-Every numeric gate in the production line traces to a source below. Facts
+Published reference figures are linked below; several gate thresholds and simulated measurements are engineering assumptions or proxies, not sourced measurements. Facts
 without a verified source are **not encoded** — their gates fall back to
 internal-consistency checks and are marked `0`/"unpublished" in the data.
+
+For the current Mercedes-only work, see the focused [M/3 layout and build
+research](tourismo_m3_layout_and_build.md), including the sourced axle datum
+schematic, drawing availability, known project discrepancies and a staged
+part-by-part plan. The procedural vehicle and factory workflow are not OEM
+builds or evidence of real-world certification.
 
 ## 1. Production vehicle 001 — Mercedes-Benz Tourismo M/3 (16 RHD)
 
@@ -41,17 +47,29 @@ figures (Mercedes-Benz Buses facts sheet and technical brochure):
 | Doors | 2 outward-swinging; door 1 internal width 770 mm | S2, S3 |
 | Kerb weight (16 RHD, dealer-listed) | 13,698 kg | S4 (dealer listing — weaker source, flagged) |
 
-**Physics-data correction applied:** the sim JSON previously carried a 6.8 m
-CG wheelbase and a 37.24° max steer angle. On the verified 6.09 m front→drive
-wheelbase, the 21.428 m turning circle gives a max road-wheel angle of
-atan(6.09 / 10.714) ≈ **29.6°** — the JSON now uses the real geometry
-(wheelbase 6.09 m, front static-load share preserved, yaw inertia rescaled
-with wheelbase², tyre radius 0.5218 m from the 295/80 R 22.5 size).
+**Version and calibration note (checked 2026-12-04):** The current
+[Mercedes-Benz UK facts page](https://www.mercedes-benz-bus.com/gb/en/models/tourismo-rhd/facts-tourismo-rhd.html)
+confirms the dimensions, tyre size, OM 470 ratings and actively steered tag
+axle above, but lists ZF TraXon 2 Coach / EcoLife transmissions rather than
+GO 250-8. The simulated GO 250-8 configuration is a historical variant, not a
+claim about the current specification. A contemporary Mercedes press account
+of the [Tourismo M (2017)](https://media.daimler.com/marsMediaSite/en/instance/ko/Vehicle-profile-Mercedes-Benz-Tourismo-M.xhtml?oid=19885023)
+lists the 315 kW/2,100 Nm OM 470 with GO 250-8. The simulated 335 kW/2,200 Nm
+and GO 250-8 combination needs a source confirming that exact combination;
+do not treat it as an authenticated individual vehicle configuration.
+
+The simulator's 29.6° steering parameter is an **effective bicycle-model
+tuning value**, derived by matching the published turning-circle diameter.
+The current manufacturer sheet separately lists a maximum front wheel angle of
+54° and an actively steered tag. The bicycle model cannot reproduce the
+vehicle's swept envelope or multi-axle steering geometry, and its effective
+angle is not the actual road-wheel lock. Tyre radius is calculated from the
+nominal tyre marking, not a measured loaded rolling radius.
 
 ### Derived engineering checks (encoded as gates)
 
 - **Steering geometry:** minimum turning radius from the planar model,
-  `r = W / tan(δmax)`, must reproduce the published 21.428 m circle.
+  `r = W / tan(δmax)`, is tuned to the published 21.428 m circle; this is not a validation of real steering geometry.
 - **Tyre size:** 295/80 R 22.5 ⇒ outer diameter 0.5715 + 2·(0.295·0.80) =
   1.0435 m (rim 22.5 in = 0.5715 m; sidewall 0.236 m).
 - **Engine identity:** peak torque 2,200 Nm at 1,100 rpm; peak power

@@ -42,6 +42,23 @@ AURA_TEST(coach_rig_parses_bus_layout) {
     EXPECT_TRUE(air1 && air2);
 }
 
+AURA_TEST(tourismo_m3_has_six_visual_wheels_at_published_axle_datums) {
+    rt::VehicleDef def;
+    std::string err;
+    EXPECT_TRUE(rt::loadVehicleDef(
+        rt::paths::resolveData("vehicles/mercedes_tourismo.json"), def, err));
+    EXPECT_NEAR(def.rig.length, 13.115, 1e-9);
+    EXPECT_TRUE(def.rig.countKind(world::RigKind::Wheel) == 6);
+    int front = 0, drive = 0, tag = 0;
+    for (const world::RigPart& p : def.rig.parts) {
+        if (p.kind != world::RigKind::Wheel) continue;
+        if (p.name.find("wheel_front_") == 0) { ++front; EXPECT_NEAR(p.x, 10.225, 1e-9); }
+        else if (p.name.find("wheel_rear_") == 0) { ++drive; EXPECT_NEAR(p.x, 4.135, 1e-9); }
+        else if (p.name.find("wheel_tag_") == 0) { ++tag; EXPECT_NEAR(p.x, 2.785, 1e-9); }
+    }
+    EXPECT_TRUE(front == 2 && drive == 2 && tag == 2);
+}
+
 AURA_TEST(rig_attachment_points_inside_shell) {
     rt::VehicleDef def;
     std::string err;

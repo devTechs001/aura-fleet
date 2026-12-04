@@ -14,7 +14,7 @@
  // `aura_sim_cli manufacture`) and its researched reference data; the step
  // list below is the exact plan the engine runs, one piece at a time.
  const productionSteps=Object.freeze([
-  {kind:'component',id:'chassis_frame',facility:'chassis',station:'Chassis line',title:'01 / Chassis & frame',detail:'Laser-cut rails and crossmembers welded in the mixed-model jig; wheelbase, tag spacing and turning circle verified against the drawing.'},
+  {kind:'component',id:'chassis_frame',facility:'chassis',station:'Chassis line',title:'01 / Chassis & frame',detail:'Inspect the original Mercedes M/3 framework study on the chassis line. Envelope and aisle height are reference datums; members and joints are illustrative, not OEM dimensions or a physical weld.'},
   {kind:'component',id:'body_shell',facility:'bodyshop',station:'U-shaped body shop',title:'02 / Body shell',detail:'Front, rear, side and roof sections welded through the four U-line stations; parts inventory and seat count verified.'},
   {kind:'component',id:'engine',facility:'dyno',station:'Dyno cell',title:'03 / Engine (dyno)',detail:'Virtual dynamometer sweep: peak torque and power vs the rated figures; firing frequency mapped for the audio engine.'},
   {kind:'component',id:'gearbox',facility:'dyno',station:'Transmission bench',title:'04 / Gearbox',detail:'Ratio count, final drive, reverse ratio and the governed top-speed estimate verified on the bench.'},
@@ -50,25 +50,50 @@
   {id:'dark',title:'Dark room & rain chamber',stepIds:['t_darkroom','t_rain'],position:[100,2.2,26]},
   {id:'testtrack',title:'Rattle track & QA gate',stepIds:['t_rattle','t_vision','t_road'],position:[108,2.2,38]}
  ]);
- // Strictly sequential gates: one piece at a time, then marriages, then
- // acceptance - exactly like the C++ ProductionOrder.
- function createProductionSession(){
-  const done=new Set();
+ // Commission the already modelled facilities in order. This is a session
+ // checklist, not physical construction or a saved career upgrade.
+ function createGarageSession(){
+  let count=0;
   return {
+   count:()=>count,
+   ready:()=>count===productionStations.length,
+   next:()=>productionStations[count]||null,
+   commission(id){
+    if(!productionStations[count]||productionStations[count].id!==id)return false;
+    count++;return true;
+   },
+   isReady:id=>productionStations.slice(0,count).some(f=>f.id===id),
+   reset:()=>{count=0;}
+  };
+ }
+ // Browser order consumes a read-only, precomputed server report. Reject
+ // missing, mismatched, or failed evidence rather than inventing a pass.
+ function createProductionSession(garage){
+  const done=new Set();let evidence=null;
+  return {
+   setEvidence(report){
+    evidence=null;
+    if(!report||report.error||report.vehicle!=='mercedes_tourismo'||
+       !Array.isArray(report.steps)||report.steps.length!==productionSteps.length||
+       !report.steps.every((s,i)=>s&&s.id===productionSteps[i].id&&
+        (s.pass===true||s.pass===false||s.pass===null)))return false;
+    evidence=report;return true;
+   },
+   evidence:()=>evidence,
    stepCount:()=>productionSteps.length,
    stepAt:i=>productionSteps[i],
    available(i){
-    if(i<0||i>=productionSteps.length)return false;
+    if(!garage||!garage.ready()||!Number.isInteger(i)||i<0||i>=productionSteps.length||
+       !evidence||evidence.steps[i].pass!==true)return false;
     for(let k=0;k<i;k++)if(!done.has(productionSteps[k].id))return false;
     return true;
    },
    run(i){
     if(!this.available(i))return false;
-    done.add(productionSteps[i].id);
-    return true;
+    done.add(productionSteps[i].id);return true;
    },
    isDoneId:id=>done.has(id),
-   isDone:i=>i>=0&&i<productionSteps.length&&done.has(productionSteps[i].id),
+   isDone:i=>Number.isInteger(i)&&i>=0&&i<productionSteps.length&&done.has(productionSteps[i].id),
    count:()=>done.size,
    nextIndex(){
     for(let i=0;i<productionSteps.length;i++)if(!done.has(productionSteps[i].id))return i;
@@ -122,6 +147,9 @@
    try{
     const mats=partsCatalogue.makeMaterials(THREE,{});
     const built=item.build(mats,{L:13.115,W:2.55,H:3.68});
+    // The front assembly is built in whole-vehicle coordinates; centre it
+    // on its plinth before rotating it, rather than displaying it 6.6 m away.
+    if(item.id==='front_fascia') built.position.x=-13.115/2;
     const inner=new THREE.Group();
     inner.add(built);
     const scales={front_fascia:0.92,door_assembly:1.1,cockpit_deck:1.15,passenger_seat:1.35,
@@ -186,7 +214,8 @@
    pad.position.set(px,0.02,bz);group.add(pad);
    try{
     const mats=partsCatalogue.makeMaterials(THREE,{});
-    const coach=partsCatalogue.buildBrandDisplayCoach(THREE,mats,casing,{L:13.1,W:2.55,H:3.95});
+    const dims={mercedes_tourismo:{L:13.115,W:2.55,H:3.68},scania_touring:{L:13.7,W:2.55,H:3.8},man_lions_coach:{L:13.901,W:2.55,H:3.87}};
+    const coach=partsCatalogue.buildBrandDisplayCoach(THREE,mats,casing,dims[casing]);
     coach.group.position.set(px,0.11,bz);
     group.add(coach.group);
    }catch(e){/* decorative; never break the yard */}
@@ -343,6 +372,16 @@
   for(const z of [-28,-24])box(42,0.55,z,12,0.22,0.3,'steel','chassisRail');
   for(const x of [37,42,47])for(const z of [-28,-24])box(x,0.3,z,0.3,0.6,0.5,'yellow','lineTrestle');
   for(const z of [-30.5,-21.5])box(42,0.3,z,12,0.06,0.12,'yellow','chassisJig');
+  for(const x of [37,42,47])box(x,0.63,-26,0.16,0.08,4.3,'steel','frameStudySupport');
+  // One independently inspectable piece. The static visual study does not
+  // participate in the session's simulated production evidence or physics.
+  let tourismoFrameStudy=null;
+  if(typeof AuraVehicleParts!=='undefined' && AuraVehicleParts.buildTourismoFrameStudy){
+   const frameMats=AuraVehicleParts.makeMaterials(THREE,{});
+   tourismoFrameStudy=AuraVehicleParts.buildTourismoFrameStudy(THREE,frameMats,{L:13.115,W:2.55,H:3.68});
+   tourismoFrameStudy.group.position.set(42,0,-26);
+   group.add(tourismoFrameStudy.group);
+  }
   box(36,2.6,-30,0.25,2.2,3,'blue','taktBoard');
   for(let i=0;i<3;i++)box(36,1.7+i*0.5,-29.98,1.6,0.3,0.04,'light','taktCell');
   // U-shaped body welding shop: four numbered fixture stations in a U.
@@ -438,8 +477,8 @@
   const brandShowcase = (typeof AuraVehicleParts !== 'undefined' && AuraVehicleParts)
     ? createBrandShowcase(THREE, AuraVehicleParts, materials) : null;
   if (brandShowcase) group.add(brandShowcase.group);
-  return {group,materials,lamps,stations,productionStations,showroom,brandShowcase};
+  return {group,materials,lamps,stations,productionStations,showroom,brandShowcase,tourismoFrameStudy};
  }
- const api={stations,createSession,createYard,productionSteps,productionStations,createProductionSession};
+ const api={stations,createSession,createYard,productionSteps,productionStations,createGarageSession,createProductionSession};
  if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.AuraEngineerYard=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

@@ -12,6 +12,10 @@
       color:#dbe6f3; }
   #gl { position:fixed; inset:0; }
 
+  [hidden] { display:none !important; }
+  #displayMenu { position:fixed; top:52px; left:12px; z-index:37; background:#102027f5; border:1px solid #547b82; border-radius:8px; padding:12px; min-width:200px; }
+  #displayMenu label { display:block; padding:5px 0; cursor:pointer; }
+  #displayMenu a { color:#80dfc6; display:block; padding-top:8px; }
   /* ---- Minimal Unobtrusive Driving HUD (does NOT block the screen!) ---- */
   #topLeftBar {
     position:fixed; top:12px; left:12px; z-index:36;
@@ -33,6 +37,8 @@
     font:600 11px/1 ui-monospace, monospace; cursor:pointer;
   }
   #vehQuickBadge:hover { border-color:#5eb0ff; color:#fff; }
+
+  .skinSwatch { display:inline-block; width:20px; height:20px; border-radius:50%; border:1px solid #aebed1; vertical-align:middle; box-shadow:inset 0 1px 4px #fff5; }
 
   /* Compact bottom-right telemetry pod */
   #hudPod {
@@ -245,7 +251,7 @@
 </div>
 <a id="sourceCredit" href="/survey" style="display:none;position:fixed;bottom:8px;left:50%;transform:translateX(-50%);z-index:12;background:#102027e8;padding:7px 12px;border-radius:4px;color:#a7dacd;font-size:10px;max-width:72%;text-align:center">Source draft · inspect provenance</a>
 
-<div id="routeStudy" style="display:none;position:fixed;top:65px;left:12px;z-index:12;background:#102027ed;padding:12px;border-radius:6px;color:#def2ec;font-size:11px;max-width:290px;max-height:calc(100vh - 160px);overflow:auto">
+<div id="routeStudy" hidden style="display:none;position:fixed;top:65px;left:12px;z-index:12;background:#102027ed;padding:12px;border-radius:6px;color:#def2ec;font-size:11px;max-width:290px;max-height:calc(100vh - 160px);overflow:auto">
   <b id="routeTitle"></b><p id="routeStart"></p>
   <label>Source-connected study <select id="routeSelect" style="max-width:270px"><option value="">No overlay</option></select></label>
   <p id="routeNotice" style="color:#edc387"></p>
@@ -268,6 +274,7 @@
   </h1>
   <p>24-Vehicle Modular Fleet · 12 Buses &amp; Double-Deckers · Euro Trucks · Cars · Real Acoustics &amp; Passengers</p>
   <p id="sceneIntro" style="color:#edc387">Synthetic training scene — not a surveyed Kenyan road network.
+    <a href="/workshop" style="color:#ffcd80;font-weight:700" onpointerdown="event.stopPropagation()" onclick="event.stopPropagation()">Open 3D engineer’s garage ↗</a><br>
     <a href="/cities" style="color:#80dfc6" onpointerdown="event.stopPropagation()" onclick="event.stopPropagation()">Mombasa &amp; Kenya city construction ↗</a><br>
     <a href="/atlas" style="color:#80dfc6" onpointerdown="event.stopPropagation()" onclick="event.stopPropagation()">Explore metro cities &amp; roads in 360° ↗</a><br>
     <a href="/survey" style="color:#80dfc6" onpointerdown="event.stopPropagation()" onclick="event.stopPropagation()">Open world engineering lab ↗</a><br>
@@ -286,6 +293,7 @@
   <button id="menuBtn" class="pillBtn" title="Open/Close Command Menu [Tab]">
     <svg class="ico" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg> MENU <kbd>Tab</kbd>
   </button>
+  <button id="displayBtn" class="pillBtn" aria-controls="displayMenu" aria-expanded="false">PANELS</button>
   <button id="ignQuickBtn" class="pillBtn active" title="Start / Stop Engine Ignition [Enter]">
     <svg class="ico" viewBox="0 0 24 24"><path d="M12 2v10"/><path d="M18.4 6.6a9 9 0 1 1-12.8 0"/></svg> <span id="ignBtnTxt">ENGINE ON</span>
   </button>
@@ -301,6 +309,14 @@
   <span id="vehQuickBadge">Mercedes-Benz Tourismo 16 RHD</span>
 </div>
 
+<div id="displayMenu" hidden aria-label="Display panels">
+  <strong>DISPLAY PANELS</strong>
+  <label><input id="showRouteStudy" type="checkbox"> City study</label>
+  <label><input id="showMiniMap" type="checkbox" checked> Mini map</label>
+  <label><input id="showTelemetry" type="checkbox" checked> Telemetry</label>
+  <a href="/cities">Open city viewer ↗</a>
+  <a href="/workshop">Open engineer garage ↗</a>
+</div>
 <div id="eventsbig"></div>
 
 <!-- Optional Compact Corner Minimap -->
@@ -2302,12 +2318,13 @@ function buildWorld(w) {
       scene.add(term.group);
       const parkMats = (typeof AuraVehicleParts !== 'undefined' && AuraVehicleParts.brandPacks)
           ? AuraVehicleParts.makeMaterials(THREE, {}) : null;
-      const parkLens = { mercedes_tourismo: 13.12, scania_touring: 13.7, man_lions_coach: 13.901 };
+      const parkLens = { mercedes_tourismo: 13.115, scania_touring: 13.7, man_lions_coach: 13.901 };
+      const parkHeights = { mercedes_tourismo: 3.68, scania_touring: 3.80, man_lions_coach: 3.87 };
       ['mercedes_tourismo', 'scania_touring', 'man_lions_coach'].forEach((cas, i) => {
         const bay = term.bays[i % term.bays.length];
         if (parkMats) {
           const coach = AuraVehicleParts.buildBrandDisplayCoach(THREE, parkMats, cas,
-              { L: parkLens[cas] || 13.12, W: 2.55, H: 3.9 });
+              { L: parkLens[cas] || 13.115, W: 2.55, H: parkHeights[cas] || 3.68 });
           coach.group.position.set(bay[0], elev0 + 0.13, -bay[1]);
           coach.group.rotation.y = depYaw + Math.PI; // nose-in against the stop
           scene.add(coach.group);
@@ -3592,6 +3609,7 @@ function buildVehicle(rig, paint, cls) {
 
   const L = rig.len || 12.0, W = rig.wid || 2.55, H = rig.hgt || 3.6;
   const casing = rig.casing || (cls === 'coach' ? 'mercedes_tourismo' : cls === 'bus' ? 'city_transit' : 'actros_mp4_giga');
+  const isTourismoM3 = casing === 'mercedes_tourismo';
   const liv = (state && state.liv) || { rgb: [paint.r, paint.g, paint.b], accent: [40, 44, 52], pattern: 'stripe' };
   const cabinFlavour = liv.cabin || rig.cabin || 'standard';
   const pattern = liv.pattern || 'stripe';
@@ -3643,10 +3661,11 @@ function buildVehicle(rig, paint, cls) {
     color: 0x102234, metalness: 0.65, roughness: 0.12, transparent: true, opacity: 0.38 });
   vehParts.saloonGlass = saloonGlassMat;
 
-  const sideWrapTex = makeSideWrapTexture(
-      casing, pattern, [paint.r, paint.g, paint.b], liv.accent || [40, 44, 52], liv.company || rig.title);
-  const sideWrapMat = trackBodyMat(new THREE.MeshStandardMaterial({
-    map: sideWrapTex, metalness: 0.3, roughness: 0.38 }));
+  // A plain factory-style finish uses the exact same paint material on each
+  // panel; no invented operator name or mirrored generic graphic on the side.
+  const sideWrapMat = pattern === 'solid' ? bodyMat : trackBodyMat(new THREE.MeshStandardMaterial({
+    map: makeSideWrapTexture(casing, pattern, [paint.r, paint.g, paint.b],
+      liv.accent || [40, 44, 52], liv.company || rig.title), metalness: 0.3, roughness: 0.38 }));
   const cabFrontTex = makeCabFrontTexture(
       casing, [paint.r, paint.g, paint.b], liv.accent || [40, 44, 52], liv.company || rig.title);
   const cabFrontMat = trackBodyMat(new THREE.MeshStandardMaterial({
@@ -3673,7 +3692,7 @@ function buildVehicle(rig, paint, cls) {
     { k: 'windscreen', n: 'windscreen', x: L - 0.15, y: 0, w: 0.1, h: W * 0.88 }
   ];
   const dx = (x) => x - L / 2;
-  const wheelR = isFastback ? 0.35 : (isCar ? (isSuv ? 0.41 : 0.36) : (casing === 'crane_mobile' ? 0.58 : 0.52));
+  const wheelR = isTourismoM3 ? 0.52175 : isFastback ? 0.35 : (isCar ? (isSuv ? 0.41 : 0.36) : (casing === 'crane_mobile' ? 0.58 : 0.52));
   const frameY = wheelR + (isCar ? 0.14 : 0.28);
 
   // =========================================================================
@@ -3717,12 +3736,15 @@ function buildVehicle(rig, paint, cls) {
   const wheelParts = parts.filter(p => p.k === 'wheel');
   const axleMap = new Map();
   for (const wp of wheelParts) {
-    const xLoc = Math.round(dx(wp.x) * 20) / 20;
+    const xLoc = isTourismoM3 ? Math.round(dx(wp.x) * 10000) / 10000 : Math.round(dx(wp.x) * 20) / 20;
     if (!axleMap.has(xLoc)) axleMap.set(xLoc, []);
     axleMap.get(xLoc).push(wp);
   }
   const sortedAxleXs = Array.from(axleMap.keys()).sort((a, b) => b - a);
-  const rearAxleX = sortedAxleXs.length ? sortedAxleXs[sortedAxleXs.length - 1] : (-L * 0.30);
+  // The rearmost M/3 axle is an unpowered tag, not the drive axle.
+  const driveWheel = isTourismoM3 ? wheelParts.find(p => p.n.startsWith('wheel_rear_')) : null;
+  const rearAxleX = driveWheel ? dx(driveWheel.x) :
+    (sortedAxleXs.length ? sortedAxleXs[sortedAxleXs.length - 1] : (-L * 0.30));
 
   // =========================================================================
   // 2 & 3. AXLES, STEERING TIE-ROD, SUSPENSION & DECOUPLED WHEELS (Blueprint 14)
@@ -3733,14 +3755,19 @@ function buildVehicle(rig, paint, cls) {
                         (axX > 0.5 && casing === 'crane_mobile');
     const halfSpan = Math.max(...wps.map(w => Math.abs(w.y)), W * 0.40);
 
-    const axleBeam = new THREE.Mesh(
-        new THREE.CylinderGeometry(isCar ? 0.042 : 0.068, isCar ? 0.042 : 0.068, halfSpan * 1.92, 10),
-        castIronMat);
-    axleBeam.rotation.x = Math.PI / 2;
-    axleBeam.position.set(axX, wheelR, 0);
-    subGroups.axles.add(axleBeam);
+    const isTagAxle = isTourismoM3 && wps.some(w => w.n.startsWith('wheel_tag_'));
+    // The M/3's front and tag have independent suspension; do not draw a
+    // continuous rigid drive axle or differential through those wheels.
+    if (!(isTourismoM3 && (isSteerAxle || isTagAxle))) {
+      const axleBeam = new THREE.Mesh(
+          new THREE.CylinderGeometry(isCar ? 0.042 : 0.068, isCar ? 0.042 : 0.068, halfSpan * 1.92, 10),
+          castIronMat);
+      axleBeam.rotation.x = Math.PI / 2;
+      axleBeam.position.set(axX, wheelR, 0);
+      subGroups.axles.add(axleBeam);
+    }
 
-    if (!isSteerAxle || isSuv) {
+    if ((!isSteerAxle && !isTagAxle) || isSuv) {
       const diff = new THREE.Mesh(new THREE.SphereGeometry(isCar ? 0.14 : 0.23, 12, 10), castIronMat);
       diff.position.set(axX, wheelR, 0);
       subGroups.axles.add(diff);
@@ -3797,6 +3824,10 @@ function buildVehicle(rig, paint, cls) {
 
     const steerKnuckle = new THREE.Group();
     steerKnuckle.position.set(x, wheelR, z);
+    if (isTourismoM3) {
+      steerKnuckle.userData.type = 'tourismoAxleWheel';
+      steerKnuckle.userData.axle = p.n.startsWith('wheel_tag_') ? 'tag' : isFront ? 'front' : 'drive';
+    }
 
     const caliper = new THREE.Mesh(
         new THREE.BoxGeometry(wheelR * 0.34, wheelR * 0.22, 0.09),
@@ -4216,6 +4247,15 @@ function buildVehicle(rig, paint, cls) {
       // coach its own mask, lamps and glazing per the reference photos.
       const pack = AuraVehicleParts.brandPacks[casing] || AuraVehicleParts.brandPacks.mercedes_tourismo;
       vehParts.brandLabel = pack.label.toUpperCase();
+      // The side/roof assembly omits the front 2.15 m. Install the shared
+      // Mercedes nose here instead of skipping the generic screen and lamps
+      // without replacing them. Other coach packs are left unchanged here.
+      if (casing === 'mercedes_tourismo' || casing === 'touring_coach') {
+        const nose = pack.nose(THREE, partMats, { L, W, H });
+        bodyRoot.add(nose.group);
+        vehParts.wipers.push(...nose.wipers);
+        vehParts.windscreen = nose.windscreen;
+      }
       const noseLen = 2.15, rearLen = 1.0;
       const sideLen = L - noseLen - rearLen;
       const sideCx = (L / 2 - noseLen + -L / 2 + rearLen) / 2;
@@ -4223,6 +4263,7 @@ function buildVehicle(rig, paint, cls) {
       const lowerSkirt = new THREE.Mesh(
           new THREE.BoxGeometry(sideLen, skirtH, W),
           [bodyMat, bodyMat, bodyMat, darkMat, sideWrapMat, sideWrapMat]);
+      lowerSkirt.userData.type = 'coachSideSkin';
       lowerSkirt.position.set(sideCx, 0.36 + skirtH * 0.5, 0);
       bodyRoot.add(lowerSkirt);
       const winBandH = H * 0.33;
@@ -4248,6 +4289,9 @@ function buildVehicle(rig, paint, cls) {
         spear.position.set(sideCx, 0.36 + skirtH + 0.02, s * (W * 0.502));
         bodyRoot.add(spear);
       }
+      if (casing === 'mercedes_tourismo' || casing === 'touring_coach') {
+        bodyRoot.add(AuraVehicleParts.buildTourismoSideDetail(THREE, partMats, {L, W, H}).group);
+      }
       // Roof dome + climate pod + service hatches (parts module); Scania
       // carries the glossy black dome per the brand references.
       const roof = AuraVehicleParts.buildRoofModule(THREE, partMats, { L, W, H },
@@ -4269,19 +4313,20 @@ function buildVehicle(rig, paint, cls) {
       bodyRoot.add(rear.group);
       // Wheel-arch flares + REAL underbody, both anchored to the rig wheels
       // (tag axle 1.35 m behind the drive axle per the researched spec).
-      let wxFront = null, wxRear = null;
+      let wxFront = null, wxRear = null, wxTag = null;
       for (const p of parts) {
         if (p.k !== 'wheel') continue;
+        if (isTourismoM3 && p.n.startsWith('wheel_tag_')) { wxTag = p.x; continue; }
         if (wxFront === null || p.x > wxFront) wxFront = p.x;
         if (wxRear === null || p.x < wxRear) wxRear = p.x;
       }
-      const archXs = [wxFront, wxRear, wxRear - 1.35]
-        .filter(v => v !== null).map(v => dx(v));
+      if (wxTag === null && wxRear !== null) wxTag = wxRear - 1.35;
+      const archXs = [wxFront, wxRear, wxTag].filter(v => v !== null).map(v => dx(v));
       const under = AuraVehicleParts.buildUnderbody(THREE, partMats, {
         L, W, wheelR,
         frontX: wxFront !== null ? dx(wxFront) : L * 0.31,
         driveX: wxRear !== null ? dx(wxRear) : -L * 0.155,
-        tagX: wxRear !== null ? dx(wxRear - 1.35) : -L * 0.155 - 1.35,
+        tagX: wxTag !== null ? dx(wxTag) : -L * 0.155 - 1.35,
         fuelSide: pack.fuelSide, exhaustSide: -pack.fuelSide
       });
       bodyRoot.add(under.group);
@@ -4289,8 +4334,9 @@ function buildVehicle(rig, paint, cls) {
         for (const s of [-1, 1]) {
           const arch = new THREE.Mesh(
             new THREE.TorusGeometry(wheelR + 0.10, 0.045, 8, 16, Math.PI), darkMat);
-          arch.position.set(ax, wheelR + 0.06, s * (W / 2 - 0.02));
-          arch.rotation.y = Math.PI / 2;
+          arch.position.set(ax, wheelR + 0.06, s * (W / 2 + (isTourismoM3 ? 0.004 : -0.02)));
+          if (isTourismoM3) arch.userData.type = 'tourismoWheelArch';
+          arch.rotation.y = isTourismoM3 ? 0 : Math.PI / 2;
           bodyRoot.add(arch);
         }
       }
@@ -5779,10 +5825,13 @@ function buildLiveryBar() {
     b.type = 'button';
     b.className = 'vehCard' + (i === state.liv.i ? ' on' : '');
     const cabBadge = l.cabin ? l.cabin.replace(/_/g, ' ') : 'standard cabin';
+    const color = Array.isArray(l.rgb) && l.rgb.length===3 && l.rgb.every(v=>Number.isInteger(v)&&v>=0&&v<=255)
+      ? `rgb(${l.rgb.join(',')})` : '#666';
+    const finish = l.pattern === 'solid' ? 'Unbranded solid finish' : 'Custom wrap';
     const tagTxt = (l.price > 0 && !showroomMode) ? `€${Math.round(l.price)}` : (i === state.liv.i ? 'ACTIVE' : 'SELECT');
     b.innerHTML =
-      `<div><div class="vName">${svgIcon('palette')} <span>${l.name}</span></div>` +
-      `<div class="vSub">Cabin trim: ${cabBadge}</div></div>` +
+      `<div><div class="vName"><span class="skinSwatch" style="background:${color}" aria-hidden="true"></span> <span>${l.name}</span></div>` +
+      `<div class="vSub">${finish} · Cabin trim: ${cabBadge}</div></div>` +
       `<span class="vTag">${tagTxt}</span>`;
     b.addEventListener('click', async () => {
       const res = await fetch('/livery', {
@@ -6196,7 +6245,7 @@ function dragOrbit(dx, dy) {
 addEventListener('mousedown', (e) => {
   if (e.button === 2) { rmbDown = true; e.preventDefault(); }
   else if (e.button === 0 && (camMode === 'free360' || camMode === 'orbit') &&
-           !e.target.closest('#menuDrawer') && !e.target.closest('#topLeftBar') &&
+           !e.target.closest('#menuDrawer') && !e.target.closest('#topLeftBar') && !e.target.closest('#displayMenu') && !e.target.closest('#routeStudy') &&
            !e.target.closest('#hudPod') && !e.target.closest('#bpModal')) {
     lmbOrbitDrag = true;
   }
@@ -6209,11 +6258,18 @@ addEventListener('mousemove', (e) => {
   if (rmbDown || lmbOrbitDrag) dragOrbit(e.movementX || 0, e.movementY || 0);
 });
 addEventListener('wheel', (e) => {
-  if (e.target.closest('#menuDrawer') || e.target.closest('#bpModal')) return;
+  if (e.target.closest('#menuDrawer') || e.target.closest('#bpModal') || e.target.closest('#displayMenu') || e.target.closest('#routeStudy')) return;
   orbit.dist = Math.min(60, Math.max(4.5, orbit.dist + e.deltaY * 0.012));
 }, { passive: true });
 addEventListener('contextmenu', (e) => e.preventDefault());
 
+$('displayBtn').addEventListener('click',()=>{
+  const open=$('displayMenu').hidden; $('displayMenu').hidden=!open;
+  $('displayBtn').setAttribute('aria-expanded',String(open));
+});
+for(const [control,panel] of [['showRouteStudy','routeStudy'],['showMiniMap','miniWrap'],['showTelemetry','hudPod']]){
+  $(control).addEventListener('change',()=>{$(panel).hidden=!$(control).checked;});
+}
 $('menuBtn').addEventListener('click', () => {
   AudioSys.init();
   toggleDrawer();

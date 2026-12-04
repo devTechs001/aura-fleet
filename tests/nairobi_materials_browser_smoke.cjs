@@ -13,7 +13,7 @@ const base=process.env.AURA_ENV_URL||'http://127.0.0.1:8080';
   const out='data/generated/nairobi_material_review';fs.mkdirSync(out,{recursive:true});
   await page.request.post(base+'/env',{data:{preset:'midday',rain:0}});await page.goto(base+'/drive');
   await page.waitForFunction(()=>window._nairobiDetail?.landmarks.length===20,null,{timeout:120000});
-  await page.locator('#start .card h1').click();
+  await page.locator('#start .card h1').click();await page.locator('#displayBtn').click();await page.locator('#showRouteStudy').check();
   const served=await(await page.request.get(base+'/world')).json();
   assert.equal(served.sourceBuildings.length,1225);assert.equal(served.lanes.length,2128);assert.ok(served.sourceBuildings.every(b=>Number.isInteger(b.floors)&&b.floors>0));
   const hilton=served.sourceBuildings.find(b=>b.sourceId==='way/239055333');assert.equal(hilton.heightM,80);assert.equal(hilton.floors,22);

@@ -74,7 +74,7 @@ constexpr const char* kValidDashFlavours[] = {
 };
 
 constexpr const char* kValidLiveryPatterns[] = {
-    "stripe",           "v_spear",          "geo_spear",
+    "solid",            "stripe",           "v_spear",          "geo_spear",
     "motorsport_diag",  "curve_wave",       "eagle_wing",
     "touring_sweep",    "crimson_night",    "classic_two_tone",
 };

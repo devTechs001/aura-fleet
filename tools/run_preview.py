@@ -52,6 +52,28 @@ def prepare(root=ROOT, *, offline=False, jobs=4, env=None, run=subprocess.run):
     return env
 
 
+def prepare_cities(root=ROOT, *, offline=False, env=None, run=subprocess.run,
+                   nairobi_prepared=False):
+    """Restore the two pinned source drafts and publish the /cities index.
+
+    Never silently substitute a synthetic map for missing or corrupt inputs.
+    """
+    root=Path(root);env=dict(os.environ if env is None else env)
+    def command(args):
+        print('[preview] '+ ' '.join(map(str,args)),flush=True)
+        run(list(map(str,args)),cwd=root,env=env,check=True)
+    if not nairobi_prepared:
+        missing=any(not p.exists() for p in source_inputs(root))
+        if missing and offline:
+            raise ValueError('Pinned Nairobi city inputs missing in offline mode.')
+        command([sys.executable,'tools/acquire_nairobi_draft.py']+(['--fetch'] if missing else []))
+    missing=not (root/'data/raw/mombasa-mirror.json').exists()
+    if missing and offline:
+        raise ValueError('Pinned Mombasa city input missing in offline mode.')
+    command([sys.executable,'tools/acquire_mombasa_draft.py']+(['--fetch'] if missing else []))
+    command([sys.executable,'tools/build_city_network.py'])
+
+
 def main(argv=None):
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--offline',action='store_true',help='never download map inputs or build tools')
@@ -61,6 +83,7 @@ def main(argv=None):
     if not 1<=args.jobs<=32:parser.error('--jobs must be 1..32')
     try:
         env=prepare(offline=args.offline,jobs=args.jobs)
+        prepare_cities(offline=args.offline,env=env,nairobi_prepared=needs_nairobi(env))
         if not args.prepare_only:
             os.chdir(ROOT)
             os.execve(str(ROOT/'build/aura_web_preview'),['aura_web_preview'],env)

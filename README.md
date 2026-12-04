@@ -13,7 +13,7 @@
 ## Nairobi roads, architecture and manufacturing study
 
 **Preview restore/fix:** run `tools/run_preview.sh` after a sandbox restart. It
-restores missing pinned map inputs, verifies/regenerates the world, incrementally
+restores missing pinned Nairobi and Mombasa inputs, verifies/regenerates the worlds and city-viewer index, incrementally
 builds the server and starts it on `0.0.0.0:8080`. Use `--offline` to prohibit
 downloads or `--prepare-only` to stop after setup. Errors are no longer hidden.
 The input-loop/vehicle lamp regressions (`stateNow` / `lampB`) are fixed.
@@ -40,16 +40,23 @@ The three eastern/southern building additions use a separately dated, SHA-256-ve
 OSM supplement; run `python3 tools/acquire_nairobi_draft.py --fetch` to acquire all
 inputs before the offline rebuild. No invented factory link or full Thika reconstruction is bundled.
 
+**Prototype scope:** `/workshop` now requires commissioning its ten modelled
+facilities before the Mercedes work-order checklist. The checklist reads a
+precomputed server simulation and does not build a physical vehicle or add one
+to the fleet. Models are procedural studies, not verified real-world skins;
+several quality checks and vehicle-physics parameters are approximations. See
+[manufacturing limitations](docs/MANUFACTURING.md#current-prototype-and-commissioning-2026-12-04).
+
 Open **`/workshop`** (or **Enter engineer’s manufacturing yard** in the study panel)
-for the separate fictional engineer sandbox — now a **complete manufacturing
-plant** ([docs/MANUFACTURING.md](docs/MANUFACTURING.md)): the original
+for the separate fictional engineer sandbox — a **manufacturing
+plant prototype** ([docs/MANUFACTURING.md](docs/MANUFACTURING.md)): the original
 inspection/lift bay, fabrication bench, parts racks, gantry and quality-control
 station with the four-step training work order, **plus the production wing** —
 mixed-model chassis line, U-shaped body welding shop, dust-free paint booth,
 engine dyno cell, axle & tyre bay, fit-out hall, marriage bay (6x2 body-in-white),
 weighbridge, dark room & rain chamber, squeak-and-rattle track and QA gate —
 with a 22-step production order that builds the fleet's coaches one piece at a
-time and certifies them against researched manufacturer data
+time and checks them against researched manufacturer data and simulation proxies
 ([research & sources](docs/research/vehicle_manufacturing_research.md)), a
 **showroom hall** with eight real manufactured parts on rotating plinths beside
 their reference photos, and a **brand showcase row** where the three
@@ -59,7 +66,7 @@ its own brand-distinct fascia, cockpit, engine, tyres and researched exhaust
 note ([docs/VEHICLE_PARTS.md](docs/VEHICLE_PARTS.md)). The
 deterministic C++ line runs as `./build/aura_sim_cli manufacture [vehicleId]`
 and serves its verification evidence at `/manufacturing.json`. The driveable
-Mercedes-Benz Tourismo assembles from the **same real per-part builders**
+Mercedes-Benz Tourismo assembles from the **same procedural per-part builders**
 (shaped front fascia, roof dome, rear louvres, plug doors, cockpit deck,
 seats, OM 470 engine module). It does not
 claim a real Nairobi plot, connect to the road network or alter your live

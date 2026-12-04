@@ -1116,7 +1116,9 @@ struct GameServer {
             if (li) o << ",";
             o << "{\"name\":\""
               << jsonEscape(bridge.liveryName(li)) << "\",\"price\":"
-              << bridge.liveryPrice(li) << ",\"pattern\":\""
+              << bridge.liveryPrice(li) << ",\"rgb\":["
+              << bridge.liveryColorAt(li, 0) << "," << bridge.liveryColorAt(li, 1)
+              << "," << bridge.liveryColorAt(li, 2) << "],\"pattern\":\""
               << jsonEscape(bridge.liveryPatternAt(li)) << "\",\"cabin\":\""
               << jsonEscape(bridge.liveryCabinAt(li)) << "\"}";
         }
@@ -1362,8 +1364,7 @@ std::string manufacturingJson(const std::string& vehicleId) {
     o << ",\"model\":\"" << jsonEscape(spec->model) << "\",\"order\":"
       << spec->productionOrder << ",\"axleLayout\":\""
       << jsonEscape(spec->axleLayout) << "\",\"engine\":\""
-      << jsonEscape(spec->engineModel) << "\",\"gearboxSpec\":\""
-      << jsonEscape(spec->model) << "\",\"steps\":[";
+      << jsonEscape(spec->engineModel) << "\",\"steps\":[";
     bool stopped = false;
     for (std::size_t i = 0; i < order.stepCount(); ++i) {
         const mfg::StepSpec& step = mfg::pipelinePlan()[i];
@@ -1480,12 +1481,14 @@ void handle(int fd, const std::string& req) {
     const char* type = "application/json";
     if (route == "/" || route == "/drive" || route.rfind("/index", 0) == 0) {
         const char* startView = std::getenv("AURA_START_VIEW");
+        const bool workshopStart = route == "/" && startView && std::string(startView) == "workshop";
         const bool atlasStart = route == "/" && startView && std::string(startView) == "atlas";
         const bool citiesStart = route == "/" && startView && std::string(startView) == "cities";
         const bool regionsStart = route == "/" && startView && std::string(startView) == "regions";
         const bool roadLabStart = route == "/" && startView && std::string(startView) == "road-lab";
         const bool terrainLabStart = route == "/" && startView && std::string(startView) == "terrain-lab";
-        payload = terrainLabStart ? readFileOr("tools/terrain_lab.html", "Terrain studio missing") :
+        payload = workshopStart ? readFileOr("tools/engineer_yard.html", "Workshop unavailable") :
+            terrainLabStart ? readFileOr("tools/terrain_lab.html", "Terrain studio missing") :
             roadLabStart ? readFileOr("tools/road_lab.html", "Road material studio missing") :
             regionsStart ? readFileOr("tools/regional_explorer.html", "Regional viewer missing") :
             citiesStart ? readFileOr("tools/city_network.html", "City viewer missing") :
