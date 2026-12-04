@@ -37,3 +37,9 @@ for(const conifer of [false,true])for(let seed=51;seed<57;seed++){
 }
 beam.geometry.dispose();beam.material.dispose();bank.dispose();
 console.log('PASS: station/elevation tuples, site grading, river cross-sections, pier clearance, 3-D beams, deterministic connected tree geometry.');
+// Heading must not change the sign of the physical terrain cross-slope pose.
+for(const yaw of [0,Math.PI/2,Math.PI,-Math.PI/2]) {
+ const pose=new THREE.Euler(0.1,yaw,0.05,'YZX');
+ const left=new THREE.Vector3(0,0,-1).applyEuler(pose),right=new THREE.Vector3(0,0,1).applyEuler(pose);
+ assert.ok(left.y>right.y);
+}

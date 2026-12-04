@@ -16,13 +16,13 @@
     grass: {label:'Grass', color:0x9caa79, dry:1, wet:0.91, normal:0.36, darken:0.21, tileM:2, map:'grass01'},
     sand: {label:'Loose sand', color:0xd6c29a, dry:1, wet:0.87, normal:0.25, darken:0.30, tileM:3, map:'gravel01'},
     rock: {label:'Exposed rock', color:0xb5ada0, dry:0.96, wet:0.64, normal:0.56, darken:0.24, tileM:3, map:'rocks01'},
-    unknown: {label:'Unverified source surface', color:0x666b6d, dry:0.97, wet:0.85, normal:0, darken:0.08, tileM:3, map:null}
+    unknown: {label:'Artistic asphalt fallback · source surface unknown', color:0x727570, dry:0.90, wet:0.43, normal:0.28, darken:0.24, tileM:0.8, map:'road01'}
   });
   for (const p of Object.values(profiles)) Object.freeze(p);
   const surfaceKeys = Object.freeze(['asphalt','sett','gravel','dirt','mud','grass','sand','rock']);
   function keyForLane(lane, sourceDraft) {
     // Source exports may default missing surface tags to asphalt: do not certify that default.
-    return sourceDraft || !Number.isInteger(lane.surface) ? 'unknown' : (surfaceKeys[lane.surface] || 'unknown');
+    return (sourceDraft && !lane.surfaceTagged) || !Number.isInteger(lane.surface) ? 'unknown' : (surfaceKeys[lane.surface] || 'unknown');
   }
   function clamp01(value) { return Number.isFinite(value) ? Math.max(0,Math.min(1,value)) : 0; }
   function appearance(key, wetness) {

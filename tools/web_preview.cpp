@@ -364,10 +364,11 @@ struct GameServer {
     void loadVehicle(const std::string& name) {
         std::string err;
         const char* selectedWorld = std::getenv("AURA_WORLD");
-        std::string worldPath = "worlds/kenya_training_loop.json";
+        std::string worldPath = "generated/nairobi_cbd_source_draft.json";
         if (selectedWorld) {
             const std::string w = selectedWorld;
-            if (w == "legacy") worldPath = "worlds/four_biome_loop.json";
+            if (w == "nairobi") worldPath = "generated/nairobi_cbd_source_draft.json";
+            else if (w == "legacy") worldPath = "worlds/four_biome_loop.json";
             else if (w == "kenya_cities" || w == "kenya")
                 worldPath = "worlds/kenya_cities.json";
             else if (!w.empty() && w.find('/') == std::string::npos)
@@ -379,7 +380,8 @@ struct GameServer {
         if (sourceFileSelected) worldPath = file;
         // Unreviewed source drafts default to no AI traffic. The operator can
         // explicitly override the count for controlled engineering tests.
-        int trafficCount = sourceFileSelected ? 0 : 14;
+        const bool nairobi = worldPath == "generated/nairobi_cbd_source_draft.json";
+        int trafficCount = (sourceFileSelected || nairobi) ? 0 : 14;
         if (const char* count = std::getenv("AURA_TRAFFIC_COUNT")) {
             char* end=nullptr;
             const long parsed=std::strtol(count,&end,10);
@@ -391,12 +393,12 @@ struct GameServer {
         if (!bridge.loadWorld(
                 rt::paths::resolveData(worldPath),
                 rt::paths::resolveData(defPath(name)), trafficCount, true, err)) {
-            std::fprintf(stderr, "loadWorld(%s) failed: %s\n", name.c_str(),
+            std::fprintf(stderr, "loadWorld(%s) failed: %s\nFor Nairobi run: python3 tools/acquire_nairobi_draft.py --fetch\n", name.c_str(),
                          err.c_str());
             return;
         }
         sourceWorldJson = readFileOr(rt::paths::resolveData(worldPath).string(), "{}");
-        sourceDraft=sourceFileSelected;
+        sourceDraft=sourceFileSelected || nairobi;
         sourceAttribution="Unreviewed local draft; inspect data provenance";
         const auto source=nlohmann::json::parse(sourceWorldJson,nullptr,false);
         if (source.is_object() && source.contains("geo") && source["geo"].is_object() &&
@@ -681,7 +683,9 @@ struct GameServer {
         std::lock_guard<std::mutex> lock(mtx);
         std::ostringstream o;
         o.precision(12);
+        const auto rawWorld=nlohmann::json::parse(sourceWorldJson);
         o << "{\"sourceDraft\":" << (sourceDraft ? "true" : "false")
+          << ",\"scenario\":" << rawWorld.value("scenario", nlohmann::json::object()).dump()
           << ",\"sourceAttribution\":\"" << jsonEscape(sourceAttribution)
           << "\",\"trafficSide\":\"" << (bridge.leftHandTraffic() ? "left" : "right")
           << "\",\"vehicle\":\"" << jsonEscape(vehicleName)
@@ -689,18 +693,38 @@ struct GameServer {
           << ",\"g\":" << bridge.paintG()
           << ",\"b\":" << bridge.paintB() << "},\"lanes\":[";
         for (int l = 0; l < bridge.laneCount(); ++l) {
-            const std::vector<double> poly = bridge.lanePoly(l, 6.0);
+            const std::vector<double> poly = bridge.laneGeometry(l);
             if (l) o << ",";
             o << "{\"surface\":" << bridge.laneSurface(l)
               << ",\"w\":" << bridge.laneWidth(l)
               << ",\"n\":" << bridge.laneLanes(l)
               << ",\"t\":" << bridge.laneTone(l) << ",\"i\":" << l
-              << ",\"pts\":[";
-            for (std::size_t i = 0; i + 1 < poly.size(); i += 2) {
+              << ",\"pavementKey\":" << ([&]() {
+                  const auto& lane=rawWorld.at("lanes").at(l);
+                  if (!lane.contains("source") || !lane["source"].is_object() ||
+                      !lane["source"].contains("wayId") || !lane["source"].contains("segment"))
+                      return std::string("null");
+                  const auto& src=lane["source"];
+                  return nlohmann::json(std::to_string(src.value("wayId",0LL))+":"+
+                      std::to_string(src.value("segment",0))).dump();
+              }())
+              << ",\"sourceNodes\":" << ([&]() {
+                  const auto& lane=rawWorld.at("lanes").at(l);
+                  if (!lane.contains("source") || !lane["source"].contains("nodeIds") ||
+                      !lane["source"]["nodeIds"].is_array() || lane["source"]["nodeIds"].size()<2)
+                      return std::string("[]");
+                  const auto& nodes=lane["source"]["nodeIds"];
+                  return nlohmann::json::array({nodes.front(),nodes.back()}).dump();
+              }())
+              << ",\"surfaceTagged\":" << ([&]() {
+                  const auto& lane=rawWorld.at("lanes").at(l);
+                  return lane.contains("source") && lane["source"].contains("tags") &&
+                      lane["source"]["tags"].contains("surface");
+              }() ? "true" : "false") << ",\"pts\":[";
+            for (std::size_t i = 0; i + 3 < poly.size(); i += 4) {
                 if (i) o << ",";
                 o << "[" << poly[i] << "," << poly[i + 1] << ","
-                  << std::min(bridge.laneLength(l), (i / 2) * 6.0) << ","
-                  << bridge.roadElevation(l, std::min(bridge.laneLength(l), (i / 2) * 6.0)) << "]";
+                  << poly[i + 2] << "," << poly[i + 3] << "]";
             }
             o << "]}";
         }
@@ -1037,7 +1061,7 @@ struct GameServer {
           << ",\"hcg\":" << bridge.playerCgHeightM()
           << ",\"jolt\":" << bridge.potholeJolt()
           << ",\"elevation\":" << bridge.playerElevation()
-          << ",\"slope\":" << bridge.playerSlopeRad()
+          << ",\"slope\":" << bridge.playerSlopeRad() << ",\"terrainRoll\":" << bridge.playerTerrainRollRad()
           << ",\"tirePressureScale\":" << bridge.playerTirePressureScale()
           << ",\"tirePressure\":[" << bridge.playerTirePressureKpa(0) << "," << bridge.playerTirePressureKpa(1) << "]"
           << ",\"tireDeflection\":[" << bridge.playerTireDeflectionM(0) << "," << bridge.playerTireDeflectionM(1) << "," << bridge.playerTireDeflectionM(2) << "," << bridge.playerTireDeflectionM(3) << "]"
@@ -1135,7 +1159,7 @@ struct GameServer {
           << ",\"wetness\":" << bridge.surfaceWetness01()
           << ",\"cloud\":\"" << bridge.cloudRegime() << "\",\"snow\":" << bridge.snow01() << ",\"snowAcc\":" << bridge.snowAccum01() << ",\"wind\":" << bridge.wind01() << "},\"surf\":{\"t\":" << bridge.surfaceType()
           << ",\"n\":\"" << surfaceName(bridge.surfaceType())
-          << "\",\"mu\":" << bridge.surfaceMu() << "},\"river\":[" << riverJson << "]" << ",\"amb\":[" << ambJson << "]" << ",\"terrain\":{\"c\":" << bridge.terrainCols() << ",\"r\":" << bridge.terrainRows() << ",\"cell\":" << bridge.terrainCell() << ",\"x0\":" << bridge.terrainX0() << ",\"y0\":" << bridge.terrainY0() << ",\"h\":[" << terrainH << "]}" << ",\"cross\":[" << crossJson << "],\"gas\":[" << gsJson << "],\"curve\":[" << curveJson << "],\"treeSway\":" << treeSway << ",\"audio\":{\"cls\":\""
+          << "\",\"mu\":" << bridge.surfaceMu() << "},\"river\":[" << riverJson << "]" << ",\"amb\":[" << ambJson << "]" << ",\"terrain\":{\"graded\":true,\"c\":" << bridge.terrainCols() << ",\"r\":" << bridge.terrainRows() << ",\"cell\":" << bridge.terrainCell() << ",\"x0\":" << bridge.terrainX0() << ",\"y0\":" << bridge.terrainY0() << ",\"h\":[" << terrainH << "]}" << ",\"cross\":[" << crossJson << "],\"gas\":[" << gsJson << "],\"curve\":[" << curveJson << "],\"treeSway\":" << treeSway << ",\"audio\":{\"cls\":\""
           << jsonEscape(bridge.playerClass()) << "\",\"fire\":"
           << (engineState == 2 ? a.engine.firingHz
                                : (engineState == 1 ? 14.0 : 0.0))

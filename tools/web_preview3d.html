@@ -241,13 +241,18 @@
 <div id="gl"></div>
 <a id="sourceCredit" href="/survey" style="display:none;position:fixed;bottom:8px;left:50%;transform:translateX(-50%);z-index:12;background:#102027e8;padding:7px 12px;border-radius:4px;color:#a7dacd;font-size:10px;max-width:72%;text-align:center">Source draft · inspect provenance</a>
 
+<div id="routeStudy" style="display:none;position:fixed;top:65px;left:12px;z-index:12;background:#102027ed;padding:12px;border-radius:6px;color:#def2ec;font-size:11px;max-width:290px">
+  <b id="routeTitle"></b><p id="routeStart"></p>
+  <label>Source-connected study <select id="routeSelect" style="max-width:270px"><option value="">No overlay</option></select></label>
+  <p id="routeNotice" style="color:#edc387"></p><a href="/cities" style="color:#80dfc6">Cities &amp; future corridor studies ↗</a>
+</div>
 <div id="start"><div class="card">
   <h1>
     <svg class="ico lg" style="width:26px;height:26px;color:#4ea1ff" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M3 11h18M7 17v2M17 17v2"/><circle cx="7.5" cy="14" r="1"/><circle cx="16.5" cy="14" r="1"/></svg>
     AuraFleet <span style="color:#4ea1ff">3D</span>
   </h1>
   <p>24-Vehicle Modular Fleet · 12 Buses &amp; Double-Deckers · Euro Trucks · Cars · Real Acoustics &amp; Passengers</p>
-  <p style="color:#edc387">Procedural environment prototype — not a surveyed Kenyan road network.
+  <p id="sceneIntro" style="color:#edc387">Synthetic training scene — not a surveyed Kenyan road network.
     <a href="/cities" style="color:#80dfc6" onpointerdown="event.stopPropagation()" onclick="event.stopPropagation()">Mombasa &amp; Kenya city construction ↗</a><br>
     <a href="/atlas" style="color:#80dfc6" onpointerdown="event.stopPropagation()" onclick="event.stopPropagation()">Explore metro cities &amp; roads in 360° ↗</a><br>
     <a href="/survey" style="color:#80dfc6" onpointerdown="event.stopPropagation()" onclick="event.stopPropagation()">Open world engineering lab ↗</a><br>
@@ -1433,13 +1438,19 @@ function buildWorld(w) {
       rocks01: {map:environmentTexture('rocks01_c.jpg',true)}
   };
 
+  const pavedSegments=new Set();
   w.lanes.forEach((ln, li) => {
+    // Both directed graph lanes share one physical source carriageway.
+    if(sourceDraft && ln.pavementKey) {
+      if(pavedSegments.has(ln.pavementKey)) return;
+      pavedSegments.add(ln.pavementKey);
+    }
     const fly = (w.flyovers || []).find(f => f[0] === li);
     const profileKey = AuraRoadSurface.keyForLane(ln, sourceDraft);
     const profile = AuraRoadSurface.profiles[profileKey];
     const isRural = !['asphalt','sett'].includes(profileKey);
     const mat = AuraRoadSurface.createMaterial(THREE, profileKey,
-      {...(roadMaps[profile.map] || {}), roughnessMap:sourceDraft ? null : roadRoughness}, roadEnvironment.texture);
+      {...(roadMaps[profile.map] || {}), roughnessMap:roadRoughness}, roadEnvironment.texture);
     window._roadStdMats.push(mat);
 
     // Authoritative per-station elevations exported by the same C++ query used
@@ -1593,6 +1604,29 @@ function buildWorld(w) {
 
   // Same sampled cosine profile used by the axle road-contact query. The
   // extra 5 mm keeps the mesh from z-fighting with the underlying road.
+  if(sourceDraft) {
+    const nodes=new Map();
+    for(const l of w.lanes) for(let i=0;i<(l.sourceNodes||[]).length;i++) {
+      const id=l.sourceNodes[i],p=i?l.pts.at(-1):l.pts[0];
+      if(!nodes.has(id))nodes.set(id,[]);
+      nodes.get(id).push({p,l});
+    }
+    for(const joins of nodes.values()) {
+      // No cap on dead ends; separate bridge/layer identities are never joined by proximity.
+      if(new Set(joins.map(j=>j.l.pavementKey)).size<2)continue;
+      const {p,l}=joins[0];
+      const key=AuraRoadSurface.keyForLane(l,true),profile=AuraRoadSurface.profiles[key];
+      const mat=AuraRoadSurface.createMaterial(THREE,key,{...(roadMaps[profile.map]||{}),roughnessMap:roadRoughness},roadEnvironment.texture);
+      window._roadStdMats.push(mat);
+      const radius=Math.min(...joins.map(j=>j.l.w))/2;
+      const geo=new THREE.CircleGeometry(radius,20);geo.rotateX(-Math.PI/2);
+      const pos=geo.attributes.position,uv=geo.attributes.uv;
+      for(let i=0;i<uv.count;i++)uv.setXY(i,(pos.getX(i)+p[0])/profile.tileM,(pos.getZ(i)-p[1])/profile.tileM);
+      const cap=new THREE.Mesh(geo,mat);cap.position.set(p[0],(p[3]||0)+0.002,-p[1]);
+      cap.userData.type='sourceJunctionPatch';scene.add(cap);
+    }
+  }
+
   const humpMat = AuraRoadSurface.createMaterial(THREE, sourceDraft ? 'unknown' : 'asphalt',
     {map:sourceDraft ? null : asphaltTexPaved, roughnessMap:roadRoughness},roadEnvironment.texture);
   window._roadStdMats.push(humpMat);
@@ -4481,8 +4515,11 @@ function update(stateNow, pose, dt) {
   const ry = pose ? pose.y : p.y;
   const ryaw = pose ? pose.yaw : p.yaw;
   vehGroup.position.set(rx, p.elevation || 0, -ry);
+  // Yaw, then local pitch, then local roll: cross-slope must rotate with heading.
+  vehGroup.rotation.order = 'YZX';
   vehGroup.rotation.y = ryaw;
   vehGroup.rotation.z = p.slope || 0;
+  vehGroup.rotation.x = p.terrainRoll || 0;
 
   // 2. 6-DOF Sprung Chassis Pitch / Roll / Heave + Starter Cranking / Shutdown Shudder!
   const drv = stateNow.drive || {};
@@ -5006,7 +5043,7 @@ function ensureTerrain(st) {
   const sig=JSON.stringify(t);
   if (terrainSig===sig && terrainMesh) return;
   if (terrainMesh) {scene.remove(terrainMesh);terrainMesh.geometry.dispose();if(terrainMesh.material.map)terrainMesh.material.map.dispose();terrainMesh.material.dispose();}
-  siteTerrain=siteGeometry&&t.c*t.r>=16?siteGeometry.grade(t):t;
+  siteTerrain=t.graded?t:(siteGeometry&&t.c*t.r>=16?siteGeometry.grade(t):t);
   siteSample=AuraTerrainNature.terrainSampler(siteTerrain);
   const geometry=AuraTerrainNature.terrainGeometry(THREE,siteTerrain);
   const map=environmentTexture('grass01_c.jpg',true);
@@ -5804,6 +5841,31 @@ fetch('/world').then(r => r.json()).then(w => {
     $('sourceCredit').textContent=(w.sourceAttribution || 'Local source draft')+(w.sourceAttribution?.includes('OpenStreetMap')?' · ODbL':'')+' · historical / unreviewed · provenance ↗';
   }
   buildWorld(w);
+  if(w.scenario?.routes) {
+    $('sceneIntro').firstChild.textContent=w.scenario.title+' — historical source draft. ';
+    $('routeStudy').style.display='block';
+    $('routeTitle').textContent=w.scenario.title;
+    $('routeStart').textContent='START: '+w.scenario.start;
+    $('routeNotice').textContent=w.scenario.notice+' '+w.scenario.expansion;
+    const sp=w.scenario.spawn,at=AuraWorldGeometry.lanePoint(w.lanes[sp.lane],sp.s);
+    const startRing=new THREE.Mesh(new THREE.RingGeometry(1.4,1.7,32),new THREE.MeshBasicMaterial({color:0x53e0cc,side:THREE.DoubleSide}));
+    startRing.rotation.x=-Math.PI/2;startRing.position.set(at[0],at[3]+0.07,-at[1]);
+    startRing.userData.type='authoredStart';scene.add(startRing);
+    const overlay=new THREE.Group();scene.add(overlay);
+    for(const [i,r]of w.scenario.routes.entries()) {
+      const option=document.createElement('option');option.value=i;
+      option.textContent=r.name+' · '+Math.round(r.lengthM)+' m';$('routeSelect').append(option);
+    }
+    $('routeSelect').onchange=()=>{
+      for(const child of [...overlay.children]) {overlay.remove(child);child.geometry.dispose();child.material.dispose();}
+      if($('routeSelect').value==='')return;
+      const r=w.scenario.routes[Number($('routeSelect').value)];
+      for(const id of r.lanes) {
+        const pts=w.lanes[id].pts.map(p=>new THREE.Vector3(p[0],(p[3]||0)+0.06,-p[1]));
+        overlay.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:0x53e0cc})));
+      }
+    };
+  }
   renderVehicleBar();
 });
 

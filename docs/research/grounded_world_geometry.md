@@ -1,5 +1,12 @@
 # Grounded trees, terrain, roads, flyovers and rivers
 
+> Follow-up: [Nairobi-first gameplay and shared terrain contact](../NAIROBI_GAME_START.md)
+> supersedes this PR41 implementation snapshot where noted below. The game now
+> starts in Nairobi, synthetic grading runs in C++ and is shared with contact,
+> and the four listed training-map findings have been quarantined (invalid
+> successor links and empty overpasses removed, not replaced with invented roads).
+
+
 Reviewed 2026-12-04. This is a correction to the **fictional training-world
 presentation**, not a survey, Kenyan highway design approval or replacement of
 source-map geometry. Existing asset/data provenance is retained; no external
@@ -146,7 +153,7 @@ python3 tools/audit_world_alignment.py data/worlds/kenya_training_loop.json
 
 References in this format are **runtime lane array indices**, not `lane.id`
 labels. The audit reports problems; it never bridges gaps with invented roads.
-For the current training world it identifies:
+At the PR41 baseline it identified (subsequently quarantined; current audit is clean):
 
 | Finding | Existing authored data |
 | --- | --- |

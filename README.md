@@ -22,8 +22,12 @@ road network. Start source-based construction with the new offline pipeline:
   OSM-attributed historical mirror now produces 1,720 directed road segments
   and 1,203 simple building prisms with matching planar polygon contact.
   Reproduce with `python3 tools/acquire_nairobi_draft.py --fetch` and start with
-  `AURA_WORLD_FILE="$PWD/data/generated/nairobi_cbd_source_draft.json" ./build/aura_web_preview`.
+  `./build/aura_web_preview` (Nairobi is now the default web-game scene).
   The mirror date/restrictions are unknown or absent; AI/autopilot default off.
+  **[Nairobi-first gameplay & contact fixes](docs/NAIROBI_GAME_START.md):** Kenyatta
+  Avenue start, three source-connected candidate route overlays, photographic
+  road assets, corner-preserving meshes and shared synthetic terrain contact.
+  Factory parcel unselected; intercity links remain non-drivable studies.
 - **[Mombasa & Kenya city construction](docs/KENYA_CITY_CONSTRUCTION.md):**  
   `/cities` now switches between partial Mombasa (1,119 source road ways / 3,498  
   footprint prisms) and Nairobi drafts. Inspect exact-node street connections  

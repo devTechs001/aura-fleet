@@ -53,3 +53,6 @@ for(const dashed of [true,false]) {
   mat.map.dispose();mat.dispose();
 }
 console.log('Road surface profiles, wet/dry reversibility, metric UVs, source safety, shader hooks and paint tests passed.');
+for(const [surface,key]of road.surfaceKeys.entries())
+  assert.equal(road.keyForLane({surface,surfaceTagged:true},true),key,'source-tagged material gets real texture profile');
+assert.equal(road.profiles.unknown.map,'road01','unknown stays labelled but has artistic photographic fallback');

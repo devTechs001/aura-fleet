@@ -4,6 +4,9 @@
 #include <cmath>
 #include <fstream>
 #include <sstream>
+#include <map>
+#include "aura/world/road_network.hpp"
+#include "aura/world/environment.hpp"
 
 #include <nlohmann/json.hpp>
 
@@ -93,6 +96,66 @@ double TerrainField::heightAt(double x, double y) const {
     const double top = h00 + (h10 - h00) * tx;
     const double bot = h01 + (h11 - h01) * tx;
     return top + (bot - top) * ty;
+}
+
+// Match the shell's a-b-c / b-d-c triangles exactly (not bilinear interpolation).
+double TerrainField::contactHeightAt(double x, double y) const {
+    if (!valid()) return 0.0;
+    const double u=(x-x0)/cell, v=(y-y0)/cell;
+    if (u<0 || v<0 || u>cols-1 || v>rows-1) return 0.0;
+    const int c=std::min(cols-2,static_cast<int>(u));
+    const int r=std::min(rows-2,static_cast<int>(v));
+    const double a=u-c,b=v-r;
+    const auto i=static_cast<std::size_t>(r)*cols+c;
+    return a+b<=1 ? h[i]+a*(h[i+1]-h[i])+b*(h[i+cols]-h[i]) :
+        h[i+cols+1]+(1-a)*(h[i+cols]-h[i+cols+1])+(1-b)*(h[i+1]-h[i+cols+1]);
+}
+
+void gradeTerrain(const RoadNetwork& net, const EnvironmentWorld& env, TerrainField& t) {
+    if (!t.valid()) return;
+    struct Segment {double ax,ay,bx,by,half; bool river;};
+    std::map<std::pair<int,int>,std::vector<Segment>> bins;
+    auto add=[&](double ax,double ay,double bx,double by,double half,bool river=false){
+        const double radius=half+170;
+        Segment s{ax,ay,bx,by,half,river};
+        for(int x=static_cast<int>(std::floor((std::min(ax,bx)-radius)/64));x<=std::floor((std::max(ax,bx)+radius)/64);++x)
+            for(int y=static_cast<int>(std::floor((std::min(ay,by)-radius)/64));y<=std::floor((std::max(ay,by)+radius)/64);++y)
+                bins[{x,y}].push_back(s);
+    };
+    for(const auto& l:net.lanes) {
+        for(std::size_t i=1;i<l.px.size();++i) add(l.px[i-1],l.py[i-1],l.px[i],l.py[i],l.width/2);
+        if(l.closed) add(l.px.back(),l.py.back(),l.px.front(),l.py.front(),l.width/2);
+    }
+    for(const auto& r:env.rivers) for(std::size_t i=1;i<r.px.size();++i)
+        add(r.px[i-1],r.py[i-1],r.px[i],r.py[i],r.width/2,true);
+    for(const auto& b:env.buildings) add(b.x-b.w/2,b.y,b.x+b.w/2,b.y,b.h/2+2);
+    for(const auto& g:env.gasStations) add(g.x-g.w/2,g.y,g.x+g.w/2,g.y,g.d/2+4);
+    const auto raw=t;
+    const double width=(raw.cols-1)*raw.cell,height=(raw.rows-1)*raw.cell;
+    t.cell=std::max(std::min(raw.cell,8.0),std::max(width,height)/480);
+    t.cols=static_cast<int>(std::ceil(width/t.cell))+1;
+    t.rows=static_cast<int>(std::ceil(height/t.cell))+1;
+    t.h.resize(static_cast<std::size_t>(t.cols)*t.rows);
+    auto smooth=[](double v){v=std::clamp(v,0.0,1.0);return v*v*(3-2*v);};
+    for(int row=0;row<t.rows;++row) for(int col=0;col<t.cols;++col) {
+        const double x=t.x0+col*t.cell,y=t.y0+row*t.cell;
+        const double edge=std::min({x-t.x0,y-t.y0,t.x0+width-x,t.y0+height-y});
+        const double blend=smooth(edge/80);
+        const double base=raw.heightAt(std::min(x,t.x0+width),std::min(y,t.y0+height))*blend-0.08*(1-blend);
+        double land=0,water=0,bed=0;
+        const auto it=bins.find({static_cast<int>(std::floor(x/64)),static_cast<int>(std::floor(y/64))});
+        if(it!=bins.end()) for(const auto& s:it->second) {
+            const double dx=s.bx-s.ax,dy=s.by-s.ay,l2=dx*dx+dy*dy;
+            const double u=l2?std::clamp(((x-s.ax)*dx+(y-s.ay)*dy)/l2,0.0,1.0):0;
+            const double d=std::hypot(x-s.ax-u*dx,y-s.ay-u*dy);
+            if(s.river){bed=std::max(bed,1-smooth((d-s.half-t.cell)/12));water=std::max(water,1-smooth((d-s.half-t.cell-12)/18));}
+            else land=std::max(land,1-smooth((d-s.half-t.cell-18)/130));
+        }
+        double z=base+(-0.08-base)*land;
+        z+=(std::max(z,-0.20)-z)*water;
+        z+=(-1.5-z)*bed;
+        t.h[static_cast<std::size_t>(row)*t.cols+col]=static_cast<float>(z);
+    }
 }
 
 double TerrainField::slopeAt(double x, double y) const {

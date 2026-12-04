@@ -44,12 +44,12 @@ const base=process.env.AURA_ROAD_URL || 'http://127.0.0.1:8080';
   assert.ok(await page.evaluate(()=>window._roadStdMats.every(m=>m.metalness===0 && m.roughness>=0.22 && m.roughness<=1)));
   await screenshot('game');
   const world=await (await page.request.get(base+'/world')).json();
-  // Exercise the source-neutral rendering path with the same bounded training fixture.
-  world.sourceDraft=true;world.sourceAttribution='Synthetic source-safety browser fixture';
+  // Exercise the source-unverified textured rendering path with the same bounded training fixture.
+  world.sourceDraft=true;for(const lane of world.lanes)lane.surfaceTagged=false;world.sourceAttribution='Synthetic source-safety browser fixture';
   await page.route('**/world',route=>route.fulfill({contentType:'application/json',body:JSON.stringify(world)}));
   await page.reload();await page.waitForFunction(()=>window._roadStdMats?.length>0);await page.waitForTimeout(300);
-  assert.ok(await page.evaluate(()=>window._roadStdMats.every(m=>m.userData.roadProfile==='unknown' && m.map===null)));
+  assert.ok(await page.evaluate(()=>scene.children.filter(o=>o.userData.type==='roadSurface').every(o=>o.material.userData.roadProfile==='unknown' && o.material.map!==null)));
   assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
-  console.log('PASS: 12 surface shaders dry/wet, lighting/cameras, desktop/mobile, game update, synthetic source-neutral path; no console errors or external asset requests.');
+  console.log('PASS: 12 surface shaders dry/wet, lighting/cameras, desktop/mobile, game update, synthetic source-unverified textured path; no console errors or external asset requests.');
  } finally {await browser.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});

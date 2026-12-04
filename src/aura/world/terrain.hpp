@@ -6,9 +6,8 @@
 // field; the river flow model uses the terrain slope along a river polyline
 // as its Manning bed slope, and the shell renders the field as scenery.
 //
-// Boundary: this is scenery + flow metadata, not a drivable heightfield.
-// The planar road graph stays authored; vertical road alignment is future
-// work (see docs/research/environment_first_pass.md).
+// The bridge grades a copy for shared kinematic terrain contact/presentation.
+// This is not a six-degree-of-freedom wheel/soil collision solver.
 #include <filesystem>
 #include <string>
 #include <vector>
@@ -30,6 +29,9 @@ struct TerrainField {
 
     // Bilinear elevation [m] at world (x, y); 0 outside the field.
     double heightAt(double x, double y) const;
+
+    // Piecewise planar contact on the exact triangles exported to the renderer.
+    double contactHeightAt(double x, double y) const;
 
     // Slope magnitude [rad] via central finite differences; 0 outside.
     double slopeAt(double x, double y) const;
@@ -63,5 +65,10 @@ void generateTerrain(const TerrainConfig& cfg, TerrainField& out);
 // or an authored {"cols","rows","cell","x0","y0","heights":[[...]]}.
 bool loadTerrain(const std::filesystem::path& path, TerrainField& out,
                  std::string& error);
+
+class RoadNetwork;
+struct EnvironmentWorld;
+// Artistic earthworks, computed once and shared by physics and presentation.
+void gradeTerrain(const RoadNetwork&, const EnvironmentWorld&, TerrainField&);
 
 } // namespace aura::world

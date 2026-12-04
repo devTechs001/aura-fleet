@@ -176,3 +176,11 @@ remain unresolved; no new drivable junctions, access permissions, road elevation
 or outer-city buildings are inferred. This is distinct from this OSM draft's
 authoritative runtime lanes/contact; do not add the two datasets' counts as
 unique roads or use inventory crossings as new legal connections.
+
+## Web-game starting scene
+
+The acquired draft is now the default web-game world. See
+[the Nairobi-first gameplay guide](NAIROBI_GAME_START.md) for the Kenyatta Avenue
+authored start, candidate routes, artistic road texture fallback, shared contact
+fixes, reproduction and limitations. None of this makes the mirror navigation-ready
+or identifies a manufacturing parcel.
