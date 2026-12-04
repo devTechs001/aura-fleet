@@ -271,3 +271,12 @@ Open `/road-lab` on `aura_web_preview` to compare dry/wet road materials and
 grazing light. `AURA_START_VIEW=road-lab` opens the studio first; `/drive` retains
 the game. This is a synthetic appearance study, not a surveyed road or new
 network. [Research, implementation and source-map/access limits](docs/research/road_materials_and_access.md).
+
+### Terrain, grass & sky development
+
+Open `/terrain-lab` on `aura_web_preview` (or start with
+`AURA_START_VIEW=terrain-lab`). Compare short, tall, mixed and dry grass on
+synthetic flat/rolling/steep terrain, with six sky modes and wind/day/night
+controls. The same module is integrated into `/drive`; unverified source maps
+remain neutral with no invented terrain or land cover.
+[Research, implementation details and direct integration examples](docs/research/terrain_grass_and_sky.md).

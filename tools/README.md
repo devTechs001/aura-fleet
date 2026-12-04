@@ -178,3 +178,17 @@ roughness variation, dry/wet shading and synthetic sky reflections shared by
 downloads, topology, physics or map facility connections.
 Run `node tests/road_surface_tests.js` (also in Python web-tool tests).
 [Research, coverage, limitations and map-access checklist](../docs/research/road_materials_and_access.md).
+
+### Terrain / vegetation / sky presentation
+
+`terrain_nature.js` supplies row-major terrain geometry, triangle-matched root
+sampling, segment/infrastructure exclusion masks, seeded short/tall/mixed/dry
+grass, chunked instancing/LOD, wind and a procedural sky dome. It is used directly
+by `web_preview3d.html` and `/terrain-lab` (`terrain_lab.html`).
+`AURA_START_VIEW=terrain-lab` opens the studio first; `/drive` retains the game.
+All terrain/vegetation in the studio is synthetic; source drafts suppress it.
+No DEM, land-cover source, botanical species or observed weather is inferred.
+
+Run `node tests/terrain_nature_tests.js` (included in Python tooling tests).
+Optional GPU smoke: `tests/terrain_nature_browser_smoke.cjs` with locally installed
+Playwright/Chromium. [Research and direct API integration guide](../docs/research/terrain_grass_and_sky.md).
