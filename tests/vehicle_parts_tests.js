@@ -155,9 +155,61 @@ for(const c of ['scania_touring','man_lions_coach']){
 }
 // Brand reference photos on disk (scania + man directories).
 for(const [dir,files] of [
- ['scania_touring',['scania-touring-front-fasci-1.jpg','scania-touring-cockpit-dri-1.jpg']],
- ['man_lions_coach',['man-lions-coach-front-fasci-1.jpg','man-lions-coach-cockpit-dri-2.webp']],
+ ['scania_touring',['scania-touring-front-fasci-1.jpg','scania-touring-cockpit-dri-1.jpg','scania-touring-rear-tail-li-2.jpg']],
+ ['man_lions_coach',['man-lions-coach-front-fasci-1.jpg','man-lions-coach-cockpit-dri-2.webp','man-lions-coach-rear-tail-li-2.jpg']],
 ]){
  for(const f of files)assert.ok(fs.existsSync(path.join(__dirname,'..','assets','reference_blueprints','parts',dir,f)),'brand photo on disk: '+dir+'/'+f);
 }
-console.log('PASS: vehicle parts catalogue — shaped nose/rear/roof/wheel/door/cockpit/seat/engine builds, finite bounded geometry, star badge + glazing, animation pivots, spec tyre size, 8-item showroom kit with real photos on disk, brand packs (Scania/MAN/Mercedes distinct noses, cockpits, engines, underbody, display coaches, researched exhaust notes).');
+
+// ---------------------------------------------------------------------------
+// Brand REARS (slice 3): each coach gets its own tail from its references.
+// ---------------------------------------------------------------------------
+const rDims={L:13.7,W:2.55,H:3.8};
+const scRear=P.buildRearModule(THREE,mats,rDims,'scania');
+const manRear=P.buildRearModule(THREE,mats,rDims,'man');
+const mbRear=P.buildRearModule(THREE,mats,rDims,'mercedes');
+assertFinite(scRear.group,'scania rear');
+assertFinite(manRear.group,'man rear');
+assertFinite(mbRear.group,'mercedes rear');
+assert.equal(scRear.brand,'scania');assert.equal(manRear.brand,'man');
+let scBlade=false,scLower=false;
+scRear.group.traverse(o=>{if(o.material===mats.lampB&&o.geometry.parameters?.depth>rDims.W*0.2)scBlade=true;
+  if(o.material===mats.grilleDark&&o.geometry.parameters?.height===0.40)scLower=true;});
+assert.ok(scBlade,'Scania full-width LED tail blades');
+assert.ok(scLower,'Scania dark lower mask');
+let manTrim=0,manRails=0;
+manRear.group.traverse(o=>{if(o.material===mats.chrome)manTrim++;});
+manRear.group.traverse(o=>{if(o.material===mats.dark&&o.geometry.parameters?.height===0.025)manRails++;});
+assert.ok(manTrim>=3,'MAN chrome trim band + wordmark bar');
+assert.ok(manRails===2,'MAN curtain rails in the rear glass');
+assert.ok(manRear.group.children.length!==mbRear.group.children.length,'brand rears are distinct builds');
+// Amber side markers (decorative lighting) + Scania roof horns.
+const markers=P.buildSideMarkers(THREE,mats,rDims);
+assertFinite(markers.group,'side markers');
+assert.ok(markers.count>=12,'marker lamps along both skirt edges ('+markers.count+')');
+let amberFound=false;
+markers.group.traverse(o=>{if(o.material===mats.amber)amberFound=true;});
+assert.ok(amberFound,'amber emissive marker material');
+const horns=P.buildRoofHorns(THREE,mats);
+assertFinite(horns.group,'roof horns');
+let coneFound=false;
+horns.group.traverse(o=>{if(o.geometry&&o.geometry.type==='ConeGeometry')coneFound=true;});
+assert.ok(coneFound,'chrome horn trumpets');
+// Scania black roof dome; MAN/MB painted.
+const scRoof=P.buildRoofModule(THREE,mats,rDims,'scania');
+const mbRoof=P.buildRoofModule(THREE,mats,rDims,'mercedes');
+let scBlack=false;
+scRoof.group.traverse(o=>{if(o.material===mats.grilleDark)scBlack=true;});
+assert.ok(scBlack,'Scania glossy black roof dome');
+// MAN L variant length (real 13.901 m) in rig + reference spec.
+const manData=JSON.parse(fs.readFileSync(path.join(__dirname,'..','data','vehicles','man_lions_coach.json'),'utf8'));
+assert.equal(manData.body.rig.shell.length,13.901,'MAN rig at the real L length');
+const refSpec=JSON.parse(fs.readFileSync(path.join(__dirname,'..','data','manufacturing','reference_specs.json'),'utf8'));
+const manRef=refSpec.vehicles.find(v=>v.id==='man_lions_coach');
+assert.equal(manRef.chassis.lengthM,13.901,'MAN reference spec at the real L length');
+// Display coach grows markers + brand rear; scania adds horns.
+const scDisplay=P.buildBrandDisplayCoach(THREE,P.makeMaterials(THREE,{}),'scania_touring',rDims);
+let hornInCoach=false;
+scDisplay.group.traverse(o=>{if(o.geometry&&o.geometry.type==='ConeGeometry')hornInCoach=true;});
+assert.ok(hornInCoach,'Scania display coach wears its roof horns');
+console.log('PASS: vehicle parts catalogue — shaped nose/rear/roof/wheel/door/cockpit/seat/engine builds, finite bounded geometry, star badge + glazing, animation pivots, spec tyre size, 8-item showroom kit with real photos on disk, brand packs (distinct noses, cockpits, engines, rears, side markers, roof horns, black Scania dome, MAN L 13.901 m), researched exhaust notes.');

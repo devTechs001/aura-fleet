@@ -410,6 +410,9 @@ photos**, and the garage gains **showrooms** for the real stuff.
   `brandPacks` + per-brand showroom kits; the three manufactured coaches
   displayed full-size in the engineer yard beside an inspection pit with real
   tools ([research](research/scania_man_brand_research.md))
+- [x] Slice 3: brand rear modules (Scania LED blades / MAN chrome band +
+  corner clusters), amber side markers, visible Scania roof air horns, black
+  Scania roof dome, MAN at the real L 13.901 m, coach chase-camera presence
 - [ ] Steering close-up / internal-lighting / door / screen reference
   expansion; remaining casings (volvo_9900, double-decker); browser-visual
   pass when a browser is provisioned

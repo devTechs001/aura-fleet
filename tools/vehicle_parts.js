@@ -68,6 +68,7 @@
       tyre: new THREE.MeshStandardMaterial({ color: 0x14161a, roughness: 0.94 }),
       lampH: o.headMat || new THREE.MeshStandardMaterial({ color: 0xf8fafc, emissive: 0x000000, roughness: 0.2 }),
       lampDRL: new THREE.MeshStandardMaterial({ color: 0xf4f9ff, emissive: 0xbfd9ff, emissiveIntensity: 1.1, roughness: 0.25 }),
+      amber: new THREE.MeshStandardMaterial({ color: 0xd97706, emissive: 0xf59e0b, emissiveIntensity: 0.95, roughness: 0.3 }),
       lampB: o.brakeMat || new THREE.MeshStandardMaterial({ color: 0x7f1d1d, emissive: 0x000000, roughness: 0.3 }),
       engineBlock: new THREE.MeshStandardMaterial({ color: 0x4b5563, metalness: 0.72, roughness: 0.4 }),
       engineAlu: new THREE.MeshStandardMaterial({ color: 0x9aa5b1, metalness: 0.78, roughness: 0.3 }),
@@ -194,61 +195,168 @@
   // Rear module — curved tail with dark rear glass band, tail-lamp clusters
   // (red + clear segments), engine-bay louvre slats and rear bumper valance.
   // -------------------------------------------------------------------------
-  function buildRearModule(THREE, mats, dims) {
+  function buildRearModule(THREE, mats, dims, brand) {
     const { L, W, H } = dims;
     const g = new THREE.Group();
     const xRear = -L / 2;
-    const tail = new THREE.Mesh(new THREE.BoxGeometry(0.34, H * 0.30, W * 0.985), mats.paint);
-    tail.position.set(xRear + 0.18, H * 0.33, 0);
-    g.add(tail);
-    const rearGlass = new THREE.Mesh(new THREE.BoxGeometry(0.16, H * 0.24, W * 0.84), mats.darkGlass);
-    rearGlass.position.set(xRear + 0.30, H * 0.585, 0);
-    rearGlass.rotation.z = 0.10;
-    g.add(rearGlass);
-    // Tail lamp clusters (segmented red/clear, near the bumper line).
-    for (const s of [-1, 1]) {
-      const cluster = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.52, 0.30), mats.dark);
-      cluster.position.set(xRear + 0.06, 0.92, s * (W * 0.335));
-      g.add(cluster);
-      for (const [dy, m] of [[0.16, mats.lampB], [-0.02, mats.lampB], [-0.18, mats.chrome]]) {
-        const seg = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.13, 0.24), m);
-        seg.position.set(xRear - 0.01, 0.92 + dy, s * (W * 0.335));
-        g.add(seg);
-      }
-    }
-    // Engine-bay louvres: vertical slat grid over the rear face.
-    const louvre = new THREE.Group();
-    for (let i = 0; i < 7; i++) {
-      const slat = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.62, 0.05), mats.fin);
-      slat.position.set(0, 0, -0.36 + i * 0.12);
-      slat.rotation.x = 0.5;
-      louvre.add(slat);
-    }
-    louvre.position.set(xRear + 0.02, 1.62, 0);
-    g.add(louvre);
-    const louvreFrame = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.78, 0.86), mats.paint);
-    louvreFrame.position.set(xRear + 0.10, 1.62, 0);
-    g.add(louvreFrame);
-    // Rear bumper valance + plate recess.
+    const b = brand || 'mercedes';
+    // Shared: rear bumper valance + centre plate recess.
     const valance = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.40, W * 0.985), mats.dark);
     valance.position.set(xRear + 0.14, 0.52, 0);
     g.add(valance);
-    return { group: g, rearLen: 1.0 };
+    const plate = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.13, 0.52), mats.dark);
+    plate.position.set(xRear + 0.005, 0.62, 0);
+    g.add(plate);
+    if (b === 'scania') {
+      // Touring: full-width darkened glass band, slim horizontal LED tail
+      // blades across the corners, wordmark bar, dark lower mask.
+      const glass = new THREE.Mesh(new THREE.BoxGeometry(0.18, H * 0.30, W * 0.88), mats.darkGlass);
+      glass.position.set(xRear + 0.28, H * 0.60, 0);
+      g.add(glass);
+      const word = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.09, W * 0.30), mats.chrome);
+      word.position.set(xRear + 0.06, H * 0.40, 0);
+      g.add(word);
+      for (const s of [-1, 1]) {
+        const blade = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.06, W * 0.26), mats.lampB);
+        blade.position.set(xRear + 0.04, 1.02, s * (W * 0.295));
+        g.add(blade);
+        const red = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.30, W * 0.16), mats.lampB);
+        red.position.set(xRear + 0.08, 0.80, s * (W * 0.34));
+        g.add(red);
+        const ind = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.16, W * 0.10), mats.amber);
+        ind.position.set(xRear + 0.08, 1.16, s * (W * 0.40));
+        g.add(ind);
+      }
+      const lower = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.40, W * 0.90), mats.grilleDark);
+      lower.position.set(xRear + 0.22, 0.88, 0);
+      g.add(lower);
+    } else if (b === 'man') {
+      // Lion's Coach: big curved glass with curtain rails, MAN bar high
+      // centre, chrome trim band, large corner clusters, horizontal engine
+      // slats flanking the plate (rear-view references).
+      const glass = new THREE.Mesh(new THREE.BoxGeometry(0.16, H * 0.27, W * 0.84), mats.darkGlass);
+      glass.position.set(xRear + 0.30, H * 0.63, 0);
+      glass.rotation.z = 0.09;
+      g.add(glass);
+      for (const ry of [H * 0.575, H * 0.665]) {
+        const rail = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.025, W * 0.66), mats.dark);
+        rail.position.set(xRear + 0.20, ry, 0);
+        g.add(rail);
+      }
+      const bar = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.11, W * 0.20), mats.chrome);
+      bar.position.set(xRear + 0.06, H * 0.44, 0);
+      g.add(bar);
+      const trim = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.055, W * 0.78), mats.chrome);
+      trim.position.set(xRear + 0.10, 1.30, 0);
+      g.add(trim);
+      for (const s of [-1, 1]) {
+        const cluster = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.62, 0.34), mats.dark);
+        cluster.position.set(xRear + 0.10, 0.98, s * (W * 0.365));
+        g.add(cluster);
+        for (const [dy, m] of [[0.20, mats.amber], [0.04, mats.lampB], [-0.14, mats.lampB], [-0.26, mats.chrome]]) {
+          const seg = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.11, 0.28), m);
+          seg.position.set(xRear + 0.02, 0.98 + dy, s * (W * 0.365));
+          g.add(seg);
+        }
+      }
+      for (let i = 0; i < 5; i++) {
+        for (const s of [-1, 1]) {
+          const slat = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.10, 0.28), mats.fin);
+          slat.rotation.z = Math.PI / 2;
+          slat.position.set(xRear + 0.02, 0.78 + i * 0.075, s * (W * 0.14));
+          g.add(slat);
+        }
+      }
+    } else {
+      // Mercedes: curved tail + dark glass band + segmented clusters + louvres.
+      const tail = new THREE.Mesh(new THREE.BoxGeometry(0.34, H * 0.30, W * 0.985), mats.paint);
+      tail.position.set(xRear + 0.18, H * 0.33, 0);
+      g.add(tail);
+      const rearGlass = new THREE.Mesh(new THREE.BoxGeometry(0.16, H * 0.24, W * 0.84), mats.darkGlass);
+      rearGlass.position.set(xRear + 0.30, H * 0.585, 0);
+      rearGlass.rotation.z = 0.10;
+      g.add(rearGlass);
+      for (const s of [-1, 1]) {
+        const cluster = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.52, 0.30), mats.dark);
+        cluster.position.set(xRear + 0.06, 0.92, s * (W * 0.335));
+        g.add(cluster);
+        for (const [dy, m] of [[0.20, mats.amber], [0.16, mats.lampB], [-0.02, mats.lampB], [-0.18, mats.chrome]]) {
+          const seg = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.13, 0.24), m);
+          seg.position.set(xRear - 0.01, 0.92 + dy, s * (W * 0.335));
+          g.add(seg);
+        }
+      }
+      const louvre = new THREE.Group();
+      for (let i = 0; i < 7; i++) {
+        const slat = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.62, 0.05), mats.fin);
+        slat.position.set(0, 0, -0.36 + i * 0.12);
+        slat.rotation.x = 0.5;
+        louvre.add(slat);
+      }
+      louvre.position.set(xRear + 0.02, 1.62, 0);
+      g.add(louvre);
+      const louvreFrame = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.78, 0.86), mats.paint);
+      louvreFrame.position.set(xRear + 0.10, 1.62, 0);
+      g.add(louvreFrame);
+    }
+    return { group: g, rearLen: 1.0, brand: b };
+  }
+
+  // -------------------------------------------------------------------------
+  // Exterior decorative lighting (brand effects): amber side-marker lamps
+  // along the skirt edges (lit, per the reference photos), and roof-edge
+  // trace lights. Returns { group, count }.
+  // -------------------------------------------------------------------------
+  function buildSideMarkers(THREE, mats, dims) {
+    const { L, W } = dims;
+    const g = new THREE.Group();
+    let count = 0;
+    for (const s of [-1, 1]) {
+      for (let mx = L / 2 - 1.6; mx > -L / 2 + 1.2; mx -= 1.62) {
+        const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.15, 0.026), mats.amber);
+        lamp.position.set(mx, 0.56, s * (W * 0.503));
+        g.add(lamp);
+        count++;
+      }
+    }
+    return { group: g, count };
+  }
+
+  // Roof-mounted air-horn trumpets (Scania twin-pneumatic, visible on the
+  // roof front edge). Returns { group } — client positions it on the roof.
+  function buildRoofHorns(THREE, mats) {
+    const g = new THREE.Group();
+    for (const s of [-1, 1]) {
+      const trumpet = new THREE.Group();
+      const cone = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.30, 12, 1, true), mats.chrome);
+      cone.rotation.z = Math.PI / 2;
+      cone.position.x = 0.15;
+      trumpet.add(cone);
+      const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, 0.30, 10), mats.chrome);
+      pipe.rotation.z = Math.PI / 2;
+      pipe.position.x = -0.10;
+      trumpet.add(pipe);
+      trumpet.rotation.z = s * 0.12;
+      trumpet.position.z = s * 0.34;
+      g.add(trumpet);
+    }
+    return { group: g };
   }
 
   // -------------------------------------------------------------------------
   // Roof module — aerodynamic dome (flattened half-cylinder), climate pod and
   // two service hatches (forward one opens on the client's engineCover anim).
   // -------------------------------------------------------------------------
-  function buildRoofModule(THREE, mats, dims) {
+  function buildRoofModule(THREE, mats, dims, brand) {
     const { L, W, H } = dims;
     const g = new THREE.Group();
     // Aero dome: half-cylinder in geometry space (axis -> length, arch up,
-    // flattened vertically) so the transforms compose correctly.
+    // flattened vertically) so the transforms compose correctly. Scania
+    // carries the glossy black roof dome per the brand references.
     const domeGeo = new THREE.CylinderGeometry(W * 0.485, W * 0.485, L * 0.90, 18, 1, false, 0, Math.PI);
     domeGeo.rotateZ(Math.PI / 2);
     domeGeo.scale(1, 0.30, 1);
-    const dome = new THREE.Mesh(domeGeo, mats.paint);
+    const dome = new THREE.Mesh(domeGeo, (brand === 'scania') ? mats.grilleDark : mats.paint);
     dome.position.set(-0.2, H - 0.06, 0);
     g.add(dome);
     const pod = new THREE.Mesh(new THREE.BoxGeometry(L * 0.30, 0.22, W * 0.66), mats.paint);
@@ -1081,12 +1189,19 @@
     const band = new THREE.Mesh(new THREE.BoxGeometry(sideLen * 0.985, H * 0.33, W * 0.988), mats.darkGlass);
     band.position.set(sideCx, 0.36 + skirtH + H * 0.165, 0);
     g.add(band);
-    const roof = buildRoofModule(THREE, mats, { L, W, H });
+    const roof = buildRoofModule(THREE, mats, { L, W, H }, pack.roofKey);
     g.add(roof.group);
     const nose = pack.nose(THREE, mats, { L, W, H });
     g.add(nose.group);
-    const rear = buildRearModule(THREE, mats, { L, W, H });
+    const rear = buildRearModule(THREE, mats, { L, W, H }, pack.rearKey);
     g.add(rear.group);
+    const markers = buildSideMarkers(THREE, mats, { L, W, H });
+    g.add(markers.group);
+    if (pack.roofHorns) {
+      const horns = buildRoofHorns(THREE, mats);
+      horns.group.position.set(L / 2 - 1.2, H + 0.14, 0);
+      g.add(horns.group);
+    }
     const under = buildUnderbody(THREE, mats, {
       L, W, wheelR: pack.wheelR,
       frontX: L * 0.31, driveX: -L * 0.155, tagX: -L * 0.155 - 1.35,
@@ -1109,19 +1224,20 @@
       label: 'Mercedes-Benz Tourismo',
       nose: buildFrontNose, cockpit: buildCockpit, engine: buildEngineOM470,
       engineLabel: 'OM 470 · 10.7 L I6', wheelR: 0.522, wheelLabel: '295/80 R 22.5',
-      exhaustNote: 0.85, fuelSide: 1
+      exhaustNote: 0.85, fuelSide: 1, rearKey: 'mercedes', roofKey: 'mercedes'
     }),
     scania_touring: Object.freeze({
       label: 'Scania Touring HD',
       nose: buildScaniaNose, cockpit: buildScaniaCockpit, engine: buildDC13,
       engineLabel: 'DC13 · 13.0 L I6', wheelR: 0.538, wheelLabel: '315/80 R 22.5',
-      exhaustNote: 0.70, fuelSide: 1
+      exhaustNote: 0.70, fuelSide: 1, rearKey: 'scania', roofKey: 'scania',
+      roofHorns: true
     }),
     man_lions_coach: Object.freeze({
       label: "MAN Lion's Coach",
       nose: buildManNose, cockpit: buildManCockpit, engine: buildD2676,
       engineLabel: 'D2676 LOH · 12.4 L I6', wheelR: 0.522, wheelLabel: '295/80 R 22.5',
-      exhaustNote: 0.76, fuelSide: -1
+      exhaustNote: 0.76, fuelSide: -1, rearKey: 'man', roofKey: 'man'
     })
   });
 
@@ -1170,6 +1286,8 @@
     buildFrontNose,
     buildRearModule,
     buildRoofModule,
+    buildSideMarkers,
+    buildRoofHorns,
     buildWheel,
     buildPlugDoor,
     buildCockpit,
