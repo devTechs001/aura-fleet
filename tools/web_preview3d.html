@@ -514,6 +514,7 @@
 <script src="/three.js"></script>
 <script src="/source-building-mesh.js"></script>
 <script src="/solar-lighting.js"></script>
+<script src="/road-surface.js"></script>
 <script>window.THREE || document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"><\\/script>');</script>
 <div id="err" style="position:fixed;top:60px;left:50%;transform:translateX(-50%);
     color:#ff8a8a;font-size:12px;z-index:99;max-width:70vw"></div>
@@ -1293,7 +1294,10 @@ function ribbon(pts, width, color, y, opts) {
     const px = -dy * width / 2, py = dx * width / 2;
     const height = y + (p[3] || 0);
     pos.push(p[0] + px, height, -(p[1] + py), p[0] - px, height, -(p[1] - py));
-    uvs.push(0, dist * uvScale, 1, dist * uvScale);
+    if (opts && opts.tileM) {
+      const uv = AuraRoadSurface.metricUV(width, dist, opts.tileM);
+      uvs.push(0, uv[1], uv[0], uv[1]);
+    } else uvs.push(0, dist * uvScale, 1, dist * uvScale);
     if (i < n - 1) { const k = i * 2; idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); }
   }
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
@@ -1309,6 +1313,10 @@ function ribbon(pts, width, color, y, opts) {
 function buildWorld(w) {
   window._terminalWorld = w.terminals || [];
   window._roadStdMats = [];
+  const roadEnvironment = AuraRoadSurface.createEnvironment(THREE, renderer);
+  const roadRoughness = AuraRoadSurface.createRoughnessTexture(THREE);
+  // One world is built per page; release the shared GPU targets on navigation.
+  addEventListener('pagehide', () => {roadEnvironment.dispose(); roadRoughness.dispose();}, {once:true});
 
   // Source drafts use a neutral flat datum, not invented forests/mountains.
   const sourceDraft = !!w.sourceDraft;
@@ -1394,14 +1402,14 @@ function buildWorld(w) {
   }
 
   // Lanes by surface: textured aggregate asphalt + raised concrete curbs + lane dividers + sign gantries
-  const markMat = new THREE.MeshBasicMaterial({ color: 0xeef2f6, transparent: true, opacity: 0.68 });
-  const yellowCenterMat = new THREE.MeshBasicMaterial({ color: 0xfacc15, transparent: true, opacity: 0.78 });
+  const markMat = AuraRoadSurface.createMarkingMaterial(THREE,0xdad8cb,true);
+  const yellowCenterMat = AuraRoadSurface.createMarkingMaterial(THREE,0xc8a940,false);
   const curbMat = new THREE.MeshStandardMaterial({ color: 0x9aa4b0, roughness: 0.75 });
-  const asphaltTexPaved = environmentTexture('road01_c.jpg', true, 3, 1);
-  const asphaltNormal = environmentTexture('road01_n.jpg', false, 3, 1);
-  const gravelTexRural = environmentTexture('gravel01_c.jpg', true, 3, 1);
-  const gravelNormal = environmentTexture('gravel01_n.jpg', false, 3, 1);
-  const settTexture = environmentTexture('stone01_c.jpg', true, 3, 1);
+  const asphaltTexPaved = environmentTexture('road01_c.jpg', true);
+  const asphaltNormal = environmentTexture('road01_n.jpg', false);
+  const gravelTexRural = environmentTexture('gravel01_c.jpg', true);
+  const gravelNormal = environmentTexture('gravel01_n.jpg', false);
+  const settTexture = environmentTexture('stone01_c.jpg', true);
 
   function offsetPts(pts, off) {
     return pts.map((p, i) => {
@@ -1429,18 +1437,22 @@ function buildWorld(w) {
   const gantrySteelM = new THREE.MeshStandardMaterial({ color: 0x4b5563, metalness: 0.65, roughness: 0.35 });
   const gantryBoardM = new THREE.MeshStandardMaterial({ color: 0x0f5132, emissive: 0x0b3d26, emissiveIntensity: 0.45, roughness: 0.35 });
 
+  const roadMaps = {
+      road01: {map:asphaltTexPaved, normalMap:asphaltNormal},
+      gravel01: {map:gravelTexRural, normalMap:gravelNormal},
+      stone01: {map:settTexture},
+      grass01: {map:environmentTexture('grass01_c.jpg',true)},
+      rocks01: {map:environmentTexture('rocks01_c.jpg',true)}
+  };
+
   w.lanes.forEach((ln, li) => {
     const fly = (w.flyovers || []).find(f => f[0] === li);
-    const isRural = ln.surface >= 2 || ln.t === 2;
-    const mat = new THREE.MeshStandardMaterial({
-      map: ln.surface === 1 ? settTexture : (isRural ? gravelTexRural : asphaltTexPaved),
-      normalMap: ln.surface === 1 ? null : (isRural ? gravelNormal : asphaltNormal),
-      normalScale: new THREE.Vector2(0.55, 0.55),
-      color: ln.surface === 3 ? 0xa68d6a : (ln.t === 1 ? 0xd1d8df : 0xffffff),
-      roughness: isRural ? 0.95 : 0.82,
-      metalness: 0
-    });
-    if (!isRural) window._roadStdMats.push(mat);
+    const profileKey = AuraRoadSurface.keyForLane(ln, sourceDraft);
+    const profile = AuraRoadSurface.profiles[profileKey];
+    const isRural = !['asphalt','sett'].includes(profileKey);
+    const mat = AuraRoadSurface.createMaterial(THREE, profileKey,
+      {...(roadMaps[profile.map] || {}), roughnessMap:sourceDraft ? null : roadRoughness}, roadEnvironment.texture);
+    window._roadStdMats.push(mat);
 
     // Use the same station-based cosine profile as the physics bridge.
     function roadHeight(station) {
@@ -1459,9 +1471,9 @@ function buildWorld(w) {
     const elevated = ln.pts.map(p => [p[0], p[1], p[2], roadHeight(p[2])]);
     const runs = [elevated];
     for (const run of runs) {
-      scene.add(ribbon(run, ln.w, 0, 0.0, { material: mat, uvScale: 0.09 }));
+      scene.add(ribbon(run, ln.w, 0, 0.0, { material: mat, tileM: profile.tileM }));
       // Fine, intermittent wheel-path fatigue cracks; cosmetic only.
-      if (ln.surface === 0 && ln.t !== 1) {
+      if (!sourceDraft && ln.surface === 0 && ln.t !== 1) {
         const cracks = [];
         for (let i = 12; i + 3 < run.length; i += 18) {
           const side = (i % 36 ? 1 : -1), off = side * Math.min(ln.w * 0.25, 1.9);
@@ -1475,19 +1487,19 @@ function buildWorld(w) {
         scene.add(new THREE.LineSegments(crackGeo, new THREE.LineBasicMaterial({ color: 0x121719, transparent: true, opacity: 0.48 })));
       }
       // Raised granite road curbs on paved multi-lane corridors
-      if (!isRural && ln.w >= 6.5) {
+      if (!sourceDraft && !isRural && ln.w >= 6.5) {
         scene.add(ribbon(offsetPts(run, ln.w / 2 + 0.24), 0.36, 0x9aa4b0, 0.055, { material: curbMat }));
         scene.add(ribbon(offsetPts(run, -(ln.w / 2 + 0.24)), 0.36, 0x9aa4b0, 0.055, { material: curbMat }));
       }
       const n = Math.max(1, ln.n | 0);
-      for (let k = 1; k < n; k++) {
+      for (let k = 1; !sourceDraft && !isRural && k < n; k++) {
         const off = -0.5 * ln.w + k * (ln.w / n);
         const isMid = (n >= 2 && Math.abs(k - n / 2) < 0.01);
         scene.add(ribbon(offsetPts(run, off), isMid ? 0.18 : 0.13, 0xffffff, 0.022,
-            { material: isMid ? yellowCenterMat : markMat }));
+            { material: isMid ? yellowCenterMat : markMat, uvScale:1/9 }));
       }
       // Overhead Highway Sign Gantries on major multi-lane corridors
-      if (!isRural && n >= 2 && run.length > 18 && li % 2 === 0) {
+      if (!sourceDraft && !isRural && n >= 2 && run.length > 18 && li % 2 === 0) {
         const gi = Math.floor(run.length * 0.45);
         const p0 = run[gi], p1 = run[Math.min(run.length - 1, gi + 1)];
         const gyaw = Math.atan2(p1[1] - p0[1], p1[0] - p0[0]);
@@ -1598,7 +1610,9 @@ function buildWorld(w) {
 
   // Same sampled cosine profile used by the axle road-contact query. The
   // extra 5 mm keeps the mesh from z-fighting with the underlying road.
-  const humpMat = new THREE.MeshStandardMaterial({ map: asphaltTexPaved, roughness: 0.9 });
+  const humpMat = AuraRoadSurface.createMaterial(THREE, sourceDraft ? 'unknown' : 'asphalt',
+    {map:sourceDraft ? null : asphaltTexPaved, roughnessMap:roadRoughness},roadEnvironment.texture);
+  window._roadStdMats.push(humpMat);
   const humpMark = new THREE.MeshBasicMaterial({ color: 0xe7d9a6 });
   const warningMat = new THREE.MeshStandardMaterial({ color: 0xe5b92e, roughness: 0.7, side: THREE.DoubleSide });
   const warningInk = new THREE.LineBasicMaterial({color:0x25251e});
@@ -1607,7 +1621,7 @@ function buildWorld(w) {
     const lane = w.lanes[h.lane];
     if (!lane || h.pts.length < 2) continue;
     const points = h.pts.map((p, i) => [p[0], p[1], i * h.length / (h.pts.length - 1), p[2]]);
-    const mesh = ribbon(points, Math.max(0.1, lane.w - 0.3), 0, 0.005, {material: humpMat, uvScale: 0.09});
+    const mesh = ribbon(points, Math.max(0.1, lane.w - 0.3), 0, 0.005, {material: humpMat, tileM: 0.8});
     mesh.userData.type = 'speedHump'; scene.add(mesh);
     // Narrow high-visibility bands follow the actual raised surface.
     for (const off of [-lane.w * 0.3, 0, lane.w * 0.3])
@@ -1642,9 +1656,10 @@ function buildWorld(w) {
     for (let i = 0; i + 1 < b.deck.length; i += 2) deck.push([b.deck[i], b.deck[i + 1], 0, bridgeHeight(i / 2)]);
     for (let i = 0; i + 1 < b.railL.length; i += 2) rl.push([b.railL[i], b.railL[i + 1], 0, bridgeHeight(i / 2)]);
     for (let i = 0; i + 1 < b.railR.length; i += 2) rr.push([b.railR[i], b.railR[i + 1], 0, bridgeHeight(i / 2)]);
-    const brMat = new THREE.MeshStandardMaterial({ map: asphaltTexPaved, normalMap: asphaltNormal, roughness: 0.82, metalness: 0 });
+    const brMat = AuraRoadSurface.createMaterial(THREE, sourceDraft ? 'unknown' : 'asphalt',
+      {map:sourceDraft ? null : asphaltTexPaved, normalMap:sourceDraft ? null : asphaltNormal, roughnessMap:roadRoughness},roadEnvironment.texture);
     window._roadStdMats.push(brMat);
-    scene.add(ribbon(deck, (w.lanes[b.lane] || {}).w || 7.6, 0x6b7078, 0.01, { material: brMat, uvScale: 0.09 }));
+    scene.add(ribbon(deck, (w.lanes[b.lane] || {}).w || 7.6, 0x6b7078, 0.01, { material: brMat, tileM:0.8 }));
     scene.add(ribbon(rl, 0.28, 0xcbd5e1, 0.78, {}));
     scene.add(ribbon(rr, 0.28, 0xcbd5e1, 0.78, {}));
     if (deck.length >= 2) {
@@ -4920,7 +4935,7 @@ function update(stateNow, pose, dt) {
   }
   // Tree wind-sway: base amplitude from the sim's per-tree sway value (which
   // itself is wind-modulated), so the canopy sways in lockstep with the sim.
-  const simSway = (stFull && typeof stFull.treeSway === 'number') ? stFull.treeSway : 0.0;
+  const simSway = typeof stateNow.treeSway === 'number' ? stateNow.treeSway : 0.0;
   const swayAmp = Math.max(0.02, Math.abs(simSway) * 4.0);
   for (const tree of windTrees) {
     tree.crown.rotation.z = Math.sin(animClock * (0.55 + rainAmt * 0.45) + tree.phase) * (swayAmp + rainAmt * 0.024);
@@ -4953,8 +4968,7 @@ function update(stateNow, pose, dt) {
   if (window._roadStdMats) {
     const wetness = (stateNow.weather && stateNow.weather.wetness) || 0;
     for (const rm of window._roadStdMats) {
-      rm.roughness = 0.82 - wetness * 0.48;
-      rm.metalness = 0;
+      AuraRoadSurface.updateMaterial(rm, wetness, 1 - 0.94 * ((tod && tod.dark) || 0));
     }
   }
   if (window._lampMat)

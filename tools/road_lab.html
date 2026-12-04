@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AuraFleet · Road material studio</title>
+<style>
+:root{color-scheme:dark;font-family:system-ui,sans-serif;color:#e3e8e3;background:#11191b}*{box-sizing:border-box}body{margin:0}header{height:76px;display:flex;align-items:center;justify-content:space-between;padding:0 32px;border-bottom:1px solid #344143}header a{color:#e9efdf;text-decoration:none;font-weight:750;letter-spacing:2px}header span{font-size:11px;letter-spacing:2px;color:#a7b6ac}main{display:grid;grid-template-columns:minmax(0,1fr) 330px;min-height:calc(100vh - 76px)}#viewport{position:relative;min-height:620px;overflow:hidden;background:#29383b}canvas{display:block;width:100%;height:100%}.overlay{position:absolute;left:28px;top:25px;pointer-events:none}h1{font:38px Georgia,serif;font-weight:400;margin:6px 0 12px}.eyebrow{font-size:10px;letter-spacing:2px;color:#b3c7be}.overlay p{max-width:350px;color:#b8c6bd;font-size:12px;line-height:1.6}.badge{position:absolute;bottom:24px;left:28px;background:#182425d9;padding:12px 16px;border:1px solid #52605a;border-radius:4px;font-size:11px;color:#d5decf}.badge b{color:#d8ba71}aside{padding:28px 24px;background:#172224}h2{font-size:11px;letter-spacing:2px;font-weight:500;color:#a2b6aa;margin:0 0 20px}label{display:block;font-size:12px;margin:21px 0 8px}select,button{font:inherit;border:1px solid #475955;background:#263735;color:#e2e9df;padding:11px;border-radius:4px}select{width:100%;font-size:12px}input[type=range]{width:100%;accent-color:#d2b76e}output{float:right;color:#d9bb72;font-variant-numeric:tabular-nums}.views{display:flex;gap:7px}button{font-size:11px;cursor:pointer}button[aria-pressed=true]{background:#d5ba79;color:#1e2927}button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #f4d58b;outline-offset:3px}.facts{border-top:1px solid #3b4d46;margin-top:25px;padding-top:18px}.facts p{font-size:11px;line-height:1.8;color:#acbdb2}.facts strong{color:#e0e7d9;font-weight:500}dl{font-size:11px;line-height:2.1}dt{float:left;color:#a9bcb2}dd{text-align:right;margin:0;color:#ddc78f}#error{color:#ffceab;max-width:320px}footer{font-size:10px;color:#90a79a;margin-top:25px;line-height:1.8}footer a{color:#d6c896}@media(max-width:800px){header{padding:0 18px;height:62px}header span{letter-spacing:0;font-size:10px}main{grid-template-columns:1fr}#viewport{min-height:470px;height:58vh}aside{padding:24px}h1{font-size:30px}.overlay{left:20px;top:20px}.badge{left:20px;right:20px;bottom:14px;line-height:1.7}.overlay p{max-width:260px}}
+</style></head><body>
+<header><a href="/drive">AURAFLEET ↗</a><span>MATERIAL STUDIES / 01</span></header>
+<main><section id="viewport" aria-label="Synthetic road material WebGL study">
+<div class="overlay"><div class="eyebrow">SURFACE / LIGHT / WEATHER</div><h1>The road, up close.</h1><p>Aggregate, grazing light and a broken wet sheen.<br>A synthetic test strip, not a surveyed Kenyan road.</p><p id="error" role="alert"></p></div>
+<div class="badge"><b>APPEARANCE ONLY</b> &nbsp; No new roads · No grip changes · No mapped entrances</div>
+</section><aside><h2>ROAD MATERIAL STUDIO</h2>
+<label for="surface">Surface study</label><select id="surface"></select>
+<label for="wet">Surface moisture <output id="wetValue">0%</output></label><input id="wet" type="range" min="0" max="100" value="0">
+<label for="sun">Light elevation <output id="sunValue">24°</output></label><input id="sun" type="range" min="3" max="80" value="24">
+<label>Inspection angle</label><div class="views"><button id="driver" type="button" aria-pressed="true">Driver eye</button><button id="detail" type="button" aria-pressed="false">Aggregate</button><button id="overview" type="button" aria-pressed="false">Overview</button></div>
+<div class="facts"><h2>OPTICAL RESPONSE</h2><dl><dt>Base roughness</dt><dd id="roughness"></dd><dt>Road metalness</dt><dd>0.00 · dielectric</dd><dt>Reflected environment</dt><dd>Sky probe only</dd><dt>Texture scale</dt><dd id="tile"></dd></dl><p><strong>Wet ≠ mirror.</strong> Moisture darkens the base and narrows highlights. Aggregate retains roughness. The probe does not reflect vehicles, lamps or buildings; no screen-space / planar reflections are claimed.</p><p><strong>Markings are illustrative.</strong> No lane count, kerb, turning bulb, entrance or construction state is inferred from map endpoints or nearby POIs.</p></div>
+<footer>Original procedural shading + existing CC0 photographic maps. All profile values are visual tuning, not measured local pavement properties.<br><a href="/road-material-guide">Research & implementation notes ↗</a></footer>
+</aside></main>
+<script src="/three.js"></script><script src="/road-surface.js"></script><script>
+'use strict';
+const $=id=>document.getElementById(id), studio={ready:false};window.roadStudio=studio;
+try {
+const renderer=new THREE.WebGLRenderer({antialias:true}); renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.0;
+$('viewport').prepend(renderer.domElement);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x56666c);scene.fog=new THREE.Fog(0x56666c,42,135);
+const camera=new THREE.PerspectiveCamera(52,1,0.05,250);
+const hemi=new THREE.HemisphereLight(0xc3d6eb,0x72664e,0.7);scene.add(hemi);
+const sun=new THREE.DirectionalLight(0xffe5be,1.7);scene.add(sun);
+const environment=AuraRoadSurface.createEnvironment(THREE,renderer),rough=AuraRoadSurface.createRoughnessTexture(THREE);
+const loader=new THREE.TextureLoader(), textures={};let pending=0;
+function tex(name,color){if(textures[name])return textures[name];pending++;
+ const t=loader.load('/environment/'+name,()=>{pending--;},undefined,()=>{pending--;studio.textureError=true;$('error').textContent='A local texture could not be loaded.';});
+ t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());if(color)t.encoding=THREE.sRGBEncoding;
+ return textures[name]=t;
+}
+const road=new THREE.Mesh(new THREE.PlaneGeometry(8,90,1,30));road.rotation.x=-Math.PI/2;road.position.z=-24;scene.add(road);
+const verge=new THREE.Mesh(new THREE.PlaneGeometry(240,240),new THREE.MeshStandardMaterial({color:0x696c58,roughness:1}));verge.rotation.x=-Math.PI/2;verge.position.y=-0.025;scene.add(verge);
+const paint=new THREE.MeshStandardMaterial({color:0xd6d2b9,roughness:0.86,metalness:0});
+const markings=new THREE.Group();scene.add(markings);
+for(let z=-66;z<18;z+=9){const mark=new THREE.Mesh(new THREE.PlaneGeometry(0.12,3),paint);mark.rotation.x=-Math.PI/2;mark.position.set(0,0.008,z);markings.add(mark);}
+const materials={};
+for(const [key,p]of Object.entries(AuraRoadSurface.profiles)){
+ const option=document.createElement('option');option.value=key;option.textContent=p.label;$('surface').append(option);
+ const maps={roughnessMap:key==='unknown'?null:rough};
+ if(p.map){maps.map=tex(p.map+'_c.jpg',true);if(['road01','gravel01','grass01'].includes(p.map))maps.normalMap=tex(p.map+'_n.jpg',false);}
+ materials[key]=AuraRoadSurface.createMaterial(THREE,key,maps,environment.texture);
+}
+function update(){const key=$('surface').value,p=AuraRoadSurface.profiles[key],w=Number($('wet').value)/100;
+ road.material=materials[key];AuraRoadSurface.updateMaterial(road.material,w);
+ const uv=road.geometry.attributes.uv;
+ // Physical metres, same tile rule as game ribbons; rebuild only on surface selection.
+ for(let i=0;i<uv.count;i++){uv.setXY(i,(i%2)*8/p.tileM,Math.floor(i/2)*3/p.tileM);}uv.needsUpdate=true;
+ markings.visible=['asphalt','fresh','concrete'].includes(key);
+ $('wetValue').textContent=Math.round(w*100)+'%';$('sunValue').textContent=$('sun').value+'°';
+ $('roughness').textContent=road.material.roughness.toFixed(2);$('tile').textContent=p.tileM.toFixed(1)+' m / repeat';
+ const a=Number($('sun').value)*Math.PI/180;sun.position.set(8,Math.sin(a)*65,-Math.cos(a)*65);sun.target.position.set(0,0,-12);sun.target.updateMatrixWorld();
+ studio.surface=key;studio.wetness=w;studio.roughness=road.material.roughness;
+}
+function view(name){for(const key of ['driver','detail','overview'])$(key).setAttribute('aria-pressed',String(name===key));
+ if(name==='driver'){camera.position.set(2,1.65,15);camera.lookAt(-0.5,0,-18);}
+ if(name==='detail'){camera.position.set(2.6,1.1,8);camera.lookAt(0.6,0,4);}
+ if(name==='overview'){camera.position.set(15,22,28);camera.lookAt(0,0,-15);}studio.view=name;}
+for(const key of ['driver','detail','overview'])$(key).onclick=()=>view(key);
+for(const key of ['surface','wet','sun'])$(key).addEventListener('input',update);
+function resize(){const box=$('viewport').getBoundingClientRect();renderer.setSize(box.width,box.height);camera.aspect=box.width/box.height;camera.updateProjectionMatrix();}
+addEventListener('resize',resize);resize();view('driver');update();
+function frame(){requestAnimationFrame(frame);renderer.render(scene,camera);studio.ready=pending===0;studio.calls=renderer.info.render.calls;studio.triangles=renderer.info.render.triangles;}
+frame();
+addEventListener('pagehide',()=>{environment.dispose();rough.dispose();for(const t of Object.values(textures))t.dispose();for(const m of Object.values(materials))m.dispose();renderer.dispose();},{once:true});
+} catch(error){$('error').textContent='WebGL study unavailable: '+error.message;studio.error=error.message;}
+</script></body></html>

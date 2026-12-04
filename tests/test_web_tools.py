@@ -15,6 +15,11 @@ class WebSyntaxTests(unittest.TestCase):
                 result = subprocess.run(["node", path], cwd=ROOT, capture_output=True, text=True, timeout=30)
                 self.assertEqual(result.returncode, 0, result.stderr)
 
+    def test_road_surface_materials(self):
+        result = subprocess.run(["node", "tests/road_surface_tests.js"], cwd=ROOT,
+                                capture_output=True, text=True, timeout=30)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
     def test_actual_three_source_prism_geometry(self):
         result = subprocess.run(["node", "tests/source_mesh_tests.js"], cwd=ROOT,
                                 capture_output=True, text=True, timeout=30)
@@ -47,7 +52,7 @@ for (const path of process.argv.slice(1)) {
   if (!count && !fs.readFileSync(path,'utf8').includes('<script src=')) throw Error('No scripts found in ' + path);
 }
 """
-        result = subprocess.run(["node", "-e", script, "tools/world_inspector.html",
+        result = subprocess.run(["node", "-e", script, "tools/road_lab.html", "tools/world_inspector.html",
                                  "tools/web_preview3d.html", "tools/web_preview.html", "tools/kenya_atlas.html", "tools/city_network.html"],
                                 cwd=ROOT, capture_output=True, text=True, timeout=30)
         self.assertEqual(result.returncode, 0, result.stderr)

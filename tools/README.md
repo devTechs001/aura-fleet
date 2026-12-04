@@ -168,3 +168,13 @@ WKT coordinates, opaque ID/tag counts and repeated/reversed sequences without
 merging geometry. Output is confined to ignored generated storage; construction
 and navigation always remain false. See [candidate pins, reproduction and
 rejection reasons](../docs/research/nakuru_road_candidates.md).
+
+### Road appearance / material studies
+
+`road_surface.js` provides visual-only surface profiles, metric texture scale,
+roughness variation, dry/wet shading and synthetic sky reflections shared by
+`web_preview3d.html` and `/road-lab` (`road_lab.html`). Start the C++ preview with
+`AURA_START_VIEW=road-lab` for the studio; `/drive` opens the game. No new texture
+downloads, topology, physics or map facility connections.
+Run `node tests/road_surface_tests.js` (also in Python web-tool tests).
+[Research, coverage, limitations and map-access checklist](../docs/research/road_materials_and_access.md).
