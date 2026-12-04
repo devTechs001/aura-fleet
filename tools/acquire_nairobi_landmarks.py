@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""Pinned, checksum-verified ODbL building-only supplement. Never execute upstream code."""
+"""Pinned, checksum-verified ODbL acquisition and building supplement. Never execute upstream code.
+
+Road import is separately validated in nairobi_east_sources.py.
+"""
 import argparse
 import copy
 import hashlib
@@ -43,6 +46,8 @@ def supplement(world, manifest=MANIFEST, directory=RAW):
     existing={b['sourceId'] for b in world['environment']['sourceBuildings']}
     additions=[];sources=[]
     for spec in plan['files']:
+        if not spec.get('wayIds'):
+            continue  # road-only source has its own geometry validation/provenance
         path=Path(directory)/spec['filename']
         if not path.exists():
             raise ValueError('Landmark input missing; run python3 tools/acquire_nairobi_landmarks.py --fetch')
@@ -74,4 +79,4 @@ def supplement(world, manifest=MANIFEST, directory=RAW):
 if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--fetch',action='store_true');args=parser.parse_args()
     if args.fetch:fetch_sources()
-    print('Pinned building supplement ready. Rebuild with python3 tools/acquire_nairobi_draft.py')
+    print('Pinned Nairobi supplements ready. Rebuild with python3 tools/acquire_nairobi_draft.py')

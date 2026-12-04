@@ -43,3 +43,11 @@ class NairobiScenarioTests(unittest.TestCase):
         world["lanes"][0]["source"]["wayId"] = 99
         with self.assertRaisesRegex(ValueError, "start source segment changed"):
             setup(world)
+
+    def test_east_opt_in_does_not_invent_approach_if_source_missing(self):
+        world = self.world()
+        world['geo'] = {'supplementalSources': [{'roadWayIds': [999]}]}
+        before = copy.deepcopy(world['lanes'])
+        with self.assertRaisesRegex(ValueError, 'No source-connected eastern approach'):
+            setup(world)
+        self.assertEqual(world['lanes'], before)

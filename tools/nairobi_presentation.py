@@ -88,6 +88,10 @@ def compile_presentation(world, raw, brief=None):
         if parent is None:
             continue  # missing footprint never replaced by an approximate location
         item = {**entry, "status": "source-bound-architectural-abstraction-not-surveyed"}
+        if entry.get("locatorLatLon"):
+            lat, lon = entry["locatorLatLon"]
+            if not within(frame.project(lat, lon), parent["footprint"], tolerance=0):
+                raise ValueError("Landmark candidate locator no longer inside acquired footprint")
         if entry["profile"] == "source-parts":
             parts = []
             for ident in entry["partWayIds"]:

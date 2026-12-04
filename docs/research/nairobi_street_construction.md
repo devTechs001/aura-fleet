@@ -142,3 +142,11 @@ frontages were visually reviewed. The visible gaps/unknown terrain and original
 roadway/grade limitations are retained rather than disguised as surveyed land.
 The default launcher bootstrap was also run successfully with `--prepare-only`,
 including automatic local CMake/Ninja installation and an incremental build.
+
+### Follow-up: eastern CBD coverage
+
+See [Afya, OTC and Farmers Building research](nairobi_eastern_cbd.md) for the
+subsequent source-backed expansion. The earlier “unchanged graph” claim above
+applies to this street-construction pass only: the follow-up intentionally
+extends the graph using pinned complete source ways and audits three small
+shared-node coordinate updates. No proximity connectors are introduced.

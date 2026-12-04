@@ -20,11 +20,14 @@ legacy `kenya_cities` blockout:
 | Heights inferred as 3.2 m × source `building:levels` | 84 |
 | Unknown heights using explicit 9.6 m fallback | 1,103 |
 
-The table records the original mirror alone. The December 4 supplement adds
-**three separately dated source footprints** (Afya Centre, National Archives,
-Times Tower), making **1,206** runtime source buildings. See
-[`data/sources/nairobi_landmarks.json`](../data/sources/nairobi_landmarks.json) and
-[the acquisition/lighting follow-up](NAIROBI_STREETS_AND_LIGHTING.md). It adds no roads.
+The table records the original mirror alone. The initial December 4 supplement
+added three building-only footprints (Afya Centre, National Archives, Times
+Tower). The later [eastern CBD expansion](research/nairobi_eastern_cbd.md) adds
+18 more building rings and 193 complete road/path ways, bringing the current
+runtime to **1,224 source buildings and 2,128 directed road path segments**.
+The [manifest](../data/sources/nairobi_landmarks.json) pins all three caches.
+All dates, licences and shared-node coordinate updates remain explicit; missing
+low-rise blocks are not fabricated.
 
 Counts describe the pinned input and compiler policy, **not an independently
 verified census of Nairobi roads or buildings**. Data source:
@@ -50,8 +53,8 @@ not independently compared it to current OSM or a survey.
 ## Reproduce and open
 
 ```sh
-# Python standard library only. Fetch the pinned CBD mirror and two building-only
-# supplement caches; verify each SHA-256 before compiling the draft.
+# Python standard library only. Fetch the pinned CBD mirror, two building caches
+# and eastern-road cache; verify each SHA-256 before compiling the mixed-date draft.
 python3 tools/acquire_nairobi_draft.py --fetch
 
 # Subsequent offline rebuild using the retained, hash-checked raw file.
@@ -80,8 +83,11 @@ route planner. Invalid startup worlds now fail before opening a server.
 
 The geographic query box recorded by the mirror is approximately
 `[36.81, -1.29, 36.825, -1.28]` (west, south, east, north). Complete source ways
-extend beyond it. This is not full coverage of the larger planned Nairobi CBD
-cell, and it is not a city-wide Nairobi model.
+extend beyond it. A separately dated, explicitly allowlisted eastern CBD
+[supplement](research/nairobi_eastern_cbd.md) now supplies roads and building
+context around Afya and the OTC area. This is still incomplete CBD coverage,
+not a city-wide Nairobi model. Shared node-coordinate refreshes are audited;
+the base source does not acquire the supplements’ dates.
 
 ## Implemented construction
 
