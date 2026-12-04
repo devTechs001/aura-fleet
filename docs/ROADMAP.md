@@ -403,9 +403,16 @@ photos**, and the garage gains **showrooms** for the real stuff.
   `/blueprints/parts/<vehicle>/<file>` and `/vehicle-parts.js` routes
 - [x] Tests: `tests/vehicle_parts_tests.js` new; yard tests cover the
   showroom; 271/271 C++ unchanged (presentation-only change)
-- [ ] Remaining fleet casings (Scania Touring next); steering close-up /
-  internal-lighting / door / screen reference expansion; browser-visual pass
-  when a browser is provisioned
+- [x] Brand packs (slice 2): Scania Touring + MAN Lion's Coach distinct
+  noses/cockpits/engines/tyres, researched displacement-ordered exhaust notes
+  (0.70/0.76/0.85), real underbody (rails, tank, batteries, air tanks,
+  exhaust+SCR, driveshaft with U-joints), 12 brand reference photos,
+  `brandPacks` + per-brand showroom kits; the three manufactured coaches
+  displayed full-size in the engineer yard beside an inspection pit with real
+  tools ([research](research/scania_man_brand_research.md))
+- [ ] Steering close-up / internal-lighting / door / screen reference
+  expansion; remaining casings (volvo_9900, double-decker); browser-visual
+  pass when a browser is provisioned
 
 **Exit criteria met:** all `tests/*.js` PASS, 271/271 C++, ctest 2/2;
 certification re-run AFC-001 22/22 PASS; numeric bbox verification of the new

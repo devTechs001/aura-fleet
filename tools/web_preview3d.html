@@ -3201,7 +3201,7 @@ function drawDashCluster(vp, st) {
     x.fillStyle = '#eef6ff'; x.font = 'bold 42px ui-monospace, monospace';
     x.fillText(String(Math.round(spd)), 556, 92);
     x.font = '14px sans-serif'; x.fillStyle = '#8fa8c4';
-    x.fillText(style === 'coach_glass_cockpit' ? 'COACH GLASS COCKPIT' : 'FLEET TELEMETRY', 512, 124);
+    x.fillText(vp.brandLabel || (style === 'coach_glass_cockpit' ? 'COACH GLASS COCKPIT' : 'FLEET TELEMETRY'), 512, 124);
     const barRow = (y, lbl, frac, col) => {
       x.fillStyle = '#9bb2ca'; x.font = '15px ui-monospace, monospace';
       x.textAlign = 'left'; x.fillText(lbl, 412, y);
@@ -3904,10 +3904,15 @@ function buildVehicle(rig, paint, cls) {
       hvac.position.set(-1.2, H + 0.08, 0);
       bodyRoot.add(hvac);
       buildPassengerSaloon(bodyRoot, cabinFlavour, L, W, H, 0.54, vehParts);
-    } else if (casing === 'mercedes_tourismo' || casing === 'touring_coach') {
-      // REAL per-part Tourismo assembly (vehicle_parts.js — the same builders
-      // the garage showrooms display): shaped nose, roof dome and rear module
-      // replace the box shell; the side band keeps the livery wrap.
+    } else if (casing === 'mercedes_tourismo' || casing === 'touring_coach' ||
+               casing === 'scania_touring' || casing === 'man_lions_coach') {
+      // REAL per-part assembly (vehicle_parts.js — the same builders the garage
+      // showrooms display): shaped nose, roof dome, rear module and REAL
+      // underbody (ladder frame, fuel tank, batteries, air tanks, exhaust + SCR,
+      // driveshaft with U-joints) replace the box shell. Brand packs give each
+      // coach its own mask, lamps and glazing per the reference photos.
+      const pack = AuraVehicleParts.brandPacks[casing] || AuraVehicleParts.brandPacks.mercedes_tourismo;
+      vehParts.brandLabel = pack.label.toUpperCase();
       const noseLen = 2.15, rearLen = 1.0;
       const sideLen = L - noseLen - rearLen;
       const sideCx = (L / 2 - noseLen + -L / 2 + rearLen) / 2;
@@ -3932,41 +3937,50 @@ function buildVehicle(rig, paint, cls) {
           bodyRoot.add(pil);
         }
       }
-      // Chrome beltline spears along the shoulder.
+      // Chrome beltline spears (Tourismo signature); the Scania carries its
+      // darkened glazing and the MAN its black mask trim instead.
       for (const s of [-1, 1]) {
-        const spear = new THREE.Mesh(new THREE.BoxGeometry(sideLen, 0.075, 0.02), chromeMat);
+        const mbSpear = casing === 'mercedes_tourismo' || casing === 'touring_coach';
+        const spear = new THREE.Mesh(new THREE.BoxGeometry(sideLen, 0.075, 0.02), mbSpear ? chromeMat : darkMat);
         spear.position.set(sideCx, 0.36 + skirtH + 0.02, s * (W * 0.502));
         bodyRoot.add(spear);
       }
       // Roof dome + climate pod + service hatches (parts module).
       const roof = AuraVehicleParts.buildRoofModule(THREE, partMats, { L, W, H });
       bodyRoot.add(roof.group);
-      // Front fascia module (windscreen, grille + star, headlamps, bumper).
-      const nose = AuraVehicleParts.buildFrontNose(THREE, partMats, { L, W, H });
+      // Front fascia module — the BRAND's own mask (star grille / Scania black
+      // mask + DRL blades / MAN ribbed grille + A-pillar wings).
+      const nose = pack.nose(THREE, partMats, { L, W, H });
       bodyRoot.add(nose.group);
       for (const wp of nose.wipers) vehParts.wipers.push(wp);
       // Rear module (tail lamps, engine louvres, valance).
       const rear = AuraVehicleParts.buildRearModule(THREE, partMats, { L, W, H });
       bodyRoot.add(rear.group);
-      // Wheel-arch flares over the axles (positions from the rig wheel parts;
-      // the tag axle sits 1.35 m ahead... behind the drive axle per the spec).
-      {
-        let wxFront = null, wxRear = null;
-        for (const p of parts) {
-          if (p.k !== 'wheel') continue;
-          if (wxFront === null || p.x > wxFront) wxFront = p.x;
-          if (wxRear === null || p.x < wxRear) wxRear = p.x;
-        }
-        const archXs = [wxFront, wxRear, wxRear - 1.35]
-          .filter(v => v !== null).map(v => dx(v));
-        for (const ax of archXs) {
-          for (const s of [-1, 1]) {
-            const arch = new THREE.Mesh(
-              new THREE.TorusGeometry(wheelR + 0.10, 0.045, 8, 16, Math.PI), darkMat);
-            arch.position.set(ax, wheelR + 0.06, s * (W / 2 - 0.02));
-            arch.rotation.y = Math.PI / 2;
-            bodyRoot.add(arch);
-          }
+      // Wheel-arch flares + REAL underbody, both anchored to the rig wheels
+      // (tag axle 1.35 m behind the drive axle per the researched spec).
+      let wxFront = null, wxRear = null;
+      for (const p of parts) {
+        if (p.k !== 'wheel') continue;
+        if (wxFront === null || p.x > wxFront) wxFront = p.x;
+        if (wxRear === null || p.x < wxRear) wxRear = p.x;
+      }
+      const archXs = [wxFront, wxRear, wxRear - 1.35]
+        .filter(v => v !== null).map(v => dx(v));
+      const under = AuraVehicleParts.buildUnderbody(THREE, partMats, {
+        L, W, wheelR,
+        frontX: wxFront !== null ? dx(wxFront) : L * 0.31,
+        driveX: wxRear !== null ? dx(wxRear) : -L * 0.155,
+        tagX: wxRear !== null ? dx(wxRear - 1.35) : -L * 0.155 - 1.35,
+        fuelSide: pack.fuelSide, exhaustSide: -pack.fuelSide
+      });
+      bodyRoot.add(under.group);
+      for (const ax of archXs) {
+        for (const s of [-1, 1]) {
+          const arch = new THREE.Mesh(
+            new THREE.TorusGeometry(wheelR + 0.10, 0.045, 8, 16, Math.PI), darkMat);
+          arch.position.set(ax, wheelR + 0.06, s * (W / 2 - 0.02));
+          arch.rotation.y = Math.PI / 2;
+          bodyRoot.add(arch);
         }
       }
       buildPassengerSaloon(bodyRoot, cabinFlavour, L, W, H, 0.36 + skirtH - 0.34, vehParts);
@@ -4140,7 +4154,8 @@ function buildVehicle(rig, paint, cls) {
     // The Tourismo nose module builds the real one-piece windscreen + wipers;
     // the generic flat screen would z-fight inside it.
     if (p.k === 'windscreen' && partMats &&
-        (casing === 'mercedes_tourismo' || casing === 'touring_coach')) continue;
+        (casing === 'mercedes_tourismo' || casing === 'touring_coach' ||
+         casing === 'scania_touring' || casing === 'man_lions_coach')) continue;
     if (p.k === 'door') {
       const doorH = isCar ? 0.82 : (casing === 'crane_mobile' ? 1.45 : 2.05);
       const doorY = isCar ? 0.78 : (casing === 'crane_mobile' ? 1.45 : 1.48);
@@ -4170,8 +4185,8 @@ function buildVehicle(rig, paint, cls) {
       });
     } else if (p.k === 'mirror') {
       const pivot = new THREE.Group();
-      const my = isCar ? (isSuv ? 1.18 : 0.98) : (['stealth_coach', 'mercedes_tourismo', 'volvo_9900', 'man_lions_coach', 'double_decker_coach'].includes(casing) ? Math.min(3.15, H - 0.42) : (isCoach ? 2.52 : 2.35));
-      const mx = ['stealth_coach', 'mercedes_tourismo', 'volvo_9900', 'man_lions_coach', 'double_decker_coach'].includes(casing) ? L / 2 + 0.18 : x;
+      const my = isCar ? (isSuv ? 1.18 : 0.98) : (['stealth_coach', 'mercedes_tourismo', 'scania_touring', 'volvo_9900', 'man_lions_coach', 'double_decker_coach'].includes(casing) ? Math.min(3.15, H - 0.42) : (isCoach ? 2.52 : 2.35));
+      const mx = ['stealth_coach', 'mercedes_tourismo', 'scania_touring', 'volvo_9900', 'man_lions_coach', 'double_decker_coach'].includes(casing) ? L / 2 + 0.18 : x;
       pivot.position.set(mx, my, z * 1.05);
       const arm = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.055, 0.38),
           casing === 'retro_classic' ? chromeMat : (isCoach ? bodyMat : darkMat));
@@ -4243,7 +4258,8 @@ function buildVehicle(rig, paint, cls) {
     bodyRoot.add(pmF);
   }
   if (casing !== 'retro_classic' && !(partMats &&
-      (casing === 'mercedes_tourismo' || casing === 'touring_coach'))) {
+      (casing === 'mercedes_tourismo' || casing === 'touring_coach' ||
+       casing === 'scania_touring' || casing === 'man_lions_coach'))) {
     for (const s of [-1, 1]) {
       const hy = isCar ? (isSuv ? 0.84 : 0.62) : (isCoach ? 0.86 : 0.96);
       const hl = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.18, 0.40), lampMatH);
@@ -4252,7 +4268,8 @@ function buildVehicle(rig, paint, cls) {
     }
   }
   for (const s of [-1, 1]) {
-    if (partMats && (casing === 'mercedes_tourismo' || casing === 'touring_coach')) break;
+    if (partMats && (casing === 'mercedes_tourismo' || casing === 'touring_coach' ||
+        casing === 'scania_touring' || casing === 'man_lions_coach')) break;
     const bl = new THREE.Mesh(new THREE.BoxGeometry(0.10, isFastback ? 0.10 : 0.18, isFastback ? 0.56 : 0.40), lampMatB);
     bl.position.set(-L / 2 + 0.02, isCar ? (isSuv ? 0.92 : 0.68) : 0.88, s * (W / 2 - 0.34));
     bodyRoot.add(bl);
@@ -4395,6 +4412,31 @@ function buildVehicle(rig, paint, cls) {
 
   subGroups.cockpit.add(steerGrp);
   vehParts.steerWheel = steerGrp;
+
+  // BRAND cockpit identity (vehicle_parts.js research): Mercedes keeps a
+  // two-spoke wheel with a chrome star-hub ring; Scania a dark four-spoke
+  // with a round badge; MAN a four-spoke with silver spokes + shield badge.
+  if (partMats && ['mercedes_tourismo', 'touring_coach', 'scania_touring', 'man_lions_coach'].includes(casing)) {
+    for (const ch of [...steerGrp.children]) {
+      if (ch.isMesh && ch.geometry && ch.geometry.type === 'BoxGeometry') steerGrp.remove(ch);
+    }
+    const isMB = casing === 'mercedes_tourismo' || casing === 'touring_coach';
+    const spokes = isMB ? [-Math.PI / 2, Math.PI / 2]
+      : (casing === 'scania_touring' ? [0, Math.PI / 2, Math.PI, -Math.PI / 2]
+      : [Math.PI / 4, 3 * Math.PI / 4, -3 * Math.PI / 4, -Math.PI / 4]);
+    for (const sa of spokes) {
+      const spk = new THREE.Mesh(new THREE.BoxGeometry(0.02, rimRad * 0.9, 0.028),
+        casing === 'man_lions_coach' ? partMats.alloy : darkMat);
+      spk.rotation.x = sa;
+      steerGrp.add(spk);
+    }
+    const hubRing = new THREE.Mesh(new THREE.TorusGeometry(0.045, 0.011, 8, 18), chromeMat);
+    hubRing.rotation.y = Math.PI / 2;
+    steerGrp.add(hubRing);
+    const hubDot = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.05, 12), chromeMat);
+    hubDot.rotation.z = Math.PI / 2;
+    steerGrp.add(hubDot);
+  }
 
   if (cabinFlavour === 'crane_ecos') {
     const joy = new THREE.Group();

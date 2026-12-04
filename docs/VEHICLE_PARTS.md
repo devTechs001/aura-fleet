@@ -8,7 +8,44 @@ side mirrors, driver deck, internal lighting, passenger seats and the cooling
 system — grounded in **real reference photos** (workspace + collected online),
 with **showrooms** in the garage. Physics and sound stay data-driven (below)._
 
-## What changed (the "no boxes" upgrade)
+## Brand packs (slice 2): Scania Touring HD + MAN Lion's Coach
+
+`tools/vehicle_parts.js` now carries a `brandPacks` registry — one pack per
+coach, each grounded in its own collected reference photos
+(`assets/reference_blueprints/parts/{scania_touring,man_lions_coach}/`, 12 new
+photos incl. official Scania press + MAN media shots). Research + sources:
+[scania_man_brand_research.md](research/scania_man_brand_research.md).
+
+| Distinct trait | Mercedes-Benz Tourismo | Scania Touring HD | MAN Lion's Coach |
+|---|---|---|---|
+| Front mask (`pack.nose`) | chrome-bar grille + star, swept lamps | **smooth full-width black mask**, wordmark bar, **slim LED DRL blades**, xenon projectors, mesh-slat intake | **ribbed vertical-slat grille**, chrome crest, shield badge, **black wings up the A-pillars**, angular lamps, side louvres |
+| Cockpit (`pack.cockpit`) | two-spoke star wheel, free-standing cluster, angled MBUX display | **dark 4-spoke + round badge**, switch banks, phone handset + coiled cord, header display | **4-spoke with silver spokes + shield badge**, driver display **behind the wheel**, round shoulder vents, **two red knobs**, angled console screen |
+| Engine (`pack.engine`) | OM 470 (10.7 L) | **DC13 (13.0 L)** — taller ribbed block, biggest turbo snail, SCR can | **D2676 (12.4 L)** — mid-size block, smaller turbo |
+| Wheel | 295/80 R 22.5 (1.0435 m) | **315/80 R 22.5 (1.0755 m)** on Durabright-style alloy | 295/80 R 22.5 |
+| Sound (`audio.exhaustNote`, researched displacement ordering) | 0.85 smooth | **0.70 deep DC13 growl** | **0.76 deep D2676 bark** |
+| Glazing/side | chrome spears | **darkened glazing band** (dark beltline) | black mask trim |
+
+In `/drive` all three casings assemble through the same real-body branch
+(brand nose + roof dome + rear module + brand wheel-arch flares) and add the
+**real underbody** (`buildUnderbody`): C-channel ladder rails + crossmembers,
+fuel tank with straps + filler neck, battery boxes, air reservoirs, exhaust
+line with SCR can + muffler + tailpipe, **driveshaft with U-joints and centre
+bearing** to the differential, spare wheel, mudflaps — tank/battery/exhaust
+sides flip per brand (`pack.fuelSide`). The animated cockpit gains brand
+identity too (two-spoke star hub vs dark four-spoke badge vs silver-spoke
+shield) and the digital cluster header shows the brand name.
+
+## Engineer yard: the manufactured coaches on display + inspection pit
+
+`createBrandShowcase` in `tools/engineer_yard.js` adds a **brand showcase
+row**: the three manufactured coaches displayed **full-size** (13.1 m), each
+built by the same `buildBrandDisplayCoach` pack assembly as the `/drive` body,
+each with its reference-photo stand + label (MB · Scania · MAN) — next to it
+an **inspection pit with real tools** (trolley jack, 4 axle stands, creeper,
+toolbox with lid, drop light) for underbody work. The `/workshop` UI grows a
+BRAND SHOWCASE section (focus camera + caption + brand photo per pad).
+
+## The original Tourismo per-part upgrade (slice 1)
 
 `tools/web_preview3d.html` previously assembled the coach from a skirt box +
 window-band box + roof-cap box. The Mercedes-Benz Tourismo (`mercedes_tourismo`

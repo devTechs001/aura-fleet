@@ -5,7 +5,7 @@
   "audio": {
     "cylinders": 6,
     "turbo": true,
-    "exhaustNote": 0.88
+    "exhaustNote": 0.76
   },
   "chassis": {
     "massKg": 17900.0,
