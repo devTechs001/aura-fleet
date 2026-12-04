@@ -1,0 +1,8 @@
+@import url('/atlas.css');
+header strong{font-size:12px;letter-spacing:.12em}header small{display:block;color:#87a2ad;font-size:9px;margin-top:5px;letter-spacing:.08em}
+header>div{min-width:190px}header nav{margin-left:auto}aside h1{font-size:37px}section{margin-top:25px}#viewport{min-width:0}#cityCanvas{display:block;width:100%;height:100%;touch-action:none;outline:none}
+#message{position:absolute;top:65px;left:18px;right:18px;color:#dcf2eb;background:#132b35ed;border-left:3px solid #d3b77b;padding:13px 15px;font-size:12px;line-height:1.6;pointer-events:none}
+#message:empty{display:none}.corridor{padding:12px 0;border-bottom:1px solid #27404a}.corridor strong{font-size:12px;color:#e2ece9}.corridor small{display:block;color:#b5a27e;font-size:10px;line-height:1.6;margin-top:4px}#results button{width:100%;text-align:left;margin-bottom:5px}#results button small{display:block;font-size:10px;font-weight:400;color:#8ba7b2;margin-top:4px}.muted{overflow-wrap:anywhere}#warnings{padding-left:17px;font-size:11px;line-height:1.7;color:#91a7b1}#anchors{font-variant-numeric:tabular-nums}#tour,#stop,#clear,#connect{margin-top:7px}.notice{font-size:11px;line-height:1.7}#position{text-align:right}
+@media(max-width:1000px){header nav{display:flex;flex-wrap:wrap;gap:10px}header>div{min-width:0}header small{display:none}}
+@media(max-width:1150px) and (min-width:701px){main{height:auto;grid-template-columns:255px minmax(0,1fr)}main>aside:first-child{max-height:85dvh}#viewport{height:85dvh}main>aside:last-child{grid-column:1/-1;border-top:1px solid #30454c}}
+@media(max-width:700px){main>aside:last-child{height:auto;overflow:visible}header nav{font-size:9px;gap:8px}#message{top:78px;font-size:10px}header strong{font-size:9px}aside h1{font-size:28px}}

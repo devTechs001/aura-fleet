@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "type": "source-city-construction-catalog",
+  "coordinateStatus": "City origins are approximate local construction-frame anchors, not roads or surveyed boundaries",
+  "cities": [
+    {"id":"mombasa","name":"Mombasa","originLatLon":[-4.055,39.668],"manifest":"data/sources/mombasa_mirror.json","review":"Island, Makupa and partial Nyali approaches; sea, bridge decks, ferries and port permissions unresolved"},
+    {"id":"nairobi","name":"Nairobi","originLatLon":[-1.286389,36.817223],"manifest":"data/sources/nairobi_mirror.json","review":"Small CBD extract only; not all Nairobi or the regional inventory atlas"},
+    {"id":"nakuru","name":"Nakuru","originLatLon":[-0.3031,36.08],"review":"Awaiting licensed, complete road and building extract; Rift Valley grades require elevation data"},
+    {"id":"kisumu","name":"Kisumu","originLatLon":[-0.0917,34.768],"review":"Awaiting licensed road/building extract and lakeshore alignment review"},
+    {"id":"eldoret","name":"Eldoret","originLatLon":[0.5143,35.2698],"review":"Awaiting licensed road/building extract and junction review"},
+    {"id":"malindi","name":"Malindi","originLatLon":[-3.2192,40.1169],"review":"Awaiting licensed road/building extract and coastal bridge/drainage review"}
+  ],
+  "corridors": [
+    {"id":"coast","name":"Nairobi–Mombasa / Northern Corridor","cities":["nairobi","mombasa"],"reviewAreas":["Mlolongo","Athi River","Emali","Makindu","Mtito Andei","Voi","Mariakani","Miritini","Changamwe"],"referencePolicy":"Review current source A8 and legacy A109/A104 labels separately; names are not geometry"},
+    {"id":"rift","name":"Nairobi–Nakuru","cities":["nairobi","nakuru"],"reviewAreas":["Limuru","Naivasha"],"referencePolicy":"Source topology, escarpment elevations and legal access required"},
+    {"id":"western","name":"Nakuru–Kisumu","cities":["nakuru","kisumu"],"reviewAreas":["Mau Summit","Kericho"],"referencePolicy":"Review-area sequencing only, not verified alignment"},
+    {"id":"north-rift","name":"Nakuru–Eldoret","cities":["nakuru","eldoret"],"reviewAreas":["Mau Summit","Timboroa"],"referencePolicy":"Review-area sequencing only, not verified alignment"},
+    {"id":"north-coast","name":"Mombasa–Malindi","cities":["mombasa","malindi"],"reviewAreas":["Nyali","Mtwapa","Kilifi"],"referencePolicy":"Review current A7 and legacy B8 source labels; no proposed bypass treated as built"}
+  ],
+  "releaseGates": ["Continuous complete source extracts including corridor towns", "Exact source-node joins and grade separation review", "Direction, access, turn restrictions and vehicle limits", "DEM and bridge/ferry separation", "Independent geographic and construction-date verification", "Source licenses and derivative database obligations"]
+}

@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 @unittest.skipUnless(shutil.which("node"), "Node.js is optional for inline JS syntax checks")
 class WebSyntaxTests(unittest.TestCase):
     def test_atlas_core_and_viewer(self):
-        for path in ("tests/atlas_core_tests.js", "tests/atlas_viewer_tests.js"):
+        for path in ("tests/atlas_core_tests.js", "tests/atlas_viewer_tests.js", "tests/city_network_tests.js"):
             with self.subTest(script=path):
                 result = subprocess.run(["node", path], cwd=ROOT, capture_output=True, text=True, timeout=30)
                 self.assertEqual(result.returncode, 0, result.stderr)
@@ -26,7 +26,7 @@ class WebSyntaxTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_atlas_external_scripts_parse(self):
-        for path in ("tools/atlas_core.js", "tools/kenya_atlas.js"):
+        for path in ("tools/atlas_core.js", "tools/kenya_atlas.js", "tools/city_network_core.js", "tools/city_network.js"):
             result = subprocess.run(["node", "--check", path], cwd=ROOT, capture_output=True, text=True, timeout=30)
             self.assertEqual(result.returncode, 0, result.stderr)
 
@@ -48,7 +48,7 @@ for (const path of process.argv.slice(1)) {
 }
 """
         result = subprocess.run(["node", "-e", script, "tools/world_inspector.html",
-                                 "tools/web_preview3d.html", "tools/web_preview.html", "tools/kenya_atlas.html"],
+                                 "tools/web_preview3d.html", "tools/web_preview.html", "tools/kenya_atlas.html", "tools/city_network.html"],
                                 cwd=ROOT, capture_output=True, text=True, timeout=30)
         self.assertEqual(result.returncode, 0, result.stderr)
 

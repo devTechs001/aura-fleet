@@ -7,7 +7,7 @@
   "defaultScale": 1.0,
   "coordinateSystem": "WGS84 geographic planning coordinates; local metric tiles required at runtime",
   "coordinateStatus": "Approximate author-selected AOIs, NOT surveyed positions, legal boundaries or imported streets",
-  "sourceExtractStatus": "partial-nairobi-mirror-acquired; complete-reviewed-extracts-pending",
+  "sourceExtractStatus": "partial-nairobi-and-mombasa-mirrors-acquired; reviewed-complete-extracts-pending",
   "sources": [
     {
       "purpose": "OSM road/building/waterway acquisition",
@@ -33,6 +33,12 @@
     {
       "purpose": "Partial historical Nairobi construction input, original snapshot date unknown",
       "manifest": "data/sources/nairobi_mirror.json",
+      "downloaded": true,
+      "independentlyVerified": false
+    },
+    {
+      "purpose": "Partial Mombasa island and approaches draft; unknown snapshot, no restrictions",
+      "manifest": "data/sources/mombasa_mirror.json",
       "downloaded": true,
       "independentlyVerified": false
     }
@@ -90,7 +96,7 @@
         39.668
       ],
       "region": "coast",
-      "stage": "awaiting-source-extract",
+      "stage": "partial-mirror-draft-awaiting-reviewed-complete-extract",
       "reviewTargets": [
         "Island coastline and creek polygons",
         "Moi Avenue and Digo Road actual connections",
@@ -108,7 +114,9 @@
         "Ferry crossings as a continuous road",
         "Port access permission",
         "Street widths in narrow Old Town lanes"
-      ]
+      ],
+      "partialSourceManifest": "data/sources/mombasa_mirror.json",
+      "coverageCaveat": "Partial island and approaches only; not all county/port, ferry or intercity connection"
     },
     {
       "id": "nairobi-coast-corridor-plan",
@@ -189,8 +197,9 @@
     "dataLicenseStatus": "unresolved; no raw/derived geometry committed",
     "pendingCounties": [
       "Kajiado",
-      "Murang’a",
-      "Mombasa"
-    ]
-  }
+      "Murang’a"
+    ],
+    "mombasaNote": "Separate partial local source draft; not added to regional inventory atlas"
+  },
+  "cityConstructionCatalog": "data/worlds/kenya_city_network.json"
 }

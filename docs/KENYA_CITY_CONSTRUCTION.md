@@ -1,0 +1,172 @@
+# Kenya city construction — Mombasa source draft
+
+## What is implemented
+
+The existing C++ preview now serves `/cities`: a shared 360° construction viewer
+for **partial Mombasa and Nairobi source extracts**. This extends the existing
+OSM compiler, prism mesher, local metre frame and simulator; it is not a replacement
+simulation or a procedurally invented city.
+
+| Local draft | Source road ways | Directed segments | Runtime building prisms | Weak components (segment counts) |
+|---|---:|---:|---:|---|
+| Mombasa | 1,119 | 4,307 | 3,498 | 4,253 / 40 / 8 / 3 / 3 |
+| Nairobi CBD | 581 | 1,720 | 1,203 | 14 components; largest 1,678 |
+
+Mombasa covers a partial island / Makupa / Nyali-approach area, **not the full
+county, port or north/south coast**. The raw file has 33,124 nodes, 5,034 ways and
+68 relations, but not every way is a motor road or usable building. One building
+ring is rejected rather than replaced with a box. All 3,498 accepted Mombasa
+building heights are **inferred defaults** in this source, not observed heights.
+The footprint shapes come from the source; architecture, roofs, interiors,
+landmark identity and facade materials have not been reconstructed.
+
+### Connected streets versus connected cities
+
+- The local inspector follows the existing compiler's directed `next` graph.
+  Each join must share the **exact OSM endpoint node ID** and agree in local XY
+  within 1 cm. Nearby endpoints and plan crossings do not create links.
+- Search/select a segment, **Set start**, select another, **Set end**, then
+  **Inspect local source connection**. Breadth-first search finds the connection
+  with the fewest source segments, **not a shortest, legal or recommended route**.
+  A camera tour follows its source polyline at 20 m/s and stops at its end.
+- No turn restrictions were provided in the Mombasa mirror. Source one-way and
+  access filtering do not establish legal routing, bus access, turn geometry,
+  signals, bridge clearance or operational port permission.
+- **Intercity roads are NOT connected yet.** The catalog explicitly lists the
+  Nairobi–Mombasa, Nairobi–Nakuru, Nakuru–Kisumu, Nakuru–Eldoret and
+  Mombasa–Malindi acquisition/review corridors. These have `drivable: false`
+  and `geometry: null`. No route is drawn between city-centre coordinates.
+- Nakuru, Kisumu, Eldoret and Malindi are visible acquisition states, **not built
+  maps**. Selecting one clears the previous geometry and shows why it is empty.
+  The work does not claim their construction is complete.
+
+Continuous licensed corridor extracts, source-node seam review, legal directions
+and restrictions, elevation, bridge/ferry separation and independent geographic
+QA are still necessary before through-driving. The catalog's review-area lists
+are priorities, not evidence of an alignment or current road-project completion.
+
+## Reproduce
+
+Python standard library only for acquisition/compiler/publication. Network use
+requires the explicit `--fetch` flag. Each download is a single pinned data file
+with SHA-256 verification **before replacing the local input**. No upstream
+application code or assets are used.
+
+```sh
+python3 tools/acquire_mombasa_draft.py --fetch
+python3 tools/acquire_nairobi_draft.py --fetch
+python3 tools/build_city_network.py
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build build -j 4
+AURA_START_VIEW=cities \
+  AURA_WORLD_FILE="$PWD/data/generated/mombasa_source_draft.json" \
+  ./build/aura_web_preview
+```
+
+Open the live preview root or `/cities`. `/cities?city=nairobi` deep-links to
+Nairobi. `/drive` remains the real simulator and `/survey` inspects its currently
+loaded world. The selected Mombasa source world uses existing source-draft
+safety defaults: **AI traffic count zero and autopilot disabled**. It remains an
+unreviewed, flat engineering draft, not a safe or complete driving environment.
+
+Changing cities in the viewer **does not change the running simulator world**.
+The page names the running world. To drive a different local draft, restart the
+preview with its `AURA_WORLD_FILE`. `/atlas` still uses the previous regional
+inventory dataset and its separate unresolved-rights scope; no Mombasa geometry
+has been falsely added to that inventory.
+
+Offline rebuild with an already acquired input:
+
+```sh
+python3 tools/acquire_mombasa_draft.py --input data/raw/mombasa-mirror.json
+python3 tools/build_city_network.py
+```
+
+Additional city construction outputs can be registered only for catalog city IDs:
+
+```sh
+python3 tools/build_city_network.py --world nakuru=/absolute/path/to/compiled-world.json
+```
+
+Supply a local, source-provenance-bearing output of the existing OSM compiler,
+with a 1:1 metre east/north frame near the catalog city. A missing explicitly
+selected file, wrong-city frame, dangling edge, malformed geometry, out-of-cell
+position or exceeded budget is rejected. Registering a city does **not** make
+intercity corridors drivable. Supporting reviewed through-corridor tiles and
+cross-tile routing is a separate implementation gate, not an implicit proximity
+join in this publisher.
+
+`AURA_CITY_DIR` can point the server at another locally published view directory.
+The browser fetches only relative same-origin endpoints. File serving permits
+only bounded lowercase alphanumeric/hyphen `.json` basenames—no browser-selected
+filesystem paths. `/cities`, `/cities.js`, `/cities.css`, `/city-core.js`,
+`/city-data/index.json` and the content-addressed city files are served by the
+existing server bound to `0.0.0.0`.
+
+## Provenance, rights and storage
+
+See [the Mombasa acquisition manifest](../data/sources/mombasa_mirror.json) and
+[research notes](research/mombasa_city_expansion.md).
+
+- Pinned third-party mirror: `Verdshy12/HOOD`, commit
+  `f1a354f3dedf3d9d3cdfbdb2d1bf38f668945557`, `data/routes/mombasa.json`.
+- Raw file SHA-256:
+  `249830ba1226adec68f94bb78be331d7c695c9285eadf34e78a38563b9907158`.
+- Treat the underlying OSM data as **© OpenStreetMap contributors / ODbL-1.0**,
+  including applicable derivative database obligations; the mirror's application
+  license has not been established and is not used to relicense map data.
+- Original extraction timestamp/query and independent geographic verification
+  are **unknown**. Individual OSM edit timestamps are not the extraction date.
+  The daylight date `2026-12-03` is an authored scenario, not map currency.
+- The JSON-to-XML adapter preserves node order, tags and relation members/roles.
+  It refuses ways with missing nodes. The compiled Mombasa world retains the
+  68 relation records under `geo.sourceRelations`; unsupported polygon buildings
+  are not silently filled. Original source/XML remain available locally.
+- Raw/intermediate/compiled geometry stays under ignored `data/raw/` and
+  `data/generated/`. Only manifests, tools, authored plans, docs and synthetic
+  regression tests are committed. This is not approval to redistribute a
+  verified/official city map.
+
+## Rendering and coordinate limits
+
+Each city has its **own local origin**, avoiding countrywide low-precision float
+coordinates or distortions masquerading as a continuous world. The construction
+page has orbit/pan/zoom, keyboard and two-finger controls, city switching, search,
+source selection, building/street toggles and connection tours. Buildings are
+merged into one draw batch, with a separate street batch; the initial Mombasa
+scene rendered in three draw calls including the grid in the smoke test.
+Blue-grey prisms have inferred heights; sand indicates source-tagged heights or
+levels, still unverified. The 500 m engineering grid is **not terrain, coastline,
+water or road surface**. No bridge decks, DEM grades, ferry connections, real
+materials, lane meshes or building interiors were generated in this slice.
+
+Budgets per city: 20,000 directed segments, 10,000 prisms, 500,000 combined points,
+30 km local coordinate bounds. Relation polygons with holes are not converted
+to solid standalone buildings. Overlapping carriageway centrelines do not
+represent lanes or ground-truth road widths.
+
+## Validation performed
+
+- Release CMake/Ninja build succeeded; 250 C++ tests passed.
+- 61 Python/tooling tests passed, including the actual new browser script with
+  a stub renderer and actual vendored Three.js scene/geometry math. Tests cover
+  pin/hash/count failure, source IDs, missing-node rejection, relation roles,
+  invalid frames/buildings, atomic publication, missing-city states, exact seam
+  checks, one-way/disconnected rejection, text safety, batching, city-switch
+  races, camera end-stop and missing-data/WebGL UX.
+- Deterministic 25-second simulator replay hash remained
+  `b40816dfca919c63` for both runs.
+- All 7,708 Mombasa and 2,817 Nairobi directed links passed source-ID plus XY
+  endpoint checks. CPU Three.js triangulated all 3,498 + 1,203 prisms with finite
+  geometry. These checks test implementation consistency, **not survey accuracy**.
+- HTTP smoke checks loaded both city payloads, viewer assets and driving world;
+  malformed/encoded/traversal filenames were rejected.
+- Actual headless Chromium/SwiftShader browser smoke: Mombasa 1,119 ways /
+  3,498 prisms; inspected a two-segment Moi Avenue connection; switched to Nairobi
+  581 / 1,203; cleared geometry for pending Nakuru; switched back on a 390 px
+  mobile viewport with no horizontal overflow. No page/console errors. Screenshots
+  were inspected locally and remain ignored; this is software rendering, **not
+  hardware GPU/performance, on-device touch or independent geographic QA**.
+
+The work is deliberately a partial source construction delivery. Full other-city
+maps and seamless intercity driving remain unfinished.

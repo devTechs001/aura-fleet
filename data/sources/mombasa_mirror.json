@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "id": "mombasa-osm-mirror",
+  "repository": "Verdshy12/HOOD",
+  "commit": "f1a354f3dedf3d9d3cdfbdb2d1bf38f668945557",
+  "url": "https://github.com/Verdshy12/HOOD/blob/f1a354f3dedf3d9d3cdfbdb2d1bf38f668945557/data/routes/mombasa.json",
+  "apiUrl": "https://api.github.com/repos/Verdshy12/HOOD/contents/data/routes/mombasa.json?ref=f1a354f3dedf3d9d3cdfbdb2d1bf38f668945557",
+  "sha256": "249830ba1226adec68f94bb78be331d7c695c9285eadf34e78a38563b9907158",
+  "retrievedDate": "2026-12-03",
+  "originalOsmSnapshotDate": null,
+  "originLatLon": [-4.055, 39.668],
+  "expectedCounts": {"node": 33124, "way": 5034, "relation": 68},
+  "dataLicense": "ODbL-1.0",
+  "attribution": "© OpenStreetMap contributors",
+  "licenseUrl": "https://www.openstreetmap.org/copyright",
+  "mirrorCodeLicense": "Not established; no mirror code or assets acquired or executed",
+  "limitations": [
+    "Third-party OSM-structured mirror; original extraction query, snapshot date and independent geographic verification unavailable",
+    "Element timestamps are edit dates, NOT proof of extraction date or current completeness",
+    "Partial island / Makupa / Nyali approach coverage only; not all Mombasa County or the port",
+    "No turn restriction relations supplied; legal routing and port access not established",
+    "Multipolygon relations preserved for inspection; unsupported relation buildings excluded from runtime prisms",
+    "Flat unknown-elevation datum: bridges, sea, creeks and ferry crossings are NOT physically reconstructed",
+    "Building footprints are source-derived; untagged heights are inferred and facades generic"
+  ],
+  "storagePolicy": "Raw, XML and compiled geometry stay ignored; retain OSM attribution and applicable derivative database obligations before distribution"
+}
