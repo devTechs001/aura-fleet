@@ -7,7 +7,7 @@ const THREE=require('../tools/web/three.min.js');
 const P=require('../tools/vehicle_parts.js');
 
 // Every builder must produce finite geometry and a bounded prop count.
-function assertFinite(group,label){
+function assertFinite(group,label,maxN){
  let n=0;
  group.traverse(o=>{
   if(o.geometry){
@@ -17,7 +17,7 @@ function assertFinite(group,label){
   }
  });
  assert.ok(n>0,label+' has geometry');
- assert.ok(n<80,label+' bounded prop count ('+n+')');
+ assert.ok(n<(maxN||80),label+' bounded prop count ('+n+')');
  return n;
 }
 
@@ -79,4 +79,85 @@ for(const item of kit){
 // In headless node there is no document: canvas textures must degrade to the
 // guarded material fallbacks (no throw above proves the guards).
 assert.equal(typeof globalThis.document,'undefined');
-console.log('PASS: vehicle parts catalogue — shaped nose/rear/roof/wheel/door/cockpit/seat/engine builds, finite bounded geometry, star badge + glazing, animation pivots, spec tyre size, 8-item showroom kit with real photos on disk.');
+
+// ---------------------------------------------------------------------------
+// Brand packs (slice 2): Scania Touring + MAN Lion's Coach distinct parts.
+// ---------------------------------------------------------------------------
+const packs=P.brandPacks;
+assert.equal(Object.keys(packs).length,3,'three brand packs');
+// Researched displacement-ordered exhaust timbre: deepest 13 L -> smoothest 10.7 L.
+assert.equal(packs.scania_touring.exhaustNote,0.70);
+assert.equal(packs.man_lions_coach.exhaustNote,0.76);
+assert.equal(packs.mercedes_tourismo.exhaustNote,0.85);
+assert.ok(packs.scania_touring.exhaustNote<packs.man_lions_coach.exhaustNote,'DC13 deeper than D2676');
+assert.ok(packs.man_lions_coach.exhaustNote<packs.mercedes_tourismo.exhaustNote,'D2676 deeper than OM470');
+assert.equal(packs.scania_touring.wheelR,0.538,'Scania 315/80 R 22.5 (1.0755 m dia)');
+assert.equal(packs.mercedes_tourismo.wheelR,0.522,'295/80 R 22.5');
+
+const bDims={L:13.1,W:2.55,H:3.95};
+// Scania nose: black mask + LED DRL blades + xenon projectors, 2 wipers.
+const scNose=P.buildScaniaNose(THREE,mats,bDims);
+assertFinite(scNose.group,'scania nose');
+assert.equal(scNose.wipers.length,2);
+let scMask=false,scDRL=false;
+scNose.group.traverse(o=>{if(o.material===mats.grilleDark)scMask=true;if(o.material===mats.lampDRL)scDRL=true;});
+assert.ok(scMask,'Scania black mask present');
+assert.ok(scDRL,'Scania LED DRL blades present');
+// MAN nose: ribbed grille slats + A-pillar mask wings + shield badge.
+const manNose=P.buildManNose(THREE,mats,bDims);
+assertFinite(manNose.group,'man nose');
+assert.equal(manNose.wipers.length,2);
+let manSlat=0,manWing=false;
+manNose.group.traverse(o=>{if(o.geometry&&o.geometry.type==='BoxGeometry'&&Math.abs(o.scale?.z||1)<3&&o.material===mats.dark)manSlat++;});
+manNose.group.traverse(o=>{if(o.geometry&&o.geometry.type==='BoxGeometry'&&o.geometry.parameters?.height===1.62)manWing=true;});
+assert.ok(manWing,'MAN A-pillar mask wings present');
+assert.ok(manNose.group.children.length>25,'MAN fascia richly trimmed');
+// Distinct cockpits.
+const scCk=P.buildScaniaCockpit(THREE,mats,{W:2.55});
+const manCk=P.buildManCockpit(THREE,mats,{W:2.55});
+assertFinite(scCk.group,'scania cockpit');
+assertFinite(manCk.group,'man cockpit');
+assert.ok(scCk.wheel&&manCk.wheel,'both brand wheels exposed');
+scCk.wheel.rotation.x=0.5;manCk.wheel.rotation.x=0.5;
+let manSilver=false,manRed=false;
+manCk.group.traverse(o=>{
+ if(o.material&&o.material.color){
+  const r=o.material.color.r,g=o.material.color.g,b=o.material.color.b;
+  if(r>0.6&&g>0.6&&b>0.6)manSilver=true;
+  if(r>0.6&&g<0.3&&b<0.3)manRed=true;
+ }});
+assert.ok(manSilver,'MAN silver wheel spokes');
+assert.ok(manRed,'MAN red dash knobs');
+// Engines: DC13 taller block + bigger turbo than OM470; D2676 mid.
+const dc13=P.buildDC13(THREE,mats),d26=P.buildD2676(THREE,mats);
+assertFinite(dc13,'DC13');assertFinite(d26,'D2676');
+assert.ok(dc13.children.length>=d26.children.length,'DC13 at least as detailed');
+// Real underbody: ladder rails + tank + batteries + air tanks + exhaust/SCR
+// + driveshaft with U-joints + spare + mudflaps.
+const under=P.buildUnderbody(THREE,mats,{L:13.1,W:2.55,wheelR:0.522,fuelSide:1,exhaustSide:-1});
+assertFinite(under.group,'underbody');
+let cyls=0;
+under.group.traverse(o=>{if(o.geometry&&o.geometry.type==='CylinderGeometry')cyls++;});
+assert.ok(cyls>=10,'underbody driveline/tank/exhaust cylinders ('+cyls+')');
+const underM=P.buildUnderbody(THREE,mats,{L:13.1,W:2.55,wheelR:0.522,fuelSide:-1,exhaustSide:1});
+assertFinite(underM.group,'underbody mirrored');
+// Display coaches: one per brand, full pack assembly, finite + bounded.
+for(const c of Object.keys(packs)){
+ const coach=P.buildBrandDisplayCoach(THREE,P.makeMaterials(THREE,{}),c,bDims);
+ assertFinite(coach.group,'display coach '+c,600);
+ assert.ok(coach.group.children.length>=8,'display coach assembled ('+c+')');
+}
+// Per-brand showroom kits: 5 items each, images resolve for the brand row.
+for(const c of ['scania_touring','man_lions_coach']){
+ const bk=P.brandShowroomKit(null,c);
+ assert.equal(bk.length,5,'brand kit items '+c);
+ for(const it of bk){assert.ok(it.id&&it.label,'brand kit fields '+c);}
+}
+// Brand reference photos on disk (scania + man directories).
+for(const [dir,files] of [
+ ['scania_touring',['scania-touring-front-fasci-1.jpg','scania-touring-cockpit-dri-1.jpg']],
+ ['man_lions_coach',['man-lions-coach-front-fasci-1.jpg','man-lions-coach-cockpit-dri-2.webp']],
+]){
+ for(const f of files)assert.ok(fs.existsSync(path.join(__dirname,'..','assets','reference_blueprints','parts',dir,f)),'brand photo on disk: '+dir+'/'+f);
+}
+console.log('PASS: vehicle parts catalogue — shaped nose/rear/roof/wheel/door/cockpit/seat/engine builds, finite bounded geometry, star badge + glazing, animation pivots, spec tyre size, 8-item showroom kit with real photos on disk, brand packs (Scania/MAN/Mercedes distinct noses, cockpits, engines, underbody, display coaches, researched exhaust notes).');

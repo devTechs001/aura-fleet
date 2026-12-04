@@ -160,6 +160,99 @@
   });
   return {group,plinths,items:kit};
  }
+ // Brand showcase row (2026-12-04 slice 2): the manufactured vehicles —
+ // Mercedes-Benz Tourismo, Scania Touring HD and MAN Lion's Coach — displayed
+ // FULL-SIZE in the engineer yard, each built by the same brand-pack builders
+ // as the /drive body (nose, wheels, underbody). Next to them: an inspection
+ // pit with real tools (trolley jack, axle stands, creeper, toolbox, drop
+ // light) for the "real bottom" underbody work.
+ function createBrandShowcase(THREE, partsCatalogue, materials){
+  const group=new THREE.Group();group.name='Brand showcase row';
+  group.userData={type:'brandShowcase',geolocated:false,drivableConnection:false};
+  if(!partsCatalogue||!partsCatalogue.brandPacks) return {group,pads:[],pit:null};
+  const padMat=new THREE.MeshStandardMaterial({color:0x3a4a52,roughness:0.85});
+  const pitMat=new THREE.MeshStandardMaterial({color:0x14181d,roughness:0.9});
+  const steelMat=materials&&materials.steel?materials.steel:new THREE.MeshStandardMaterial({color:0x556870,metalness:0.6,roughness:0.4});
+  const pads=[];const bz=20,pzSpan=18;
+  const imgs={mercedes_tourismo:'mercedes-benz-tourismo-coach-front-fasci-1.jpg',
+    scania_touring:'scania-touring-front-fasci-1.jpg',
+    man_lions_coach:'man-lions-coach-front-fasci-1.jpg'};
+  const packList=['mercedes_tourismo','scania_touring','man_lions_coach'];
+  packList.forEach((casing,i)=>{
+   const pack=partsCatalogue.brandPacks[casing];
+   if(!pack)return;
+   const px=-12+i*pzSpan;
+   const pad=new THREE.Mesh(new THREE.BoxGeometry(14.4,0.18,5.2),padMat);
+   pad.position.set(px,0.02,bz);group.add(pad);
+   try{
+    const mats=partsCatalogue.makeMaterials(THREE,{});
+    const coach=partsCatalogue.buildBrandDisplayCoach(THREE,mats,casing,{L:13.1,W:2.55,H:3.95});
+    coach.group.position.set(px,0.11,bz);
+    group.add(coach.group);
+   }catch(e){/* decorative; never break the yard */}
+   // Reference-photo stand behind the pad.
+   const post=new THREE.Mesh(new THREE.BoxGeometry(0.14,2.3,0.14),steelMat);
+   post.position.set(px,1.15,bz+3.2);group.add(post);
+   const panel=new THREE.Mesh(new THREE.PlaneGeometry(3.2,1.15),
+    new THREE.MeshStandardMaterial({color:0x1a2a33,roughness:0.4,emissive:0x2a4a55,emissiveIntensity:0.25}));
+   panel.position.set(px,2.15,bz+3.1);group.add(panel);
+   if(typeof document!=='undefined'&&root.THREE){
+    try{
+     const tex=new root.THREE.TextureLoader().load('/blueprints/parts/'+casing+'/'+imgs[casing]);
+     panel.material=new THREE.MeshBasicMaterial({map:tex});
+    }catch(e){/* fallback panel colour */}
+   }
+   if(typeof document!=='undefined'){
+    const c=document.createElement('canvas');c.width=512;c.height=80;
+    const ctx=c.getContext('2d');
+    ctx.fillStyle='#132530';ctx.fillRect(0,0,512,80);
+    ctx.font='600 30px system-ui';ctx.fillStyle='#cfe4f2';ctx.textAlign='center';
+    ctx.fillText(pack.label+' · '+pack.engineLabel,256,50);
+    const tag=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:true}));
+    tag.material.toneMapped=false;
+    tag.position.set(px,3.05,bz+3.1);tag.scale.set(6.2,0.97,1);group.add(tag);
+   }
+   pads.push({id:casing,label:pack.label,image:imgs[casing],position:[px,1.4,bz],panel});
+  });
+  // Inspection pit + real tools (between the MAN pad and the hall path).
+  const pitX=12,pitZ=27;
+  const pit=new THREE.Mesh(new THREE.BoxGeometry(11.0,0.55,2.2),pitMat);
+  pit.position.set(pitX,0.02,pitZ);group.add(pit);
+  const trench=new THREE.Mesh(new THREE.BoxGeometry(9.6,0.5,1.0),new THREE.MeshStandardMaterial({color:0x090c10,roughness:1}));
+  trench.position.set(pitX,0.30,pitZ);group.add(trench);
+  const tools=[];
+  const tool=(mesh,label,x,z)=>{mesh.position.set(pitX+x,mesh.position.y,pitZ+z);group.add(mesh);tools.push({label,mesh});};
+  // Trolley jack: chassis + handle + saddle.
+  const jack=new THREE.Group();
+  const jBody=new THREE.Mesh(new THREE.BoxGeometry(0.55,0.16,0.30),steelMat);jBody.position.y=0.12;jack.add(jBody);
+  const jArm=new THREE.Mesh(new THREE.BoxGeometry(0.5,0.06,0.08),steelMat);jArm.position.set(0.25,0.26,0);jArm.rotation.z=0.5;jack.add(jArm);
+  const jSaddle=new THREE.Mesh(new THREE.CylinderGeometry(0.07,0.09,0.05,10),steelMat);jSaddle.position.set(0.44,0.40,0);jack.add(jSaddle);
+  const jHandle=new THREE.Mesh(new THREE.CylinderGeometry(0.025,0.025,1.1,8),steelMat);jHandle.rotation.z=Math.PI/2-0.5;jHandle.position.set(-0.35,0.30,0.12);jack.add(jHandle);
+  for(const wx of [-0.2,0.2])for(const wz of [-0.14,0.14]){const jc=new THREE.Mesh(new THREE.CylinderGeometry(0.07,0.07,0.05,10),new THREE.MeshStandardMaterial({color:0x111418,roughness:0.9}));jc.rotation.x=Math.PI/2;jc.position.set(wx,0.07,wz);jack.add(jc);}
+  tool(jack,'Trolley jack',-4.0,0.45);
+  // Four axle stands under the display coach line.
+  for(let i=0;i<4;i++){
+   const st=new THREE.Group();
+   const col=new THREE.Mesh(new THREE.BoxGeometry(0.12,0.55,0.12),steelMat);col.position.y=0.28;st.add(col);
+   const foot=new THREE.Mesh(new THREE.BoxGeometry(0.30,0.05,0.30),steelMat);foot.position.y=0.03;st.add(foot);
+   const saddle2=new THREE.Mesh(new THREE.BoxGeometry(0.16,0.06,0.16),steelMat);saddle2.position.y=0.58;st.add(saddle2);
+   tool(st,'Axle stand '+(i+1),-2.2+i*1.4,(i%2?0.5:-0.5));
+  }
+  // Creeper + toolbox + drop light.
+  const creeper=new THREE.Mesh(new THREE.BoxGeometry(1.4,0.09,0.44),new THREE.MeshStandardMaterial({color:0x8a2323,roughness:0.6}));
+  creeper.position.y=0.10;tool(creeper,'Mechanic creeper',0.9,-0.45);
+  const box=new THREE.Mesh(new THREE.BoxGeometry(0.62,0.36,0.34),new THREE.MeshStandardMaterial({color:0xb45309,metalness:0.4,roughness:0.5}));
+  box.position.y=0.18;tool(box,'Toolbox',2.3,0.4);
+  const lid=new THREE.Mesh(new THREE.BoxGeometry(0.64,0.05,0.36),new THREE.MeshStandardMaterial({color:0x92400e,roughness:0.5}));
+  lid.position.set(2.3,0.38,pitZ+0.4);lid.rotation.x=-0.4;group.add(lid);
+  const lamp=new THREE.Group();
+  const cord=new THREE.Mesh(new THREE.CylinderGeometry(0.008,0.008,0.7,6),new THREE.MeshStandardMaterial({color:0x0e1114}));
+  cord.position.y=0.5;lamp.add(cord);
+  const bulb=new THREE.Mesh(new THREE.SphereGeometry(0.08,10,8),new THREE.MeshStandardMaterial({color:0xfff2c9,emissive:0xffd97a,emissiveIntensity:0.9}));
+  bulb.position.y=0.1;lamp.add(bulb);
+  tool(lamp,'Drop light',-1.1,0.3);
+  return {group,pads,pit:{position:[pitX,0.4,pitZ]},tools};
+ }
  function createYard(THREE){
   const group=new THREE.Group();group.name='Fictional engineer manufacturing yard';
   group.userData={type:'fictionalEngineerYard',geolocated:false,drivableConnection:false};
@@ -342,7 +435,10 @@
     ? createShowroom(THREE, AuraVehicleParts, materials)
     : createShowroom(THREE, null, materials);
   group.add(showroom.group);
-  return {group,materials,lamps,stations,productionStations,showroom};
+  const brandShowcase = (typeof AuraVehicleParts !== 'undefined' && AuraVehicleParts)
+    ? createBrandShowcase(THREE, AuraVehicleParts, materials) : null;
+  if (brandShowcase) group.add(brandShowcase.group);
+  return {group,materials,lamps,stations,productionStations,showroom,brandShowcase};
  }
  const api={stations,createSession,createYard,productionSteps,productionStations,createProductionSession};
  if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.AuraEngineerYard=api;

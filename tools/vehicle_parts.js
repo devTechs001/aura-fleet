@@ -565,6 +565,579 @@
   }
 
   // -------------------------------------------------------------------------
+  // BRAND PACKS (slice 2) — Scania Touring + MAN Lion's Coach distinct parts,
+  // grounded in assets/reference_blueprints/parts/{scania_touring,man_lions_coach}/.
+  // Conventions identical to the Tourismo builders: +x forward (front +L/2),
+  // z lateral, y up; builders position themselves in body space.
+  // -------------------------------------------------------------------------
+
+  function buildScaniaNose(THREE, mats, dims) {
+    const { L, W, H } = dims;
+    const g = new THREE.Group();
+    const xFront = L / 2;
+    // Signature full-width smooth black mask (no grille) up to the header.
+    const mask = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.92, W * 0.96), mats.grilleDark);
+    mask.position.set(xFront - 0.34, 1.28, 0);
+    g.add(mask);
+    // Darkened one-piece raked windscreen (Scania brand glazing).
+    const wsGeo = new THREE.BoxGeometry(0.10, 1.34, W * 0.92);
+    const ws = new THREE.Mesh(wsGeo, mats.darkGlass);
+    ws.position.set(xFront - 0.52, 2.18, 0);
+    ws.rotation.z = 0.135;
+    g.add(ws);
+    // SCANIA wordmark bar (generic chrome strip — no OEM lettering).
+    const word = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.10, W * 0.34), mats.chrome);
+    word.position.set(xFront - 0.20, 1.30, 0);
+    g.add(word);
+    // Slim horizontal LED DRL blades (outer thirds, sweeping low).
+    for (const s of [-1, 1]) {
+      const blade = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.055, W * 0.30), mats.lampDRL);
+      blade.position.set(xFront - 0.24, 1.02, s * (W * 0.27));
+      blade.rotation.z = s * -0.06;
+      g.add(blade);
+      // Xenon bi-projector lamps beneath the blades (darkened bezels).
+      const bezel = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.20, W * 0.22), mats.dark);
+      bezel.position.set(xFront - 0.30, 0.86, s * (W * 0.30));
+      g.add(bezel);
+      for (const pz of [-0.10, 0.08]) {
+        const proj = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.06, 0.09, 14), mats.lampH);
+        proj.rotation.z = Math.PI / 2;
+        proj.position.set(xFront - 0.22, 0.86, s * (W * 0.30) + pz);
+        g.add(proj);
+      }
+    }
+    // Large dark lower intake with mesh slats + body-colour bumper flanks.
+    const intake = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.30, W * 0.62), mats.grilleDark);
+    intake.position.set(xFront - 0.06, 0.44, 0);
+    g.add(intake);
+    for (let i = 0; i < 4; i++) {
+      const slat = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.035, W * 0.56), mats.alloy);
+      slat.position.set(xFront + 0.02, 0.36 + i * 0.06, 0);
+      g.add(slat);
+    }
+    const bFlank = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.40, W * 0.16), mats.paint);
+    for (const s of [-1, 1]) {
+      const f = bFlank.clone();
+      f.position.set(xFront - 0.16, 0.58, s * (W * 0.40));
+      g.add(f);
+      const fog = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.05, 0.06, 10), mats.lampDRL);
+      fog.rotation.z = Math.PI / 2;
+      fog.position.set(xFront - 0.02, 0.50, s * (W * 0.40));
+      g.add(fog);
+    }
+    // Wiper shelf + two wipers (animated by the client).
+    const shelf = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.05, W * 0.80), mats.dark);
+    shelf.position.set(xFront - 0.42, 1.52, 0);
+    g.add(shelf);
+    const wipers = [];
+    for (const s of [-1, 1]) {
+      const arm = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.018, 0.024), mats.dark);
+      arm.position.set(xFront - 0.46, 1.56, s * W * 0.18);
+      const pivot = new THREE.Group();
+      pivot.position.copy(arm.position);
+      arm.position.set(0.31, 0, 0);
+      pivot.add(arm);
+      const blade2 = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.012, 0.05), mats.rubber);
+      blade2.position.set(0.32, 0.02, 0);
+      pivot.add(blade2);
+      g.add(pivot);
+      wipers.push(pivot);
+    }
+    return { group: g, wipers };
+  }
+
+  function buildManNose(THREE, mats, dims) {
+    const { L, W, H } = dims;
+    const g = new THREE.Group();
+    const xFront = L / 2;
+    // Black mask rising up the A-pillars (MAN "visor" look).
+    const mask = new THREE.Mesh(new THREE.BoxGeometry(0.24, 1.00, W * 0.94), mats.grilleDark);
+    mask.position.set(xFront - 0.36, 1.24, 0);
+    g.add(mask);
+    for (const s of [-1, 1]) {
+      const wing = new THREE.Mesh(new THREE.BoxGeometry(0.16, 1.62, 0.10), mats.grilleDark);
+      wing.position.set(xFront - 0.62, 2.02, s * (W * 0.415));
+      wing.rotation.z = s * 0.16;
+      g.add(wing);
+    }
+    // Raked windscreen between the mask wings.
+    const ws = new THREE.Mesh(new THREE.BoxGeometry(0.10, 1.40, W * 0.80), mats.glass);
+    ws.position.set(xFront - 0.54, 2.20, 0);
+    ws.rotation.z = 0.14;
+    g.add(ws);
+    // Tall ribbed radiator grille with vertical slats + chrome crest bar.
+    const grille = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.72, W * 0.42), mats.grilleDark);
+    grille.position.set(xFront - 0.26, 1.22, 0);
+    g.add(grille);
+    for (let i = 0; i < 6; i++) {
+      const slat = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.62, 0.045), mats.dark);
+      slat.position.set(xFront - 0.17, 1.22, -W * 0.155 + i * W * 0.062);
+      g.add(slat);
+    }
+    const crest = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.06, W * 0.46), mats.chrome);
+    crest.position.set(xFront - 0.24, 1.62, 0);
+    g.add(crest);
+    // Lion badge: generic shield (no OEM artwork).
+    const shield = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.16, 0.13), mats.chrome);
+    shield.position.set(xFront - 0.16, 1.30, 0);
+    g.add(shield);
+    // Angular swept lamps: two stacked trapezoid casings + LED DRL strip.
+    for (const s of [-1, 1]) {
+      const case1 = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.26, 0.50), mats.dark);
+      case1.position.set(xFront - 0.30, 1.02, s * (W * 0.315));
+      case1.rotation.x = s * 0.10;
+      g.add(case1);
+      const proj = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.066, 0.09, 14), mats.lampH);
+      proj.rotation.z = Math.PI / 2;
+      proj.position.set(xFront - 0.21, 1.02, s * (W * 0.315));
+      g.add(proj);
+      const drl = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.05, 0.46), mats.lampDRL);
+      drl.position.set(xFront - 0.22, 1.19, s * (W * 0.315));
+      drl.rotation.x = s * 0.10;
+      g.add(drl);
+    }
+    // Bumper + wide intake + plate recess.
+    const bumper = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.44, W * 0.97), mats.paint);
+    bumper.position.set(xFront - 0.15, 0.60, 0);
+    g.add(bumper);
+    const intake = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.22, W * 0.70), mats.grilleDark);
+    intake.position.set(xFront - 0.05, 0.44, 0);
+    g.add(intake);
+    const plate = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.12, 0.52), mats.dark);
+    plate.position.set(xFront + 0.01, 0.68, 0);
+    g.add(plate);
+    // Side louvres ahead of the door (Lion's Coach signature trim) — flat
+    // blades running longitudinally against the flank.
+    for (const s of [-1, 1]) {
+      for (let i = 0; i < 4; i++) {
+        const lv = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.05, 0.024), mats.dark);
+        lv.position.set(xFront - 1.85, 1.62 - i * 0.055, s * (W * 0.505));
+        g.add(lv);
+      }
+    }
+    const wipers = [];
+    for (const s of [-1, 1]) {
+      const pivot = new THREE.Group();
+      pivot.position.set(xFront - 0.48, 1.56, s * W * 0.18);
+      const arm = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.018, 0.024), mats.dark);
+      arm.position.set(0.31, 0, 0);
+      pivot.add(arm);
+      const blade = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.012, 0.05), mats.rubber);
+      blade.position.set(0.32, 0.02, 0);
+      pivot.add(blade);
+      g.add(pivot);
+      wipers.push(pivot);
+    }
+    return { group: g, wipers };
+  }
+
+  // Scania driver deck: 4-spoke dark wheel w/ round badge, dark dash, switch
+  // banks right of the wheel, phone handset on the A-pillar, header display.
+  function buildScaniaCockpit(THREE, mats, dims) {
+    const { W } = dims || {};
+    const g = new THREE.Group();
+    const deck = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.34, W * 0.84), mats.dashTop);
+    deck.position.set(0, 0, 0);
+    g.add(deck);
+    const lower = new THREE.Mesh(new THREE.BoxGeometry(0.50, 0.42, W * 0.78), mats.dashLower);
+    lower.position.set(-0.04, -0.36, 0);
+    g.add(lower);
+    // 4-spoke dark steering wheel + round hub badge (steer pivot on x).
+    const wheel = new THREE.Group();
+    wheel.rotation.y = Math.PI / 2;
+    wheel.position.set(-0.18, 0.12, -0.38);
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.026, 10, 28), mats.dashLower);
+    rim.rotation.y = Math.PI / 2;
+    wheel.add(rim);
+    for (const a of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) {
+      const spk = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.21, 0.030), mats.dark);
+      spk.rotation.x = a;
+      spk.position.y = 0;
+      wheel.add(spk);
+    }
+    const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.045, 14), mats.dark);
+    hub.rotation.z = Math.PI / 2;
+    wheel.add(hub);
+    const badge = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.05, 14), mats.chrome);
+    badge.rotation.z = Math.PI / 2;
+    wheel.add(badge);
+    g.add(wheel);
+    // Switch banks right of the wheel (Scania dash logic).
+    for (let r = 0; r < 2; r++) {
+      for (let c = 0; c < 6; c++) {
+        const btn = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.034, 0.044), mats.screen);
+        btn.position.set(-0.30, 0.10 - r * 0.06, -0.12 + c * 0.06);
+        g.add(btn);
+      }
+    }
+    // Tall centre console with radio face + two knobs.
+    const cons = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.44, 0.36), mats.dashLower);
+    cons.position.set(-0.10, -0.20, 0.42);
+    g.add(cons);
+    const radio = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.12, 0.24), mats.screen);
+    radio.position.set(-0.27, -0.10, 0.42);
+    g.add(radio);
+    // Phone handset on the A-pillar side (Scania signature).
+    const hset = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.22, 0.09), mats.dark);
+    hset.position.set(-0.20, 0.24, -0.74);
+    g.add(hset);
+    for (let i = 0; i < 4; i++) {
+      const coil = new THREE.Mesh(new THREE.TorusGeometry(0.02, 0.006, 6, 10), mats.dark);
+      coil.rotation.y = Math.PI / 2;
+      coil.position.set(-0.24, 0.10 - i * 0.03, -0.70);
+      g.add(coil);
+    }
+    // Header display high centre (19" monitor position).
+    const hdr = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.20, 0.44), mats.screen);
+    hdr.position.set(-0.24, 0.42, 0.30);
+    hdr.rotation.z = 0.10;
+    g.add(hdr);
+    return { group: g, wheel };
+  }
+
+  // MAN driver deck: 4-spoke wheel w/ silver spokes + shield badge, driver
+  // display BEHIND the wheel, round shoulder vents, two red knobs, angled
+  // console screen on the right.
+  function buildManCockpit(THREE, mats, dims) {
+    const { W } = dims || {};
+    const g = new THREE.Group();
+    const deck = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.34, W * 0.84), mats.dashTop);
+    deck.position.set(0, 0, 0);
+    g.add(deck);
+    const lower = new THREE.Mesh(new THREE.BoxGeometry(0.50, 0.42, W * 0.78), mats.dashLower);
+    lower.position.set(-0.04, -0.36, 0);
+    g.add(lower);
+    // 12" driver display directly behind the wheel.
+    const disp = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.26, 0.40), mats.screen);
+    disp.position.set(-0.33, 0.24, -0.38);
+    g.add(disp);
+    // 4-spoke wheel with silver spokes + shield badge.
+    const wheel = new THREE.Group();
+    wheel.rotation.y = Math.PI / 2;
+    wheel.position.set(-0.18, 0.10, -0.38);
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.245, 0.028, 10, 28), mats.dark);
+    rim.rotation.y = Math.PI / 2;
+    wheel.add(rim);
+    for (const a of [Math.PI / 4, 3 * Math.PI / 4, -3 * Math.PI / 4, -Math.PI / 4]) {
+      const spk = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.22, 0.030), mats.alloy);
+      spk.rotation.x = a;
+      wheel.add(spk);
+    }
+    const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 0.05, 14), mats.dark);
+    hub.rotation.z = Math.PI / 2;
+    wheel.add(hub);
+    const badge = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.07, 0.055), mats.chrome);
+    badge.position.x = 0;
+    wheel.add(badge);
+    g.add(wheel);
+    // Round HVAC vents in the dash shoulders.
+    for (const s of [-1, 1]) {
+      const vent = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.05, 16), mats.dashLower);
+      vent.rotation.z = Math.PI / 2;
+      vent.position.set(-0.30, 0.20, s * 0.44);
+      g.add(vent);
+    }
+    // Centre stack: radio + button rows + two red knobs (MAN signature).
+    const stack = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.40, 0.34), mats.dashLower);
+    stack.position.set(-0.12, -0.16, 0.40);
+    g.add(stack);
+    for (const kz of [0.34, 0.46]) {
+      const knob = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.05, 12),
+        new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.4 }));
+      knob.rotation.z = Math.PI / 2;
+      knob.position.set(-0.29, -0.30, kz);
+      g.add(knob);
+    }
+    // Angled console screen on the right (map/media).
+    const cons = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.30, 0.30), mats.dashLower);
+    cons.position.set(-0.10, -0.34, 0.74);
+    g.add(cons);
+    const map = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.16, 0.22), mats.screen);
+    map.position.set(-0.27, -0.22, 0.74);
+    map.rotation.z = -0.12;
+    g.add(map);
+    return { group: g, wheel };
+  }
+
+  // Engines: DC13 (13.0 L) and D2676 (12.4 L) — proportions follow the
+  // researched displacement; both vertical I6 pushers with SCR after-treatment.
+  function buildEngineI6(THREE, mats, opts) {
+    const o = opts || {};
+    const g = new THREE.Group();
+    const bh = o.blockH || 0.62, bl = o.blockL || 1.12, bw = o.blockW || 0.56;
+    const block = new THREE.Mesh(new THREE.BoxGeometry(bl, bh, bw), mats.engineBlock);
+    block.position.set(0, bh * 0.5 + 0.12, 0);
+    g.add(block);
+    const pan = new THREE.Mesh(new THREE.BoxGeometry(bl * 0.9, 0.14, bw * 0.85), mats.engineAlu);
+    pan.position.set(0, 0.12 - 0.07, 0);
+    g.add(pan);
+    const cover = new THREE.Mesh(new THREE.BoxGeometry(bl * 0.82, 0.10, bw * 0.72), mats.engineAlu);
+    cover.position.set(0, bh + 0.17, 0);
+    g.add(cover);
+    const ribs = o.ribs || 7;
+    for (let i = 0; i < ribs; i++) {
+      const rib = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.06, bw * 0.72), mats.engineAlu);
+      rib.position.set(-bl * 0.36 + i * (bl * 0.72) / (ribs - 1), bh + 0.235, 0);
+      g.add(rib);
+    }
+    // Turbo + bigger snail (DC13 gets the larger housing).
+    const turbo = new THREE.Mesh(new THREE.CylinderGeometry(o.turboR || 0.11, o.turboR || 0.11, 0.20, 14), mats.engineAlu);
+    turbo.rotation.x = Math.PI / 2;
+    turbo.position.set(-bl * 0.34, bh + 0.32, bw * 0.30);
+    g.add(turbo);
+    const snail = new THREE.Mesh(new THREE.CylinderGeometry((o.turboR || 0.11) + 0.05, (o.turboR || 0.11) + 0.03, 0.16, 14), mats.engineBlock);
+    snail.rotation.z = Math.PI / 2;
+    snail.position.set(-bl * 0.34 - 0.12, bh + 0.32, bw * 0.30);
+    g.add(snail);
+    // Intake piping + intercooler loop.
+    for (let i = 0; i < 3; i++) {
+      const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.030, 0.030, bw * 0.9, 10), mats.engineAlu);
+      pipe.rotation.x = Math.PI / 2;
+      pipe.position.set(-bl * 0.1 + i * 0.10, bh + 0.30, -bw * 0.24);
+      g.add(pipe);
+    }
+    // Bell housing / flywheel end + starter.
+    const bell = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.30, 0.24, 16), mats.engineBlock);
+    bell.rotation.z = Math.PI / 2;
+    bell.position.set(bl * 0.5 + 0.12, 0.42, 0);
+    g.add(bell);
+    const starter = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.22, 10), mats.engineAlu);
+    starter.rotation.z = Math.PI / 2;
+    starter.position.set(bl * 0.5 + 0.10, 0.22, 0.18);
+    g.add(starter);
+    // Alternator + oil filler.
+    const alt = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.14, 12), mats.engineAlu);
+    alt.rotation.x = Math.PI / 2;
+    alt.position.set(bl * 0.30, 0.40, bw * 0.34);
+    g.add(alt);
+    const filler = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.10, 10), mats.copper);
+    filler.position.set(bl * 0.18, bh + 0.28, 0);
+    g.add(filler);
+    // SCR after-treatment can (Euro 6) behind the block.
+    const scr = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.5, 14), new THREE.MeshStandardMaterial({ color: 0x8a929c, metalness: 0.66, roughness: 0.42 }));
+    scr.rotation.z = Math.PI / 2;
+    scr.position.set(-bl * 0.5 - 0.30, 0.40, 0);
+    g.add(scr);
+    const scrCap = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.05, 14), mats.engineBlock);
+    scrCap.rotation.z = Math.PI / 2;
+    scrCap.position.set(-bl * 0.5 - 0.56, 0.40, 0);
+    g.add(scrCap);
+    return g;
+  }
+  function buildDC13(THREE, mats) {
+    return buildEngineI6(THREE, mats, { blockH: 0.66, blockL: 1.22, blockW: 0.60, ribs: 9, turboR: 0.13 });
+  }
+  function buildD2676(THREE, mats) {
+    return buildEngineI6(THREE, mats, { blockH: 0.62, blockL: 1.14, blockW: 0.56, ribs: 8, turboR: 0.11 });
+  }
+
+  // -------------------------------------------------------------------------
+  // Real underbody — ladder frame rails + crossmembers, fuel tank w/ straps,
+  // battery boxes, air reservoirs, exhaust line (SCR can + muffler + tailpipe),
+  // driveshaft with U-joints + centre bearing, differential, spare wheel and
+  // mudflaps. opts: { L, W, frontX, driveX, tagX, fuelSide (+1/-1),
+  // exhaustSide, wheelR } — grounded in pusher-coach underbody surveys.
+  // -------------------------------------------------------------------------
+  function buildUnderbody(THREE, mats, opts) {
+    const o = opts || {};
+    const L = o.L || 13.1, W = o.W || 2.55;
+    const frontX = o.frontX != null ? o.frontX : L * 0.31;
+    const driveX = o.driveX != null ? o.driveX : -L * 0.155;
+    const tagX = o.tagX != null ? o.tagX : driveX - 1.35;
+    const fuelSide = o.fuelSide || 1;
+    const exhaustSide = o.exhaustSide || -fuelSide;
+    const wr = o.wheelR || 0.52;
+    const railZ = W * 0.36, railY = wr + 0.30;
+    const g = new THREE.Group();
+    const railLen = L - 1.7;
+    const railCx = -0.25;
+    // Ladder frame: C-channel rails (web + two flanges) + crossmembers.
+    for (const s of [-1, 1]) {
+      const web = new THREE.Mesh(new THREE.BoxGeometry(railLen, 0.26, 0.025), mats.engineBlock);
+      web.position.set(railCx, railY, s * railZ);
+      g.add(web);
+      for (const fy of [-0.14, 0.14]) {
+        const flange = new THREE.Mesh(new THREE.BoxGeometry(railLen, 0.03, 0.09), mats.engineBlock);
+        flange.position.set(railCx, railY + fy, s * (railZ + (fy > 0 ? 0.02 : 0.02) * 0));
+        g.add(flange);
+      }
+    }
+    for (let i = 0; i < 6; i++) {
+      const cxm = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.20, railZ * 2), mats.engineBlock);
+      cxm.position.set(railCx - railLen * 0.46 + i * (railLen * 0.92) / 5, railY, 0);
+      g.add(cxm);
+    }
+    // Fuel tank (behind the front axle, one side) w/ straps + filler neck.
+    const tankLen = 2.1;
+    const tank = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.27, tankLen, 18), mats.alloy);
+    tank.rotation.z = Math.PI / 2;
+    tank.position.set(frontX - 0.9, railY - 0.34, fuelSide * (railZ + 0.34));
+    g.add(tank);
+    for (const sx of [-0.6, 0.6]) {
+      const strap = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.60, 0.06), mats.engineBlock);
+      strap.position.set(frontX - 0.9 + sx, railY - 0.34, fuelSide * (railZ + 0.34));
+      g.add(strap);
+    }
+    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.30, 10), mats.engineAlu);
+    neck.position.set(frontX - 1.75, railY - 0.10, fuelSide * (railZ + 0.40));
+    g.add(neck);
+    // Battery boxes on the opposite side + lids.
+    for (const bx of [frontX - 0.5, frontX - 1.3]) {
+      const box = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.34, 0.50), mats.engineBlock);
+      box.position.set(bx, railY - 0.28, -fuelSide * (railZ + 0.30));
+      g.add(box);
+      const lid = new THREE.Mesh(new THREE.BoxGeometry(0.74, 0.03, 0.52), mats.engineAlu);
+      lid.position.set(bx, railY - 0.10, -fuelSide * (railZ + 0.30));
+      g.add(lid);
+    }
+    // Air reservoirs (pneumatic system) behind the batteries.
+    for (let i = 0; i < 3; i++) {
+      const air = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.62, 12), mats.alloy);
+      air.rotation.z = Math.PI / 2;
+      air.position.set(frontX - 2.1 - i * 0.72, railY - 0.30, -fuelSide * (railZ + 0.30));
+      g.add(air);
+    }
+    // Exhaust line: engine bay -> underfloor -> SCR can + muffler -> tailpipe.
+    const exZ = exhaustSide * (railZ - 0.10);
+    const pipeRuns = [
+      [driveX - 1.0, railY - 0.02, 1.0],
+      [(driveX - 1.0 + tagX - 0.4) / 2, railY - 0.05, Math.abs(tagX - 0.4 - (driveX - 1.0)) * 0.9],
+      [tagX - 0.4, railY - 0.05, 0.5]
+    ];
+    let px = driveX - 0.5;
+    for (const seg of pipeRuns) {
+      const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, seg[2], 10), mats.engineAlu);
+      pipe.rotation.z = Math.PI / 2;
+      pipe.position.set(px + seg[2] / 2, seg[1], exZ);
+      g.add(pipe);
+      px += seg[2] + 0.16;
+    }
+    const scrU = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.55, 14), new THREE.MeshStandardMaterial({ color: 0x8a929c, metalness: 0.6, roughness: 0.45 }));
+    scrU.rotation.z = Math.PI / 2;
+    scrU.position.set(tagX + 0.35, railY - 0.10, exZ);
+    g.add(scrU);
+    const muffler = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.70, 14), mats.engineBlock);
+    muffler.rotation.z = Math.PI / 2;
+    muffler.position.set(tagX - 0.45, railY - 0.12, exZ);
+    g.add(muffler);
+    const tail = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.35, 10), mats.alloy);
+    tail.rotation.x = Math.PI / 2;
+    tail.position.set(tagX - 0.90, railY - 0.12, exZ + (exhaustSide * 0.18));
+    g.add(tail);
+    // Driveshaft: gearbox -> centre bearing w/ U-joints -> differential.
+    const diff = new THREE.Mesh(new THREE.SphereGeometry(0.19, 14, 12), mats.engineBlock);
+    diff.position.set(driveX, railY - 0.06, 0);
+    g.add(diff);
+    for (const ax of [driveX - 1.1, driveX + 1.0]) {
+      const axleT = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 1.1, 10), mats.engineAlu);
+      axleT.rotation.x = Math.PI / 2;
+      axleT.position.set(ax, railY - 0.06, 0);
+      g.add(axleT);
+    }
+    const ds1 = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.15, 10), mats.engineAlu);
+    ds1.rotation.z = Math.PI / 2;
+    ds1.position.set(driveX + 1.75, railY - 0.04, 0);
+    g.add(ds1);
+    const ds2 = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.15, 10), mats.engineAlu);
+    ds2.rotation.z = Math.PI / 2;
+    ds2.position.set(driveX + 3.35, railY - 0.10, 0);
+    g.add(ds2);
+    for (const ux of [driveX + 1.15, driveX + 2.42, driveX + 3.95]) {
+      const uj = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.10, 12), mats.engineBlock);
+      uj.rotation.z = Math.PI / 2;
+      uj.position.set(ux, ux > driveX + 3 ? railY - 0.10 : railY - 0.04, 0);
+      g.add(uj);
+    }
+    const cb = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.10, 0.14), mats.engineBlock);
+    cb.position.set(driveX + 2.42, railY - 0.10, 0);
+    g.add(cb);
+    // Spare wheel under the rear overhang + mudflaps behind each wheel.
+    const spare = new THREE.Mesh(new THREE.CylinderGeometry(wr * 0.82, wr * 0.82, 0.22, 16), mats.tyre);
+    spare.rotation.x = Math.PI / 2;
+    spare.position.set(tagX - 1.1, railY - 0.52, 0);
+    g.add(spare);
+    for (const wx of [frontX, driveX, tagX]) {
+      const flap = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.44, 0.72), mats.rubber);
+      flap.position.set(wx - wr - 0.06, railY - 0.30, 0);
+      g.add(flap);
+    }
+    return { group: g };
+  }
+
+  // Display-scale coach assembled from the BRAND's own pack builders — the
+  // same functions the /drive bodies use; used by the yard brand showcase.
+  function buildBrandDisplayCoach(THREE, mats, casing, dims) {
+    const o = dims || {};
+    const L = o.L || 13.1, W = o.W || 2.55, H = o.H || 3.95;
+    const pack = brandPacks[casing] || brandPacks.mercedes_tourismo;
+    const g = new THREE.Group();
+    const noseLen = 2.15, rearLen = 1.0;
+    const sideLen = L - noseLen - rearLen;
+    const sideCx = (L / 2 - noseLen - L / 2 + rearLen) / 2;
+    const skirtH = H * 0.53;
+    const skirt = new THREE.Mesh(new THREE.BoxGeometry(sideLen, skirtH, W), mats.paint);
+    skirt.position.set(sideCx, 0.36 + skirtH * 0.5, 0);
+    g.add(skirt);
+    const band = new THREE.Mesh(new THREE.BoxGeometry(sideLen * 0.985, H * 0.33, W * 0.988), mats.darkGlass);
+    band.position.set(sideCx, 0.36 + skirtH + H * 0.165, 0);
+    g.add(band);
+    const roof = buildRoofModule(THREE, mats, { L, W, H });
+    g.add(roof.group);
+    const nose = pack.nose(THREE, mats, { L, W, H });
+    g.add(nose.group);
+    const rear = buildRearModule(THREE, mats, { L, W, H });
+    g.add(rear.group);
+    const under = buildUnderbody(THREE, mats, {
+      L, W, wheelR: pack.wheelR,
+      frontX: L * 0.31, driveX: -L * 0.155, tagX: -L * 0.155 - 1.35,
+      fuelSide: pack.fuelSide, exhaustSide: -pack.fuelSide
+    });
+    g.add(under.group);
+    const axleXs = [L * 0.31, -L * 0.155, -L * 0.155 - 1.35];
+    for (const ax of axleXs) {
+      for (const s of [-1, 1]) {
+        const w = buildWheel(THREE, mats, { r: pack.wheelR });
+        w.group.position.set(ax, pack.wheelR, s * (W * 0.44));
+        g.add(w.group);
+      }
+    }
+    return { group: g, pack };
+  }
+
+  const brandPacks = Object.freeze({
+    mercedes_tourismo: Object.freeze({
+      label: 'Mercedes-Benz Tourismo',
+      nose: buildFrontNose, cockpit: buildCockpit, engine: buildEngineOM470,
+      engineLabel: 'OM 470 · 10.7 L I6', wheelR: 0.522, wheelLabel: '295/80 R 22.5',
+      exhaustNote: 0.85, fuelSide: 1
+    }),
+    scania_touring: Object.freeze({
+      label: 'Scania Touring HD',
+      nose: buildScaniaNose, cockpit: buildScaniaCockpit, engine: buildDC13,
+      engineLabel: 'DC13 · 13.0 L I6', wheelR: 0.538, wheelLabel: '315/80 R 22.5',
+      exhaustNote: 0.70, fuelSide: 1
+    }),
+    man_lions_coach: Object.freeze({
+      label: "MAN Lion's Coach",
+      nose: buildManNose, cockpit: buildManCockpit, engine: buildD2676,
+      engineLabel: 'D2676 LOH · 12.4 L I6', wheelR: 0.522, wheelLabel: '295/80 R 22.5',
+      exhaustNote: 0.76, fuelSide: -1
+    })
+  });
+
+  function brandShowroomKit(THREE, casing) {
+    const pack = brandPacks[casing];
+    if (!pack) return Object.freeze([]);
+    return Object.freeze([
+      { id: 'brand_fascia', label: pack.label + ' — front fascia', caption: pack.fasciaCaption || pack.label + ' front mask', build: (m, d) => pack.nose(THREE, m, d).group },
+      { id: 'brand_cockpit', label: pack.label + ' — driver deck', caption: pack.cockpitCaption || pack.label + ' cockpit', build: (m, d) => pack.cockpit(THREE, m, d).group },
+      { id: 'brand_engine', label: pack.engineLabel, caption: pack.engineCaption || pack.engineLabel + ' vertical rear-mount I6', build: (m) => pack.engine(THREE, m) },
+      { id: 'brand_wheel', label: pack.label + ' — wheel', caption: pack.wheelLabel, build: (m) => buildWheel(THREE, m, { r: pack.wheelR }).group },
+      { id: 'brand_underbody', label: pack.label + ' — underbody', caption: 'Ladder frame, fuel tank, batteries, air tanks, exhaust + SCR, driveshaft with U-joints', build: (m, d) => buildUnderbody(THREE, m, Object.assign({ L: 7.0, W: 2.55, wheelR: pack.wheelR, fuelSide: pack.fuelSide, exhaustSide: -pack.fuelSide }, d || {})).group }
+    ]);
+  }
+
+  // -------------------------------------------------------------------------
   // Showroom kit — one display per manufactured part, each with its real
   // reference photo (served from /blueprints/parts/mercedes_tourismo/).
   // -------------------------------------------------------------------------
@@ -604,6 +1177,16 @@
     buildEngineOM470,
     buildRadiatorPack,
     buildHeadlampModule,
+    buildScaniaNose,
+    buildManNose,
+    buildScaniaCockpit,
+    buildManCockpit,
+    buildDC13,
+    buildD2676,
+    buildUnderbody,
+    buildBrandDisplayCoach,
+    brandPacks,
+    brandShowroomKit,
     showroomKit
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

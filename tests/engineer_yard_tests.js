@@ -1,5 +1,5 @@
 'use strict';
-const assert=require('node:assert/strict'),THREE=require('../tools/web/three.min.js');
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),THREE=require('../tools/web/three.min.js');
 globalThis.THREE=THREE; // showroom photo loader + parts catalogue integration
 globalThis.AuraVehicleParts=require('../tools/vehicle_parts.js'); // mirror the browser global
 const E=require('../tools/engineer_yard.js');
@@ -49,4 +49,13 @@ for(const t of ['mobileLift','fabricationBench','qualityBench','partsBin','works
  'paintBooth','boothFilter','dynoEngine','gearboxUnit','axleAssembly','harnessBoard','marriageGantry',
  'bodyInWhite','coachWheel','weighDeck','darkRoom','beamTarget','nozzleBar','rattlePatch','qaGate'])assert.ok(types.has(t),t);
 assert.ok(yard.group.children.length<900,'bounded plant prop budget (training yard + production wing + showroom)');
+// Brand showcase row: the three manufactured coaches displayed full-size with
+// reference-photo stands, plus the inspection pit with real tools.
+assert.ok(yard.brandShowcase,'brand showcase present');
+assert.equal(yard.brandShowcase.pads.length,3,'three brand pads (Mercedes, Scania, MAN)');
+assert.ok(yard.brandShowcase.tools.length>=8,'real underbody tools in the pit ('+yard.brandShowcase.tools.length+')');
+for(const pad of yard.brandShowcase.pads){
+ assert.ok(pad.id&&pad.label&&pad.image,'brand pad fields');
+ assert.ok(fs.existsSync(path.join(__dirname,'..','assets','reference_blueprints','parts',pad.id,pad.image)),'brand photo on disk: '+pad.id+'/'+pad.image);
+}
 console.log('PASS: training work order intact, 22-step production plan, strict gates, 10 facilities + 8-plinth parts showroom with photo panels, finite geometry, four bounded lamps, prop budget.');

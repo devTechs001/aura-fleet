@@ -390,3 +390,44 @@ sound system that is procedural rather than scripted; Mercedes first.
   `tests/*.js` PASS; 271/271 C++; ctest 2/2; AFC-001 re-run 22/22 PASS,
   `coach` 0–80 km/h 20.05 s.
 - Scope/status: `docs/VEHICLE_PARTS.md`; roadmap Phase 9.6.
+
+### 2026-12-04 — Brand packs: Scania Touring + MAN Lion's Coach distinct builds, real underbody, yard display
+
+User direction: the manufactured vehicles must be displayed in the engineer
+yard too; Scania/MAN/Mercedes need their **distinct features** — screen types,
+sounds, make, body mass/density, very distinct real cockpits, headlights, real
+body work, tyres, exhausts, **real bottom with real tools and clear
+connectivity**; one piece at a time; research widely; docs after each phase.
+
+- **Research first** (docs after the phase):
+  [docs/research/scania_man_brand_research.md](research/scania_man_brand_research.md)
+  — masks, lamps (Scania xenon vs MAN LED), glazing, cockpits (Scania 4-spoke +
+  switch banks vs MAN silver-spoke + driver display + red knobs), engines
+  (DC13 13.0 L vs D2676 12.4 L vs OM 470 10.7 L), gearboxes, tyres
+  (315/80 vs 295/80), underbody architecture (rails, tank, batteries, air
+  tanks, exhaust/SCR, driveshaft + U-joints), pit tools.
+- **Assets**: 12 brand reference photos (Scania press/newsroom ×6, MAN media ×6)
+  → `assets/reference_blueprints/parts/{scania_touring,man_lions_coach}/`.
+- **Brand packs** in `tools/vehicle_parts.js`: `buildScaniaNose`,
+  `buildManNose`, `buildScaniaCockpit`, `buildManCockpit`, `buildDC13`,
+  `buildD2676`, `buildUnderbody` (ladder frame, fuel tank + straps, batteries,
+  air reservoirs, exhaust + SCR + muffler + tailpipe, driveshaft with U-joints
+  + centre bearing, differential, spare, mudflaps — side layout per brand),
+  `buildBrandDisplayCoach`, `brandPacks`, `brandShowroomKit`.
+- **/drive**: scania_touring + man_lions_coach join the real-body assembly
+  branch (brand nose + roof + rear + brand wheel-arch flares + **underbody**);
+  brand steering-wheel identity in the animated cockpit; brand cluster header;
+  guards extended (windscreen/lamp boxes); mirrors fixed for Scania.
+- **Sound distinctness** (procedural, not scripted): researched
+  displacement-ordered exhaustNote in `data/vehicles/*.json` —
+  DC13 **0.70**, D2676 **0.76**, OM 470 **0.85** (all turbo I6, same firing
+  maths, different timbre). Certification hashes unchanged
+  (AFC-001 9456ebe7b54b4e2c).
+- **Yard display**: `createBrandShowcase` — the three manufactured coaches
+  full-size on pads with reference-photo stands + labels, and an **inspection
+  pit with real tools** (trolley jack, 4 axle stands, creeper, toolbox, drop
+  light); `/workshop` BRAND SHOWCASE section.
+- **Tests**: vehicle_parts + engineer_yard suites extended (brand noses/
+  cockpits/engines/underbody/display coaches, exhaust-note ordering, brand
+  photos on disk, pads + tools); all 14 node suites PASS; 271/271 C++;
+  ctest 2/2; manufacture 22/22 per coach.

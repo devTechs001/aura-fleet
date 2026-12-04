@@ -35,9 +35,13 @@ engine dyno cell, axle & tyre bay, fit-out hall, marriage bay (6x2 body-in-white
 weighbridge, dark room & rain chamber, squeak-and-rattle track and QA gate —
 with a 22-step production order that builds the fleet's coaches one piece at a
 time and certifies them against researched manufacturer data
-([research & sources](docs/research/vehicle_manufacturing_research.md)), and a
+([research & sources](docs/research/vehicle_manufacturing_research.md)), a
 **showroom hall** with eight real manufactured parts on rotating plinths beside
-their reference photos ([docs/VEHICLE_PARTS.md](docs/VEHICLE_PARTS.md)). The
+their reference photos, and a **brand showcase row** where the three
+manufactured coaches (Mercedes-Benz Tourismo, Scania Touring, MAN Lion's
+Coach) stand full-size beside an inspection pit with real tools — each with
+its own brand-distinct fascia, cockpit, engine, tyres and researched exhaust
+note ([docs/VEHICLE_PARTS.md](docs/VEHICLE_PARTS.md)). The
 deterministic C++ line runs as `./build/aura_sim_cli manufacture [vehicleId]`
 and serves its verification evidence at `/manufacturing.json`. The driveable
 Mercedes-Benz Tourismo assembles from the **same real per-part builders**
