@@ -36,6 +36,7 @@
 #include "aura/world/traffic_ai.hpp"
 #include "aura/sim/jolt_backend.hpp"
 #include "aura/rt/vehicle_defs.hpp"
+#include "aura/rt/manufacturing.hpp"
 #include "aura/sim/combo_vehicle.hpp"
 #include "aura/sim/grade_scenario.hpp"
 #include "aura/sim/telemetry.hpp"
@@ -406,6 +407,71 @@ int runVehicles(const Options& opt) {
     }
     std::printf("%zu vehicle definitions, %d invalid\n", files.size(), failures);
     return failures == 0 ? 0 : 1;
+}
+
+// ------------------------------------------------ garage production line
+
+int runManufacture(const Options& opt) {
+    namespace mfg = rt::manufacturing;
+    const std::string vehicleId =
+        opt.positional.empty() ? "mercedes_tourismo" : opt.positional;
+
+    mfg::ReferenceData ref;
+    std::string err;
+    if (!mfg::loadReferenceData(
+            rt::paths::resolveData("manufacturing/reference_specs.json"), ref,
+            err)) {
+        std::printf("FAIL reference specs: %s\n", err.c_str());
+        return 1;
+    }
+    const mfg::ReferenceSpec* spec = mfg::findSpec(ref, vehicleId);
+    if (spec == nullptr) {
+        std::printf("FAIL no researched reference spec for '%s' "
+                    "(research first, then produce)\n",
+                    vehicleId.c_str());
+        return 1;
+    }
+    rt::VehicleDef def;
+    std::string defErr;
+    if (!rt::loadVehicleDef(
+            rt::paths::resolveData("vehicles/" + vehicleId + ".json"), def,
+            defErr)) {
+        std::printf("FAIL vehicle definition: %s\n", defErr.c_str());
+        return 1;
+    }
+
+    mfg::ProductionOrder order(vehicleId, def, ref);
+    std::printf("production order %03d: %s (%s)\n", spec->productionOrder,
+                spec->model.c_str(), vehicleId.c_str());
+    std::printf("plant: Nairobi Industrial Area garage, /workshop\n\n");
+    int exitCode = 0;
+    for (std::size_t i = 0; i < order.stepCount(); ++i) {
+        const mfg::StepSpec& step = mfg::pipelinePlan()[i];
+        if (!order.runStep(i)) {
+            exitCode = 1;
+            if (!order.log().empty() && !order.log().back().pass)
+                std::printf("  [FAIL ] %-34s %s\n", step.title,
+                            order.log().back().detail.c_str());
+            else
+                std::printf("  [GATE ] %s — previous step incomplete\n",
+                            step.title);
+            break;
+        }
+        const rt::manufacturing::LogEntry& e = order.log().back();
+        std::printf("  [%s] %-34s %s\n",
+                    e.pass ? "PASS " : "FAIL ", step.title, e.detail.c_str());
+        if (!e.pass) break;
+    }
+    std::printf("\n");
+    if (order.certified()) {
+        std::printf("AURAFLEET CERTIFICATION %s\n",
+                    order.certificateId().c_str());
+        std::printf("build hash %016llx — vehicle cleared for the fleet\n",
+                    static_cast<unsigned long long>(order.buildHash()));
+    } else {
+        std::printf("production halted — no certification\n");
+    }
+    return exitCode;
 }
 
 int runDrive(const Options& opt) {
@@ -1227,6 +1293,8 @@ void printHelp() {
                 "  determinism  bit-identical replay check\n"
                 "  coach        coach (bus) 0-80 km/h benchmark\n"
                 "  vehicles     validate data/vehicle JSON definitions\n"
+                "  manufacture [id]  run the garage production line "
+                "(default mercedes_tourismo)\n"
                 "  drive        run a data-defined scene (ECS spawn + scripts)\n"
                 "  replay-check record a scene drive, replay it, verify hashes\n"
                 "  grade        6% climb + descent with engine brake vs retarder\n"
@@ -1312,6 +1380,7 @@ int main(int argc, char** argv) {
     if (s == "determinism") return runDeterminism(opt);
     if (s == "coach") return runCoach(opt);
     if (s == "vehicles") return runVehicles(opt);
+    if (s == "manufacture") return runManufacture(opt);
     if (s == "drive") return runDrive(opt);
     if (s == "replay-check") return runReplayCheck(opt);
     if (s == "grade") return runGrade(opt);

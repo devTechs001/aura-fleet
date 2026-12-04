@@ -1,0 +1,141 @@
+# AuraFleet Manufacturing & Assembly — the garage production line
+
+_Status: 2026-12-04 · built and verified on this branch. Research sources:
+[vehicle_manufacturing_research.md](research/vehicle_manufacturing_research.md)._
+
+The engineer's garage (`/workshop`) is now a complete manufacturing plant:
+the original inspection/fabrication/stores/QC training yard **plus a
+production wing** with the facilities from the vehicle manufacturing
+engineering plan. The pipeline is implemented twice, from one plan: a
+deterministic C++ production line (the physics authority) and the browser
+work order (the interactive garage view). Both enforce the same gates.
+
+## How to run it
+
+```sh
+./build/aura_sim_cli manufacture                        # production order 001 (Mercedes)
+./build/aura_sim_cli manufacture scania_touring         # order 002
+./build/aura_sim_cli manufacture man_lions_coach        # order 003
+./build/aura_web_preview                                # then open /workshop
+curl "localhost:8080/manufacturing.json" | python3 -m json.tool
+```
+
+The CLI prints the whole 22-step run with each verification measurement and
+ends with the AuraFleet certificate. `/manufacturing.json?vehicle=<id>` runs
+the identical pipeline server-side and returns the evidence as JSON for the
+workshop page.
+
+## Production orders
+
+| Order | Vehicle | Certificate (this build) |
+|---|---|---|
+| 001 | Mercedes-Benz Tourismo M/3 (16 RHD) | `AFC-001-mercedes_tourismo-b54b4e2c` |
+| 002 | Scania Touring HD 13.7 m (6x2\*4) | `AFC-002-scania_touring-c27401cb` |
+| 003 | MAN Lion's Coach C R08 (3-axle) | `AFC-003-man_lions_coach-1f6f0fac` |
+
+Certificates are deterministic (FNV-1a over the ordered build log): the same
+vehicle definition + reference data always produce the same id, so CI can
+assert them. A production order **cannot start** without a researched
+reference spec — the line refuses unverified vehicles by design.
+
+## The 22-step line (one piece at a time)
+
+**Phase 2 — component manufacturing & verification (steps 01–10).** Each
+piece is built and verified before the next is staged:
+
+1. **Chassis & frame** (mixed-model chassis line) — wheelbase/tag spacing vs
+   the drawing, turning circle `r = W/tan(δmax)` vs the published circle
+   (Tourismo: 6.09 m wheelbase → 21.43 m circle), shell envelope ±1%.
+2. **Body shell** (U-shaped welding shop, four numbered stations) — parts
+   inventory (panels/doors/mirrors/holds/wheels/windscreen/screens), seat
+   count, and the **mass plan**: sim mass within 12% of kerb + full saloon.
+3. **Engine** (dyno cell) — a virtual dynamometer sweeps the data-driven
+   torque curve: peak torque ±3% and peak power ±4% vs the rated figures
+   (OM 470: 2,200 Nm @1,100 rpm, 335 kW @1,600 rpm), plus the 4-stroke
+   firing-frequency map for the procedural audio engine.
+4. **Gearbox** (transmission bench) — ratio count (GO 250-8 = 8 speeds),
+   final drive, reverse ratio, governed top-speed estimate 90–145 km/h.
+5. **Axles & suspension** (axle bay) — brake-torque adequacy for a ≥ 5 m/s²
+   stop (friction-limited front, torque-limited rear), tilt-table threshold
+   ≥ 0.45 g, full-air ECAS on integral spaceframes.
+6. **Wheels & tyres** (friction-circle rig) — Pacejka peak μ swept at nominal
+   load (≥ 0.9 long / ≥ 0.7 lat), tyre size vs drawing (295/80 R 22.5 =
+   1.0435 m), per-axle capacity utilization ≤ 105%.
+7. **Wiring & pneumatics** (harness shop) — dual air gauges, brake/horn
+   voices bound.
+8. **Interior & seats** (trim shop) — seat count vs spec, laden CG height
+   (mass plan) → rollover threshold ≥ 0.45 g.
+9. **Dashboard** (cockpit cell) — speedo/tach/fuel/coolant bound before the
+   shell closes.
+10. **Paint & livery** (dust-free paint booth) — film build 120–180 μm,
+    panels primed/sealed, liveries wrapped.
+
+**Phase 4 — final assembly marriages (steps 11–16, Assembly Stations 01–03).**
+Strictly ordered: axles onto chassis → engine & gearbox hoisted at the
+marriage point → painted body lowered onto the rolling chassis → wiring &
+pneumatics bound to brake-pressure telemetry → interior fit-out (glazing
+bonded, seats, climate) → fluids, air pressure and first start.
+
+**Phase 5 — multi-stage acceptance (steps 17–22).**
+
+17. **Weighbridge (Kenya)** — rigid-beam statics with ECAS-style tandem
+    share: per-axle loads vs manufacturer limits (7.5/12.6/5.75 t) **and**
+    the EAC Vehicle Load Control Act, 2016 (8 t steer, 10 t single axle, 18 t
+    tandem, 56 t GVW, 5% axle tolerance). The gate also computes the
+    **Kenya-legal passenger trim** (the Tourismo's full 55-seat saloon
+    weighs in at ~18.3 t and passes all figures).
+18. **Dark room** — beam aim 1.0% drop inside the 0.5–1.5% band, lamps and
+    cluster verified without blinding oncoming AI traffic.
+19. **Rain chamber** — full-spray cycle: bonded glazing + door/hold seals
+    watertight.
+20. **Squeak & rattle track** — seven surface types, panel alignment ≤ 2 mm.
+21. **AI vision scan** — badges, panel lines, livery completeness.
+22. **Road homologation** — the REAL `VehicleSim` on a deterministic fixed
+    grid (200 Hz): governed speed ≥ 75 km/h reached, full-ABS stop ≥ 4.5
+    m/s² average, steady corner ≤ 0.45 g (accelerometer-frame `Fy/m`),
+    speedometer vs wheel-ground speed ≤ 3%. Pass → certification.
+
+## Files
+
+- `src/aura/rt/manufacturing.hpp/.cpp` — `ProductionOrder`, the 22-step plan,
+  verification gates (in `aura_rt`; uses the sim stack for the dyno, tyre rig
+  and the road run).
+- `data/manufacturing/reference_specs.json` — researched manufacturer data
+  (three vehicles) + EAC load law + mass-plan loading model. `0` fields are
+  *not published by a verified source* and skip their spec comparison.
+- `apps/aura_sim_cli/main.cpp` — `manufacture [vehicleId]` command.
+- `tools/web_preview.cpp` — `/manufacturing.json` API (read-only, no live
+  vehicle/career mutation).
+- `tools/engineer_yard.js/.html` — the garage: training yard (unchanged
+  contract) + production wing (10 facilities: chassis line, U-shaped body
+  shop, paint booth, dyno cell, axle & tyre bay, fit-out hall, marriage bay
+  with the 6x2 body-in-white, weighbridge, dark room & rain chamber, rattle
+  track & QA gate) + the interactive work order.
+- `tests/manufacturing_tests.cpp` — 10 test groups: gates, geometry, dyno,
+  rejection/rework, friction rig, weighbridge statics + EAC law,
+  certification, determinism, Scania/MAN orders.
+- `tests/engineer_yard_tests.js` — plan/session gates, facilities, prop
+  budget (520), four bounded lamps.
+
+## Facility notes
+
+- The production wing extends the yard apron east (x ≈ 10…120) with its own
+  bounded lamp pool: **four workshop lamps total**, superseding the two-lamp
+  pool recorded in [NAIROBI_STREETS_AND_LIGHTING.md](NAIROBI_STREETS_AND_LIGHTING.md).
+- The coach body-in-white in the marriage bay carries the 6x2 layout: three
+  axles, six wheel ends, glazing band, skirt band — it is the visual target
+  of the marriages.
+- The garage stays a fictional yard: `geolocated:false`,
+  `drivableConnection:false`, no wallet/career mutation; the work order is a
+  training mirror of the C++ line, not a live repair session.
+
+## Verification (this branch)
+
+- `./build/aura_tests`: **271/271** (10 new manufacturing groups).
+- `ctest`: 2/2 (unit suite + offline Python world pipeline).
+- `aura_sim_cli vehicles`: 24/24 definitions valid (updated Mercedes/Scania/
+  MAN data included).
+- CI scenario smokes: determinism, brake, accel, grade, drive, replay-check
+  all pass.
+- All Node CPU suites pass (`tests/*.js`); the Playwright workshop smoke is
+  extended for the production flow and runs where a browser is provisioned.

@@ -26,11 +26,21 @@ OSM supplement; run `python3 tools/acquire_nairobi_draft.py --fetch` to acquire 
 inputs before the offline rebuild. No invented factory link or full Thika reconstruction is bundled.
 
 Open **`/workshop`** (or **Enter engineer’s manufacturing yard** in the study panel)
-for the separate fictional engineer sandbox: inspection/lift bay, fabrication
-bench, parts racks, gantry and quality-control station, plus a four-step training
-work order and day/night controls. It does not claim a real Nairobi plot, connect
-to the road network or alter your live vehicle/career. **OTC, Mombasa Road and
-Nairobi West flyover geometry remain pending** verified source acquisition.
+for the separate fictional engineer sandbox — now a **complete manufacturing
+plant** ([docs/MANUFACTURING.md](docs/MANUFACTURING.md)): the original
+inspection/lift bay, fabrication bench, parts racks, gantry and quality-control
+station with the four-step training work order, **plus the production wing** —
+mixed-model chassis line, U-shaped body welding shop, dust-free paint booth,
+engine dyno cell, axle & tyre bay, fit-out hall, marriage bay (6x2 body-in-white),
+weighbridge, dark room & rain chamber, squeak-and-rattle track and QA gate —
+with a 22-step production order that builds the fleet's coaches one piece at a
+time and certifies them against researched manufacturer data
+([research & sources](docs/research/vehicle_manufacturing_research.md)). The
+deterministic C++ line runs as `./build/aura_sim_cli manufacture [vehicleId]`
+and serves its verification evidence at `/manufacturing.json`. It does not
+claim a real Nairobi plot, connect to the road network or alter your live
+vehicle/career. **OTC, Mombasa Road and Nairobi West flyover geometry remain
+pending** verified source acquisition.
 
 The [street archives and lighting follow-up](docs/NAIROBI_STREETS_AND_LIGHTING.md)
 adds a source-bound library portico, amber/ivory/cool/teal facade lighting, landmark
@@ -134,6 +144,16 @@ A **headless, deterministic vehicle simulation** in plain C++ (no engine, no GPU
   by the wash; **engine bay with six wear-sensitive parts** — clogged
   filter/tired belt derate the engine; garage visits run real mechanic
   sessions (hood open, worst part first, priced, timed)
+- **Manufacturing & assembly (garage production line)**: the `/workshop`
+  plant builds fleet coaches **one piece at a time** — chassis line, U-shaped
+  body shop, dyno cell, friction-circle tyre rig, dust-free paint booth,
+  ordered marriages (axles → engine → body → wiring → interior → fluids &
+  first start) and Level-3 acceptance (EAC/Kenya weighbridge statics, dark
+  room, rain chamber, rattle track, AI vision scan, road homologation on the
+  real VehicleSim) — every gate verified against researched manufacturer data
+  (Tourismo 2,200 Nm/335 kW, 6.09 m wheelbase, 21.43 m turning circle, EAC
+  8/10/18 t axle law); deterministic certificates (`aura_sim_cli manufacture`,
+  `/manufacturing.json`, 271 tests)
 - **Godot 4.6 GDExtension vertical slice**: bridge v2 exposes the player
   truck, cockpit, job, dashboard, audio v1 (rpm/skid/wind/wiper) and FFB v1
   (±12 N·m rack torque); demo project in `demo/` (top-down driveable slice,

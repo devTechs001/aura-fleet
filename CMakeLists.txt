@@ -67,6 +67,7 @@ add_library(aura_rt
     src/aura/rt/paths.cpp
     src/aura/rt/replay.cpp
     src/aura/rt/vehicle_defs.cpp
+    src/aura/rt/manufacturing.cpp
     src/aura/rt/scene.cpp
     src/aura/rt/traffic_system.cpp
     engine/godot/aura_bridge.cpp
@@ -149,6 +150,7 @@ add_executable(aura_tests
     tests/regional_climate_tests.cpp
     tests/kenya_cities_tests.cpp
     tests/jolt_tests.cpp
+    tests/manufacturing_tests.cpp
 )
 target_link_libraries(aura_tests PRIVATE aura_sim aura_rt aura_jolt aura_core aura_world)
 target_compile_options(aura_tests PRIVATE

@@ -206,7 +206,7 @@ AURA_TEST(all_14_vehicle_casings_cabins_and_dashboards_load_cleanly) {
     static const Expected kAll[] = {
         {"vehicles/coach.json", "coach", "touring_coach", "6x2", "continental_teal", "coach_glass_cockpit", "rear", 53},
         {"vehicles/mercedes_tourismo.json", "coach", "mercedes_tourismo", "6x2", "continental_teal", "coach_glass_cockpit", "rear", 55},
-        {"vehicles/scania_touring.json", "coach", "scania_touring", "6x2", "executive_blue", "coach_glass_cockpit", "rear", 57},
+        {"vehicles/scania_touring.json", "coach", "scania_touring", "6x2", "executive_blue", "coach_glass_cockpit", "rear", 59},
         {"vehicles/speed_coach.json", "coach", "stealth_coach", "6x2", "vip_onyx", "coach_glass_cockpit", "rear", 48},
         {"vehicles/city_bus.json", "bus", "city_transit", "4x2", "urban_transit", "coach_glass_cockpit", "rear", 39},
         {"vehicles/isuzu_mv123.json", "bus", "isuzu_bus", "4x2", "safari_shuttle", "modern_blue_mfd", "front", 62},

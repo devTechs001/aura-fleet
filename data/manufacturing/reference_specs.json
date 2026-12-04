@@ -1,0 +1,202 @@
+{
+  "schema": "aurafleet.manufacturing.reference_specs/1",
+  "comment": "Researched manufacturer reference data for the AuraFleet production line (garage /workshop). Every number here is pinned to a cited source in docs/research/vehicle_manufacturing_research.md. The production-line verification gates compare the built sim::VehicleParams against these figures. Fields set to 0 are 'not published by a verified source' and their gates fall back to internal-consistency checks only.",
+  "kenyaLoadLaw": {
+    "name": "EAC Vehicle Load Control Act, 2016 (Kenya enforcement)",
+    "steerAxleKg": 8000,
+    "singleAxle4TyresKg": 10000,
+    "tandemAxleGroupKg": 18000,
+    "tridemAxleGroupKg": 24000,
+    "gvwMaxKg": 56000,
+    "axleTolerancePct": 5.0,
+    "note": "Single steering axle (2 conventional tyres) 8 t; single axle, 4 conventional tyres 10 t; tandem group, 8 conventional tyres 18 t; GVW cap 56 t; 5% tolerance on the axle figures only."
+  },
+  "loading": {
+    "passengerMassKg": 68,
+    "luggagePerPassengerKg": 15,
+    "saloonStartBehindFrontAxleM": 2.0,
+    "saloonEndBehindFrontAxleM": 11.0,
+    "note": "Mass-plan model for the weighbridge gate: passengers and luggage spread evenly along the saloon between the given distances behind the front axle."
+  },
+  "vehicles": [
+    {
+      "id": "mercedes_tourismo",
+      "productionOrder": 1,
+      "model": "Mercedes-Benz Tourismo M/3 (16 RHD)",
+      "axleLayout": "6x2",
+      "engine": {
+        "model": "Mercedes-Benz OM 470 (Euro VI)",
+        "displacementL": 10.7,
+        "cylinders": 6,
+        "peakTorqueNm": 2200,
+        "peakTorqueRpm": 1100,
+        "peakPowerKw": 335,
+        "peakPowerRpm": 1600
+      },
+      "gearbox": {
+        "model": "Mercedes-Benz GO 250-8 PowerShift",
+        "speeds": 8
+      },
+      "chassis": {
+        "lengthM": 13.115,
+        "widthM": 2.55,
+        "heightM": 3.68,
+        "wheelbaseFrontDriveM": 6.09,
+        "tagAxleSpacingM": 1.35,
+        "overhangFrontM": 2.89,
+        "overhangRearM": 2.785,
+        "turningCircleM": 21.428
+      },
+      "weights": {
+        "gvwKg": 24750,
+        "kerbMassKg": 13698,
+        "axleLimitKg": [
+          7500,
+          12600,
+          5750
+        ],
+        "axleNames": [
+          "front axle",
+          "drive axle",
+          "trailing axle"
+        ]
+      },
+      "tyres": {
+        "size": "295/80 R 22.5",
+        "diameterM": 1.0435
+      },
+      "interior": {
+        "seats": 55,
+        "doors": 2,
+        "doorOneWidthMm": 770
+      },
+      "tanks": {
+        "fuelL": 480,
+        "adBlueL": 40
+      },
+      "brakes": {
+        "system": "Electro-pneumatic EBS, pneumatic disc brakes on all axles",
+        "retarder": "Secondary water retarder (SWR)"
+      },
+      "steering": {
+        "model": "ZF 8098 Servocom",
+        "frontAxle": "ZF independent wheel suspension"
+      }
+    },
+    {
+      "id": "scania_touring",
+      "productionOrder": 2,
+      "model": "Scania Touring HD 13.7 m (6x2*4)",
+      "axleLayout": "6x2",
+      "engine": {
+        "model": "Scania DC13 163 (Euro 6, SCR)",
+        "displacementL": 12.7,
+        "cylinders": 6,
+        "peakTorqueNm": 2150,
+        "peakTorqueRpm": 900,
+        "peakTorquePlateauRpm": 1340,
+        "peakPowerKw": 302,
+        "peakPowerRpm": 1900
+      },
+      "gearbox": {
+        "model": "Scania GRS895R 12-speed Opticruise",
+        "speeds": 12
+      },
+      "chassis": {
+        "lengthM": 13.7,
+        "widthM": 2.55,
+        "heightM": 3.8,
+        "wheelbaseFrontDriveM": 0,
+        "tagAxleSpacingM": 0,
+        "turningCircleM": 0
+      },
+      "weights": {
+        "gvwKg": 0,
+        "kerbMassKg": 0,
+        "axleLimitKg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "tyres": {
+        "size": "315/80 R 22.5",
+        "diameterM": 1.0755
+      },
+      "interior": {
+        "seats": 59,
+        "doors": 2,
+        "doorOneWidthMm": 0
+      },
+      "tanks": {
+        "fuelL": 500,
+        "adBlueL": 80
+      },
+      "brakes": {
+        "system": "EBS disc brakes, ABS/TC/ESP",
+        "retarder": "Scania retarder"
+      },
+      "steering": {
+        "model": "Scania AM700D independent front suspension, steered tag axle",
+        "frontAxle": "Scania AM700D"
+      }
+    },
+    {
+      "id": "man_lions_coach",
+      "productionOrder": 3,
+      "model": "MAN Lion's Coach C R08 (3-axle)",
+      "axleLayout": "6x2",
+      "engine": {
+        "model": "MAN D2676 LOH Common Rail (Euro VI, HVO-capable)",
+        "displacementL": 12.419,
+        "cylinders": 6,
+        "peakTorqueNm": 2400,
+        "peakTorqueRpm": 0,
+        "peakPowerKw": 375,
+        "peakPowerRpm": 0
+      },
+      "gearbox": {
+        "model": "MAN TipMatic 12-speed (EcoLife 6-speed optional)",
+        "speeds": 12
+      },
+      "chassis": {
+        "lengthM": 13.361,
+        "widthM": 2.55,
+        "heightM": 3.87,
+        "wheelbaseFrontDriveM": 0,
+        "tagAxleSpacingM": 0,
+        "turningCircleM": 0
+      },
+      "weights": {
+        "gvwKg": 25530,
+        "kerbMassKg": 0,
+        "axleLimitKg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "tyres": {
+        "size": "",
+        "diameterM": 0
+      },
+      "interior": {
+        "seats": 57,
+        "doors": 2,
+        "doorOneWidthMm": 0
+      },
+      "tanks": {
+        "fuelL": 0,
+        "adBlueL": 0
+      },
+      "brakes": {
+        "system": "EBS + MAN BrakeMatic, ESP, Emergency Brake Assist",
+        "retarder": "MAN BrakeMatic"
+      },
+      "steering": {
+        "model": "MAN hydraulics",
+        "frontAxle": "MAN front axle"
+      }
+    }
+  ]
+}

@@ -9,6 +9,74 @@
   {id:'stores',title:'03 / Parts store',task:'Pick the training kit from the numbered parts racks.',position:[17,3,-2]},
   {id:'quality',title:'04 / Quality control',task:'Complete the sandbox quality check after all three preparation steps.',position:[7,3,9]}
  ]);
+ // Production wing (2026-12-04 expansion): the fleet manufacturing facilities.
+ // Facilities mirror the C++ production line (src/aura/rt/manufacturing.*,
+ // `aura_sim_cli manufacture`) and its researched reference data; the step
+ // list below is the exact plan the engine runs, one piece at a time.
+ const productionSteps=Object.freeze([
+  {kind:'component',id:'chassis_frame',facility:'chassis',station:'Chassis line',title:'01 / Chassis & frame',detail:'Laser-cut rails and crossmembers welded in the mixed-model jig; wheelbase, tag spacing and turning circle verified against the drawing.'},
+  {kind:'component',id:'body_shell',facility:'bodyshop',station:'U-shaped body shop',title:'02 / Body shell',detail:'Front, rear, side and roof sections welded through the four U-line stations; parts inventory and seat count verified.'},
+  {kind:'component',id:'engine',facility:'dyno',station:'Dyno cell',title:'03 / Engine (dyno)',detail:'Virtual dynamometer sweep: peak torque and power vs the rated figures; firing frequency mapped for the audio engine.'},
+  {kind:'component',id:'gearbox',facility:'dyno',station:'Transmission bench',title:'04 / Gearbox',detail:'Ratio count, final drive, reverse ratio and the governed top-speed estimate verified on the bench.'},
+  {kind:'component',id:'axles_suspension',facility:'axles',station:'Axle bay',title:'05 / Axles & suspension',detail:'Steer, drive and tag axles with air suspension; brake-torque adequacy for a 5 m/s2 stop verified.'},
+  {kind:'component',id:'wheels_tyres',facility:'axles',station:'Tyre shop',title:'06 / Wheels & tyres',detail:'Friction-circle rig: Pacejka peak grip at nominal load, tyre size and per-axle capacity utilization.'},
+  {kind:'component',id:'wiring_pneumatics',facility:'fitout',station:'Harness shop',title:'07 / Wiring & pneumatics',detail:'Harness built to length on the board; dual air gauges and brake/voice bindings verified.'},
+  {kind:'component',id:'interior_seats',facility:'fitout',station:'Trim shop',title:'08 / Interior & seats',detail:'Seat frames and upholstery fitted; laden centre of gravity checked against the rollover threshold.'},
+  {kind:'component',id:'dashboard',facility:'fitout',station:'Cockpit cell',title:'09 / Dashboard',detail:'Instrument cluster seated and every gauge bound to its physics variable before the shell closes.'},
+  {kind:'component',id:'paint_livery',facility:'paint',station:'Dust-free paint booth',title:'10 / Paint & livery',detail:'Primer, weld-joint sealer and top coat in the dust-free booth; film thickness and livery wrap verified.'},
+  {kind:'assembly',id:'a_axles',facility:'marriage',station:'Assembly Station 01',title:'11 / Marriage: axles onto chassis',detail:'Steer, drive and tag axles plus air, exhaust and cooling systems installed to the drawing.'},
+  {kind:'assembly',id:'a_engine',facility:'marriage',station:'Assembly Station 01',title:'12 / Marriage: engine & gearbox',detail:'The dyno-verified engine and gearbox hoisted and lowered onto the chassis at the marriage point.'},
+  {kind:'assembly',id:'a_body',facility:'marriage',station:'Assembly Station 01',title:'13 / Marriage: body onto chassis',detail:'The painted body shell lowered onto the rolling chassis; skirt and roof attachments torqued and sealed.'},
+  {kind:'assembly',id:'a_wiring',facility:'marriage',station:'Assembly Station 02',title:'14 / Marriage: wiring & pneumatics',detail:'Harness and pneumatic brake lines routed to the junction block; EBS nodes bound to brake-pressure telemetry.'},
+  {kind:'assembly',id:'a_interior',facility:'marriage',station:'Assembly Station 02',title:'15 / Marriage: interior fit-out',detail:'Windscreen and panes bonded, dashboard, seats and climate unit installed; door mechanisms cycled.'},
+  {kind:'assembly',id:'a_fluids',facility:'marriage',station:'Assembly Station 03',title:'16 / Fluids & first start',detail:'Fuel, coolant, brake fluid and AdBlue filled, air tanks pressurized; first start on the procedural audio engine.'},
+  {kind:'acceptance',id:'t_weighbridge',facility:'weigh',station:'Weighbridge',title:'17 / Weighbridge (Kenya)',detail:'Static axle loads vs manufacturer limits and the EAC Vehicle Load Control Act (8 t steer / 10 t single / 18 t tandem, 5% tolerance).'},
+  {kind:'acceptance',id:'t_darkroom',facility:'dark',station:'Dark room',title:'18 / Dark room',detail:'Beam pattern aimed inside the band; head, tail and interior lamps verified without blinding oncoming AI traffic.'},
+  {kind:'acceptance',id:'t_rain',facility:'dark',station:'Rain chamber',title:'19 / Rain chamber',detail:'High-pressure jets from every angle: bonded glazing and door/hold seals verified watertight.'},
+  {kind:'acceptance',id:'t_rattle',facility:'testtrack',station:'Squeak & rattle track',title:'20 / Squeak & rattle track',detail:'Seven surface types (cobblestones, washboard, angled irons...): panel alignment within 2 mm, trim quiet.'},
+  {kind:'acceptance',id:'t_vision',facility:'testtrack',station:'AI vision scan',title:'21 / AI vision scan',detail:'Exterior scan for missing or crooked badges, panel misalignment and incomplete livery.'},
+  {kind:'acceptance',id:'t_road',facility:'testtrack',station:'Road homologation',title:'22 / Road homologation',detail:'Drive the real physics: governed speed, full-ABS stop, steady cornering inside the rollover band; AuraFleet certification on pass.'}
+ ]);
+ // Camera anchors for the production wing facilities (mirrors the 3D wing).
+ const productionStations=Object.freeze([
+  {id:'chassis',title:'Chassis line',stepIds:['chassis_frame'],position:[42,2.2,-26]},
+  {id:'bodyshop',title:'U-shaped body shop',stepIds:['body_shell'],position:[44,2.2,14]},
+  {id:'dyno',title:'Dyno & gearbox cell',stepIds:['engine','gearbox'],position:[74,2.2,-14]},
+  {id:'paint',title:'Dust-free paint booth',stepIds:['paint_livery'],position:[74,2.2,-38]},
+  {id:'axles',title:'Axle & tyre bay',stepIds:['axles_suspension','wheels_tyres'],position:[104,2.2,-24]},
+  {id:'fitout',title:'Fit-out hall',stepIds:['wiring_pneumatics','interior_seats','dashboard'],position:[104,2.2,2]},
+  {id:'marriage',title:'Marriage bay',stepIds:['a_axles','a_engine','a_body','a_wiring','a_interior','a_fluids'],position:[76,2.6,20]},
+  {id:'weigh',title:'Weighbridge',stepIds:['t_weighbridge'],position:[100,1.6,14]},
+  {id:'dark',title:'Dark room & rain chamber',stepIds:['t_darkroom','t_rain'],position:[100,2.2,26]},
+  {id:'testtrack',title:'Rattle track & QA gate',stepIds:['t_rattle','t_vision','t_road'],position:[108,2.2,38]}
+ ]);
+ // Strictly sequential gates: one piece at a time, then marriages, then
+ // acceptance - exactly like the C++ ProductionOrder.
+ function createProductionSession(){
+  const done=new Set();
+  return {
+   stepCount:()=>productionSteps.length,
+   stepAt:i=>productionSteps[i],
+   available(i){
+    if(i<0||i>=productionSteps.length)return false;
+    for(let k=0;k<i;k++)if(!done.has(productionSteps[k].id))return false;
+    return true;
+   },
+   run(i){
+    if(!this.available(i))return false;
+    done.add(productionSteps[i].id);
+    return true;
+   },
+   isDoneId:id=>done.has(id),
+   isDone:i=>i>=0&&i<productionSteps.length&&done.has(productionSteps[i].id),
+   count:()=>done.size,
+   nextIndex(){
+    for(let i=0;i<productionSteps.length;i++)if(!done.has(productionSteps[i].id))return i;
+    return -1;
+   },
+   reset:()=>done.clear()
+  };
+ }
  function createSession(){
   const done=new Set();
   return {complete(id){
@@ -94,8 +162,110 @@
   for(const x of [-9,8]){
    const light=new THREE.PointLight(0xcbe9ef,0.8,28,2);light.position.set(x,7,0);group.add(light);lamps.push(light);
   }
-  return {group,materials,lamps,stations};
+  // ---- Production wing (2026-12-04): the fleet manufacturing facilities.
+  // Fictional art like the training yard - no mapped parcel, no road link.
+  materials.boothWhite=new THREE.MeshStandardMaterial({color:0xdfe8ea,roughness:0.5});
+  materials.filterBlue=new THREE.MeshStandardMaterial({color:0x2f6d9e,metalness:0.3,roughness:0.5});
+  materials.targetGlow=new THREE.MeshStandardMaterial({color:0xf3f7ee,emissive:0xd8f3e6,emissiveIntensity:1.6,roughness:0.4});
+  materials.shellWhite=new THREE.MeshStandardMaterial({color:0xe9edf0,metalness:0.35,roughness:0.3});
+  materials.surfaceA=new THREE.MeshStandardMaterial({color:0x5d6b64,roughness:0.98});
+  materials.surfaceB=new THREE.MeshStandardMaterial({color:0x8a6d4e,roughness:0.95});
+  // Extended apron east of the training bay.
+  box(64,-0.15,-6,112,0.3,110,'concrete','yardApron');
+  box(64,0.02,-6,108,0.05,104,'dark','bayPaint');
+  // Chassis line: mixed-model rails on trestles + takt board.
+  for(const z of [-28,-24])box(42,0.55,z,12,0.22,0.3,'steel','chassisRail');
+  for(const x of [37,42,47])for(const z of [-28,-24])box(x,0.3,z,0.3,0.6,0.5,'yellow','lineTrestle');
+  for(const z of [-30.5,-21.5])box(42,0.3,z,12,0.06,0.12,'yellow','chassisJig');
+  box(36,2.6,-30,0.25,2.2,3,'blue','taktBoard');
+  for(let i=0;i<3;i++)box(36,1.7+i*0.5,-29.98,1.6,0.3,0.04,'light','taktCell');
+  // U-shaped body welding shop: four numbered fixture stations in a U.
+  box(44,4.1,14,17,0.24,15,'roof','bodyShopRoof');
+  for(const c of [[37,7.5],[37,20.5],[51,20.5],[51,7.5]])box(c[0],2.1,c[1],0.4,4,0.4,'steel','bodyShopPost');
+  const uFixtures=[[37,8,1],[37,17,2],[47,20,3],[50,12,4]];
+  for(const f of uFixtures){
+   box(f[0],1.15,f[1],3.4,0.3,2.4,'steel','bodyJig');
+   box(f[0],1.7,f[1],2.6,0.8,1.6,'blue','bodySection');
+   box(f[0],2.6,f[1]+1.35,1.4,0.9,0.06,'light','stationPlate');
+  }
+  for(const z of [7.5,20.5])box(42,0.06,z,10,0.05,0.14,'yellow','uGuide');
+  // Dust-free paint booth: filter wall, enclosed shell, clean-room strip.
+  box(74,3.2,-38,14,6.4,7,'boothWhite','paintBooth');
+  for(let i=0;i<7;i++)box(67.2,1.2+i*0.8,-38,0.25,0.5,6.2,'filterBlue','boothFilter');
+  box(74,6.55,-38,14.3,0.3,7.3,'roof','boothRoof');
+  box(80.2,3,-38,0.6,5.6,6.4,'glass','boothWindow');
+  box(74,4.6,-35,3.5,1.9,0.14,'light','boothLed');
+  box(72,1.5,-38,4.4,1.7,2.4,'shellWhite','paintShell');
+  // Dyno cell + transmission bench.
+  box(74,2.6,-14,10,5.2,7.5,'roof','dynoCellRoof');
+  for(const c of [[69.5,-10.5],[69.5,-17.5],[78.5,-10.5],[78.5,-17.5]])box(c[0],2.6,c[1],0.35,5.2,0.35,'steel','dynoPost');
+  box(72,1.1,-14,2.6,1.2,1.8,'dark','dynoEngine');
+  box(74.2,1.1,-14,1.6,0.35,0.35,'steel','dynoShaft');
+  box(76,1.6,-14,1.6,2,2,'blue','dynoAbsorber');
+  box(74,4.4,-14,0.5,2.6,0.5,'steel','exhaustStack');
+  box(77.5,0.85,-11.4,2.8,0.7,1.2,'yellow','gearboxBench');
+  box(77.5,1.45,-11.4,1.3,0.55,0.8,'dark','gearboxUnit');
+  // Axle & tyre bay: three axles on stands, tyre rack.
+  const bayAxles=[[100,-26,1],[106,-26,2],[111,-26,3]];
+  for(const a of bayAxles){
+   box(a[0],0.8,a[1],0.28,1.6,2.2,'blue','axleAssembly');
+   box(a[0],0.28,a[1],1.4,0.56,2.6,'steel','axleStand');
+   for(const dz of [-1,1]){
+    const tyre=new THREE.Mesh(new THREE.CylinderGeometry(0.52,0.52,a[2]===1?0.36:0.62,18),materials.dark);
+    tyre.rotation.x=Math.PI/2;tyre.position.set(a[0]+(a[2]===3?0:1.15),0.52,a[1]+dz);
+    tyre.castShadow=true;tyre.userData.type='axleTyre';group.add(tyre);
+   }
+  }
+  for(let i=0;i<4;i++){
+   const tyre=new THREE.Mesh(new THREE.CylinderGeometry(0.52,0.52,0.3,16),materials.dark);
+   tyre.rotation.x=Math.PI/2;tyre.position.set(113,0.3+i*0.34,-30);tyre.castShadow=true;tyre.userData.type='tyreStock';group.add(tyre);
+  }
+  box(113,1.4,-30,2.2,0.12,1.2,'yellow','frictionRig');
+  // Fit-out hall: harness board, seat rack, cockpit cell stand.
+  box(104,2.2,-2,0.2,3.4,7,'blue','harnessBoard');
+  for(let i=0;i<5;i++)box(104.15,1+i*0.5,-4.5+i*1.2,0.05,0.06,1,'red','loomRun');
+  for(let i=0;i<3;i++)box(101+i*2.4,0.55,4,0.9,1.1,0.9,'steel','seatFrame');
+  box(108,1.1,4,2.2,0.3,1.2,'steel','cockpitBench');
+  box(108,1.65,4,1.5,0.8,0.5,'dark','dashCluster');
+  box(108,2.1,4,1.2,0.1,0.4,'light','dashMfd');
+  // Marriage bay: tall gantry + coach body-in-white on the rolling chassis.
+  box(76,7.4,20,18,0.7,1,'yellow','marriageGantry');
+  box(76,8.1,20,2.2,0.8,1.6,'steel','marriageHoist');
+  for(const x of [68,84])box(x,3.7,20,0.5,7,0.5,'steel','marriagePost');
+  box(74,2.1,20,12.2,0.16,1.1,'steel','coachRails');
+  for(const ax of [69.4,76.4,78.4]){
+   box(ax,0.72,20,0.3,0.42,2.4,'steel','coachAxle');
+   for(const dz of [-1.16,1.16]){
+    const w=new THREE.Mesh(new THREE.CylinderGeometry(0.52,0.52,0.36,18),materials.dark);
+    w.rotation.x=Math.PI/2;w.position.set(ax,0.52,20+dz);w.castShadow=true;w.userData.type='coachWheel';group.add(w);
+   }
+  }
+  box(74,3.55,20,12.2,2.5,2.55,'shellWhite','bodyInWhite');
+  box(74,4.35,20,12.2,0.75,2.58,'dark','glazingBand');
+  box(80.9,2.9,20,0.5,1.1,2.3,'dark','windscreenSlot');
+  box(74,2.45,20,12.3,0.5,2.6,'blue','skirtBand');
+  // Weighbridge: deck plate + display post.
+  box(100,0.24,14,12,0.48,3.5,'steel','weighDeck');
+  for(const dz of [-1.85,1.85])box(100,0.5,14+dz,12.2,0.06,0.14,'yellow','weighBorder');
+  box(94,1.3,14,0.3,2.4,0.3,'steel','weighPost');
+  box(94,2.3,14,1.2,0.7,0.16,'light','weighDisplay');
+  // Dark room tunnel + rain chamber arch.
+  box(100,2.6,22,9,3.4,5,'dark','darkRoom');
+  box(100,3.9,24.4,1,1.4,0.1,'targetGlow','beamTarget');
+  box(95.6,3.2,22,0.2,2.4,4.4,'filterBlue','darkRoomLamp');
+  box(112,3.1,22,1.2,5.6,1,'steel','rainArchA');
+  box(108,5.9,22,4.8,0.35,1,'steel','rainArchTop');
+  box(108,5.55,22,4.4,0.14,0.5,'filterBlue','nozzleBar');
+  box(108,0.2,22,8,0.4,6,'surfaceA','rainBasin');
+  // Squeak & rattle strip: seven surface patches, then the QA gate.
+  for(let i=0;i<7;i++)box(98+i*3.4,0.12,38,3,0.24,4.2,i%2?'surfaceA':'surfaceB','rattlePatch');
+  box(114,1.5,40,3.4,3,1.4,'blue','qaGate');
+  box(114,2.6,39.25,2.6,0.8,0.06,'light','qaSign');
+  for(const[x,z] of [[76,20],[104,22]]){
+   const light=new THREE.PointLight(0xcbe9ef,0.8,34,2);light.position.set(x,8,0);light.position.z=z;group.add(light);lamps.push(light);
+  }
+  return {group,materials,lamps,stations,productionStations};
  }
- const api={stations,createSession,createYard};
+ const api={stations,createSession,createYard,productionSteps,productionStations,createProductionSession};
  if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.AuraEngineerYard=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
