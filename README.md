@@ -13,8 +13,8 @@
 ## Nairobi roads, architecture and manufacturing study
 
 The game now draws source-bound CBD footways/green areas and reviewed lane-study
-paint, plus architectural detail for **KICC tower, KICC Amphitheatre and Teleposta
-Towers**. Use **Architecture view** in the driving scene. The
+paint, plus architectural detail for **KICC tower, KICC Amphitheatre, Teleposta
+Towers and McMillan Memorial Library**. Use **Architecture view** in the driving scene. The
 [engineer's handoff](docs/NAIROBI_ENGINEERING_BRIEF.md) recommends **Industrial
 Area / Enterprise Road** as the manufacturing district for planning (no parcel
 or access road claimed), documents **Thika Superhighway's separate mainline,
@@ -22,6 +22,12 @@ service roads and interchange requirements**, and records the source/accuracy
 limits of each landmark. Rebuild the locally acquired Nairobi draft offline with
 `python3 tools/acquire_nairobi_draft.py` to include this presentation metadata.
 No invented factory link or full Thika reconstruction is bundled.
+
+The [street archives and lighting follow-up](docs/NAIROBI_STREETS_AND_LIGHTING.md)
+adds a source-bound library portico, warmer facade treatment, deterministic lit
+windows and smoothly fading street lighting. Mapped lamp nodes are distinguished
+from artistic footway fixtures; the game reuses four nearby lights rather than
+adding an unbounded light per pole. Use **Inspect street lighting** in `/drive`.
 
 ## Kenya-first world engineering
 

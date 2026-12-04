@@ -74,3 +74,13 @@ class NairobiPresentationTests(unittest.TestCase):
             raw['ways'][0]['tags']=tags
             with self.assertRaises(ValueError):
                 compile_presentation(world,raw,brief)
+
+    def test_library_frontage_binds_to_adjacent_source_node_ids(self):
+        world, raw, brief = self.inputs()
+        raw['ways'].append({**copy.deepcopy(raw['ways'][0]), 'id':'200'})
+        brief['landmarks'] = [{'sourceId':'way/200', 'profile':'mcmillan-library', 'frontEdgeNodeIds':['1','2']}]
+        self.assertEqual(compile_presentation(world,raw,brief)['landmarks'][0]['frontEdge'],[0,1])
+        for nodes in [['1','999'],['1','3']]:
+            brief['landmarks'][0]['frontEdgeNodeIds']=nodes
+            with self.assertRaisesRegex(ValueError,'frontage'):
+                compile_presentation(world,raw,brief)

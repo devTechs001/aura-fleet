@@ -115,7 +115,20 @@ def compile_presentation(world, raw, brief=None):
             if tags.get("roof:shape") != "cone" or height is None or not 1 <= height <= 50:
                 raise ValueError("KICC roof source tags changed; review before modeling")
             item.update(roofHeightM=height, roofHeightStatus="source-roof-height-tag-unverified")
+        elif entry["profile"] == "mcmillan-library":
+            way = ways[entry["sourceId"].split("/")[1]]
+            ids = [str(n) for n in way['nodes'][:-1]]
+            try:
+                edge = [ids.index(str(n)) for n in entry['frontEdgeNodeIds']]
+            except ValueError as exc:
+                raise ValueError("Library frontage source nodes changed; review required") from exc
+            if (edge[0]+1) % len(ids) != edge[1] or not 12 <= math.dist(parent['footprint'][edge[0]],parent['footprint'][edge[1]]) <= 35:
+                raise ValueError("Library frontage geometry changed; review required")
+            item['frontEdge'] = edge
         landmarks.append(item)
+
+    from nairobi_streets import compile_streets
+    streets = compile_streets(world, raw, paths, frame)
 
     markings = []
     for lane in world["lanes"]:
@@ -127,6 +140,6 @@ def compile_presentation(world, raw, brief=None):
             markings.append(lane["id"])
     return {"schemaVersion": 1, "scope": "historical-source-CBD-artistic-detail",
             "footways": paths, "greens": greens, "landmarks": landmarks, "laneMarkings": markings,
-            "skippedInvalidPaths": skipped,
+            "skippedInvalidPaths": skipped, "streets": streets,
             "notice": "Source footprints/paths retained. Paint, facade details, untagged widths and colors are artistic, not construction drawings or current navigation.",
             "manufacturing": brief["manufacturing"], "roadStudies": brief["roadStudies"]}

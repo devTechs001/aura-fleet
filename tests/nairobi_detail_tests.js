@@ -23,7 +23,7 @@ for(let i=0;i<footway.geometry.attributes.normal.count;i++)assert.ok(footway.geo
 for(let i=0;i<footway.geometry.attributes.position.count;i++)near(footway.geometry.attributes.position.getY(i),0.012);
 assert.throws(()=>N.pathGeometry(THREE,[[0,0],[1,1]],NaN));
 const tower=N.createLandmark(THREE,source,{sourceId:source.sourceId,profile:'kicc-tower'},P.createPrism);
-const mat=tower.children[0].material[1],shader={vertexShader:THREE.ShaderLib.standard.vertexShader,fragmentShader:THREE.ShaderLib.standard.fragmentShader};
+const mat=tower.children[0].material[1],shader={uniforms:{},vertexShader:THREE.ShaderLib.standard.vertexShader,fragmentShader:THREE.ShaderLib.standard.fragmentShader};
 mat.onBeforeCompile(shader);assert.ok(shader.fragmentShader.includes('vNairobiPosition.y/3.5'));
 console.log('PASS: source-bound landmark footprints, roof envelopes, podium parts, unchanged input, footway normals/datum, physical-height facade shader.');
 
