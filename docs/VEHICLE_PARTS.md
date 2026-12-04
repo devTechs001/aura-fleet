@@ -12,6 +12,18 @@ A [marketplace asset review](research/coach_asset_marketplace_review.md) tracks
 model fit, usage restrictions and the gates for replacing the procedural coach.
 No marketplace asset is integrated yet.
 
+## Tourismo floor datum sample, third piece (2026-12-04)
+
+A separate short aisle-and-platform sample is available via **Production →
+Inspect Mercedes floor datum study**. Its aisle top is at the nominal 1.370 m
+road datum and its platform tops are 0.150 m above that. Its dimensions in plan,
+thickness, material and stand are illustrative; it is not a measured floor,
+door or wheel-arch construction. It is independent of both the frame and the
+simulated production state, and is not installed on the driving coach. Source
+and engineering limits are in the [M/3 dossier](research/tourismo_m3_layout_and_build.md).
+Unit tests check the elevations and workshop wiring; the new live-browser smoke
+requires browser dependencies and has not been run in this environment.
+
 ## Tourismo framework study, second piece (2026-12-04)
 
 An independently inspectable framework study sits on the workshop chassis line.

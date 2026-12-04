@@ -152,6 +152,57 @@ and that inspection leaves the production count unchanged. Unit tests check
 that its subgroups and bounds are finite. A standalone software render was
 inspected, not a dimensional validation against OEM drawings.
 
+### Third piece: isolated floor-height sample
+
+The [2018 M/3 brochure](https://www.buildersbuses.net/public/MB-NTO-2-EN-07_18.pdf),
+dimensions and weights table, specifies approximately 1,370 mm road-to-aisle
+floor, 150 mm platform height above aisle, approximately 910 mm road-to-driver
+floor, and approximately 355 mm first-step height at door 1. It also specifies
+an approximately 2,014 mm standing height in the aisle and 770 mm internal
+width for door 1. The [current Mercedes data](https://www.mercedes-benz-bus.com/gb/en/models/tourismo-rhd/facts-tourismo-rhd.pdf)
+independently lists the same nominal aisle, pedestal, entry-height and front
+opening figures for M/3. Measurements are nominal and depend on configuration
+and vehicle ride height, not fabrication tolerances.
+
+For a fixed road datum of y=0 the illustrative aisle surface is y=1.370 m,
+and the platform top is y=1.370 + 0.150 = **1.520 m**. The approximately
+0.910 m driver floor and 0.355 m first step are not placed in this study:
+we lack their position, tread count, plan shape and transition geometry. The
+2.014 m headroom is a clearance value, not a complete ceiling profile.
+
+`buildTourismoFloorStudy` creates a short, detached sample with an aisle and
+two raised platforms. In `/workshop`, **Production → Inspect Mercedes floor
+datum study** focuses the sample on its display stand. Only the nominal top
+heights are source-backed; the 2 m sample length, 0.65 m aisle and platform
+widths, slab thickness, material, extent and stand are arbitrary display
+choices. It has no door or wheel-well apertures, structure, attachments,
+seat mountings, or validated accessibility/clearance. It does not connect to
+the frame, the driving vehicle, or the simulated production checklist.
+Further floor work is blocked on a measured floor plan, usable sectional
+geometry, openings and attachment details for the selected configuration.
+
+`tests/vehicle_parts_tests.js` checks the actual top heights, finite meshes
+and separate platform sides; `tests/engineer_yard_tests.js` checks the workshop
+object and control wiring. `tests/tourismo_floor_browser_smoke.cjs` exercises
+inspection and session counts when browser dependencies are available; it was
+not run in this environment. These are software checks, not a fit or safety
+validation.
+
+### Configuration conflicts to resolve before engineering the vehicle
+
+The 2018 German example states 24,000 kg maximum gross weight and 11,500 kg
+maximum drive-axle load, while the current facts sheet lists 24,750 kg and
+12,600 kg respectively. Limits depend on market, configuration and date; axle
+limits cannot simply be added to determine permissible vehicle gross weight.
+The simulation currently uses the latter pair in its description, but a
+specific vehicle has not been established. The 2018 M/3 minimum turning circle
+is approximately 21.030 m, while the current sheet lists 21.428 m. Neither is a
+validated result for the simplified two-axle simulation; the real M/3 tag
+actively steers. The simulation's `trackWidthM` is 2.55 m, which matches body
+width, not a verified wheel track. Treat this and other unsourced mass, inertia,
+tyre and control parameters as simulation assumptions pending vehicle-specific
+data; do not derive engineering sign-off from them.
+
 ## 5. Factory workflow: reference, not a claim of real manufacturing
 
 The 2015 Hoşdere visit reports substructure segments and front/rear frames
@@ -179,8 +230,9 @@ part, dimensional/fit checks, and workshop + drive regression where relevant.
    front/middle/rear framework groups now exist in the workshop. Their shape,
    cross-sections, joints and openings remain approximations until source
    drawings or measurements are obtained; assembly remains outstanding.
-3. **Floor, door apertures and wheel arches:** anchor aisle, platform and front
-   step to published heights; obtain actual door and body profiles.
+3. **Floor, door apertures and wheel arches (partial):** a separate aisle and
+   platform elevation sample is in the workshop. Front-step geometry, actual
+   floor plan, door apertures and wheel-arch profiles still require evidence.
 4. **Front, side and rear outer panels:** use verified M/3 front/side/rear
    references, match openings and joins, then review contour in all views.
 5. **Suspension, wheels, brakes and steering:** distinguish front, driven and

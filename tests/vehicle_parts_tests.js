@@ -44,6 +44,25 @@ assert.ok(bounds.max.x<=dims.L/2&&bounds.min.x>=-dims.L/2,'frame fits length env
 assert.ok(bounds.max.z<=dims.W/2&&bounds.min.z>=-dims.W/2,'frame fits width envelope');
 assert.ok(bounds.min.y>=0&&bounds.max.y<dims.H,'frame fits height envelope');
 
+// Independently inspectable floor datum sample: surface heights are sourced;
+// its dimensions and thickness are deliberately illustrative, not a floor plan.
+const floor=P.buildTourismoFloorStudy(THREE,mats);
+assert.equal(floor.group.userData.type,'tourismoFloorStudy');
+assert.equal(floor.group.userData.visualOnly,true);
+assert.equal(floor.aisleY,1.37);
+assert.equal(floor.platformRise,0.15);
+assert.equal(floor.platforms.length,2);
+assertFinite(floor.group,'Mercedes floor datum sample');
+floor.group.updateMatrixWorld(true);
+const aisleBounds=new THREE.Box3().setFromObject(floor.aisle);
+assert.ok(Math.abs(aisleBounds.max.y-1.37)<1e-7,'aisle top at road datum + 1.370 m');
+for(const p of floor.platforms){
+ const bb=new THREE.Box3().setFromObject(p);
+ assert.ok(Math.abs(bb.min.y-1.37)<1e-7,'platform begins at aisle elevation');
+ assert.ok(Math.abs(bb.max.y-1.52)<1e-7,'platform top 0.150 m above aisle');
+}
+assert.ok(floor.platforms[0].position.z<0&&floor.platforms[1].position.z>0,'platforms flank the sample aisle');
+
 // Front fascia: raked windscreen, star badge, headlamps, wiper pivots.
 const nose=P.buildFrontNose(THREE,mats,dims);
 assertFinite(nose.group,'front nose');
