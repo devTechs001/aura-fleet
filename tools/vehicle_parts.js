@@ -103,14 +103,10 @@
     const bumper = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.46, W * 0.985), mats.paint);
     bumper.position.set(xFront - 0.14, 0.62, 0);
     g.add(bumper);
-    const intake = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.24, W * 0.80), mats.grilleDark);
-    intake.position.set(xFront - 0.05, 0.47, 0);
+    // Narrow lower shadow line; the bumper itself stays body-coloured.
+    const intake = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.045, W * 0.66), mats.grilleDark);
+    intake.position.set(xFront + 0.015, 0.405, 0);
     g.add(intake);
-    for (let i = 0; i < 5; i++) {
-      const bar = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.20, 0.03), mats.dark);
-      bar.position.set(xFront + 0.015, 0.47, -W * 0.30 + i * W * 0.15);
-      g.add(bar);
-    }
     // Number-plate recess (white plate, plate texture applied by the client).
     const plateBack = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.13, 0.54), mats.dark);
     plateBack.position.set(xFront + 0.02, 0.70, 0);
@@ -121,74 +117,116 @@
     const mid = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.56, W * 0.94), mats.paint);
     mid.position.set(xFront - 0.30, midY, 0);
     g.add(mid);
-    const chromeBar = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.13, W * 0.62), mats.chrome);
-    chromeBar.position.set(xFront - 0.17, midY, 0);
-    g.add(chromeBar);
+    // An original, shallow faceted grille insert: the reference has a dark
+    // tapered centre and bright horizontal blades, rather than a solid bar.
+    // The profile is an artist's approximation, not measured OEM tooling.
+    function grilleShape(points, material, x, name) {
+      const shape = new THREE.Shape();
+      shape.moveTo(points[0][0], points[0][1]);
+      for (let i = 1; i < points.length; i++) shape.lineTo(points[i][0], points[i][1]);
+      shape.closePath();
+      const mesh = new THREE.Mesh(new THREE.ShapeGeometry(shape), material);
+      mesh.rotation.y = Math.PI / 2;
+      mesh.position.set(x, midY, 0);
+      mesh.userData.type = name;
+      g.add(mesh);
+    }
+    grilleShape([[-W*0.34,0.10],[W*0.34,0.10],[W*0.31,-0.07],
+      [W*0.18,-0.14],[0,-0.17],[-W*0.18,-0.14],[-W*0.31,-0.07]],
+      mats.grilleDark, xFront - 0.175, 'tourismoGrille');
+    grilleShape([[-W*0.31,0.065],[W*0.31,0.065],[W*0.30,0.040],[-W*0.30,0.040]],
+      mats.chrome, xFront - 0.165, 'tourismoGrilleBlade');
+    grilleShape([[-W*0.29,-0.038],[W*0.29,-0.038],[W*0.27,-0.060],[-W*0.27,-0.060]],
+      mats.chrome, xFront - 0.165, 'tourismoGrilleBlade');
     const star = buildStarBadge(THREE, mats.chrome, 0.14);
     star.rotation.y = Math.PI / 2;
     star.position.set(xFront - 0.13, midY, 0);
     g.add(star);
 
-    // Swept headlamps: outer casing + twin projectors + LED day strip.
-    for (const s of [-1, 1]) {
-      const lampCase = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.20, 0.56), mats.dark);
-      lampCase.position.set(xFront - 0.34, 0.92, s * (W * 0.30));
-      g.add(lampCase);
-      for (const pz of [-0.14, 0.12]) {
-        const proj = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.068, 0.10, 14), mats.lampH);
-        proj.rotation.z = Math.PI / 2;
-        proj.position.set(xFront - 0.24, 0.93, s * (W * 0.30) + pz);
-        g.add(proj);
-      }
-      const drl = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.045, 0.44), mats.lampDRL);
-      drl.position.set(xFront - 0.22, 1.03, s * (W * 0.30));
-      g.add(drl);
-      // Corner fog intake blade under each lamp.
-      const fog = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.16, 0.30), mats.grilleDark);
-      fog.position.set(xFront - 0.24, 0.66, s * (W * 0.34));
-      g.add(fog);
+    // Independently drawn, swept lamp outlines, one projector per side and
+    // a bent bright signature. These are visual estimates from the photo,
+    // not a copy of any source image or a measured lamp assembly.
+    for (const sign of [-1, 1]) {
+      const z0 = W * 0.35, z1 = W * 0.475;
+      const pts = [[z0,0.05],[z1,0.11],[z1,-0.17],[z0,-0.24]]
+        .map(([z,y]) => [z*sign,y]);
+      grilleShape(pts, mats.grilleDark, xFront + 0.025, 'tourismoLampCase');
+      const z = sign * W * 0.415;
+      const projector = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.035, 18), mats.lampH);
+      projector.rotation.z = Math.PI / 2;
+      projector.position.set(xFront + 0.055, 0.99, z);
+      g.add(projector);
+      const bezel = new THREE.Mesh(new THREE.TorusGeometry(0.079, 0.009, 6, 18), mats.chrome);
+      bezel.rotation.y = Math.PI / 2;
+      bezel.position.set(xFront + 0.076, 0.99, z);
+      g.add(bezel);
+      grilleShape([[z0,0.050],[z1,0.110],[z1,0.075],[z0,0.015]]
+        .map(([z,y]) => [z*sign,y]), mats.lampDRL, xFront + 0.035, 'tourismoLampSignature');
+      grilleShape([[z1-0.027,0.080],[z1,0.085],[z1,-0.110],[z1-0.027,-0.110]]
+        .map(([z,y]) => [z*sign,y]), mats.lampDRL, xFront + 0.035, 'tourismoLampSignature');
+      grilleShape([[W*0.37,-0.43],[W*0.465,-0.43],[W*0.45,-0.49],[W*0.37,-0.49]]
+        .map(([z,y]) => [z*sign,y]), mats.grilleDark, xFront + 0.025, 'tourismoFogRecess');
     }
 
-    // One-piece raked windscreen (two shallow-angled panes meeting the roof)
-    // + dark glass header band with the wiper shelf below it.
-    const wsH = 1.34, wsBaseY = 1.36;
-    const ws = new THREE.Mesh(new THREE.BoxGeometry(0.10, wsH, W * 0.885), mats.glass);
-    ws.position.set(xFront - 0.72, wsBaseY + wsH * 0.5, 0);
-    ws.rotation.z = -0.20; // rake (top leans back toward -x)
-    g.add(ws);
-    for (const s of [-1, 1]) { // wrap-around side returns
-      const ret = new THREE.Mesh(new THREE.BoxGeometry(0.10, wsH * 0.86, 0.30), mats.glass);
-      ret.position.set(xFront - 0.86, wsBaseY + wsH * 0.44, s * (W * 0.40));
-      ret.rotation.y = s * 0.42;
-      g.add(ret);
+    // Reference-informed panoramic screen. A shallow convex mesh avoids a
+    // box-shaped windscreen and keeps the glass as a single continuous pane.
+    // Its proportions are visual estimates, not scanned or OEM dimensions.
+    const wsBaseY = 1.40, wsTopY = H - 0.18;
+    const wsH = wsTopY - wsBaseY;
+    const cols = 12, rows = 5;
+    function screenPoint(t, u, xOffset) {
+      const halfWidth = W * (0.445 - 0.015 * t);
+      return [xFront - 0.32 - 0.37 * t - 0.12 * u * u + xOffset,
+        wsBaseY + wsH * t, u * halfWidth];
     }
-    const header = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.20, W * 0.86), mats.darkGlass);
-    header.position.set(xFront - 1.10, wsBaseY + wsH + 0.06, 0);
-    header.rotation.z = -0.20;
-    g.add(header);
-    const wiperShelf = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.07, W * 0.72), mats.paint);
-    wiperShelf.position.set(xFront - 0.52, wsBaseY - 0.05, 0);
-    wiperShelf.rotation.z = 0.24;
-    g.add(wiperShelf);
+    const vertices = [], indices = [];
+    for (let row = 0; row <= rows; row++) {
+      for (let col = 0; col <= cols; col++) {
+        vertices.push(...screenPoint(row / rows, 2 * col / cols - 1, 0));
+      }
+    }
+    for (let row = 0; row < rows; row++) for (let col = 0; col < cols; col++) {
+      const a = row * (cols + 1) + col, b = a + cols + 1;
+      indices.push(a, b, a + 1, b, b + 1, a + 1);
+    }
+    const screenGeo = new THREE.BufferGeometry();
+    screenGeo.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
+    screenGeo.setIndex(indices);
+    screenGeo.computeVertexNormals();
+    // A separate material permits the drive client's cockpit transparency to
+    // change without affecting the side windows or other glass components.
+    const screenMat = mats.glass.clone();
+    screenMat.side = THREE.DoubleSide;
+    const windscreen = new THREE.Mesh(screenGeo, screenMat);
+    windscreen.userData.type = 'tourismoWindscreen';
+    g.add(windscreen);
+
+    // Dark rubber surround follows the same raked, curved surface. Using
+    // individual narrow segments leaves the centre transparent from inside.
+    function screenTrim(p1, p2, thickness) {
+      const a = new THREE.Vector3(...p1), b = new THREE.Vector3(...p2);
+      const segment = new THREE.Mesh(new THREE.CylinderGeometry(thickness, thickness, a.distanceTo(b), 6), mats.dark);
+      segment.position.copy(a).add(b).multiplyScalar(0.5);
+      segment.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.sub(a).normalize());
+      segment.userData.type = 'tourismoScreenSeal';
+      g.add(segment);
+    }
+    for (const u of [-1, 1]) screenTrim(screenPoint(0,u,0.012), screenPoint(1,u,0.012), 0.035);
+    for (const t of [0, 1]) for (let col = 0; col < cols; col++) {
+      screenTrim(screenPoint(t,2*col/cols-1,0.012),screenPoint(t,2*(col+1)/cols-1,0.012),0.025);
+    }
     const wipers = [];
-    for (const wz of [-W * 0.18, W * 0.16]) {
+    for (const wz of [-W * 0.19, W * 0.19]) {
       const wPiv = new THREE.Group();
-      wPiv.position.set(xFront - 0.50, wsBaseY - 0.02, wz);
+      wPiv.position.set(xFront - 0.30, wsBaseY + 0.06, wz);
       const blade = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.86, 0.03), mats.dark);
-      blade.position.y = 0.43;
+      blade.position.set(-0.08, 0.43, 0);
+      blade.rotation.z = 0.17;
       wPiv.add(blade);
       g.add(wPiv);
       wipers.push(wPiv);
     }
-    // A-pillar trims (body colour) framing the screen.
-    for (const s of [-1, 1]) {
-      const pillar = new THREE.Mesh(new THREE.BoxGeometry(0.18, wsH * 0.98, 0.10), mats.paint);
-      pillar.position.set(xFront - 0.80, wsBaseY + wsH * 0.48, s * (W * 0.44));
-      pillar.rotation.y = s * 0.30;
-      pillar.rotation.z = -0.20;
-      g.add(pillar);
-    }
-    return { group: g, wipers, noseLen };
+    return { group: g, wipers, windscreen, noseLen };
   }
 
   // -------------------------------------------------------------------------
@@ -1191,6 +1229,92 @@
     return { group: g };
   }
 
+  // Original, reference-informed Tourismo side surface accents. These are
+  // modelling details, not an OEM texture or an exact scan. They sit just
+  // outside the shared body shell so custom paint/livery remains visible.
+  function buildTourismoSideDetail(THREE, mats, dims) {
+    const {L,W,H}=dims, g=new THREE.Group();
+    g.userData.type='tourismoSideDetail';
+    const sideLen=L-3.15, cx=-0.575, z=W*0.5+0.008;
+    const base=0.36, skirtH=H*0.53, winH=H*0.33;
+    function strip(x,y,sz,sx,sy,material,type){
+      const m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,0.012),material);
+      m.position.set(x,y,sz);m.userData.type=type;g.add(m);
+    }
+    for(const sign of [-1,1]){
+      const zz=sign*z;
+      // Dark glazing seals and fine cargo-hatch joints from the side reference.
+      strip(cx,base+skirtH+0.015,zz,sideLen,0.035,mats.dark,'windowBelt');
+      strip(cx,base+skirtH+winH-0.02,zz,sideLen,0.035,mats.dark,'windowSeal');
+      strip(cx,base+0.54,zz,sideLen,0.012,mats.dark,'cargoSeam');
+      strip(cx,base+1.45,zz,sideLen,0.012,mats.dark,'cargoSeam');
+      for(const fraction of [0.14,0.36,0.58,0.78]){
+        const x=cx-sideLen*0.5+sideLen*fraction;
+        strip(x,base+0.995,zz,0.012,0.91,mats.dark,'cargoSeam');
+        strip(x+0.09,base+1.35,zz+sign*0.006,0.13,0.025,mats.dark,'cargoHandle');
+      }
+    }
+    return {group:g};
+  }
+
+  // Original, inspectable M/3 body-framework study. Only the overall envelope
+  // and aisle height are sourced. Member sections, hoop positions, joints and
+  // end profiles are placeholders: this is not a fabrication drawing, a
+  // stiffness model, a crash structure, or a representation of OEM welds.
+  function buildTourismoFrameStudy(THREE, mats, dims) {
+    const {L, W, H} = dims;
+    const group = new THREE.Group();
+    group.name = 'Mercedes M/3 illustrative framework';
+    group.userData = {type:'tourismoFrameStudy', visualOnly:true};
+    const floorY = 1.37, bottomY = 0.70, roofY = H - 0.23;
+    const sideZ = W / 2 - 0.14, topZ = W / 2 - 0.31;
+    const ends = [-L/2 + 0.34, -L * 0.18, L * 0.18, L/2 - 0.34];
+    const sections = [];
+    function beam(parent, a, b, type, width) {
+      const start = new THREE.Vector3(...a), end = new THREE.Vector3(...b);
+      const delta = end.clone().sub(start);
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(width || 0.065, delta.length(), width || 0.065), mats.engineAlu);
+      mesh.position.copy(start).add(end).multiplyScalar(0.5);
+      mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), delta.normalize());
+      mesh.userData.type = type;
+      parent.add(mesh);
+    }
+    for (let i = 0; i < 3; i++) {
+      const part = new THREE.Group();
+      part.name = ['Rear framework study','Centre framework study','Front framework study'][i];
+      part.userData = {type:'tourismoFrameSection', section:['rear','centre','front'][i], visualOnly:true};
+      group.add(part); sections.push(part);
+      const a = ends[i], b = ends[i+1];
+      // Segmented longitudinal members. Their dimensions/locations are art,
+      // not verified drawings of the integral structure.
+      for (const sign of [-1, 1]) for (const [y, z] of [[bottomY,sideZ*0.82],[floorY,sideZ],[roofY-0.20,sideZ]]) {
+        beam(part,[a,y,sign*z],[b,y,sign*z],'tourismoFrameLongitudinal');
+      }
+      for (let j = i === 0 ? 0 : 1; j <= 2; j++) {
+        const x = a + (b-a) * j / 2;
+        // A conceptual ring: lower crossmember, side uprights and a faceted
+        // roof arc. This spacing is intentionally an approximation.
+        beam(part,[x,bottomY,-sideZ*0.82],[x,bottomY,sideZ*0.82],'tourismoFrameHoop');
+        beam(part,[x,floorY,-sideZ],[x,floorY,sideZ],'tourismoFrameFloor');
+        for (const sign of [-1,1]) {
+          beam(part,[x,bottomY,sign*sideZ*0.82],[x,floorY,sign*sideZ],'tourismoFrameHoop');
+          beam(part,[x,floorY,sign*sideZ],[x,roofY-0.20,sign*sideZ],'tourismoFrameHoop');
+          beam(part,[x,roofY-0.20,sign*sideZ],[x,roofY,sign*topZ],'tourismoFrameHoop');
+        }
+        beam(part,[x,roofY,-topZ],[x,roofY,topZ],'tourismoFrameHoop');
+      }
+    }
+    return {group, sections, floorY};
+  }
+
+  // Published M/3 axle positions in vehicle-centred coordinates (+x forward).
+  // Overhang / wheelbase values: 2.890 m / 6.090 m / 1.350 m.
+  function tourismoAxlePositions(L) {
+    const front = L / 2 - 2.890;
+    const drive = front - 6.090;
+    return { front, drive, tag: drive - 1.350 };
+  }
+
   // Display-scale coach assembled from the BRAND's own pack builders — the
   // same functions the /drive bodies use; used by the yard brand showcase.
   function buildBrandDisplayCoach(THREE, mats, casing, dims) {
@@ -1198,6 +1322,7 @@
     const L = o.L || 13.1, W = o.W || 2.55, H = o.H || 3.95;
     const pack = brandPacks[casing] || brandPacks.mercedes_tourismo;
     const g = new THREE.Group();
+    if (casing === 'mercedes_tourismo') g.userData.type = 'tourismoDisplayCoach';
     const noseLen = 2.15, rearLen = 1.0;
     const sideLen = L - noseLen - rearLen;
     const sideCx = (L / 2 - noseLen - L / 2 + rearLen) / 2;
@@ -1214,6 +1339,8 @@
     g.add(nose.group);
     const rear = buildRearModule(THREE, mats, { L, W, H }, pack.rearKey);
     g.add(rear.group);
+    if (casing === 'mercedes_tourismo' || casing === 'touring_coach')
+      g.add(buildTourismoSideDetail(THREE, mats, {L, W, H}).group);
     const markers = buildSideMarkers(THREE, mats, { L, W, H });
     g.add(markers.group);
     if (pack.roofHorns) {
@@ -1221,17 +1348,24 @@
       horns.group.position.set(L / 2 - 1.2, H + 0.14, 0);
       g.add(horns.group);
     }
+    const isTourismo = casing === 'mercedes_tourismo' || casing === 'touring_coach';
+    const axle = isTourismo ? tourismoAxlePositions(L) :
+      {front:L * 0.31, drive:-L * 0.155, tag:-L * 0.155 - 1.35};
     const under = buildUnderbody(THREE, mats, {
       L, W, wheelR: pack.wheelR,
-      frontX: L * 0.31, driveX: -L * 0.155, tagX: -L * 0.155 - 1.35,
+      frontX: axle.front, driveX: axle.drive, tagX: axle.tag,
       fuelSide: pack.fuelSide, exhaustSide: -pack.fuelSide
     });
     g.add(under.group);
-    const axleXs = [L * 0.31, -L * 0.155, -L * 0.155 - 1.35];
-    for (const ax of axleXs) {
+    for (const [role, ax] of Object.entries(axle)) {
       for (const s of [-1, 1]) {
         const w = buildWheel(THREE, mats, { r: pack.wheelR });
-        w.group.position.set(ax, pack.wheelR, s * (W * 0.44));
+        w.group.position.set(ax, pack.wheelR, s * (isTourismo ? W / 2 - 0.145 : W * 0.44));
+        // buildWheel's local axle is x; orient it laterally, with its detailed
+        // outboard face pointing outwards on each side.
+        if (isTourismo) w.group.rotation.y = -s * Math.PI / 2;
+        w.group.userData.type = 'displayAxleWheel';
+        w.group.userData.axle = role;
         g.add(w.group);
       }
     }
@@ -1242,7 +1376,7 @@
     mercedes_tourismo: Object.freeze({
       label: 'Mercedes-Benz Tourismo',
       nose: buildFrontNose, cockpit: buildCockpit, engine: buildEngineOM470,
-      engineLabel: 'OM 470 · 10.7 L I6', wheelR: 0.522, wheelLabel: '295/80 R 22.5',
+      engineLabel: 'OM 470 · 10.7 L I6', wheelR: 0.52175, wheelLabel: '295/80 R 22.5',
       exhaustNote: 0.85, fuelSide: 1, rearKey: 'mercedes', roofKey: 'mercedes'
     }),
     scania_touring: Object.freeze({
@@ -1321,7 +1455,10 @@
     buildDC13,
     buildD2676,
     buildUnderbody,
+    buildTourismoFrameStudy,
+    tourismoAxlePositions,
     buildBrandDisplayCoach,
+    buildTourismoSideDetail,
     brandPacks,
     brandShowroomKit,
     showroomKit

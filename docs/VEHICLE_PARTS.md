@@ -8,6 +8,97 @@ side mirrors, driver deck, internal lighting, passenger seats and the cooling
 system — grounded in **real reference photos** (workspace + collected online),
 with **showrooms** in the garage. Physics and sound stay data-driven (below)._
 
+A [marketplace asset review](research/coach_asset_marketplace_review.md) tracks
+model fit, usage restrictions and the gates for replacing the procedural coach.
+No marketplace asset is integrated yet.
+
+## Tourismo framework study, second piece (2026-12-04)
+
+An independently inspectable framework study sits on the workshop chassis line.
+Open **Production → Inspect Mercedes frame study** to focus it. The original
+procedural geometry is split into rear, centre and front groups, with
+longitudinal members and conceptual transverse hoops. It fits within the
+published M/3 envelope and uses the 1.370 m aisle height as a datum; this is
+not evidence that the real frame members sit at that height. Member spacing,
+profiles, materials, joints, apertures and structural behaviour are unknown
+and represented as placeholders. It is **not OEM geometry, a welding plan,
+rollover validation or an assembled driveable chassis**.
+
+This is a static visual component, separate from the precomputed production
+checklist and the vehicle in `/drive`. Inspecting it does not build a physical
+part or advance the order. Unit and workshop-browser tests check its bounds,
+section groups and inspection control. An isolated software-rendered image was
+also reviewed; it is not an approval of the actual vehicle's shape.
+
+## Tourismo axle-and-wheel construction, first piece (2026-12-04)
+
+The M/3 now has front, drive and trailing visual wheel pairs at the
+manufacturer-derived longitudinal datums (6.090 m front-to-drive, 1.350 m
+drive-to-tag). The workshop uses those same datums and lateral wheel axes; the
+drive view uses the six rig parts and keeps the visual propshaft on the drive
+axle. Wheel-arch accents follow the positions. Unit, parsed-rig and live
+workshop/drive scene tests pass. The lateral track and wide drive-tyre proxy are
+not measured, the tag does not actively steer, and physical wheel wells and
+actual three-axle dynamics remain unfinished. The full evidence and limits are
+in [the M/3 research dossier](research/tourismo_m3_layout_and_build.md).
+
+## Original Tourismo front fascia study (2026-12-04)
+
+The first original part is an in-progress front fascia for the Tourismo M/3.
+It uses an independently drawn tapered dark grille, bright blades, shaped lamp
+outlines, projectors and a curved, raked panoramic windscreen with a dark seal.
+The glass is double-sided and has its own material for cockpit transparency.
+Its grille, lamps and screen proportions are visual estimates based on the
+reference photos, not measured production parts or copied textures.
+
+The drive view previously skipped the generic screen and lamps without adding
+the Mercedes nose at all. It now installs the same front builder as the
+workshop and registers its screen, lights and wiper pivots with the existing
+client systems. The workshop fascia was also offset in vehicle coordinates;
+it is now centred on its own plinth. The Mercedes front is still a simplified
+prototype, not a complete realistic coach or an authentic operator skin.
+The side, roof, rear, interior and transitions need further work and visual
+review. This step changes Mercedes only; no marketplace model was used.
+
+Verification: `node tests/vehicle_parts_tests.js` and
+`node tests/engineer_yard_tests.js` check geometry and showroom construction;
+`tests/tourismo_front_browser_smoke.cjs` checks that the workshop and running
+vehicle contain the shared front and that the screen and wipers are registered.
+
+## Tourismo finish and limits (2026-12-04)
+
+The original Mercedes side study now has fine cargo-door seams, handles and
+window seals in both the showroom and the driving model. Display dimensions
+use each manufacturer's researched nominal length and height. These are
+procedural approximations informed by reference photography, not licensed OEM
+skins or a photogrammetric 3D model. The existing reference images are used as
+references only; no image is projected onto the coach. Accurate real-operator
+skins and a fully faithful vehicle require appropriately licensed texture/mesh
+assets and a reviewed mapping of the relevant vehicle configuration.
+
+## Tourismo finish studies (2026-12-04)
+
+**Diamond Silver** is the default unbranded, solid finish. **Viper Green
+Study** is a free second solid-colour option under **Menu → Skins** in `/drive`.
+Both replace the generic side graphic with the same paint material used by
+other body panels. RGB values are visual approximations, not sampled or
+verified OEM paint codes; the plate and cabin are fictional. Existing custom
+wraps remain available at their original indices.
+
+Reference evidence: [Mercedes-Benz Buses Tourismo model page](https://www.mercedes-benz-bus.com/int/en/models/tourismo-rhd.html)
+shows a silver Tourismo and the M/3 variant; [Bus & Coach Buyer 2017 launch
+coverage](https://www.busandcoachbuyer.com/tourismo-shows-versatility/) reports
+a Viper Green metallic launch coach, and [its road-test coverage](https://www.busandcoachbuyer.com/building-success/)
+identifies the green demonstrator as **M/2, two axle**, not M/3. Our green
+M/3 is therefore a colour study, not a recreation of that particular vehicle.
+[Wikimedia Commons: 2017 Tourismo II M/3](https://commons.wikimedia.org/wiki/File:2017_Mercedes_Tourismo_II_M3.jpg)
+by hugh llewelyn is CC BY-SA 2.0 and provides a candidate reference for an
+older generation, not proof of the newer body style. These are web references,
+not imported textures; rights to manufacturer photos, marque/trademarks, and
+real operator liveries still require separate review. No source image was
+embedded or projected on the model. Authentic operator skins require a
+licensed, correctly oriented artwork set and UV/geometry work.
+
 ## Brand packs (slice 2): Scania Touring HD + MAN Lion's Coach
 
 `tools/vehicle_parts.js` now carries a `brandPacks` registry — one pack per
@@ -126,7 +217,7 @@ intact.
 - The Tourismo sim data is the researched real geometry: 6.09 m wheelbase,
   21.428 m turning circle (max steer 29.61°), 0.5218 m tyre radius,
   OM 470 torque/power ratings — certified by the production line
-  (`AFC-001-mercedes_tourismo-b54b4e2c`, dyno ±3%/±4%, EAC weighbridge).
+  (the certificate changes with the build log; dyno ±3%/±4%, EAC weighbridge).
 - `aura_sim_cli coach`: 0–80 km/h in 20.05 s, reaching 100 km/h in gear 8 —
   within the coach band; 271/271 C++ tests green after the client changes
   (the client is presentation-only; the deterministic sim is untouched).

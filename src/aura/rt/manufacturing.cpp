@@ -842,6 +842,15 @@ bool ProductionOrder::runAcceptance(std::size_t index) {
     }
 
     if (id == "t_vision") {
+        // An unbranded solid finish needs no operator lettering. This is a
+        // catalogue consistency proxy, not an actual image/AI inspection.
+        if (!def_->liveries.empty() && def_->liveries.front().pattern == "solid") {
+            const bool pass = !def_->liveries.front().name.empty();
+            acceptance_.visionScan = pass;
+            record(index, pass, pass ? "vision catalogue proxy: unbranded solid finish present — PASS"
+                                     : "vision catalogue proxy: finish missing — REJECTED");
+            return pass;
+        }
         const bool liveryOk =
             !def_->liveries.empty() &&
             !def_->liveries.front().company.empty();

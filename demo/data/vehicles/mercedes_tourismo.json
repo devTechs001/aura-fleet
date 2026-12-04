@@ -160,7 +160,7 @@
       "cabinFlavour": "continental_teal",
       "dashFlavour": "coach_glass_cockpit",
       "shell": {
-        "length": 13.12,
+        "length": 13.115,
         "width": 2.55,
         "height": 3.68,
         "casing": "mercedes_tourismo",
@@ -287,8 +287,8 @@
         {
           "kind": "wheel",
           "name": "wheel_front_left",
-          "x": 9.7,
-          "y": 1.05,
+          "x": 10.225,
+          "y": 1.13,
           "w": 0.31,
           "h": 2.1,
           "attach": "bolted",
@@ -297,8 +297,8 @@
         {
           "kind": "wheel",
           "name": "wheel_front_right",
-          "x": 9.7,
-          "y": -1.05,
+          "x": 10.225,
+          "y": -1.13,
           "w": 0.31,
           "h": 2.1,
           "attach": "bolted",
@@ -307,8 +307,8 @@
         {
           "kind": "wheel",
           "name": "wheel_rear_left",
-          "x": 3.4,
-          "y": 1.05,
+          "x": 4.135,
+          "y": 0.97,
           "w": 0.62,
           "h": 2.1,
           "attach": "bolted",
@@ -317,9 +317,29 @@
         {
           "kind": "wheel",
           "name": "wheel_rear_right",
-          "x": 3.4,
-          "y": -1.05,
+          "x": 4.135,
+          "y": -0.97,
           "w": 0.62,
+          "h": 2.1,
+          "attach": "bolted",
+          "material": "rubber"
+        },
+        {
+          "kind": "wheel",
+          "name": "wheel_tag_left",
+          "x": 2.785,
+          "y": 1.13,
+          "w": 0.31,
+          "h": 2.1,
+          "attach": "bolted",
+          "material": "rubber"
+        },
+        {
+          "kind": "wheel",
+          "name": "wheel_tag_right",
+          "x": 2.785,
+          "y": -1.13,
+          "w": 0.31,
           "h": 2.1,
           "attach": "bolted",
           "material": "rubber"
@@ -374,10 +394,10 @@
           112,
           168
         ],
-        "pattern": "touring_sweep",
+        "pattern": "solid",
         "cabinFlavour": "continental_teal",
         "plate": "S-MB 1600",
-        "company": "MERCEDES TOURISMO",
+        "company": "",
         "priceEur": 0
       },
       {
@@ -415,6 +435,24 @@
         "plate": "B-VIP 900",
         "company": "GRAND CONTINENTAL",
         "priceEur": 2200
+      },
+      {
+        "name": "Viper Green Study",
+        "rgb": [
+          120,
+          153,
+          32
+        ],
+        "accent": [
+          30,
+          34,
+          35
+        ],
+        "pattern": "solid",
+        "cabinFlavour": "continental_teal",
+        "plate": "S-MB 1600",
+        "company": "",
+        "priceEur": 0
       }
     ]
   }

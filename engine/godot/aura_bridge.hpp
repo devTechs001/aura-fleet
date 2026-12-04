@@ -457,6 +457,7 @@ public:
     int liveryCount() const { return static_cast<int>(liveries_.size()); }
     const char* liveryName(int i) const;
     double liveryPrice(int i) const;
+    int liveryColorAt(int i, int channel) const;
     const char* liveryPatternAt(int i) const;
     const char* liveryCabinAt(int i) const;
     void setLivery(int i);

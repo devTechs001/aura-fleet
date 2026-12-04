@@ -8,7 +8,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'tools'))
-from run_preview import prepare, needs_nairobi
+from run_preview import prepare, prepare_cities, needs_nairobi
 
 
 class PreviewLauncherTests(unittest.TestCase):
@@ -50,6 +50,24 @@ class PreviewLauncherTests(unittest.TestCase):
         self.inputs()
         with self.assertRaisesRegex(ValueError,'CMake missing'):prepare(self.root,offline=True,env={},run=self.runner)
         self.assertEqual(len(self.calls),1)
+    def test_city_index_restoration_fetches_missing_mombasa(self):
+        self.inputs()
+        prepare_cities(self.root, env={}, run=self.runner, nairobi_prepared=True)
+        self.assertEqual(len(self.calls),2)
+        self.assertIn('tools/acquire_mombasa_draft.py',self.calls[0])
+        self.assertIn('--fetch',self.calls[0])
+        self.assertIn('tools/build_city_network.py',self.calls[1])
+
+    def test_city_restore_offline_requires_inputs(self):
+        self.inputs()
+        with self.assertRaisesRegex(ValueError,'Mombasa'):
+            prepare_cities(self.root,offline=True,env={},run=self.runner,nairobi_prepared=True)
+        self.assertEqual(self.calls,[])
+        (self.root/'data/raw/mombasa-mirror.json').write_text('{}')
+        prepare_cities(self.root,offline=True,env={},run=self.runner,nairobi_prepared=True)
+        self.assertEqual(len(self.calls),2)
+        self.assertNotIn('--fetch',self.calls[0])
+
     @patch('run_preview.shutil.which',side_effect=lambda x,**k:'/usr/bin/cmake' if x=='cmake' else None)
     def test_explicit_world_does_not_fetch_nairobi(self,_):
         for env in [{'AURA_WORLD':'legacy'},{'AURA_WORLD_FILE':'local/custom.json'}]:

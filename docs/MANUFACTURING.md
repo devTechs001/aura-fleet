@@ -3,14 +3,43 @@
 _Status: 2026-12-04 · built and verified on this branch. Research sources:
 [vehicle_manufacturing_research.md](research/vehicle_manufacturing_research.md)._
 
-The engineer's garage (`/workshop`) is now a complete manufacturing plant:
+The engineer's garage (`/workshop`) is now a fictional manufacturing-plant prototype:
 the original inspection/fabrication/stores/QC training yard **plus a
 production wing** with the facilities from the vehicle manufacturing
 engineering plan. The pipeline is implemented twice, from one plan: a
 deterministic C++ production line (the physics authority) and the browser
-work order (the interactive garage view). Both enforce the same gates.
+work order (the interactive garage view). The browser checks the precomputed C++ results, after its own garage-commissioning checklist.
+
+## Current prototype and commissioning (2026-12-04)
+
+The `/workshop` starts with all ten facilities *already modelled*. **Training** and **Production** open one panel at a time; close them with the same buttons to clear the view. **Back to driving simulator** opens `/drive`. Commission
+these in order using **Commission next facility** before the Mercedes order can
+advance. This is a session checklist, not a construction animation, a permanent
+facility upgrade, or a mapped factory. Resetting the garage resets the order;
+leaving the page loses both. The separate four-step training work order remains
+optional.
+
+The browser requests a **read-only, precomputed** Mercedes report from
+`/manufacturing.json`. It advances only in order and only when the corresponding
+server step reports a pass; missing, mismatched, rejected, or unevaluated
+reports block progress. Click a step or **Build next piece** to review its log.
+The server evaluates its complete sample order independently: a browser click
+does not manufacture a part or execute a fresh test. The CLI also runs without
+this browser commissioning checklist. A passing checklist or deterministic
+certificate is game-prototype evidence, **not real vehicle homologation**.
+
+Significant work remains: actual progressive geometry/part assembly and saved
+fleet ownership, Mombasa logistics, validated asset/skin licensing and
+vehicle-specific photorealistic models, real-time tri-axle dynamics and
+calibration, chassis FEA, beam optics, water leaks, vision, noise, thermal
+faults and a Nairobi–Mombasa test drive. Many existing inspection gates use
+assumptions or proxies, and the steering geometry is a tuned bicycle-model
+approximation, not a measurement of the actual steering hardware. Do not use
+this simulator or its certificates for vehicle manufacture or road legality.
 
 ## How to run it
+
+Open `/workshop` directly, or choose **3D engineer’s garage** from the map or driving start screen. To make the garage the preview landing page, start the server with `AURA_START_VIEW=workshop tools/run_preview.sh` (`/drive` opens the source-derived Nairobi draft after setup). The launcher also restores the pinned Mombasa draft and rebuilds the `/cities` index; `--offline` requires both inputs to be present.
 
 ```sh
 ./build/aura_sim_cli manufacture                        # production order 001 (Mercedes)
@@ -29,7 +58,7 @@ workshop page.
 
 | Order | Vehicle | Certificate (this build) |
 |---|---|---|
-| 001 | Mercedes-Benz Tourismo M/3 (16 RHD) | `AFC-001-mercedes_tourismo-b54b4e2c` |
+| 001 | Mercedes-Benz Tourismo M/3 (16 RHD) | computed from the current build log |
 | 002 | Scania Touring HD 13.7 m (6x2\*4) | `AFC-002-scania_touring-c27401cb` |
 | 003 | MAN Lion's Coach C R08 (3-axle) | `AFC-003-man_lions_coach-1f6f0fac` |
 

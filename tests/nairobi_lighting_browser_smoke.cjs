@@ -13,7 +13,7 @@ const base=process.env.AURA_ENV_URL||'http://127.0.0.1:8080';
   await page.route('**/*',r=>{if(new URL(r.request().url()).origin!==new URL(base).origin){external.push(r.request().url());return r.abort();}return r.continue();});
   await page.request.post(base+'/env',{data:{preset:'midday',rain:0}});await page.goto(base+'/drive');
   await page.waitForFunction(()=>window._cityLighting?.records.length>0&&window._nairobiDetail?.landmarks.length===20,null,{timeout:90000});
-  await page.locator('#start .card h1').click();
+  await page.locator('#start .card h1').click();await page.locator('#displayBtn').click();await page.locator('#showRouteStudy').check();
   const libraryOption=await page.locator('#landmarkSelect option').evaluateAll(opts=>opts.find(o=>o.textContent.includes('McMillan')).value);
   await page.locator('#landmarkSelect').selectOption(libraryOption);await page.waitForTimeout(400);
   const report=await page.evaluate(()=>{

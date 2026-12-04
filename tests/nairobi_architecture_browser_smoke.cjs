@@ -16,7 +16,7 @@ const base=process.env.AURA_ENV_URL||'http://127.0.0.1:8080';
   await page.request.post(base+'/env',{data:{preset:'midday',rain:0}});
   await page.goto(base+'/drive');
   await page.waitForFunction(()=>window._nairobiDetail?.landmarks.length===20,null,{timeout:90000});
-  await page.locator('#start .card h1').click();
+  await page.locator('#start .card h1').click();await page.locator('#displayBtn').click();await page.locator('#showRouteStudy').check();
   const audit=await page.evaluate(()=>{
    let invalid=0;scene.traverse(o=>{for(const n of o.geometry?.attributes?.position?.array||[])if(!Number.isFinite(n))invalid++;});
    const landmarks=scene.children.filter(o=>o.userData.type==='nairobiLandmark');

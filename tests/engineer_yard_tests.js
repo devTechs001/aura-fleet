@@ -20,20 +20,38 @@ assert.deepEqual(E.productionSteps.map(p=>p.id),
   'a_axles','a_engine','a_body','a_wiring','a_interior','a_fluids',
   't_weighbridge','t_darkroom','t_rain','t_rattle','t_vision','t_road']);
 assert.ok(E.productionSteps.every(p=>p.station.length>0&&p.title.length>0&&p.detail.length>0));
-// One piece at a time: strict sequential gates, idempotent completion.
-const p=E.createProductionSession();
-assert.equal(p.stepCount(),22);
-assert.equal(p.available(0),true);assert.equal(p.available(1),false);
-assert.equal(p.run(5),false);assert.equal(p.count(),0);assert.equal(p.nextIndex(),0);
+// Garage must be commissioned in sequence before any production can start.
+const garage=E.createGarageSession(),p=E.createProductionSession(garage);
+const good=()=>({vehicle:'mercedes_tourismo',steps:E.productionSteps.map(st=>({id:st.id,pass:true,log:'simulated pass'}))});
+assert.equal(p.setEvidence(good()),true);assert.equal(p.run(0),false);
+assert.equal(garage.commission(E.productionStations[1].id),false);
+for(const f of E.productionStations){assert.equal(garage.next().id,f.id);assert.equal(garage.commission(f.id),true);assert.equal(garage.isReady(f.id),true);}
+assert.equal(garage.ready(),true);assert.equal(garage.commission('chassis'),false);
+assert.equal(p.stepCount(),22);assert.equal(p.available(0),true);assert.equal(p.available(1),false);
+assert.equal(p.run(5),false);assert.equal(p.run(-1),false);assert.equal(p.run(0.5),false);
+assert.equal(p.count(),0);assert.equal(p.nextIndex(),0);
+// Missing, stale, mismatched and rejected evidence never advances the line.
+assert.equal(p.setEvidence(null),false);assert.equal(p.run(0),false);
+const bad=good();bad.steps[0].id='wrong';assert.equal(p.setEvidence(bad),false);assert.equal(p.run(0),false);
+const failed=good();failed.steps[0].pass=false;assert.equal(p.setEvidence(failed),true);assert.equal(p.run(0),false);
+const pending=good();pending.steps[0].pass=null;assert.equal(p.setEvidence(pending),true);assert.equal(p.run(0),false);
+assert.equal(p.setEvidence({...good(),vehicle:'scania_touring'}),false);
+assert.equal(p.setEvidence(good()),true);
 for(let i=0;i<22;i++){assert.equal(p.available(i),true);assert.equal(p.run(i),true);assert.equal(p.nextIndex(),i+1<22?i+1:-1);}
 assert.equal(p.count(),22);p.run(0);assert.equal(p.count(),22);
-p.reset();assert.equal(p.count(),0);assert.equal(p.nextIndex(),0);
+p.reset();assert.equal(p.count(),0);assert.equal(p.nextIndex(),0);garage.reset();assert.equal(garage.ready(),false);assert.equal(p.run(0),false);
 // Every production step must map to a built facility.
 const yard=E.createYard(THREE);
 assert.equal(yard.group.userData.geolocated,false);assert.equal(yard.group.userData.drivableConnection,false);
 assert.equal(yard.lamps.length,4,'two training lamps + two production-wing lamps (bounded pool)');
 assert.equal(yard.stations.length,4);
 assert.equal(yard.productionStations.length,10);
+assert.ok(yard.tourismoFrameStudy,'Mercedes frame study available in workshop');
+assert.equal(yard.tourismoFrameStudy.group.parent,yard.group,'separate inspectable workshop assembly');
+assert.deepEqual(yard.tourismoFrameStudy.group.position.toArray(),[42,0,-26]);
+assert.equal(yard.tourismoFrameStudy.sections.length,3);
+assert.equal(yard.tourismoFrameStudy.group.userData.visualOnly,true);
+
 // Showroom hall: 8 real-part plinths + reference-photo panels.
 assert.ok(yard.showroom,'showroom hall built');
 assert.equal(yard.showroom.plinths.length,8);

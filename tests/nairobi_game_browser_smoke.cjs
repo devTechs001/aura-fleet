@@ -39,6 +39,7 @@ const base=process.env.AURA_ENV_URL||'http://127.0.0.1:8080';
   const state=await(await page.request.get(base+'/state')).json();
   assert.equal(state.auto,false);assert.equal(state.agents.length,0);
   await page.locator('#start').click({position:{x:100,y:300},timeout:90000});
+  await page.locator('#displayBtn').click();await page.locator('#showRouteStudy').check();
   assert.equal(await page.locator('#routeSelect option').count(),source.scenario.routes.length+1);
   for(const choice of [...source.scenario.routes.map((_,i)=>String(i)),''])await page.locator('#routeSelect').selectOption(choice);
   await page.locator('#routeSelect').selectOption('0');await page.waitForTimeout(500);
