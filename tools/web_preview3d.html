@@ -4553,6 +4553,13 @@ function buildVehicle(rig, paint, cls) {
         brand.group.scale.z = side;
         brand.group.position.x = 0.06;
         pivot.add(brand.group);
+      } else if (partMats && casing === 'man_lions_coach' && AuraVehicleParts.buildManMirrors) {
+        // BRAND mirrors: MAN Lion's Coach angular arms from the window line.
+        const side = p.y > 0 ? 1 : -1;
+        const brand = AuraVehicleParts.buildManMirrors(THREE, partMats, { W });
+        brand.group.scale.z = side;
+        brand.group.position.x = 0.06;
+        pivot.add(brand.group);
       } else {
       const arm = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.055, 0.38),
           casing === 'retro_classic' ? chromeMat : (isCoach ? bodyMat : darkMat));

@@ -249,11 +249,11 @@ for (const file of ['data/vehicles/mercedes_tourismo.json','demo/data/vehicles/m
  }
 }
 
-// Per-brand showroom kits: images resolve for the brand row (scania grew to
-// 9 with the slice-6 engineering set; MAN stays at 5 until its slice).
+// Per-brand showroom kits: images resolve for the brand row (scania + MAN
+// grew to 9 with the slice-6/7 engineering sets; MB stays at 5 until its).
 for(const c of ['scania_touring','man_lions_coach']){
  const bk=P.brandShowroomKit(null,c);
- assert.equal(bk.length,c==='scania_touring'?9:5,'brand kit items '+c);
+ assert.equal(bk.length,9,'brand kit items '+c);
  for(const it of bk){assert.ok(it.id&&it.label,'brand kit fields '+c);}
 }
 // Brand reference photos on disk (scania + man directories).
@@ -350,10 +350,49 @@ const scCk2=P.buildScaniaCockpit(THREE,mats,{W:2.55});
 let stalks=0;
 scCk2.group.traverse(o=>{if(o.geometry&&o.geometry.type==='CylinderGeometry'&&o.geometry.parameters?.height<0.22)stalks++;});
 assert.ok(stalks>=2,'column stalks (indicator + wiper)');
-// Pack + kit wiring: scania grows to 9 kit items; others stay at 5.
+// Pack + kit wiring: scania + MAN grow to 9 kit items; MB stays at 5.
 assert.equal(P.brandShowroomKit(null,'scania_touring').length,9,'scania kit: nose/cockpit/engine/wheel/underbody/chassis/lamps/mirrors/windscreen');
-assert.equal(P.brandShowroomKit(null,'man_lions_coach').length,5,'MAN kit unchanged');
 assert.ok(P.brandPacks.scania_touring.chassis,'scania pack exposes chassis');
+
+// ---------------------------------------------------------------------------
+// MAN engineering set (slice 7): beam-axle chassis, LED lamp module, angular
+// mirrors, divided windscreen, TipMatic column — distinct from Scania's IFS.
+// ---------------------------------------------------------------------------
+const manCh=P.buildManChassis(THREE,mats,{L:11.0,W:2.55,wheelR:0.522});
+assertFinite(manCh.group,'man chassis',120);
+let kingpins=0,manCyl=0;
+manCh.group.traverse(o=>{
+ if(o.geometry&&o.geometry.type==='CylinderGeometry')manCyl++;
+ if(o.geometry&&o.geometry.type==='CylinderGeometry'&&
+    o.geometry.parameters?.radiusTop<0.04&&o.geometry.parameters?.radiusBottom<0.04&&
+    o.geometry.parameters?.height>0.25&&o.geometry.parameters?.height<0.32)kingpins++;
+});
+assert.ok(kingpins>=2,'beam-axle kingpins ('+kingpins+')');
+assert.ok(manCyl>=12,'MAN chassis driveline + brake + air-line cylinders ('+manCyl+')');
+// Beam axle is a wide solid box (distinct from Scania's wishbone pairs).
+let manBeam=false;
+manCh.group.traverse(o=>{if(o.geometry&&o.geometry.type==='BoxGeometry'&&
+  o.geometry.parameters?.depth>2.0&&o.geometry.parameters?.height<0.3)manBeam=true;});
+assert.ok(manBeam,'MAN rigid front beam axle');
+const manLamp=P.buildManLampModule(THREE,mats);
+assertFinite(manLamp,'man lamp module');
+let manFins=0;
+manLamp.traverse(o=>{if(o.material===mats.engineAlu)manFins++;});
+assert.ok(manFins>=4,'LED heat-sink fins');
+const manMir=P.buildManMirrors(THREE,mats,{W:2.55});
+assertFinite(manMir.group,'man mirrors');
+assert.ok(manMir.group.children.length>=10,'MAN main + wide-angle + LED per side');
+const manWs=P.buildManWindscreen(THREE,mats,{W:2.55,H:3.87});
+assertFinite(manWs.group,'man windscreen module');
+let manSeals=0;
+manWs.group.traverse(o=>{if(o.material===mats.rubber)manSeals++;});
+assert.ok(manSeals>=2,'MAN rubber pillar seals');
+const manCk2=P.buildManCockpit(THREE,mats,{W:2.55});
+let tipFound=false;
+manCk2.group.traverse(o=>{if(o.geometry&&o.geometry.type==='SphereGeometry')tipFound=true;});
+assert.ok(tipFound,'TipMatic selector knob');
+assert.equal(P.brandShowroomKit(null,'man_lions_coach').length,9,'MAN kit: nose/cockpit/engine/wheel/underbody/chassis/lamps/mirrors/windscreen');
+assert.equal(P.brandShowroomKit(null,'mercedes_tourismo').length,5,'MB kit unchanged');
 
 // ---------------------------------------------------------------------------
 // Divided windscreens (slice 4): Scania + MAN two-piece screens with the

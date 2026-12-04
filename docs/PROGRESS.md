@@ -566,3 +566,33 @@ parallel-session Tourismo reference work.)
   suites PASS; C++ 275/275 (incl. PR #56 additions); certifications green
   (Scania/MAN hashes unchanged; MB hash reflects PR #56's Tourismo data
   update by the parallel session).
+
+### 2026-12-04 — Slice 7: MAN engineering set (parts manufacturing)
+
+User direction: continue with the next parts — after the Scania set, the MAN
+chassis, lamps, dashboard/steering, mirrors and windscreen.
+
+- **Chassis** `buildManChassis`: C-channel ladder rails + 7 crossmembers;
+  front axle as the classic **MAN rigid I-beam** on radius arms + link arms
+  (kingpin knuckles, hubs, discs + calipers) — deliberately distinct from
+  the Scania's independent suspension; **drag link + trapeze tie rod**
+  steering; drive axle (diff bowl, tubes, discs, 4 air bellows on trailing
+  arms, driveshaft stub); **steered tag axle** (beam + trailing arms +
+  discs) per 6x2*4; air lines along both rails — 57 bounded meshes.
+- **Lamps** `buildManLampModule`: the full-LED R08 headlamp as a close-up
+  part — angular casing, **LED lens segment array** (vs Scania's xenon
+  projectors), DRL brow, amber indicator, **heat-sink fins**, lugs.
+- **Mirrors** `buildManMirrors`: straight angular arms from the window line,
+  main + wide-angle glass stacked, LED strip — wired into the /drive MAN
+  body (replaces generic mirror boxes for man_lions_coach).
+- **Windscreens** `buildManWindscreen`: the divided two-piece screen module
+  (lighter tint panes per the MAN references, division beam, seals, header).
+- **Cockpit/steering** `buildManCockpit` extended: steering column, indicator
+  stalk, **TipMatic W/T selector lever** with knob (vs Scania's Opticruise).
+- **Kit**: MAN brand showroom grows 5 → **9 items** (chassis, lamps,
+  mirrors, windscreen join the base five); both Scania and MAN now at 9,
+  MB at 5 pending its slice.
+- Tests: vehicle_parts suite extended (kingpins, beam axle, heat-sink fins,
+  mirror parts, seals, TipMatic knob, kit lengths); 19/19 node suites PASS;
+  C++ 275/275; certifications green with hashes unchanged (2bc8b…/06ff8…/
+  3c4295…).
