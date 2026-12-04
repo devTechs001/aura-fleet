@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "id": "kenya-major-roads-github-mirror-2026-12-04",
+  "purpose": "Trunk/primary/motorway highway skeleton (corridor geometry) for connecting Kenya city centres through documented review towns. NOT a city street grid or building-footprint extract.",
+  "repository": "gflexx/Angani-Labs-Geo-Data",
+  "commit": "81414c26b31af76fad4c96c917c9355c3beb0af5",
+  "tarballUrl": "https://codeload.github.com/gflexx/Angani-Labs-Geo-Data/tar.gz/81414c26b31af76fad4c96c917c9355c3beb0af5",
+  "innerDir": "Angani-Labs-Geo-Data-81414c26b31af76fad4c96c917c9355c3beb0af5",
+  "files": {
+    "roads_major.geojson": {
+      "sha256": "9fe8fb27ea85e289d713f0a9bab0e089a7da4be4e5b3f70fbf7c6e23754fa037",
+      "size": 1213772,
+      "use": "trunk/primary/motorway LineStrings — the corridor skeleton"
+    },
+    "settlements.geojson": {
+      "sha256": "d3e2255c4d883acb612855665a32453b8cc093d915d026b3fd20a9c743a50804",
+      "size": 1386995,
+      "use": "city/town/village point anchors for corridor endpoints and waypoints"
+    }
+  },
+  "retrievedDate": "2026-12-04",
+  "dataLicense": "ODbL-1.0",
+  "attribution": "© OpenStreetMap contributors",
+  "licenseUrl": "https://www.openstreetmap.org/copyright",
+  "mirrorRepoLicense": "Repository maintained by Angani Labs for non-commercial/humanitarian use; underlying map data is OpenStreetMap ODbL. Repository license does not relicense map data.",
+  "originalOsmSnapshotDate": null,
+  "generationNote": "Generated programmatically from the OSM Overpass API, cleaned and simplified with Shapely; exported as lightweight GeoJSON. Simplification is lossy and not lane-accurate.",
+  "limitations": [
+    "Trunk/primary/motorway LineStrings only: NO residential streets, service roads, or building footprints",
+    "Simplified geometry (Shapely): not lane-accurate; no lane counts or lane widths",
+    "No access / turn-restriction / one-way / surface / bridge / ferry-separation tags carried in this layer",
+    "No elevation or DEM: Rift Valley escarpment grades and Mau Summit elevation are not represented",
+    "Original OSM extraction snapshot date unknown; this simplified export was pushed 2026-11-22",
+    "Corridor skeleton is for connection/topology study only; it is NOT navigation- or driving-ready"
+  ],
+  "storagePolicy": "Raw and derived geometry stay ignored under data/raw/ and data/generated/; retain OSM attribution and applicable ODbL derivative-database obligations before any distribution."
+}

@@ -24,11 +24,19 @@ road network. Start source-based construction with the new offline pipeline:
   Reproduce with `python3 tools/acquire_nairobi_draft.py --fetch` and start with
   `AURA_WORLD_FILE="$PWD/data/generated/nairobi_cbd_source_draft.json" ./build/aura_web_preview`.
   The mirror date/restrictions are unknown or absent; AI/autopilot default off.
-- **[Mombasa & Kenya city construction](docs/KENYA_CITY_CONSTRUCTION.md):**
-  `/cities` now switches between partial Mombasa (1,119 source road ways / 3,498
-  footprint prisms) and Nairobi drafts. Inspect exact-node street connections
-  and orbit/tour the city geometry. Nakuru, Kisumu, Eldoret and Malindi remain
-  explicit acquisition targets; **intercity through-driving is not built**.
+- **[Mombasa & Kenya city construction](docs/KENYA_CITY_CONSTRUCTION.md):**  
+  `/cities` now switches between partial Mombasa (1,119 source road ways / 3,498  
+  footprint prisms) and Nairobi drafts. Inspect exact-node street connections  
+  and orbit/tour the city geometry. Nakuru, Kisumu, Eldoret and Malindi remain  
+  explicit acquisition targets for **detailed street + building maps**;  
+  **intercity through-driving is not built**.
+- **[Rift Valley & Western corridor geometry](docs/research/rift_western_corridors.md):**  
+  a pinned, SHA‑256‑verified ODbL major‑roads source (`gflexx/Angani-Labs-Geo-Data`)  
+  now yields a trunk/primary **corridor skeleton** connecting Nakuru–Kisumu (~175 km),  
+  Nakuru–Eldoret (~142 km) and the Nairobi/Mombasa links, so Nakuru, Kisumu and  
+  Eldoret are connected through the network. Skeleton only — no lanes, access, turn  
+  restrictions, surfaces or elevation; **not driving‑ready**. See  
+  `docs/research/{nakuru,kisumu,eldoret}_world_research.md` for per‑city research.
   Run `python3 tools/acquire_mombasa_draft.py --fetch`, then
   `python3 tools/build_city_network.py`; start with `AURA_START_VIEW=cities`.
 - **[Metro 360° road atlas](docs/METRO_360_ATLAS.md):** 32,207 source inventory features across Nairobi, Kiambu and limited Machakos coverage; city-scale orbit/pan/zoom, road inspection, source-part tours and coordinate-aligned CBD prisms. **Local evaluation only: mirror rights/date unresolved; not expanded drivable coverage.**
