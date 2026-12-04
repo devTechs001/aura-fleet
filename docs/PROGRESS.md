@@ -227,3 +227,21 @@ executive summary._
   Three.js cap/bounds tests run without a GPU; live HTTP ring/height equality,
   source-draft no-traffic defaults, unknown-date metadata and invalid-startup
   smoke checks passed. Inspector DOM smoke tests used a stubbed canvas.
+
+### 2026-12-03 — Source-bound engineering audit
+
+- Added deterministic offline plan-view graph/crossing/building/control review,
+  fingerprint checks and bounded spatial work. No automatic repairs or invented
+  access/turn rules. Acquisition embeds reports; inspector maps/selects findings.
+- Pinned Nairobi result: 0 structural errors detected, 89 review / 180 info;
+  includes 23 centerline/building overlaps, 15 barriers and 22 traffic controls.
+  These are candidates requiring independent review, not certified map defects.
+- Runtime rejects non-finite/malformed roads and invalid signals/stops before
+  unsafe resampling; 14 cm source control links remain valid.
+- Passed 240 C++ / 38 tooling tests and 2/2 CTest targets. CLI deterministic replay
+  stayed b40816dfca919c63; annotated-world/fingerprint CLI and live HTTP passed.
+  Inspector interaction tests use stubbed DOM/canvas, not GPU rendering.
+- Scope, reproduction, results and unfinished gates:
+  `docs/WORLD_ENGINEERING_AUDIT.md`. Complete reviewed source acquisition,
+  Mombasa construction, DEM/decks, authored controls, authentic assets/audio and
+  full 3D collision remain pending. Draft traffic/autopilot stays off by default.

@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <limits>
 
 #include "aura/core/fixed_step.hpp"
 #include "aura/core/math.hpp"
@@ -308,4 +309,54 @@ AURA_TEST(traffic_side_rejects_unknown_value) {
     const auto fixture = rt::paths::resolveData("../tests/fixtures/invalid_traffic_side.json");
     EXPECT_FALSE(world::loadRoadNetwork(fixture, net, err));
     EXPECT_TRUE(err.find("trafficSide") != std::string::npos);
+}
+
+
+AURA_TEST(road_build_rejects_nonfinite_and_mismatched_geometry) {
+    for (int bad = 0; bad < 8; ++bad) {
+        world::RoadNetwork net;
+        auto lane = makeStraightLane(0, 100, 13.9, 0.85);
+        const double nan = std::numeric_limits<double>::quiet_NaN();
+        if (bad == 0) lane.py.pop_back();
+        if (bad == 1) lane.px[1] = nan;
+        if (bad == 2) lane.width = nan;
+        if (bad == 3) lane.mu = nan;
+        if (bad == 4) lane.speedLimit = nan;
+        if (bad == 5) lane.speedLimit = -1;
+        if (bad == 6) lane.px[1] = 0;
+        if (bad == 7) lane.px[1] = 1e100;
+        net.lanes.push_back(lane);
+        std::string err;
+        EXPECT_FALSE(net.build(err));
+        EXPECT_TRUE(!err.empty());
+        EXPECT_TRUE(net.lanes[0].sx.empty());
+    }
+}
+
+AURA_TEST(road_build_bounds_resampling_and_preserves_short_controls) {
+    world::RoadNetwork net;
+    net.lanes.push_back(makeStraightLane(0, 1000001, 13.9, 0.85));
+    std::string err;
+    EXPECT_FALSE(net.build(err));
+    EXPECT_TRUE(net.lanes[0].sx.empty());
+    net.lanes[0] = makeStraightLane(0, 0.14, 13.9, 0.85);
+    EXPECT_TRUE(net.build(err));
+    EXPECT_TRUE(err.empty());
+    EXPECT_NEAR(net.lanes[0].length, 0.14, 1e-9);
+}
+
+AURA_TEST(road_build_rejects_invalid_signal_and_stop_parameters) {
+    for (int bad = 0; bad < 5; ++bad) {
+        world::RoadNetwork net;
+        net.lanes.push_back(makeStraightLane(0, 100, 13.9, 0.85));
+        net.lights.push_back({});
+        if (bad == 0) net.lights[0].cycleS = 0;
+        if (bad == 1) net.lights[0].greenS = 1000;
+        if (bad == 2) net.lights[0].offsetS = std::numeric_limits<double>::infinity();
+        if (bad == 3) net.lanes[0].stops.push_back({10, -1});
+        if (bad == 4) net.lanes[0].stops.push_back({std::numeric_limits<double>::quiet_NaN(), 0});
+        std::string err;
+        EXPECT_FALSE(net.build(err));
+        EXPECT_TRUE(!err.empty());
+    }
 }

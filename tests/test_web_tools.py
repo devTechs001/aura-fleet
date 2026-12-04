@@ -14,6 +14,11 @@ class WebSyntaxTests(unittest.TestCase):
                                 capture_output=True, text=True, timeout=30)
         self.assertEqual(result.returncode, 0, result.stderr)
 
+    def test_inspector_audit_interactions(self):
+        result = subprocess.run(["node", "tests/world_inspector_tests.js"], cwd=ROOT,
+                                capture_output=True, text=True, timeout=30)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
     def test_inline_scripts_parse(self):
         script = r"""
 const fs = require('node:fs'), vm = require('node:vm');
