@@ -10,7 +10,6 @@
 namespace aura::engine {
 namespace {
 constexpr int kSpawnLanes[8] = {0, 2, 4, 6, 10, 1, 3, 11};
-constexpr double kDepotLaneS = 50.0;
 } // namespace
 
 bool SimLoopBridge::loadWorld(const std::string& worldJsonPath,
@@ -83,15 +82,15 @@ bool SimLoopBridge::loadWorld(const std::string& worldJsonPath,
     withPlayer_ = withPlayer;
     if (withPlayer_) {
         player_ = sim::makeVehicleState(playerParams_);
-        const world::LaneSample sm = net_.sampleLane(0, kDepotLaneS);
+        const world::LaneSample sm = net_.sampleLane(net_.spawnLane, net_.spawnS);
         const double playerLat = net_.trafficSide == world::TrafficSide::Left
-            ? world::travelLaneOffset(net_.lane(0), net_.trafficSide) : 0.0;
+            ? world::travelLaneOffset(net_.lane(net_.spawnLane), net_.trafficSide) : 0.0;
         player_.x = sm.x - std::sin(sm.heading) * playerLat;
         player_.y = sm.y + std::cos(sm.heading) * playerLat;
         player_.yaw = sm.heading;
         cockpit_ = world::CockpitState{}; // parked: handbrake on, doors shut
-        playerLane_ = 0;
-        surface_ = world::effectiveSurface(net_.lane(0), weather_.surfaceWetness01);
+        playerLane_ = net_.spawnLane;
+        surface_ = world::effectiveSurface(net_.lane(playerLane_), weather_.surfaceWetness01);
         body_ = world::BodyState{};       // clean, shut, styled by the def
         body_.style = def.style;
         dash_ = world::computeDashboard(player_, cockpit_, cockpitView_);
@@ -100,6 +99,7 @@ bool SimLoopBridge::loadWorld(const std::string& worldJsonPath,
         roadWheelHeight_ = {};
         playerElevation_ = 0.0;
         playerSlopeRad_ = 0.0;
+        playerTerrainRollRad_ = 0.0;
         jointContact_ = false;
         const double rw = std::max(0.28, playerParams_.wheelRadius);
         const double swH = 0.44 * rw;
@@ -139,12 +139,13 @@ bool SimLoopBridge::loadWorld(const std::string& worldJsonPath,
         return false;
     }
     // Terrain heightfield (master plan 1.4): optional section; mountains and
-    // hills for scenery and river-bed slope. Not a drivable heightfield.
+    // hills; a graded copy is shared with kinematic contact and rendering.
     std::string terrErr;
     if (!world::loadTerrain(worldJsonPath, terrain_, terrErr)) {
         error = terrErr;
         return false;
     }
+    world::gradeTerrain(net_, env_, terrain_);
     // Pedestrians + terminals (Phase 9 prep): optional world section.
     std::string termErr;
     if (!world::loadTerminals(worldJsonPath, terminals_, termErr)) {
@@ -415,15 +416,25 @@ void SimLoopBridge::stepFrame(double frameDt) {
                         net_.projectToLane(playerLane_, player_.x, player_.y);
                     const double laneHalfW =
                         0.5 * net_.lane(playerLane_).width + 2.2;
-                    if (std::fabs(gProj.lateral) <= laneHalfW) {
+                    if (gProj.distance <= laneHalfW) {
                         double slopeRad = 0.0;
                         const double elev = world::roadElevationAt(env_, net_, playerLane_,
                             gProj.s, &slopeRad, &nearJoint);
                         playerElevation_ = elev;
                         playerSlopeRad_ = slopeRad;
+                        playerTerrainRollRad_ = 0.0;
                     } else {
-                        playerElevation_ *= std::exp(-4.0 * dt);
-                        playerSlopeRad_ = 0.0;
+                        // Same triangle field as the shell, including graded verges.
+                        playerElevation_ = terrain_.contactHeightAt(player_.x, player_.y);
+                        const double dx=std::cos(player_.yaw),dy=std::sin(player_.yaw);
+                        playerSlopeRad_ = std::atan2(
+                            terrain_.contactHeightAt(player_.x+dx,player_.y+dy)-
+                            terrain_.contactHeightAt(player_.x-dx,player_.y-dy),2.0);
+                        const double halfTrack=playerParams_.trackWidth/2;
+                        playerTerrainRollRad_ = std::atan2(
+                            terrain_.contactHeightAt(player_.x-dy*halfTrack,player_.y+dx*halfTrack)-
+                            terrain_.contactHeightAt(player_.x+dy*halfTrack,player_.y-dx*halfTrack),
+                            playerParams_.trackWidth);
                     }
                 }
                 // Sample authored humps and radial pothole bowls at each tire location.
@@ -1795,6 +1806,17 @@ std::vector<double> SimLoopBridge::lanePoly(int lane, double stepM) const {
     const world::LaneSample end = net_.sampleLane(lane, l.length);
     out.push_back(end.x);
     out.push_back(end.y);
+    return out;
+}
+
+std::vector<double> SimLoopBridge::laneGeometry(int lane) const {
+    std::vector<double> out;
+    if (lane < 0 || lane >= static_cast<int>(net_.laneCount())) return out;
+    const auto& l = net_.lane(lane);
+    for (std::size_t i = 0; i < l.ss.size(); ++i) {
+        out.insert(out.end(), {l.sx[i], l.sy[i], l.ss[i],
+            world::roadElevationAt(env_, net_, lane, l.ss[i])});
+    }
     return out;
 }
 

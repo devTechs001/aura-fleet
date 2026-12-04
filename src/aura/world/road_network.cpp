@@ -42,6 +42,7 @@ void resampleLane(Lane& lane) {
         const double dx = lane.px[j] - lane.px[i];
         const double dy = lane.py[j] - lane.py[i];
         const double len = std::sqrt(dx * dx + dy * dy);
+        if (len <= 1e-9) continue; // repeated closing/control vertex
         // Stations along this segment at ~kStationSpacing.
         const int steps = std::max(1, static_cast<int>(std::ceil(len / kStationSpacing)));
         for (int k = 1; k <= steps; ++k) {
@@ -51,16 +52,11 @@ void resampleLane(Lane& lane) {
             cs.push_back(cs.back() + len / steps);
         }
     }
-    // Drop the duplicated closing station on closed lanes (s = length).
-    if (lane.closed) {
-        cx.pop_back();
-        cy.pop_back();
-        cs.pop_back();
-    }
+    // Retain the closing endpoint and its full arclength; fmod handles wrap.
     lane.sx = std::move(cx);
     lane.sy = std::move(cy);
     lane.ss = std::move(cs);
-    lane.length = lane.closed ? lane.ss.back() : lane.ss.back();
+    lane.length = lane.ss.back();
 }
 
 // Interpolate station arrays at arclength s (arrays sorted ascending).
@@ -221,12 +217,11 @@ LaneProjection RoadNetwork::projectToLane(int laneId, double x, double y) const 
     LaneProjection out;
     const std::size_t m = lane.ss.size();
     if (m == 0) return out;
-    // Best segment by point-to-segment distance; closed lanes also test the
-    // wrap segment (last station -> first station).
+    // The final station already closes a loop; never test a zero-length wrap.
     double bestD2 = 1e30;
     std::size_t bestLo = 0;
     double bestF = 0.0;
-    const std::size_t segs = lane.closed ? m : m - 1;
+    const std::size_t segs = m - 1;
     for (std::size_t i = 0; i < segs; ++i) {
         const std::size_t j = (i + 1) % m;
         const double ax = lane.sx[i], ay = lane.sy[i];
@@ -290,6 +285,8 @@ bool loadRoadNetwork(const std::filesystem::path& path, RoadNetwork& out,
             return false;
         }
         out.trafficSide = side == "left" ? TrafficSide::Left : TrafficSide::Right;
+        out.spawnLane = j.value("spawn", json::object()).value("lane", 0);
+        out.spawnS = j.value("spawn", json::object()).value("s", 50.0);
         out.lanes.clear();
         out.lights.clear();
         out.bridges.clear();
@@ -362,6 +359,11 @@ bool loadRoadNetwork(const std::filesystem::path& path, RoadNetwork& out,
         return false;
     }
     if (!out.build(error)) return false;
+    if (out.spawnLane < 0 || out.spawnLane >= static_cast<int>(out.laneCount()) ||
+        !std::isfinite(out.spawnS) || out.spawnS < 0 ||
+        (j.contains("spawn") && out.spawnS > out.lane(out.spawnLane).length)) {
+        error = "world spawn must reference an existing lane station"; return false;
+    }
     return true;
 }
 

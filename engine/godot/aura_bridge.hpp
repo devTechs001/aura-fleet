@@ -479,6 +479,8 @@ public:
     int laneCount() const;
     // Flat [x0, y0, x1, y1, ...] centerline polyline for a lane.
     std::vector<double> lanePoly(int lane, double stepM = 25.0) const;
+    // x, north, exact station, height; preserves every authored corner.
+    std::vector<double> laneGeometry(int lane) const;
     double laneLength(int lane) const;
     int zoneCount() const;
     // static_cast<int>(world::ZoneType) for zone `zone`.
@@ -583,6 +585,7 @@ private:
     std::array<double, 4> roadWheelHeight_{};
     double playerElevation_{0.0};
     double playerSlopeRad_{0.0};
+    double playerTerrainRollRad_{0.0};
     bool jointContact_{false};
     double tirePressureScale_{1.0};
     double tireDeflectM_[4]{0.018, 0.018, 0.018, 0.018};
@@ -648,6 +651,7 @@ public:
     int potholeHits() const { return potholeHits_; }
     double playerElevation() const { return playerElevation_; }
     double playerSlopeRad() const { return playerSlopeRad_; }
+    double playerTerrainRollRad() const { return playerTerrainRollRad_; }
     double agentElevation(int i) const;
     double agentSlopeRad(int i) const;
 

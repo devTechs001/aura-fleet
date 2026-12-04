@@ -122,6 +122,8 @@ struct LaneProjection {
 class RoadNetwork {
 public:
     TrafficSide trafficSide{TrafficSide::Right}; // absent JSON: legacy behavior
+    int spawnLane{0};
+    double spawnS{50.0};
     std::vector<Lane> lanes;
     std::vector<TrafficLightGroup> lights;
     std::vector<BridgeSpan> bridges;

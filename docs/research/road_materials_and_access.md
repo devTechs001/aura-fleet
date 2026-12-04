@@ -70,10 +70,12 @@ cameras, with explicit limits visible in the UI.
   edge wear and dashed white lane separators. The existing illustrative yellow
   centre-line convention is retained in authored training worlds only. Dash
   period/width are visual tuning, not an assertion of Kenyan standard dimensions.
-- Source-draft lane surfaces are neutral **unverified** because the exported
-  numeric surface can be a compiler fallback. No automatic paint, kerbs, fatigue
-  cracks or gantries are generated from source lane count/width defaults. Future
-  verified tag plumbing can explicitly restore evidence-backed dressing.
+- Source-draft lanes now export whether the source has a surface tag. Tagged
+  surfaces use the corresponding runtime artistic material profile; untagged
+  surfaces stay **unverified** with an explicitly artistic textured asphalt
+  fallback (not a measured asphalt claim). No automatic paint, kerbs, fatigue
+  cracks or gantries are generated from source lane count/width defaults. See
+  [Nairobi-first gameplay](../NAIROBI_GAME_START.md).
 - Browser smoke exposed an existing `stFull` reference in game tree-sway update
   that threw before the wet-road update. Corrected it to the current `stateNow`.
 
