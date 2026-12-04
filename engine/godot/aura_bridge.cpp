@@ -21,6 +21,8 @@ bool SimLoopBridge::loadWorld(const std::string& worldJsonPath,
         error = "agentCount out of range (0..32)";
         return false;
     }
+    world::DaylightConfig nextDaylight;
+    if (!world::loadDaylightConfig(worldJsonPath, nextDaylight, error)) return false;
     if (!world::loadRoadNetwork(worldJsonPath, net_, error)) {
         return false;
     }
@@ -181,6 +183,9 @@ bool SimLoopBridge::loadWorld(const std::string& worldJsonPath,
     playerRiverDepth_ = 0.0;
     ambience_ = world::AmbienceState{};
     t_ = 0.0;
+    todCfg_ = nextDaylight;
+    sky_ = world::computeSky(tod_, weather_.rain01, weather_.fog01, &todCfg_);
+    weather_.darkness01 = sky_.darkness;
     return true;
 }
 
@@ -1880,6 +1885,22 @@ std::uint64_t SimLoopBridge::stateHash() const {
     std::vector<double> vals;
     vals.reserve((agents_.size() + 2) * 8 + 4);
     vals.push_back(t_);
+    if (todCfg_.solar.enabled) {
+        // Preserve legacy replay hashes; geographic sessions also fingerprint
+        // the astronomy configuration/calendar, even with no player present.
+        vals.push_back(todCfg_.solar.latitudeDeg);
+        vals.push_back(todCfg_.solar.longitudeDeg);
+        vals.push_back(todCfg_.solar.utcOffsetHours);
+        vals.push_back(todCfg_.solar.year);
+        vals.push_back(todCfg_.solar.month);
+        vals.push_back(todCfg_.solar.day);
+        vals.push_back(tod_.days);
+        vals.push_back(tod_.hours);
+        vals.push_back(sky_.solar.valid ? 1.0 : 0.0);
+        vals.push_back(sky_.solar.east);
+        vals.push_back(sky_.solar.north);
+        vals.push_back(sky_.solar.up);
+    }
     if (withPlayer_) {
         vals.push_back(body_.open[0]);
         vals.push_back(body_.dirt);

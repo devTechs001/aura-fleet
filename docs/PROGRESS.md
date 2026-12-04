@@ -245,3 +245,25 @@ executive summary._
   `docs/WORLD_ENGINEERING_AUDIT.md`. Complete reviewed source acquisition,
   Mombasa construction, DEM/decks, authored controls, authentic assets/audio and
   full 3D collision remain pending. Draft traffic/autopilot stays off by default.
+
+### 2026-12-03 — Geographic sunlight construction
+
+- Researched/implemented the NOAA fractional-year geometric sun approximation;
+  independently cross-checked the pinned pvlib/NREL SPA reference example.
+  Explicit scenario date/location/UTC offset; Gregorian leap/year rollover;
+  missing config retains stylized behavior, malformed geographic config fails.
+- Core solar altitude now drives opt-in darkness/visibility/auto-headlights and
+  AI night behavior. Browser consumes the same ENU direction for sun disc/light,
+  with a player-relative target; HUD/telemetry explicitly labels stylized moon.
+- Nairobi acquisition selects fixed 2026-12-03 scenario date / UTC+3, never an
+  inferred OSM date. Source date remains null, geometry/review findings unchanged;
+  audit fingerprint recomputed. Default source traffic/autopilot remain off.
+- Passed 250 C++ / 39 tooling tests, 2/2 CTest; legacy CLI deterministic hash
+  b40816dfca919c63 twice. Covered independent reference, Kenya seasonal vectors,
+  calendar/timezone boundaries, malformed config, bridge behavior and actual
+  Three.js CPU direction/target transforms. HTTP telemetry/module and invalid
+  startup smoke checks passed. No GPU or independent geographic QA claimed.
+- Moon ephemeris, terrain horizons/refraction, calibrated radiance/shadows,
+  Godot sun-vector presentation, reviewed source acquisition/DEM/controls,
+  authentic assets/audio and full 3D collision remain unfinished.
+- Usage, research and numerical outputs: `docs/GEOGRAPHIC_SUNLIGHT.md`.

@@ -14,6 +14,11 @@ class WebSyntaxTests(unittest.TestCase):
                                 capture_output=True, text=True, timeout=30)
         self.assertEqual(result.returncode, 0, result.stderr)
 
+    def test_geographic_sun_direction_and_target(self):
+        result = subprocess.run(["node", "tests/solar_lighting_tests.js"], cwd=ROOT,
+                                capture_output=True, text=True, timeout=30)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
     def test_inspector_audit_interactions(self):
         result = subprocess.run(["node", "tests/world_inspector_tests.js"], cwd=ROOT,
                                 capture_output=True, text=True, timeout=30)

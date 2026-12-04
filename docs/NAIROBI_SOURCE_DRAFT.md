@@ -156,3 +156,11 @@ findings**; notably 23 road/building plan overlaps and 15 barrier nodes. These
 are unverified review candidates, not automatically corrected map errors.
 See [the audit report and limitations](WORLD_ENGINEERING_AUDIT.md). No traffic,
 geometry, permissions or navigation-readiness claims were upgraded by this audit.
+
+## Geographic-sunlight continuation
+
+Acquisition now includes location/date-aware approximate geometric sunlight for
+the browser. The fixed **2026-12-03 scenario date is not the unknown map date**;
+UTC+3 and the declared Nairobi cell origin drive the sun. Core darkness follows
+solar altitude; moon/sky exposure remain artistic. Source roads, barriers and
+traffic review requirements are unchanged. See [usage, research and validation](GEOGRAPHIC_SUNLIGHT.md).

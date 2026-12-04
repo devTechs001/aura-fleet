@@ -65,6 +65,11 @@ def build(input_path, output_path, manifest=MANIFEST):
     world["geo"]["sourceCompleteness"] = {"restrictionRelations": False,
                                               "polygonRelations": False,
                                               "originalSnapshotDate": None}
+    # Fixed authored scenario lighting date, not inferred from unknown OSM date.
+    world["daylight"] = {"model": "geographic", "latitudeDeg": spec["originLatLon"][0],
+                         "longitudeDeg": spec["originLatLon"][1], "utcOffsetHours": 3,
+                         "date": "2026-12-03", "dayLengthS": 600,
+                         "dateStatus": "authored-scenario-not-map-snapshot"}
     world["geo"]["audit"] = audit_world(world)
     Path(output_path).parent.mkdir(parents=True, exist_ok=True)
     Path(output_path).write_text(json.dumps(world, ensure_ascii=False, indent=2, allow_nan=False)+"\n")
