@@ -4560,6 +4560,13 @@ function buildVehicle(rig, paint, cls) {
         brand.group.scale.z = side;
         brand.group.position.x = 0.06;
         pivot.add(brand.group);
+      } else if (partMats && casing === 'mercedes_tourismo' && AuraVehicleParts.buildMercedesMirrors) {
+        // BRAND mirrors: Tourismo low-mount arms rising from the front mask.
+        const side = p.y > 0 ? 1 : -1;
+        const brand = AuraVehicleParts.buildMercedesMirrors(THREE, partMats, { W });
+        brand.group.scale.z = side;
+        brand.group.position.x = 0.06;
+        pivot.add(brand.group);
       } else {
       const arm = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.055, 0.38),
           casing === 'retro_classic' ? chromeMat : (isCoach ? bodyMat : darkMat));

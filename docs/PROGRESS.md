@@ -596,3 +596,36 @@ chassis, lamps, dashboard/steering, mirrors and windscreen.
   mirror parts, seals, TipMatic knob, kit lengths); 19/19 node suites PASS;
   C++ 275/275; certifications green with hashes unchanged (2bc8b…/06ff8…/
   3c4295…).
+
+### 2026-12-04 — Slice 8: Mercedes engineering set (trilogy complete)
+
+User direction: continue — the next parts after the MAN set complete the
+three-brand engineering programme.
+
+- **Chassis** `buildMercedesChassis`: ladder rails + crossmembers on the
+  real **6.090 m wheelbase** (shared with PR #56's tourismoAxlePositions
+  study — front L/2−2.890); rigid front beam on **full-air suspension**
+  (bellows directly above the beam, radius arms, ARB + drop links); drive
+  axle with diff bowl, tubes, discs, **four bellows**; **NO tag axle** —
+  the 2-axle Tourismo, visibly different from the 6x2*4 Scania/MAN sets;
+  servo steering with drag link + tie rod; air lines along both rails —
+  50 bounded meshes.
+- **Lamps**: the slice-2 `buildHeadlampModule` (twin projectors in
+  **chrome bezel rings**, DRL strip) now also serves as the MB brand kit's
+  lamp item — chrome bezels vs Scania's ringed xenons vs MAN's LED array.
+- **Mirrors** `buildMercedesMirrors`: **low-mounted** arms rising from the
+  front mask (vs Scania high-mount / MAN window-line), stem + blade +
+  large housing, main + wide-angle, LED strip — wired into the /drive MB
+  body.
+- **Windscreens** `buildMercedesWindscreen`: the **SINGLE-piece curved
+  screen** (one pane, deep sun band, wiper park shelf, seals) — the brand
+  counterpoint to the divided two-piece Scania/MAN panes.
+- **Cockpit/steering** `buildCockpit` extended: steering column, two
+  stalks, **GO 250-8 automatic selector lever** with shift buttons.
+- **Kit**: Mercedes brand showroom grows 5 → **9 items** — all three
+  brands now carry the complete 9-part engineering set (fascia, cockpit,
+  engine, wheel, underbody + chassis, lamps, mirrors, windscreen).
+- Tests: vehicle_parts suite extended (bellows counts, wheelbase constants,
+  chrome bezels, mirror arms, single-pane screen, stalks, kit lengths);
+  19/19 node suites PASS; C++ unchanged (275/275, certs green) — no sim or
+  data changes this slice.

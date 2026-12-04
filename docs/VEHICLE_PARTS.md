@@ -163,6 +163,19 @@ BRAND SHOWCASE section (focus camera + caption + brand photo per pad).
   docs consistent), Scania at 13.7 m, Tourismo at 13.115 m; the chase camera
   pulls back (18.6 m, 7.8 m up, 54° fov) so the longer coaches read big.
 
+## Mercedes engineering set (slice 8): the trilogy complete
+
+The Tourismo joins with `buildMercedesChassis` (ladder frame on the **real
+6.090 m wheelbase**, rigid front beam on **full-air** suspension with
+bellows above the beam, ARB + drop links, four-bellows drive axle, **no tag
+axle** — the 2-axle layout), the slice-2 chrome-bezel headlamp module as its
+lamp kit item, `buildMercedesMirrors` (**low-mount** arms from the front
+mask), `buildMercedesWindscreen` (**single-piece** screen — Mercedes kept
+the one-pane design), and the cockpit column with the **GO 250-8 selector**.
+All three brands now carry **9 manufactured parts** each, and no two brands
+share a front axle, lamp technology, mirror mount, windscreen layout or
+gear selector.
+
 ## MAN engineering set (slice 7): chassis, lamps, mirrors, windscreens
 
 The same one-brand-at-a-time pass for the Lion's Coach — `buildManChassis`

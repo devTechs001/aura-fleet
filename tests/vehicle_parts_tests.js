@@ -249,9 +249,9 @@ for (const file of ['data/vehicles/mercedes_tourismo.json','demo/data/vehicles/m
  }
 }
 
-// Per-brand showroom kits: images resolve for the brand row (scania + MAN
-// grew to 9 with the slice-6/7 engineering sets; MB stays at 5 until its).
-for(const c of ['scania_touring','man_lions_coach']){
+// Per-brand showroom kits: images resolve for the brand row (all three
+// brands carry the full 9-item engineering set after slices 6-8).
+for(const c of ['scania_touring','man_lions_coach','mercedes_tourismo']){
  const bk=P.brandShowroomKit(null,c);
  assert.equal(bk.length,9,'brand kit items '+c);
  for(const it of bk){assert.ok(it.id&&it.label,'brand kit fields '+c);}
@@ -391,8 +391,49 @@ const manCk2=P.buildManCockpit(THREE,mats,{W:2.55});
 let tipFound=false;
 manCk2.group.traverse(o=>{if(o.geometry&&o.geometry.type==='SphereGeometry')tipFound=true;});
 assert.ok(tipFound,'TipMatic selector knob');
-assert.equal(P.brandShowroomKit(null,'man_lions_coach').length,9,'MAN kit: nose/cockpit/engine/wheel/underbody/chassis/lamps/mirrors/windscreen');
-assert.equal(P.brandShowroomKit(null,'mercedes_tourismo').length,5,'MB kit unchanged');
+
+// ---------------------------------------------------------------------------
+// Mercedes engineering set (slice 8): full-air 2-axle chassis on the real
+// 6.090 m wheelbase, chrome-bezel lamp (reused slice-2 module), low-mount
+// mirrors, SINGLE-piece windscreen, GO 250-8 column — completing the
+// trilogy with every part distinct from Scania/MAN.
+// ---------------------------------------------------------------------------
+const mbCh=P.buildMercedesChassis(THREE,mats,{L:11.0,W:2.55,wheelR:0.52175});
+assertFinite(mbCh.group,'mercedes chassis',120);
+let mbBellows=0,mbCyl=0;
+mbCh.group.traverse(o=>{
+ if(o.geometry&&o.geometry.type==='CylinderGeometry')mbCyl++;
+ if(o.geometry&&o.geometry.type==='CylinderGeometry'&&o.material===mats.rubber)mbBellows++;
+});
+assert.ok(mbBellows>=6,'full-air bellows: 2 front + 4 drive ('+mbBellows+')');
+assert.ok(mbCyl>=12,'MB chassis driveline + brake + air-line cylinders ('+mbCyl+')');
+// Chassis uses the shared Tourismo axle study (real 6.090 m wheelbase).
+const mbAx=P.tourismoAxlePositions(13.0);
+assert.ok(Math.abs(mbAx.front-3.61)<0.001,'Tourismo front axle at L/2 - 2.890 m');
+assert.ok(Math.abs((mbAx.front-mbAx.drive)-6.090)<0.001,'Tourismo wheelbase 6.090 m');
+// 2-axle: drive axle well clear of the rear wall — no tag axle beam pair.
+const mbB=new THREE.Box3().setFromObject(mbCh.group);
+assert.ok(mbB.max.x-mbB.min.x>6.5,'MB chassis spans front + drive stations');
+// The slice-2 chrome-bezel lamp module serves as the MB lamp kit item.
+const mbLamp=P.buildHeadlampModule(THREE,mats);
+let bezels=0;
+mbLamp.traverse(o=>{if(o.geometry&&o.geometry.type==='TorusGeometry'&&o.material===mats.chrome)bezels++;});
+assert.ok(bezels>=2,'MB chrome bezel rings');
+const mbMir=P.buildMercedesMirrors(THREE,mats,{W:2.55});
+assertFinite(mbMir.group,'mercedes mirrors');
+assert.ok(mbMir.group.children.length>=12,'MB low-mount arms: stem/blade/main/wide/LED per side');
+// Single-piece screen: exactly ONE glass pane, no division beam.
+const mbWs=P.buildMercedesWindscreen(THREE,mats,{W:2.55,H:3.8});
+assertFinite(mbWs.group,'mercedes windscreen module');
+let panes=0;
+mbWs.group.traverse(o=>{if(o.material===mats.glass)panes++;});
+assert.equal(panes,1,'MB single-piece windscreen (one pane)');
+const mbCk=P.buildCockpit(THREE,mats,{W:2.55});
+let mbStalks=0;
+mbCk.group.traverse(o=>{if(o.geometry&&o.geometry.type==='CylinderGeometry'&&o.geometry.parameters?.height<0.22&&o.geometry.parameters?.height>0.05)mbStalks++;});
+assert.ok(mbStalks>=2,'MB column stalks + selector buttons');
+assert.equal(P.brandShowroomKit(null,'mercedes_tourismo').length,9,'MB kit: nose/cockpit/engine/wheel/underbody/chassis/lamps/mirrors/windscreen');
+assert.ok(P.brandPacks.mercedes_tourismo.chassis,'MB pack exposes chassis');
 
 // ---------------------------------------------------------------------------
 // Divided windscreens (slice 4): Scania + MAN two-piece screens with the
