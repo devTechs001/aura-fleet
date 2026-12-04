@@ -61,6 +61,20 @@
         "Mombasa Road"
       ],
       "geometryPolicy": "Names identify acquisition/review areas, not a verified ordered itinerary. Retain source gaps and review rail crossings and truck access."
+    },
+    {
+      "id": "south-expansion",
+      "name": "Mombasa Road / Nairobi West approach",
+      "runtimeStatus": "research-and-acquisition-only-no-new-driveable-link",
+      "references": [
+        "https://www.centunion.es/en/epc/turnkey-construction-of-t-mall-flyover-nairobi-kenya",
+        "https://kenha.co.ke/faqs/"
+      ],
+      "structure": [
+        "Distinguish T-Mall steel flyover on Langata Road from Nyayo junction, Bunyala and the elevated Nairobi Expressway on Mombasa Road",
+        "Contractor describes T-Mall double-platform steel structure: 260 m elevated + 150 m ramps, not surveyed ramp profiles",
+        "Acquire continuous road nodes, deck levels, clearance and pedestrian crossings before runtime construction"
+      ]
     }
   ],
   "landmarks": [
@@ -113,14 +127,38 @@
         "1375967820",
         "6569476065"
       ]
+    },
+    {
+      "sourceId": "way/1393762602",
+      "name": "Afya Centre",
+      "profile": "afya-centre",
+      "geometry": "Exact October 2026 OSM source ring. 21 source levels at explicitly inferred 3.2 m/level, not a measured 73 m claim. Green facade bands are an original artistic abstraction. No invented second tower.",
+      "references": [
+        "https://www.kenyans.co.ke/news/89566-owners-behind-iconic-afya-centre-building",
+        "http://afyasacco.com/investments/"
+      ]
+    },
+    {
+      "sourceId": "way/78308386",
+      "name": "Kenya National Archives",
+      "profile": "national-archives",
+      "geometry": "Exact source ring and tagged 12 m envelope; cream facade and green flat roof reflect source colour tags, window rhythm and cornice artistic. Labels are game wayfinding, not measured signage.",
+      "references": [
+        "https://museums.or.ke/wp-content/uploads/2023/12/Heritage-Tour.pdf",
+        "https://www.kenyans.co.ke/news/116613-commercial-otc-ambassadeur-interesting-ways-nairobi-stages-got-their-names"
+      ]
+    },
+    {
+      "sourceId": "way/1436349700",
+      "name": "Times Tower",
+      "profile": "times-tower",
+      "geometry": "Exact source ring and 134 m unverified source height retained. Not replaced by conflicting popular height claims; banking-wing subfootprints remain unresolved.",
+      "references": [
+        "https://triad.co.ke/times-tower/"
+      ]
     }
   ],
   "deferredLandmarks": [
-    {
-      "name": "Times Tower",
-      "reference": "https://triad.co.ke/times-tower/",
-      "reason": "Architect documents tower, banking wing and car park. No confidently identified footprint/parts in current extract; do not insert at guessed coordinates. Published storey counts conflict; retain architect's description separately."
-    },
     {
       "name": "City Hall clock tower",
       "reference": "https://www.businessdailyafrica.com/bd/lifestyle/society/neo-classical-city-hall-stands-tall-more-than-half-a-century-on-as-seat-of-power-2137808",
@@ -141,6 +179,11 @@
       "sourceId": "way/274786676",
       "reference": "https://museums.or.ke/wp-content/uploads/2023/12/Heritage-Tour.pdf",
       "reason": "NMK establishes heritage identity and historical use. Current outline lacks tower subfootprint and roof profile; no fabricated clocktower placement."
+    },
+    {
+      "name": "OTC / Wholesale Mall",
+      "reference": "https://www.kenyans.co.ke/news/116613-commercial-otc-ambassadeur-interesting-ways-nairobi-stages-got-their-names",
+      "reason": "OTC denotes a stage/area as well as a modern mall. No identity-bound footprint in acquired extracts. Research entry only; never substitute an invented tower or confuse it with Archives."
     }
   ],
   "publicRealmResearch": {

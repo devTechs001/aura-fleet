@@ -14,17 +14,27 @@
 
 The game now draws source-bound CBD footways/green areas and reviewed lane-study
 paint, plus architectural detail for **KICC tower, KICC Amphitheatre, Teleposta
-Towers and McMillan Memorial Library**. Use **Architecture view** in the driving scene. The
+Towers, McMillan Memorial Library, Afya Centre, Kenya National Archives and Times Tower**. Use **Architecture view** in the driving scene. The
 [engineer's handoff](docs/NAIROBI_ENGINEERING_BRIEF.md) recommends **Industrial
 Area / Enterprise Road** as the manufacturing district for planning (no parcel
 or access road claimed), documents **Thika Superhighway's separate mainline,
 service roads and interchange requirements**, and records the source/accuracy
 limits of each landmark. Rebuild the locally acquired Nairobi draft offline with
 `python3 tools/acquire_nairobi_draft.py` to include this presentation metadata.
-No invented factory link or full Thika reconstruction is bundled.
+The three eastern/southern building additions use a separately dated, SHA-256-verified
+OSM supplement; run `python3 tools/acquire_nairobi_draft.py --fetch` to acquire all
+inputs before the offline rebuild. No invented factory link or full Thika reconstruction is bundled.
+
+Open **`/workshop`** (or **Enter engineer’s manufacturing yard** in the study panel)
+for the separate fictional engineer sandbox: inspection/lift bay, fabrication
+bench, parts racks, gantry and quality-control station, plus a four-step training
+work order and day/night controls. It does not claim a real Nairobi plot, connect
+to the road network or alter your live vehicle/career. **OTC, Mombasa Road and
+Nairobi West flyover geometry remain pending** verified source acquisition.
 
 The [street archives and lighting follow-up](docs/NAIROBI_STREETS_AND_LIGHTING.md)
-adds a source-bound library portico, warmer facade treatment, deterministic lit
+adds a source-bound library portico, amber/ivory/cool/teal facade lighting, landmark
+name tags, original running-bond paving detail, deterministic lit
 windows and smoothly fading street lighting. Mapped lamp nodes are distinguished
 from artistic footway fixtures; the game reuses four nearby lights rather than
 adding an unbounded light per pole. Use **Inspect street lighting** in `/drive`.

@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "repository": "Denzy7/HKNA_VFR_Landmarks",
+  "commit": "a4118f4ebb3ff061e011ab027be257d0e521316c",
+  "retrievedDate": "2026-12-04",
+  "attribution": "\u00a9 OpenStreetMap contributors",
+  "dataLicense": "ODbL-1.0",
+  "licenseEvidence": "https://github.com/Denzy7/HKNA_VFR_Landmarks/blob/a4118f4ebb3ff061e011ab027be257d0e521316c/source/osm/README.md",
+  "policy": "Allowlisted building rings only. No source code, photos, imagery, road geometry or inferred graph connections are imported. Distinct dated source; do not relabel the unknown-date CBD mirror.",
+  "files": [
+    {
+      "filename": "960a9cbb0900242ffc2f69d803563e0312c721bb.json",
+      "apiUrl": "https://api.github.com/repos/Denzy7/HKNA_VFR_Landmarks/contents/source/osm/cache/960a9cbb0900242ffc2f69d803563e0312c721bb.json?ref=a4118f4ebb3ff061e011ab027be257d0e521316c",
+      "url": "https://github.com/Denzy7/HKNA_VFR_Landmarks/blob/a4118f4ebb3ff061e011ab027be257d0e521316c/source/osm/cache/960a9cbb0900242ffc2f69d803563e0312c721bb.json",
+      "sha256": "1bc2e818d0c4fcfcb1353c3b33317fedecab9f60aa1b2e0bf2cc7148b71735c9",
+      "wayIds": [
+        1393762602,
+        1436349700
+      ]
+    },
+    {
+      "filename": "4fc74de4de5eb8c25570082e6da9fb5172f5661e.json",
+      "apiUrl": "https://api.github.com/repos/Denzy7/HKNA_VFR_Landmarks/contents/source/osm/cache/4fc74de4de5eb8c25570082e6da9fb5172f5661e.json?ref=a4118f4ebb3ff061e011ab027be257d0e521316c",
+      "url": "https://github.com/Denzy7/HKNA_VFR_Landmarks/blob/a4118f4ebb3ff061e011ab027be257d0e521316c/source/osm/cache/4fc74de4de5eb8c25570082e6da9fb5172f5661e.json",
+      "sha256": "7585b44893c830f74b37e0d48e9aa51af30de67455629495ff035de9f6f35556",
+      "wayIds": [
+        78308386
+      ]
+    }
+  ]
+}

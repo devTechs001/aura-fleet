@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Reproduce a small, OSM-attributed Nairobi mirror engineering draft.
 
-No external code is executed. Only --fetch accesses the network, retrieving ONE
-pinned public GitHub data file and verifying its SHA-256. The mirror has no
+No external code is executed. Only --fetch accesses the network, retrieving pinned
+public GitHub data files and verifying each SHA-256. The mirror has no
 original OSM snapshot timestamp or restriction relations: never navigation-ready.
 Raw/intermediate/compiled artifacts stay in ignored storage. See data/sources/.
 """
@@ -18,6 +18,7 @@ from import_osm_world import compile_world
 from audit_world import audit_world
 from nairobi_scenario import setup
 from nairobi_presentation import compile_presentation
+from acquire_nairobi_landmarks import supplement, fetch_sources
 
 ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = ROOT / "data/sources/nairobi_mirror.json"
@@ -74,6 +75,11 @@ def build(input_path, output_path, manifest=MANIFEST):
                          "dateStatus": "authored-scenario-not-map-snapshot"}
     # Only the official pinned Nairobi manifest opts into this site-specific setup.
     if Path(manifest).resolve() == MANIFEST.resolve():
+        additions, sources = supplement(world)
+        world["environment"]["sourceBuildings"].extend(additions)
+        world["geo"]["supplementalSources"] = sources
+        validation["sourceBuildingCount"] = len(world["environment"]["sourceBuildings"])
+        validation["warnings"].append("Three building-only October 2026 ODbL footprints supplement unknown-date CBD; no adjoining roads or flyovers acquired")
         setup(world)
         world["presentation"] = compile_presentation(world, json.loads(raw))
     world["geo"]["audit"] = audit_world(world)
@@ -99,6 +105,7 @@ def main(argv=None):
                 raise ValueError("download SHA-256 mismatch; existing input was not replaced")
             args.input.parent.mkdir(parents=True, exist_ok=True)
             args.input.write_bytes(raw)
+            fetch_sources()
         if not args.input.exists():
             raise ValueError("mirror file missing; run with --fetch or supply --input")
         world = build(args.input, args.output)

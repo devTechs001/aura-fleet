@@ -9,16 +9,18 @@
   const t=Math.max(0,Math.min(1,((Number.isFinite(dark)?dark:0)-0.12)/0.65));
   nightUniform.value=t*t*(3-2*t);return nightUniform.value;
  }
- function nightShader(shader,mask,position){
+ function nightShader(shader,mask,position,flavour='amber'){
+  const colors={amber:'1.0,0.69,0.37',ivory:'1.0,0.90,0.72',cool:'0.62,0.79,1.0',teal:'0.45,0.91,0.83'};
+  const color=colors[flavour]||colors.amber;
   shader.uniforms.uNairobiNight=nightUniform;
   shader.fragmentShader='uniform float uNairobiNight;\n'+shader.fragmentShader;
   shader.fragmentShader=shader.fragmentShader.replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
    // Stable per-window occupancy; no random flickering or whole-wall emission.
    float occupied=step(0.60,fract(sin(dot(floor(${position}*vec3(0.22,0.27,0.22)),vec3(12.9898,78.233,37.719)))*43758.5453));
-   totalEmissiveRadiance+=vec3(1.0,0.69,0.37)*${mask}*occupied*uNairobiNight*0.5;`);
+   totalEmissiveRadiance+=mix(vec3(${color}),vec3(1.0,0.85,0.63),0.22*fract(${position}.y*0.291))*${mask}*occupied*uNairobiNight*0.5;`);
  }
  function facadeMaterial(THREE,style={}){
-  const heritage=style.style==='heritage';
+  const heritage=style.style==='heritage',afya=style.style==='afya',tower=style.style==='tower';
   const mat=new THREE.MeshStandardMaterial({color:style.color||'#b1aaa0',roughness:heritage?0.9:0.8,metalness:0.03});
   mat.onBeforeCompile=shader=>{
    shader.vertexShader='varying vec3 vCityPosition; varying vec3 vCityNormal;\n'+shader.vertexShader;
@@ -26,15 +28,15 @@
    shader.fragmentShader='varying vec3 vCityPosition; varying vec3 vCityNormal;\n'+shader.fragmentShader;
    shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
     float along=mix(vCityPosition.x,vCityPosition.z,step(abs(vCityNormal.z),abs(vCityNormal.x)));
-    float course=fract(vCityPosition.y/${heritage?'4.8':'3.4'});
-    float bay=fract(along/${heritage?'3.4':'3.0'});
+    float course=fract(vCityPosition.y/${afya?'3.2':heritage?'4.8':tower?'3.6':'3.4'});
+    float bay=fract(along/${afya?'1.5':heritage?'3.4':tower?'1.7':'3.0'});
     float cityWindow=step(0.20,course)*(1.0-step(${heritage?'0.86':'0.79'},course))*step(0.18,bay)*(1.0-step(0.82,bay));
     float sill=step(0.14,course)*(1.0-step(0.20,course));
     diffuseColor.rgb*=1.0-sill*0.15;
-    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.065,0.115,0.14),cityWindow*0.93);`);
-   nightShader(shader,'cityWindow','vCityPosition');
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(${afya?'0.12,0.32,0.24':'0.065,0.115,0.14'}),cityWindow*0.93);`);
+   nightShader(shader,'cityWindow','vCityPosition',style.lightFlavour);
   };
-  mat.customProgramCacheKey=()=> 'nairobi-city-facade-v2-'+heritage;return mat;
+  mat.customProgramCacheKey=()=> 'nairobi-city-facade-v3-'+(style.style||'city')+'-'+(style.lightFlavour||'amber');return mat;
  }
  function center(ring){return ring.reduce((a,p)=>[a[0]+p[0]/ring.length,a[1]+p[1]/ring.length],[0,0]);}
  function polygon(THREE,ring,material,height){
@@ -67,10 +69,27 @@
   }
   geo.setIndex(keep);
  }
+ function pavingMaterial(THREE,map,color){
+  const mat=new THREE.MeshStandardMaterial({map:map||null,color,roughness:0.96});
+  mat.onBeforeCompile=shader=>{
+   shader.vertexShader='varying vec3 vPaving;\n'+shader.vertexShader;
+   shader.vertexShader=shader.vertexShader.replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nvPaving=(modelMatrix*vec4(transformed,1.0)).xyz;');
+   shader.fragmentShader='varying vec3 vPaving;\n'+shader.fragmentShader;
+   shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+    // Fine original running-bond joints, strictly appearance-only. No invented kerbs/ramps.
+    float row=floor(vPaving.z/0.40);
+    vec2 tile=vec2(fract(vPaving.x/0.8+mod(row,2.0)*0.5),fract(vPaving.z/0.40));
+    vec2 seam=smoothstep(vec2(0.015),vec2(0.045),tile)*(1.0-smoothstep(vec2(0.955),vec2(0.985),tile));
+    float joint=seam.x*seam.y;
+    float block=fract(sin(dot(vec2(floor(vPaving.x/0.8+mod(row,2.0)*0.5),row),vec2(12.9898,78.233)))*43758.5453);
+    diffuseColor.rgb*=mix(0.65,0.94+0.10*block,joint);`);
+  };
+  mat.customProgramCacheKey=()=> 'nairobi-paving-running-bond-v1';return mat;
+ }
  function createGround(THREE,presentation,maps={},allow=()=>true){
   const group=new THREE.Group();group.name='Source CBD public realm';
-  const paving=new THREE.MeshStandardMaterial({map:maps.paving||null,color:0xb4b2a7,roughness:0.96});
-  const unknown=paving.clone();unknown.color.setHex(0x999b95);
+  const paving=pavingMaterial(THREE,maps.paving,0xc4beb0);
+  const unknown=pavingMaterial(THREE,maps.paving,0xa6aaa4);
   const grass=new THREE.MeshStandardMaterial({map:maps.grass||null,color:0x81976c,roughness:1});
   for(const p of presentation.greens||[]){const m=polygon(THREE,p.points,grass,-0.035);m.userData={type:'sourceGreen',sourceId:p.sourceId};group.add(m);}
   for(const p of presentation.footways||[]){
@@ -180,6 +199,13 @@
     for(const y of [0.43,source.heightM-1.02])put(new THREE.BoxGeometry(1,0.3,1),trim,along,0.85,y,'libraryCapital');
    }
    for(let i=0;i<3;i++)put(new THREE.BoxGeometry(length-0.3,0.12,2.4-i*0.55),trim,length/2,1.3+i*0.275,0.06+i*0.12,'libraryStep');
+  }else if(['afya-centre','national-archives','times-tower'].includes(entry.profile)){
+   const archives=entry.profile==='national-archives',afya=entry.profile==='afya-centre';
+   const roof=new THREE.MeshStandardMaterial({color:archives?0x4c853d:0x858d89,roughness:0.84});
+   const wall=facadeMaterial(THREE,{color:afya?'#91d6a2':archives?'#dec88c':'#ccc7c4',style:afya?'afya':archives?'heritage':'tower',lightFlavour:afya?'teal':archives?'amber':'ivory'});
+   group.add(prism(THREE,source,c,roof,wall));
+   // Horizontal recessed-looking bands rendered in shader; original ring/envelope unchanged.
+   group.userData.envelopeStatus='exact-source-ring-height-unverified';
   }else if(entry.profile==='source-parts'){
    for(const part of entry.parts){
     const mat=partMaterial(THREE,part);
@@ -188,6 +214,22 @@
   }else return null;
   group.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});return group;
  }
- const api={center,pathGeometry,roofGeometry,createGround,createLandmark,facadeMaterial,setNight};
+ function createNameTag(THREE,source,entry){
+  if(typeof document==='undefined'||!source||source.sourceId!==entry.sourceId)return null;
+  const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=176;
+  const ctx=canvas.getContext('2d');if(!ctx)return null;
+  ctx.fillStyle='#0c2529';ctx.fillRect(0,0,1024,176);
+  ctx.fillStyle=entry.profile==='afya-centre'?'#8ee5b3':'#e9c28a';ctx.fillRect(0,0,12,176);
+  ctx.font='600 46px system-ui';ctx.textAlign='center';ctx.fillStyle='#f3eee3';
+  ctx.fillText(entry.name,520,76,970);
+  ctx.font='26px system-ui';ctx.fillStyle='#a9c2ba';ctx.fillText('NAIROBI  /  LANDMARK STUDY',520,128);
+  const texture=new THREE.CanvasTexture(canvas);
+  const mat=new THREE.SpriteMaterial({map:texture,depthTest:true,depthWrite:false,sizeAttenuation:true});
+  mat.toneMapped=false;
+  const tag=new THREE.Sprite(mat),c=center(source.footprint);
+  tag.position.set(c[0],source.heightM+4,-c[1]);tag.scale.set(30,5.16,1);
+  tag.userData={type:'landmarkNameTag',sourceId:source.sourceId,artistic:true};return tag;
+ }
+ const api={createNameTag,pavingMaterial,center,pathGeometry,roofGeometry,createGround,createLandmark,facadeMaterial,setNight};
  if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.AuraNairobiDetail=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

@@ -1,0 +1,14 @@
+'use strict';
+const assert=require('node:assert/strict'),THREE=require('../tools/web/three.min.js');
+const E=require('../tools/engineer_yard.js');
+const s=E.createSession();assert.equal(s.complete('quality'),false);assert.equal(s.count(),0);
+assert.throws(()=>s.complete('not-a-station'));assert.equal(s.complete('fabrication'),false);assert.equal(s.complete('stores'),false);
+for(const id of ['diagnostics','fabrication','stores'])assert.equal(s.complete(id),true);
+assert.equal(s.complete('quality'),true);assert.equal(s.count(),4);s.complete('quality');assert.equal(s.count(),4);
+s.reset();assert.equal(s.count(),0);assert.equal(s.isDone('diagnostics'),false);
+const yard=E.createYard(THREE);assert.equal(yard.group.userData.geolocated,false);assert.equal(yard.group.userData.drivableConnection,false);
+assert.equal(yard.lamps.length,2);assert.equal(yard.stations.length,4);
+const types=new Set();yard.group.traverse(o=>{types.add(o.userData.type);for(const n of o.geometry?.attributes.position.array||[])assert.ok(Number.isFinite(n));});
+for(const t of ['mobileLift','fabricationBench','qualityBench','partsBin','workshopCanopy','gantryCrane','trainingChassis'])assert.ok(types.has(t),t);
+assert.ok(yard.group.children.length<220,'bounded workshop prop budget');
+console.log('PASS: isolated engineer-yard geometry, finite coordinates, two lamps, ordered training work order, reset/idempotency/unknown action guards.');

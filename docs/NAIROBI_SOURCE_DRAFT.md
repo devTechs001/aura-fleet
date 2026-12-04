@@ -20,6 +20,12 @@ legacy `kenya_cities` blockout:
 | Heights inferred as 3.2 m × source `building:levels` | 84 |
 | Unknown heights using explicit 9.6 m fallback | 1,103 |
 
+The table records the original mirror alone. The December 4 supplement adds
+**three separately dated source footprints** (Afya Centre, National Archives,
+Times Tower), making **1,206** runtime source buildings. See
+[`data/sources/nairobi_landmarks.json`](../data/sources/nairobi_landmarks.json) and
+[the acquisition/lighting follow-up](NAIROBI_STREETS_AND_LIGHTING.md). It adds no roads.
+
 Counts describe the pinned input and compiler policy, **not an independently
 verified census of Nairobi roads or buildings**. Data source:
 [the pinned mirror file](https://github.com/drwjkirkpatrick-web/ascii-city/blob/6f27db9bafe1ad6e4c229e72b3bd40da6634c0a0/ascii_city/data/nairobi_osm.json).
@@ -44,8 +50,8 @@ not independently compared it to current OSM or a survey.
 ## Reproduce and open
 
 ```sh
-# Python standard library only. Fetch exactly one pinned public data file,
-# check its SHA-256, convert its nodes/ways schema, and compile the draft.
+# Python standard library only. Fetch the pinned CBD mirror and two building-only
+# supplement caches; verify each SHA-256 before compiling the draft.
 python3 tools/acquire_nairobi_draft.py --fetch
 
 # Subsequent offline rebuild using the retained, hash-checked raw file.

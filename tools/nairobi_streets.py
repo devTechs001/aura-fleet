@@ -74,12 +74,13 @@ def compile_streets(world, raw, paths, frame):
     palette = ['#b1aaa0','#aaa594','#b9b4aa','#919c9d','#c2b49f','#999387']
     facades = []
     for b in buildings:
-        t = ways.get(b['sourceId'],{})
+        t = ways.get(b['sourceId'],b.get('source',{}).get('tags',{}))
         heritage = b['sourceId'] in {'way/123357801','way/123357803'}
         color = t.get('building:colour')
         facades.append({'sourceId':b['sourceId'],'style':'heritage' if heritage else 'city',
                         'color':color or ('#c4b8a0' if heritage else palette[int(b['sourceId'].split('/')[1])%len(palette)]),
                         'colorStatus':'source-tag-unverified' if color else 'artistic-palette',
+                        'lightFlavour':'amber' if heritage else ['amber','ivory','cool','teal'][int(b['sourceId'].split('/')[1])%4],
                         'detailStatus':'artistic-window-layout-not-surveyed'})
     return {'fixtures':fixtures,'facades':facades,'status':'source-nodes-plus-explicitly-artistic-footway-lighting',
             'notice':'Lighting operation, spacing, pole design and window occupancy are game art, not a current utility inventory or a photometric design.'}
