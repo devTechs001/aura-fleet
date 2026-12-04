@@ -17,7 +17,7 @@ import xml.etree.ElementTree as ET
 from import_osm_world import compile_world
 from audit_world import audit_world
 from nairobi_scenario import setup
-from nairobi_presentation import compile_presentation
+from nairobi_presentation import compile_presentation, grounded_landmark_parts
 from acquire_nairobi_landmarks import supplement, fetch_sources
 from nairobi_east_sources import expand_mirror, annotate_roads
 
@@ -87,6 +87,7 @@ def build(input_path, output_path, manifest=MANIFEST):
         world["geo"]["supplementalSources"] = sources + road_sources
         world["geo"]["sharedNodeCoordinateUpdates"] = coordinate_updates
         annotate_roads(world, road_sources)
+        world["environment"]["sourceBuildings"].extend(grounded_landmark_parts(world, merged))
         validation["sourceBuildingCount"] = len(world["environment"]["sourceBuildings"])
         validation["warnings"].append("Mixed-date draft: allowlisted October 2026 buildings and eastern CBD roads supplement unknown-date base; shared-node changes audited; restrictions and flyover elevations remain unavailable")
         setup(world)

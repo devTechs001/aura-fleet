@@ -24,7 +24,10 @@ The table records the original mirror alone. The initial December 4 supplement
 added three building-only footprints (Afya Centre, National Archives, Times
 Tower). The later [eastern CBD expansion](research/nairobi_eastern_cbd.md) adds
 18 more building rings and 193 complete road/path ways, bringing the current
-runtime to **1,224 source buildings and 2,128 directed road path segments**.
+runtime to 1,224 source buildings and 2,128 directed road path segments.
+The subsequent [architecture material pass](research/nairobi_architecture_materials.md)
+explicitly admits the already-acquired grounded Hilton tower part, making
+**1,225 runtime source buildings and 20 architecture views**, without changing roads.
 The [manifest](../data/sources/nairobi_landmarks.json) pins all three caches.
 All dates, licences and shared-node coordinate updates remain explicit; missing
 low-rise blocks are not fabricated.

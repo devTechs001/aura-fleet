@@ -5,7 +5,7 @@ const {chromium}=require(process.env.AURA_PLAYWRIGHT_MODULE||'playwright');
 const base=process.env.AURA_ENV_URL||'http://127.0.0.1:8080';
 (async()=>{
  const source=JSON.parse(fs.readFileSync('data/generated/nairobi_cbd_source_draft.json'));
- assert.equal(source.lanes.length,2128);assert.equal(source.environment.sourceBuildings.length,1224);
+ assert.equal(source.lanes.length,2128);assert.equal(source.environment.sourceBuildings.length,1225);
  assert.equal(source.geo.sharedNodeCoordinateUpdates.length,3);
  assert.ok(source.geo.sharedNodeCoordinateUpdates.every(n=>n.distanceM<3));
  const approaches=source.scenario.routes.filter(r=>r.status==='source-connected-approach-not-a-verified-entrance');
@@ -22,7 +22,7 @@ const base=process.env.AURA_ENV_URL||'http://127.0.0.1:8080';
   const page=await browser.newPage({viewport:{width:1280,height:800}}),errors=[];
   page.on('pageerror',e=>errors.push(String(e)));page.on('console',m=>{if(m.type()==='error')errors.push(m.text());});
   await page.request.post(base+'/env',{data:{preset:'midday',rain:0}});await page.goto(base+'/drive');
-  await page.waitForFunction(()=>window._nairobiDetail?.landmarks.length===16,null,{timeout:120000});
+  await page.waitForFunction(()=>window._nairobiDetail?.landmarks.length===20,null,{timeout:120000});
   await page.locator('#start .card h1').click();
   const audit=await page.evaluate(()=>{
    let invalid=0;scene.traverse(o=>{for(const n of o.geometry?.attributes?.position?.array||[])if(!Number.isFinite(n))invalid++;});
@@ -31,7 +31,7 @@ const base=process.env.AURA_ENV_URL||'http://127.0.0.1:8080';
     landmarks:entries.map(o=>({id:o.userData.sourceId,height:new THREE.Box3().setFromObject(o).max.y,identity:o.userData.identityStatus})),
     tags:scene.children.filter(o=>o.userData.type==='landmarkNameTag').length};
   });
-  assert.equal(audit.invalid,0);assert.equal(audit.lanes,2128);assert.equal(audit.buildings,1224);assert.equal(audit.tags,16);
+  assert.equal(audit.invalid,0);assert.equal(audit.lanes,2128);assert.equal(audit.buildings,1225);assert.equal(audit.tags,20);
   const candidate=audit.landmarks.find(b=>b.id==='way/687444197');
   assert.equal(candidate.identity,'candidate-location-match-not-source-named');assert.ok(Math.abs(candidate.height-32)<0.01);
   assert.equal(await page.locator('#routeSelect option').count(),6);
@@ -46,6 +46,6 @@ const base=process.env.AURA_ENV_URL||'http://127.0.0.1:8080';
   const value=await page.locator('#landmarkSelect option').evaluateAll(nodes=>nodes.find(n=>n.textContent==='Afya Centre').value);
   await page.locator('#landmarkSelect').selectOption(value);await page.waitForFunction(()=>state?.tod?.dark>0.8,null,{timeout:30000});
   await page.screenshot({path:out+'/afya-context-night.png',timeout:90000});
-  assert.deepEqual(errors,[]);console.log('PASS: source-connected Afya/OTC approaches, 2128 lanes, 1224 buildings, 16 GPU landmarks/tags, candidate identity retained, finite geometry, day/night views, no browser/GLSL errors. '+JSON.stringify(audit));
+  assert.deepEqual(errors,[]);console.log('PASS: source-connected Afya/OTC approaches, 2128 lanes, 1225 buildings, 20 GPU landmarks/tags, candidate identity retained, finite geometry, day/night views, no browser/GLSL errors. '+JSON.stringify(audit));
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
