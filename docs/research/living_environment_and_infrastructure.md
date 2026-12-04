@@ -1,5 +1,8 @@
 # Living environment and infrastructure: gameplay pass
 
+Follow-up: [grounded world geometry review](grounded_world_geometry.md) corrects
+terrain contact, tree meshes, bridge/road alignment and river cross-sections.
+
 Reviewed 2026-12-04. Use the repository's existing authored worlds and local
 assets as **game scenery**, without relabeling them as surveyed Kenyan features.
 No new geometry downloads, new data license obligations, or real-map gap filling

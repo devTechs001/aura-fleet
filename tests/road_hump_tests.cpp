@@ -216,3 +216,34 @@ AURA_TEST(pothole_loader_rejects_unphysical_dimensions) {
     }
     std::filesystem::remove(temp);
 }
+
+AURA_TEST(shared_road_alignment_matches_bridge_export_and_derivatives) {
+    const auto path=rt::paths::resolveData("worlds/kenya_training_loop.json");
+    world::RoadNetwork net;world::EnvironmentWorld env;std::string err;
+    EXPECT_TRUE(world::loadRoadNetwork(path,net,err));
+    EXPECT_TRUE(world::loadEnvironment(path,net,env,err));
+    engine::SimLoopBridge br;
+    EXPECT_TRUE(br.loadWorld(path,rt::paths::resolveData("vehicles/rigid_truck.json"),0,true,err));
+    for(int lane=0;lane<static_cast<int>(net.laneCount());++lane){
+        for(double station=1;station<net.lane(lane).length-1;station+=7.3){
+            double slope=0;
+            const double h=world::roadElevationAt(env,net,lane,station,&slope);
+            EXPECT_NEAR(h,br.roadElevation(lane,station),1e-10);
+            const double dz=(world::roadElevationAt(env,net,lane,station+1e-4)-
+                             world::roadElevationAt(env,net,lane,station-1e-4))/2e-4;
+            EXPECT_NEAR(std::tan(slope),dz,1e-5);
+            EXPECT_TRUE(std::isfinite(h) && h>=0);
+        }
+    }
+    for(int i=0;i<br.bridgeCount();++i){
+        int lane=-1;double s0=0,s1=0;br.bridgeWindow(i,lane,s0,s1);
+        const auto poly=br.bridgePoly(i,8);
+        const auto endpoint=net.sampleLane(lane,s1);
+        const auto left=br.bridgeRail(i,0),right=br.bridgeRail(i,1);
+        EXPECT_TRUE(left.size()>=2 && right.size()>=2);
+        EXPECT_TRUE(std::hypot(left[0]-right[0],left[1]-right[1])>=net.lane(lane).width);
+        EXPECT_TRUE(poly.size()>=4);
+        EXPECT_NEAR(poly[poly.size()-2],endpoint.x,1e-8);
+        EXPECT_NEAR(poly.back(),endpoint.y,1e-8);
+    }
+}

@@ -289,3 +289,17 @@ roughness, grade/flood-dependent river current and nearest-bank river sound.
 `/drive` reuses these systems; river ripples use simulated m/s rather than a
 separate artistic speed multiplier. Source-map provenance rules are unchanged.
 [Research, mechanics, limitations and staged buildings/bridges/expressway work](docs/research/living_environment_and_infrastructure.md).
+
+
+### Grounded world geometry review
+
+The training scene now uses one graded terrain surface, grounded branching trees,
+cut river cross-sections, and shared simulation/render road heights. Inspect
+**Menu → Scenic Viewpoints → Highway Flyover / Forest Road / River Bridge**.
+The road topology audit reports disconnected links without inventing connectors:
+
+```sh
+python3 tools/audit_world_alignment.py data/worlds/kenya_training_loop.json
+```
+
+[Research, diagnosed defects, geometry fixes, topology findings and limits](docs/research/grounded_world_geometry.md).

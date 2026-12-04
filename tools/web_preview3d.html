@@ -517,6 +517,8 @@
 <script src="/solar-lighting.js"></script>
 <script src="/road-surface.js"></script>
 <script src="/terrain-nature.js"></script>
+<script src="/world-geometry.js"></script>
+<script src="/tree-mesh.js"></script>
 <script>window.THREE || document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"><\\/script>');</script>
 <div id="err" style="position:fixed;top:60px;left:50%;transform:translateX(-50%);
     color:#ff8a8a;font-size:12px;z-index:99;max-width:70vw"></div>
@@ -985,6 +987,8 @@ let xrayMode = false, explodedMode = false, explodeLerp = 0;
 let starPts = null, boulevardLights = [];
 let natureSky = null, natureGrass = null, grassCandidates = [], grassAllow = null;
 const windTrees = [];
+let siteGeometry=null,siteTerrain=null,siteSample=null,treeLibrary=null;
+const groundedObjects=[],channelBanks=[],outsideGround=[];
 let tlPosts = [];
 let agentMeshes = [];
 const AGENT_COLS = [0xd6453a, 0x2b6cb0, 0x2f855a, 0xd8dee9, 0x6b46c1,
@@ -1291,10 +1295,8 @@ function ribbon(pts, width, color, y, opts) {
   for (let i = 0; i < n; i++) {
     const p = pts[i], a = pts[Math.max(0, i - 1)], b = pts[Math.min(n - 1, i + 1)];
     if (i > 0) dist += Math.hypot(p[0] - pts[i - 1][0], p[1] - pts[i - 1][1]);
-    let dx = b[0] - a[0], dy = b[1] - a[1];
-    const L = Math.hypot(dx, dy) || 1;
-    dx /= L; dy /= L;
-    const px = -dy * width / 2, py = dx * width / 2;
+    const lateral=AuraWorldGeometry.frame(pts,i);
+    const px=lateral.x*width/2,py=lateral.y*width/2;
     const height = y + (p[3] || 0);
     pos.push(p[0] + px, height, -(p[1] + py), p[0] - px, height, -(p[1] - py));
     if (opts && opts.tileM) {
@@ -1323,6 +1325,7 @@ function buildWorld(w) {
 
   // Source drafts use a neutral flat datum, not invented forests/mountains.
   const sourceDraft = !!w.sourceDraft;
+  siteGeometry=sourceDraft?null:AuraWorldGeometry.createSite(w,AuraTerrainNature);
   let groundSize=2800;
   if(sourceDraft) for(const lane of w.lanes) for(const p of lane.pts)
     groundSize=Math.max(groundSize,2*Math.max(Math.abs(p[0]),Math.abs(p[1]))+400);
@@ -1354,25 +1357,7 @@ function buildWorld(w) {
   forestFloor.rotation.x = -Math.PI / 2; forestFloor.position.set(-800, -0.075, 0); scene.add(forestFloor);
   window._naturePlanarGround.push(forestFloor);
 
-  // Scenic distant ridges: presentation only, outside the road network.
-  // The simulation remains planar apart from authored bridges/flyovers.
-  const ridgeGeo = new THREE.PlaneGeometry(3400, 520, 120, 18);
-  const rp = ridgeGeo.attributes.position;
-  for (let i = 0; i < rp.count; i++) {
-    const x = rp.getX(i), z = rp.getY(i), depth = Math.max(0, (z + 260) / 520);
-    const crest = 52 + 32 * Math.sin(x * 0.004 + 0.7) + 19 * Math.sin(x * 0.011);
-    rp.setZ(i, Math.pow(Math.sin(depth * Math.PI * 0.5), 1.5) * Math.max(12, crest));
-  }
-  ridgeGeo.computeVertexNormals();
-  const ridgeMat = new THREE.MeshStandardMaterial({ color: 0x4d684a, roughness: 1, side: THREE.DoubleSide });
-  for (let i = 0; i < 4; i++) {
-    const ridge = new THREE.Mesh(ridgeGeo, ridgeMat);
-    ridge.rotation.set(-Math.PI / 2, 0, i * Math.PI / 2);
-    const angle = i * Math.PI / 2;
-    ridge.position.set(Math.sin(angle) * 1510, -0.075, Math.cos(angle) * 1510);
-    scene.add(ridge);
-  }
-
+  // Relief comes from ONE continuous, grounded heightfield, never rotated sheets.
   } // Procedural scenic dressing is not geographic evidence.
 
   // Animated directional ripples travel along each river polyline. This is a
@@ -1396,13 +1381,16 @@ function buildWorld(w) {
   for (const [ri, r] of (w.rivers || []).entries()) {
     const pts = [];
     for (let i = 0; i + 1 < r.length; i += 2) pts.push([r[i], r[i + 1]]);
+    const channel=AuraWorldGeometry.resample(pts,6);
     if (pts.length < 2) continue;
     const width = (w.riverWidths || [])[ri] || 8;
-    scene.add(ribbon(pts, width + 3, 0, -0.068, { material: bankMat, uvScale: 0.08 }));
+    const bank=new THREE.Mesh(AuraWorldGeometry.channelGeometry(THREE,channel,width,()=>({height:-0.08})),bankMat);
+    bank.userData.type='riverBank';scene.add(bank);channelBanks.push({mesh:bank,points:channel,width});
     const normalMap = rippleNormalTexture();
     const mat = new THREE.MeshStandardMaterial({ color: 0x527b77, roughness: 0.24,
       metalness: 0, normalMap, normalScale: new THREE.Vector2(0.19, 0.19) });
-    scene.add(ribbon(pts, width, 0, -0.055, { material: mat, uvScale: 0.08 }));
+    const water=ribbon(channel,width,0,-0.38,{material:mat,uvScale:0.08});
+    water.userData.type='riverWater';scene.add(water);
     window._riverFlows.push({ material: mat, texture: normalMap, speed: (w.riverFlowSpeeds || [])[ri] ?? 0.5 });
   }
 
@@ -1416,13 +1404,8 @@ function buildWorld(w) {
   const gravelNormal = environmentTexture('gravel01_n.jpg', false);
   const settTexture = environmentTexture('stone01_c.jpg', true);
 
-  function offsetPts(pts, off) {
-    return pts.map((p, i) => {
-      const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)];
-      let dx = b[0] - a[0], dy = b[1] - a[1];
-      const L = Math.hypot(dx, dy) || 1;
-      return [p[0] + (-dy / L) * off, p[1] + (dx / L) * off, p[2], p[3]];
-    });
+  function offsetPts(pts,off){
+    return pts.map((p,i)=>{const n=AuraWorldGeometry.frame(pts,i);return [p[0]+n.x*off,p[1]+n.y*off,p[2],p[3]];});
   }
   function splitRuns(pts, cx, cy, r) {
     const runs = [];
@@ -1459,24 +1442,19 @@ function buildWorld(w) {
       {...(roadMaps[profile.map] || {}), roughnessMap:sourceDraft ? null : roadRoughness}, roadEnvironment.texture);
     window._roadStdMats.push(mat);
 
-    // Use the same station-based cosine profile as the physics bridge.
-    function roadHeight(station) {
-      let h = 0;
-      if (fly && station >= fly[5] - fly[7] && station <= fly[6] + fly[7]) {
-        if (station < fly[5]) h = fly[4] * 0.5 * (1 - Math.cos(Math.PI * (station - (fly[5] - fly[7])) / fly[7]));
-        else if (station <= fly[6]) h = fly[4];
-        else h = fly[4] * 0.5 * (1 + Math.cos(Math.PI * (station - fly[6]) / fly[7]));
-      }
-      for (const b of w.bridges || []) if (b.lane === li && station >= b.s0 - 18 && station <= b.s1 + 18) {
-        const u = (station - (b.s0 - 18)) / Math.max(10, b.s1 - b.s0 + 36);
-        h = Math.max(h, 0.55 * 0.5 * (1 - Math.cos(2 * Math.PI * u)));
-      }
-      return h;
-    }
-    const elevated = ln.pts.map(p => [p[0], p[1], p[2], roadHeight(p[2])]);
+    // Authoritative per-station elevations exported by the same C++ query used
+    // for player/traffic/collisions. No duplicate JS bridge/flyover formula.
+    const elevated = ln.pts.map(p => [p[0],p[1],p[2],p[3]||0]);
     const runs = [elevated];
     for (const run of runs) {
-      scene.add(ribbon(run, ln.w, 0, 0.0, { material: mat, tileM: profile.tileM }));
+      const road=ribbon(run, ln.w, 0, 0.0, { material: mat, tileM: profile.tileM });
+      road.userData.type='roadSurface';road.userData.lane=li;scene.add(road);
+      // Paved shoulders follow the exact same profile, including the ramps.
+      if(!sourceDraft && !isRural)for(const side of [-1,1]) {
+        const shoulder=ribbon(offsetPts(run,side*(ln.w/2+0.55)),1.1,0, -0.015,{material:mat,tileM:profile.tileM});
+        scene.add(shoulder);
+        scene.add(ribbon(offsetPts(run,side*(ln.w/2-0.15)),0.12,0xf0ede0,0.024,{}));
+      }
       // Fine, intermittent wheel-path fatigue cracks; cosmetic only.
       if (!sourceDraft && ln.surface === 0 && ln.t !== 1) {
         const cracks = [];
@@ -1521,7 +1499,7 @@ function buildWorld(w) {
         const board = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.45, Math.min(span - 1.4, 8.6)), gantryBoardM);
         board.position.set(0.24, 6.1, 0);
         gg.add(board);
-        gg.position.set(p0[0], 0, -p0[1]);
+        gg.position.set(p0[0], p0[3]||0, -p0[1]);
         gg.rotation.y = gyaw;
         scene.add(gg);
       }
@@ -1531,27 +1509,28 @@ function buildWorld(w) {
       if (deck.length >= 2) {
         const concrete = new THREE.MeshStandardMaterial({ color: 0x858d93, roughness: 0.88 });
         // Underside follows the deck; side barriers are continuous raised walls.
-        scene.add(ribbon(deck, ln.w + 0.8, 0x818991, -0.65, { material: concrete }));
+        for(let i=1;i<deck.length;i++){
+          const slab=AuraWorldGeometry.beam(THREE,deck[i-1],deck[i],ln.w+0.8,0.65,concrete,-0.335);
+          slab.userData.type='flyoverSlab';scene.add(slab);
+        }
         for (const side of [-1, 1]) {
           const edge = offsetPts(deck, side * (ln.w / 2 + 0.45));
           scene.add(ribbon(edge, 0.36, 0x9aa3ad, 0.75, { material: concrete }));
           for (let i = 1; i < edge.length; i++) {
             const a = edge[i - 1], b = edge[i];
-            const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
-            const wall = new THREE.Mesh(new THREE.BoxGeometry(len + 0.1, 0.8, 0.36), concrete);
-            wall.position.set((a[0]+b[0])/2, (a[3]+b[3])/2 + 0.4, -(a[1]+b[1])/2);
-            wall.rotation.y = Math.atan2(b[1]-a[1], b[0]-a[0]);
-            scene.add(wall);
+            const wall=AuraWorldGeometry.beam(THREE,a,b,0.36,0.8,concrete,0.4);
+            wall.userData.type='flyoverBarrier';scene.add(wall);
           }
         }
         let lastPier = -Infinity;
         for (const p of deck) {
           if (p[2] < fly[5] || p[2] > fly[6] || p[2] - lastPier < 55) continue;
+          if(!siteGeometry?.pierAllowed(p[0],p[1],li))continue;
           lastPier = p[2];
           const height = Math.max(0.1, p[3] - 0.65);
           const pier = new THREE.Mesh(new THREE.BoxGeometry(1.4, height, Math.max(2, ln.w * 0.42)), concrete);
           pier.position.set(p[0], height / 2, -p[1]);
-          scene.add(pier);
+          pier.userData.type='flyoverPier';pier.userData.lane=li;scene.add(pier);
           // T-cap and elastomeric bearing blocks visibly support the deck.
           // Decorative components only: not a structural/scour calculation.
           const cap = new THREE.Mesh(new THREE.BoxGeometry(1.9,0.45,ln.w*0.88),concrete);
@@ -1571,21 +1550,7 @@ function buildWorld(w) {
   });
 
   // Sample a lane polyline ([x,y,station] pts) at an arc-length station s.
-  function lanePointAt(ln, s) {
-    const pts = ln.pts;
-    if (!pts || pts.length < 2) return null;
-    if (s <= pts[0][2]) return pts[0];
-    if (s >= pts[pts.length - 1][2]) return pts[pts.length - 1];
-    for (let i = 1; i < pts.length; ++i) {
-      const a = pts[i - 1], b = pts[i];
-      if (s >= a[2] && s <= b[2]) {
-        const t = (s - a[2]) / Math.max(1e-6, b[2] - a[2]);
-        return [a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1]),
-                a[3] !== undefined ? a[3] + t * (b[3] - a[3]) : 0];
-      }
-    }
-    return pts[pts.length - 1];
-  }
+  function lanePointAt(ln,s){return AuraWorldGeometry.lanePoint(ln,s);}
 
   // Pedestrian zebra crossings: white stripes across the carriageway at each
   // crossing's station window. Authored/auto-generated from the sim state.
@@ -1603,7 +1568,7 @@ function buildWorld(w) {
       const yaw = next ? Math.atan2(next[1] - p[1], next[0] - p[0]) : 0;
       const stripe = new THREE.Mesh(new THREE.PlaneGeometry(0.55, lat), zebraMat);
       stripe.rotation.x = -Math.PI / 2;
-      stripe.rotation.z = -yaw;
+      stripe.rotation.z = yaw;
       stripe.position.set(p[0], (p[3] || 0) + 0.03, -p[1]);
       zebraGroup.add(stripe);
     }
@@ -1666,61 +1631,28 @@ function buildWorld(w) {
     }
   }
 
-  // Multi-Span Steel-Arch & Cable-Stayed Bridges across rivers
+  // Bridges use the same sampled vertical/plan alignment as road contact.
   const archSteelM = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.72, roughness: 0.28 });
   for (const b of w.bridges) {
     const deck = [], rl = [], rr = [];
-    const bridgeHeight = i => 0.55 * 0.5 * (1 - Math.cos(2 * Math.PI * (18 + i * 8) / Math.max(10, b.s1 - b.s0 + 36)));
-    for (let i = 0; i + 1 < b.deck.length; i += 2) deck.push([b.deck[i], b.deck[i + 1], 0, bridgeHeight(i / 2)]);
-    for (let i = 0; i + 1 < b.railL.length; i += 2) rl.push([b.railL[i], b.railL[i + 1], 0, bridgeHeight(i / 2)]);
-    for (let i = 0; i + 1 < b.railR.length; i += 2) rr.push([b.railR[i], b.railR[i + 1], 0, bridgeHeight(i / 2)]);
-    const brMat = AuraRoadSurface.createMaterial(THREE, sourceDraft ? 'unknown' : 'asphalt',
-      {map:sourceDraft ? null : asphaltTexPaved, normalMap:sourceDraft ? null : asphaltNormal, roughnessMap:roadRoughness},roadEnvironment.texture);
-    window._roadStdMats.push(brMat);
-    scene.add(ribbon(deck, (w.lanes[b.lane] || {}).w || 7.6, 0x6b7078, 0.01, { material: brMat, tileM:0.8 }));
-    scene.add(ribbon(rl, 0.28, 0xcbd5e1, 0.78, {}));
-    scene.add(ribbon(rr, 0.28, 0xcbd5e1, 0.78, {}));
-    if (deck.length >= 2) {
-      const pA = deck[0], pB = deck[deck.length - 1];
-      const cx = (pA[0] + pB[0]) * 0.5, cy = (pA[1] + pB[1]) * 0.5;
-      const span = Math.max(14, Math.hypot(pB[0] - pA[0], pB[1] - pA[1]));
-      const byaw = Math.atan2(pB[1] - pA[1], pB[0] - pA[0]);
-      const bg = new THREE.Group();
-      const archH = Math.min(9.5, span * 0.34);
-      // Twin parabolic steel arch ribs + vertical suspender cables on both sides of the bridge deck!
-      const archOffset = Math.max(4.1, ((w.lanes[b.lane] || {}).w || 7.6) / 2 + 0.5);
-      for (const sz of [-archOffset, archOffset]) {
-        const segs = 10;
-        for (let s = 0; s < segs; s++) {
-          const t0 = s / segs - 0.5, t1 = (s + 1) / segs - 0.5;
-          const x0 = t0 * span, x1 = t1 * span;
-          const y0 = 0.6 + archH * (1 - 4 * t0 * t0);
-          const y1 = 0.6 + archH * (1 - 4 * t1 * t1);
-          const segLen = Math.hypot(x1 - x0, y1 - y0);
-          const rib = new THREE.Mesh(new THREE.BoxGeometry(segLen + 0.12, 0.32, 0.28), archSteelM);
-          rib.position.set((x0 + x1) * 0.5, (y0 + y1) * 0.5, sz);
-          rib.rotation.z = Math.atan2(y1 - y0, x1 - x0);
-          bg.add(rib);
-          if (s > 0) {
-            const cable = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, y0 - 0.3, 6), archSteelM);
-            cable.position.set(x0, 0.3 + (y0 - 0.3) * 0.5, sz);
-            bg.add(cable);
-          }
-        }
-      }
-      // Cross wind-bracing tie beams overhead
-      for (const tx of [-span * 0.18, 0, span * 0.18]) {
-        const tn = tx / span;
-        const ty = 0.6 + archH * (1 - 4 * tn * tn);
-        if (ty > 5.5) {
-          const tie = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.24, archOffset * 2), archSteelM);
-          tie.position.set(tx, ty, 0);
-          bg.add(tie);
-        }
-      }
-      bg.position.set(cx, 0, -cy);
-      bg.rotation.y = byaw;
-      scene.add(bg);
+    const bridgeHeight = i => (lanePointAt(w.lanes[b.lane],Math.min(b.s1,b.s0+i*8))||[])[3]||0;
+    for (let i = 0; i + 1 < b.deck.length; i += 2) deck.push([b.deck[i], b.deck[i+1], b.s0+i/2*8, bridgeHeight(i/2)]);
+    for (let i = 0; i + 1 < b.railL.length; i += 2) rl.push([b.railL[i], b.railL[i+1], b.s0+i/2*8, bridgeHeight(i/2)]);
+    for (let i = 0; i + 1 < b.railR.length; i += 2) rr.push([b.railR[i], b.railR[i+1], b.s0+i/2*8, bridgeHeight(i/2)]);
+    // Road surface already exists: do not overlay a second, differently graded deck.
+    const laneWidth=w.lanes[b.lane]?.w||7.6;
+    const deckWidth=Math.max(laneWidth,rl.length&&rr.length?Math.hypot(rl[0][0]-rr[0][0],rl[0][1]-rr[0][1])+0.3:0);
+    const concrete=new THREE.MeshStandardMaterial({color:0x96988e,roughness:0.95});
+    // Solid, sampled deck fascia follows curved alignment; no unrelated
+    // straight decorative arch floating above a differently sampled deck.
+    for(let i=1;i<deck.length;i++){
+      const slab=AuraWorldGeometry.beam(THREE,deck[i-1],deck[i],deckWidth,0.24,concrete,-0.13);
+      slab.userData.type='bridgeSlab';scene.add(slab);
+    }
+    for(const rail of [rl,rr])for(let i=0;i<rail.length;i++){
+      if(i)scene.add(AuraWorldGeometry.beam(THREE,rail[i-1],rail[i],0.12,0.12,archSteelM,0.78));
+      const p=rail[i],post=new THREE.Mesh(new THREE.BoxGeometry(0.12,0.78,0.12),archSteelM);
+      post.position.set(p[0],p[3]+0.39,-p[1]);scene.add(post);
     }
   }
 
@@ -1740,82 +1672,22 @@ function buildWorld(w) {
     scene.add(ribbon(pts, 0.45, col, 0.05, {}));
   }
 
-  // Vegetation uses the same tree positions and trunk radii as collision.
-  // Branches and crowns sway visually; trunks remain fixed collision obstacles.
-  const bark = new THREE.MeshStandardMaterial({ map: environmentTexture('wood01_c.jpg', true, 1, 2), color: 0x896c4f, roughness: 1 });
-  // Dense leaf-sized dapple breaks up the geometric canopy at close range.
-  const leafCanvas = document.createElement('canvas'); leafCanvas.width = leafCanvas.height = 128;
-  const leafCtx = leafCanvas.getContext('2d'); leafCtx.fillStyle = '#779169'; leafCtx.fillRect(0,0,128,128);
-  for (let i=0; i<650; i++) {
-    const x=detailNoise(i, 1)*128, y=detailNoise(i, 2)*128;
-    const light=Math.floor(75+detailNoise(i,3)*100);
-    leafCtx.fillStyle=`rgb(${Math.floor(light*0.77)},${light},${Math.floor(light*0.64)})`;
-    leafCtx.save(); leafCtx.translate(x,y); leafCtx.rotate(detailNoise(i,4)*Math.PI);
-    leafCtx.beginPath(); leafCtx.ellipse(0,0,1.8+detailNoise(i,5)*2,0.9,0,0,Math.PI*2); leafCtx.fill(); leafCtx.restore();
-  }
-  const leafTex = new THREE.CanvasTexture(leafCanvas); leafTex.encoding = THREE.sRGBEncoding;
-  leafTex.wrapS = leafTex.wrapT = THREE.RepeatWrapping; leafTex.repeat.set(2,2);
-  const foliage = [0x6d9a5b, 0x7fae67, 0x567e50, 0xa0ac78].map(c => new THREE.MeshStandardMaterial({ map: leafTex, color: c, roughness: 0.96 }));
-  // Alpha-cut leaf clusters retain a finer, irregular crown silhouette.
-  const twigCanvas = document.createElement('canvas'); twigCanvas.width=twigCanvas.height=128;
-  const tc=twigCanvas.getContext('2d'); tc.strokeStyle='#66543a'; tc.lineWidth=2;
-  tc.beginPath(); tc.moveTo(64,125); tc.lineTo(64,16); tc.stroke();
-  for (let i=0;i<48;i++) {
-    const x=16+detailNoise(i, 14)*96, y=10+detailNoise(i, 15)*105;
-    const shade=Math.floor(70+detailNoise(i, 16)*65);
-    tc.fillStyle=`rgb(${Math.floor(shade*0.65)},${shade},${Math.floor(shade*0.50)})`;
-    tc.save(); tc.translate(x,y); tc.rotate((detailNoise(i,17)-0.5)*2);
-    tc.beginPath(); tc.ellipse(0,0,7+detailNoise(i,18)*6,3+detailNoise(i,19)*3,0,0,Math.PI*2); tc.fill(); tc.restore();
-  }
-  const twigTex=new THREE.CanvasTexture(twigCanvas); twigTex.encoding=THREE.sRGBEncoding;
-  const twigMat=new THREE.MeshStandardMaterial({map:twigTex, side:THREE.DoubleSide, alphaTest:0.5, roughness:1});
-  const twigGeo=new THREE.BufferGeometry();
-  twigGeo.setAttribute('position',new THREE.Float32BufferAttribute([
-    -1.4,-1,0, 1.4,-1,0, 1.4,1.2,0, -1.4,1.2,0,
-    0,-1,-1.4, 0,-1,1.4, 0,1.2,1.4, 0,1.2,-1.4],3));
-  twigGeo.setAttribute('uv',new THREE.Float32BufferAttribute([0,0,1,0,1,1,0,1,0,0,1,0,1,1,0,1],2));
-  twigGeo.setIndex([0,1,2,0,2,3,4,5,6,4,6,7]); twigGeo.computeVertexNormals();
-  const rockMat = new THREE.MeshStandardMaterial({ map: environmentTexture('rocks01_c.jpg', true), roughness: 1 });
-  const trunkG = new THREE.CylinderGeometry(0.75, 1, 1, 8);
-  const boughG = new THREE.CylinderGeometry(0.08, 0.18, 1, 6);
-  const leafG = new THREE.IcosahedronGeometry(1, 1);
-  const coneG = new THREE.ConeGeometry(1, 1, 9);
-  const ballG = new THREE.IcosahedronGeometry(1, 1);
-  for (let ti = 0; ti < w.trees.length; ti++) {
-    const t = w.trees[ti], seed = detailNoise(ti, 11), radius = t[3] || 0.45;
-    if (t[2] === 2) {
-      const rock = new THREE.Mesh(ballG, rockMat);
-      rock.position.set(t[0], radius * 0.65, -t[1]); rock.scale.set(radius, radius * 0.75, radius * 0.9); scene.add(rock); continue;
+  // Branch skeleton + cutout foliage. Shared variants, bounded leaf density/LOD.
+  const bark=new THREE.MeshStandardMaterial({map:environmentTexture('wood01_c.jpg',true,1,3),color:0x77634f,roughness:1});
+  treeLibrary=AuraTreeMesh.library(THREE,bark);
+  const rockMat=new THREE.MeshStandardMaterial({map:environmentTexture('rocks01_c.jpg',true),roughness:1});
+  const rockGeo=new THREE.IcosahedronGeometry(1,1);
+  for(let ti=0;ti<(w.trees||[]).length;ti++){
+    const t=w.trees[ti],radius=t[3]||0.45;
+    if(t[2]===2){
+      const rock=new THREE.Mesh(rockGeo,rockMat);rock.scale.set(radius,radius*0.75,radius*0.9);
+      rock.position.set(t[0],radius*0.55,-t[1]);scene.add(rock);
+      groundedObjects.push({object:rock,x:t[0],y:t[1],offset:radius*0.55});continue;
     }
-    const height = t[2] === 1 ? 7 + seed * 4 : 5.5 + seed * 3.2;
-    const group = new THREE.Group(); group.position.set(t[0], 0, -t[1]); scene.add(group);
-    const tr = new THREE.Mesh(trunkG, bark); tr.scale.set(radius, height * 0.67, radius); tr.position.y = height * 0.335; group.add(tr);
-    const crown = new THREE.Group(); crown.position.y = height * 0.52; group.add(crown);
-    const branchGroups = [];
-    if (t[2] === 1) {
-      for (let j = 0; j < 4; j++) {
-        const leaves = new THREE.Mesh(coneG, foliage[(ti + j) % 3]);
-        const width = (2.1 + seed * 0.4) - j * 0.35; leaves.scale.set(width, height * 0.42, width * (0.84 + seed * 0.2));
-        leaves.position.y = j * height * 0.12; crown.add(leaves);
-      }
-    } else {
-      for (let j = 0; j < 7; j++) {
-        const ang = j * Math.PI * 2 / 7, len = 1.5 + detailNoise(ti * 9 + j, 4);
-        const branchGroup = new THREE.Group(); crown.add(branchGroup); branchGroups.push(branchGroup);
-        const branch = new THREE.Mesh(boughG, bark);
-        branch.scale.y = len; branch.position.set(Math.cos(ang) * len * 0.35, 0.3 + (j % 2) * 0.45, Math.sin(ang) * len * 0.35);
-        branch.rotation.set(Math.sin(ang) * 0.9, 0, -Math.cos(ang) * 0.9); branchGroup.add(branch);
-        const leaves = new THREE.Mesh(leafG, foliage[(j + ti) % foliage.length]);
-        leaves.position.set(Math.cos(ang) * len * 0.75, 0.8 + (j % 3) * 0.38, Math.sin(ang) * len * 0.75);
-        leaves.scale.set(1.0 + seed * 0.5, 0.72 + detailNoise(ti, j) * 0.35, 0.95 + detailNoise(j, ti) * 0.38);
-        leaves.rotation.set(detailNoise(j, ti + 3) * 0.3, ang, detailNoise(ti, j + 5) * 0.3); branchGroup.add(leaves);
-        const twigs=new THREE.Mesh(twigGeo,twigMat); twigs.position.copy(leaves.position);
-        twigs.rotation.y=ang + seed; twigs.scale.setScalar(0.8+0.25*seed); branchGroup.add(twigs);
-      }
-      const top = new THREE.Mesh(leafG, foliage[ti % foliage.length]); top.position.y = 2; top.scale.set(1.6, 1.2, 1.4); crown.add(top);
-    }
-    windTrees.push({ crown, branches: branchGroups, phase: ti * 1.7 });
+    const tree=treeLibrary.create(ti,t[2],radius);tree.position.set(t[0],0,-t[1]);scene.add(tree);
+    groundedObjects.push({object:tree,x:t[0],y:t[1],offset:-0.025});
   }
+  addEventListener('pagehide',()=>{treeLibrary.dispose();bark.dispose();rockGeo.dispose();rockMat.dispose();},{once:true});
 
   // Synthetic roadside cover only. Segment exclusions and terrain sampling are shared with /terrain-lab.
   grassCandidates = [];
@@ -1980,7 +1852,7 @@ function buildWorld(w) {
     arrowShaft.position.set(-4.5, 0.03, -2.6);
     g.add(arrowShaft);
     g.position.set(tm[0], 0, -tm[1]);
-    g.rotation.y = -tyaw;
+    g.rotation.y = tyaw;
     scene.add(g);
   }
   ensureTermPaxPool(28);
@@ -2038,7 +1910,7 @@ function buildWorld(w) {
       gg.add(chest);
     }
     gg.position.set(mx, 0, -my);
-    gg.rotation.y = -yaw;
+    gg.rotation.y = yaw;
     scene.add(gg);
   }
 
@@ -2069,7 +1941,7 @@ function buildWorld(w) {
         dg.add(bol);
       }
       dg.position.set(mx, 0, -my);
-      dg.rotation.y = -yaw;
+      dg.rotation.y = yaw;
       scene.add(dg);
       buildHeavyServiceGarage(mx, my, yaw, -21.5);
     } else if (z.type === 2 && z.pts && z.pts.length >= 2) {
@@ -2137,7 +2009,7 @@ function buildWorld(w) {
     g.add(totem);
 
     g.position.set(mx, 0, -my);
-    g.rotation.y = -yaw;
+    g.rotation.y = yaw;
     scene.add(g);
   }
 
@@ -2188,7 +2060,7 @@ function buildWorld(w) {
       g.add(lamp);
     }
     g.position.set(t[0], 0, -t[1]);
-    g.rotation.y = -t[2];
+    g.rotation.y = t[2];
     scene.add(g);
     tlPosts.push({ group: t[3], mats: lampMats });
 
@@ -2232,7 +2104,7 @@ function buildWorld(w) {
       const lateral = (detailNoise(i,37)-0.5)*lane.w*0.8;
       const len = 0.15+detailNoise(i,42)*0.75;
       const x=p[0]-Math.sin(yaw)*lateral, z=p[1]+Math.cos(yaw)*lateral;
-      wearCracks.push(x,0.032,-z, x+Math.cos(yaw+1.1)*len,0.032,-(z+Math.sin(yaw+1.1)*len));
+      wearCracks.push(x,(p[3]||0)+0.032,-z, x+Math.cos(yaw+1.1)*len,(p[3]||0)+0.032,-(z+Math.sin(yaw+1.1)*len));
     }
   }
   const wearGeo = new THREE.BufferGeometry();
@@ -2297,7 +2169,7 @@ function buildWorld(w) {
     pile.position.set(len / 2.6, 0.7, -3.2);
     g.add(pile);
     g.position.set(sx, 0, -sy);
-    g.rotation.y = -syaw;
+    g.rotation.y = syaw;
     scene.add(g);
   }
 
@@ -2336,7 +2208,7 @@ function buildWorld(w) {
     for (let k = -2; k <= 2; k++) {
       const bar = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.02, 7.0), markMat);
       bar.position.set(rx + dx * k * 1.7, 0.03, -ry - dy * k * 1.7);
-      bar.rotation.y = -yaw;
+      bar.rotation.y = yaw;
       scene.add(bar);
     }
   }
@@ -4589,6 +4461,7 @@ function update(stateNow, pose, dt) {
       flow.userData.floodMat.opacity = Math.min(0.7, rFlood * 0.7);
     }
   }
+  if(treeLibrary)treeLibrary.update(animClock,(stateNow.weather||{}).wind||0);
   if (natureGrass) natureGrass.update(camera, animClock, (stateNow.weather || {}).wind || 0, 0.26);
   const buildKey = [stateNow.class, stateNow.vehicle, stateNow.liv.i,
     rig.casing || '', stateNow.liv.cabin || rig.cabin || ''].join('|');
@@ -5005,6 +4878,14 @@ function update(stateNow, pose, dt) {
     camera.lookAt(look);
     camera.fov = 72 + stateNow.cam.fov * 0.35;
   }
+  // External cameras cannot inspect through the underside of a hillside.
+  if(siteSample && ['chase','orbit','free360','scenic'].includes(camMode)){
+    const floor=(siteSample(camera.position.x,-camera.position.z)?.height??-0.08)+0.6;
+    if(camera.position.y<floor){
+      const target=camera.position.clone().addScaledVector(camera.getWorldDirection(new THREE.Vector3()),40);
+      camera.position.y=floor;camera.lookAt(target);
+    }
+  }
   camera.updateProjectionMatrix();
   updateRain(dt, rx, ry, ryaw, uVel);
   updateSnow(dt, rx, ry);
@@ -5118,20 +4999,39 @@ function rebuildNatureGrass(terrain) {
 
 function ensureTerrain(st) {
   // Source drafts have no verified DEM/land cover: never make terrain from scenario noise.
-  if (world && world.sourceDraft) return;
+  if (!world || world.sourceDraft) return;
   const t=st && st.terrain;
   if (!AuraTerrainNature.validGrid(t)) return;
   // Compare actual samples as well as metadata; equal-size edits must rebuild.
   const sig=JSON.stringify(t);
   if (terrainSig===sig && terrainMesh) return;
   if (terrainMesh) {scene.remove(terrainMesh);terrainMesh.geometry.dispose();if(terrainMesh.material.map)terrainMesh.material.map.dispose();terrainMesh.material.dispose();}
-  const geometry=AuraTerrainNature.terrainGeometry(THREE,t);
+  siteTerrain=siteGeometry&&t.c*t.r>=16?siteGeometry.grade(t):t;
+  siteSample=AuraTerrainNature.terrainSampler(siteTerrain);
+  const geometry=AuraTerrainNature.terrainGeometry(THREE,siteTerrain);
   const map=environmentTexture('grass01_c.jpg',true);
   const material=AuraTerrainNature.createLandMaterial(THREE,map);
   terrainMesh=new THREE.Mesh(geometry,material);terrainMesh.receiveShadow=true;scene.add(terrainMesh);
   // Flat scenic ground must not cut through negative-height valleys and hide roots.
   for (const plane of window._naturePlanarGround || []) plane.visible=false;
-  terrainSig=sig;rebuildNatureGrass(t);
+  for(const entry of groundedObjects)entry.object.position.y=(siteSample(entry.x,entry.y)?.height??-0.08)+entry.offset;
+  for(const bank of channelBanks){bank.mesh.geometry.dispose();bank.mesh.geometry=AuraWorldGeometry.channelGeometry(THREE,bank.points,bank.width,siteSample);}
+  // Menu viewpoints follow actual feature positions instead of stale coordinates.
+  const f=world?.flyovers?.[0],tree=groundedObjects.find(e=>e.object.userData.kind===0),river=channelBanks[0];
+  if(f)scenicViews[0]={pos:[f[1]+55,18,-f[2]+42],target:[f[1],f[4]*0.5,-f[2]]};
+  if(tree){const h=tree.object.position.y;scenicViews[1]={pos:[tree.x+14,h+6,-tree.y+14],target:[tree.x,h+4,-tree.y]};}
+  if(river){const p=river.points[Math.floor(river.points.length/2)];scenicViews[2]={pos:[p[0]+30,18,-p[1]+35],target:[p[0],0,-p[1]]};}
+  for(const view of scenicViews)view.pos[1]=Math.max(view.pos[1],(siteSample(view.pos[0],-view.pos[2])?.height??0)+5);
+  window._siteReview={grounded:groundedObjects.length,terrainVertices:geometry.attributes.position.count,channels:channelBanks.length};
+  for(const mesh of outsideGround){scene.remove(mesh);mesh.geometry.dispose();mesh.material.dispose();}outsideGround.length=0;
+  const x0=siteTerrain.x0,x1=x0+(siteTerrain.c-1)*siteTerrain.cell;
+  const y0=siteTerrain.y0,y1=y0+(siteTerrain.r-1)*siteTerrain.cell;
+  const reach=Math.max(4000,Math.abs(x0)+500,Math.abs(x1)+500,Math.abs(y0)+500,Math.abs(y1)+500);
+  for(const [a,b,c,d]of [[-reach,x0,-reach,reach],[x1,reach,-reach,reach],[x0,x1,-reach,y0],[x0,x1,y1,reach]]){
+    const m=new THREE.Mesh(new THREE.PlaneGeometry(b-a,d-c),new THREE.MeshStandardMaterial({color:0x506840,roughness:1}));
+    m.rotation.x=-Math.PI/2;m.position.set((a+b)/2,-0.081,-(c+d)/2);scene.add(m);outsideGround.push(m);
+  }
+  terrainSig=sig;rebuildNatureGrass(siteTerrain);
 }
 
 // ============================== UNOBTRUSIVE HUD & COMMAND DRAWER ===========
