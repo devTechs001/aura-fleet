@@ -955,6 +955,20 @@ const AudioSys = (() => {
     if (n === 'air_brake_release') burst(1550, 1.5, 0.52, 0.22 * i);
     else if (n === 'jake_brake') { burst(210, 1.3, 0.72, 0.26 * i); tone(76, 0.62, 0.11 * i, 'sawtooth', 0.65, 0, 380); }
     else if (n === 'gear_shift') { burst(620, 2.2, 0.08, 0.12 * i); tone(145, 0.07, 0.08 * i, 'triangle', 0.7); }
+    else if (n === 'turbo_flutter') {
+      // Blow-off flutter: amplitude-modulated air pulse (synthesized).
+      for (let k = 0; k < 7; k++) burst(1750 - k * 90, 1.6, 0.045, 0.10 * i * (1 - k * 0.09), 'bandpass', k * 0.038);
+    }
+    else if (n === 'handbrake_ratchet') {
+      // Spring-brake ratchet: three quick pawl clicks + latch clunk.
+      for (let k = 0; k < 3; k++) burst(1150, 2.4, 0.055, 0.14, 'bandpass', k * 0.10);
+      tone(95, 0.16, 0.10 * i, 'triangle', 0.5, 0.30, 300);
+      burst(1500, 1.4, 0.30, 0.10 * i, 'lowpass', 0.34);
+    }
+    else if (n === 'handbrake_release') {
+      burst(1350, 1.7, 0.42, 0.20 * i, 'lowpass');
+      tone(72, 0.20, 0.07 * i, 'triangle', 0.5, 0.12, 260);
+    }
     else if (n === 'door_air') burst(2450, 1.4, 0.46, 0.17 * i);
     else if (n === 'engine_crank') { tone(920, 0.05, 0.09, 'square'); }
     else if (n === 'engine_start_catch') {
@@ -2021,6 +2035,45 @@ function buildWorld(w) {
       const yaw = Math.atan2(z.pts[1][1] - z.pts[0][1], z.pts[1][0] - z.pts[0][0]);
       buildHeavyServiceGarage(mx, my, yaw, 10.5);
     }
+  }
+
+  // DEPOT ARRIVAL at the scenario spawn (Phase 9.7): a heavy service garage
+  // plus the three manufactured brand coaches parked on a pad right where
+  // the player spawns — the preview window shows vehicles + garage the
+  // moment it opens. Decorative (uncollidable), guarded for headless tests.
+  if (w.scenario && w.scenario.spawn && w.lanes && w.lanes[w.scenario.spawn.lane]) {
+    try {
+      const spn = w.scenario.spawn;
+      const ln = w.lanes[spn.lane];
+      const a0 = lanePointAt(ln, spn.s);
+      const a1 = lanePointAt(ln, spn.s + 4) || a0;
+      const ddx = a1[0] - a0[0], ddy = a1[1] - a0[1];
+      const dLen = Math.hypot(ddx, ddy) || 1;
+      const tx2 = ddx / dLen, ty2 = ddy / dLen;
+      const nx2 = -ty2, ny2 = tx2;
+      const depYaw = Math.atan2(ty2, tx2);
+      const elev0 = a0[3] || 0;
+      buildHeavyServiceGarage(a0[0], a0[1], depYaw, 15.5);
+      const depPad = new THREE.Mesh(new THREE.BoxGeometry(48, 0.10, 8.5),
+          new THREE.MeshStandardMaterial({ color: 0x556068, roughness: 0.9 }));
+      depPad.position.set(a0[0] + tx2 * 16 + nx2 * 7.8, elev0 + 0.06,
+          -(a0[1] + ty2 * 16 + ny2 * 7.8));
+      depPad.rotation.y = depYaw;
+      scene.add(depPad);
+      if (typeof AuraVehicleParts !== 'undefined' && AuraVehicleParts.brandPacks) {
+        const parkMats = AuraVehicleParts.makeMaterials(THREE, {});
+        const parkLens = { mercedes_tourismo: 13.12, scania_touring: 13.7, man_lions_coach: 13.901 };
+        ['mercedes_tourismo', 'scania_touring', 'man_lions_coach'].forEach((cas, i) => {
+          const coach = AuraVehicleParts.buildBrandDisplayCoach(THREE, parkMats, cas,
+              { L: parkLens[cas] || 13.12, W: 2.55, H: 3.9 });
+          const px = a0[0] + tx2 * (16 + i * 15.5) + nx2 * 7.8;
+          const py = a0[1] + ty2 * (16 + i * 15.5) + ny2 * 7.8;
+          coach.group.position.set(px, elev0 + 0.11, -py);
+          coach.group.rotation.y = depYaw;
+          scene.add(coach.group);
+        });
+      }
+    } catch (e) { /* decorative depot must never break the boot */ }
   }
 
   // Full-Service Illuminated Petrol / Diesel Stations (zone type 1): High Canopy + 4 Pumps + Store + LED Totem!
@@ -4905,8 +4958,9 @@ function update(stateNow, pose, dt) {
   const lightsOn = stateNow.dash.lights && engState !== 0;
   vehParts.headMat.emissive.setHex(lightsOn ? 0xfff2c2 : 0x000000);
   vehParts.headMat.emissiveIntensity = 1.7;
-  vehParts.brakeMat.emissive.setHex(stateNow.input.br > 0.08 ? 0xff2a1a : (lightsOn ? 0x440808 : 0x000000));
-  vehParts.brakeMat.emissiveIntensity = stateNow.input.br > 0.08 ? 1.9 : 0.8;
+  const brLightK = (vehParts.pedals && vehParts.pedals.brakeLight) || 0.08;
+  vehParts.brakeMat.emissive.setHex(stateNow.input.br > brLightK ? 0xff2a1a : (lightsOn ? 0x440808 : 0x000000));
+  vehParts.brakeMat.emissiveIntensity = stateNow.input.br > brLightK ? 1.9 : 0.8;
   vehParts.spot.intensity = lightsOn ? (3.8 + (tod.dark || 0) * 4.5) : 0;
   if (vehParts.beacons && vehParts.beacons.length) {
     const pulse = engState === 0 ? 0.1 : (0.7 + 0.8 * Math.abs(Math.sin(performance.now() * 0.007)));
@@ -5269,11 +5323,17 @@ let showroomMode = true;
 let showGaugeHud = false;
 let activeCat = 'all';
 let catalogue = [
-  { slug: 'mercedes_tourismo', name: 'Mercedes-Benz Tourismo RHD', cls: 'coach', casing: 'mercedes_tourismo', axle: '6x2', engCfg: 'I6_turbodiesel', engPos: 'rear', price: 41000 },
+  // pedals = client-mirrored ControlFeel press/release rates per vehicle
+  // (matches the sim's controls JSON: smooth progressive MB vs crisp
+  // Opticruise Scania vs TipMatic MAN).
+  { slug: 'mercedes_tourismo', name: 'Mercedes-Benz Tourismo RHD', cls: 'coach', casing: 'mercedes_tourismo', axle: '6x2', engCfg: 'I6_turbodiesel', engPos: 'rear', price: 41000,
+    pedals: { thUp: 4.2, thDown: 7.6, brUp: 7.0, brDown: 11.5, hardBrake: 0.50, brakeLight: 0.08 } },
   { slug: 'volvo_9900', name: 'Volvo 9900 Theatre Coach 6x2', cls: 'coach', casing: 'volvo_9900', axle: '6x2', engCfg: 'I6_turbodiesel', engPos: 'rear', price: 44000 },
-  { slug: 'man_lions_coach', name: "MAN Lion's Coach C 6x2", cls: 'coach', casing: 'man_lions_coach', axle: '6x2', engCfg: 'I6_turbodiesel', engPos: 'rear', price: 43000 },
+  { slug: 'man_lions_coach', name: "MAN Lion's Coach L 6x2", cls: 'coach', casing: 'man_lions_coach', axle: '6x2', engCfg: 'I6_turbodiesel', engPos: 'rear', price: 43000,
+    pedals: { thUp: 5.0, thDown: 8.6, brUp: 8.0, brDown: 12.5, hardBrake: 0.55, brakeLight: 0.07 } },
   { slug: 'marcopolo_dd', name: 'Marcopolo Paradiso G8 1800 DD 8x2', cls: 'coach', casing: 'double_decker_coach', axle: '8x2', engCfg: 'I6_turbodiesel', engPos: 'rear', price: 54000 },
-  { slug: 'scania_touring', name: 'Scania Touring HD 6x2', cls: 'coach', casing: 'scania_touring', axle: '6x2', engCfg: 'I6_turbodiesel', engPos: 'rear', price: 40000 },
+  { slug: 'scania_touring', name: 'Scania Touring HD 6x2', cls: 'coach', casing: 'scania_touring', axle: '6x2', engCfg: 'I6_turbodiesel', engPos: 'rear', price: 40000,
+    pedals: { thUp: 5.8, thDown: 9.6, brUp: 9.0, brDown: 13.5, hardBrake: 0.55, brakeLight: 0.06 } },
   { slug: 'yutong_zk6122', name: 'Yutong ZK6122H9 Express Coach', cls: 'coach', casing: 'yutong_express', axle: '4x2', engCfg: 'I6_turbodiesel', engPos: 'rear', price: 33000 },
   { slug: 'isuzu_mv123', name: 'Isuzu MV123 Safari Bus', cls: 'bus', casing: 'isuzu_bus', axle: '4x2', engCfg: 'I6_turbodiesel', engPos: 'front', price: 25000 },
   { slug: 'isuzu_frr_shuttle', name: 'Isuzu FRR90 Regional Shuttle', cls: 'bus', casing: 'isuzu_shuttle', axle: '4x2', engCfg: 'I4_turbodiesel', engPos: 'front', price: 21500 },
@@ -5733,9 +5793,18 @@ function flushInputImmediate(dt) {
   const { th: rawTh, br: rawBr, rawSt } = readDriveKeys();
   const spdMps = state && state.player ? Math.abs(state.player.u || 0) : 0;
 
+  // Per-vehicle pedal press rates (Phase 9.7 ControlFeel variants): the
+  // catalogue entry mirrors the sim's controls JSON — smooth progressive
+  // Mercedes EBS vs crisp Scania Opticruise vs TipMatic MAN.
+  const myCat = catalogue.find(v => v.slug === (state && state.vehicle)) || {};
+  const ped = myCat.pedals ||
+    (stateNow.class === 'car' ? { thUp: 9.5, thDown: 16, brUp: 11.0, brDown: 16.0, hardBrake: 0.6, brakeLight: 0.10 }
+    : { thUp: 4.8, thDown: 8.4, brUp: 7.6, brDown: 12.0, hardBrake: 0.55, brakeLight: 0.08 });
+  vehParts.pedals = ped;
+
   // Progressive analog throttle, brake & speed-sensitive Ackermann self-centering steering!
-  smoothedTh += (rawTh - smoothedTh) * Math.min(1, dt * (rawTh ? 7.5 : 14.0));
-  smoothedBr += (rawBr - smoothedBr) * Math.min(1, dt * (rawBr ? 9.0 : 15.0));
+  smoothedTh += (rawTh - smoothedTh) * Math.min(1, dt * (rawTh ? ped.thUp : ped.thDown));
+  smoothedBr += (rawBr - smoothedBr) * Math.min(1, dt * (rawBr ? ped.brUp : ped.brDown));
   if (!rawTh && smoothedTh < 0.015) smoothedTh = 0;
   if (!rawBr && smoothedBr < 0.015) smoothedBr = 0;
 

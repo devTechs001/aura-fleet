@@ -353,11 +353,17 @@ void SimLoopBridge::stepFrame(double frameDt) {
                 // Controls smoothing (Phase 8.1): rate-limited pedals,
                 // speed-scaled steering (slower lock at speed), return to
                 // center on release. Raw targets persist across substeps.
+                // Pedal slew limits are per-vehicle (Phase 9.7 ControlFeel):
+                // a crisp Opticruise/TipMatic 2-pedal coach vs a progressive
+                // EBS coach — the rates come from the vehicle's controls JSON.
+                const sim::ControlFeel& feel = playerParams_.controls;
                 const double uAbs = std::fabs(player_.u);
                 const double dTh = rawTh_ - smTh_;
-                smTh_ += std::clamp(dTh, -4.5 * dt, 2.6 * dt);
+                smTh_ += std::clamp(dTh, -feel.throttleRateDown * dt,
+                                    feel.throttleRateUp * dt);
                 const double dBr = rawBr_ - smBr_;
-                smBr_ += std::clamp(dBr, -6.0 * dt, 4.0 * dt);
+                smBr_ += std::clamp(dBr, -feel.brakeRateDown * dt,
+                                    feel.brakeRateUp * dt);
                 const double steerRate =
                     1.6 * (1.0 - 0.62 * std::min(1.0, uAbs / 22.0));
                 const double dSt = rawSt_ - smSt_;
@@ -1061,7 +1067,26 @@ void SimLoopBridge::stepFrame(double frameDt) {
                                         playerParams_.drivetrain.maxRpm,
                                     0.4, 1.0)});
                 }
+                // Turbo blow-off/flutter: boost dumped when the driver lifts
+                // hard at boost (turbo flavours only, any road speed).
+                if (playerParams_.audio.turbo && prevThrottle_ > 0.55 &&
+                    lastThrottle_ < 0.12 &&
+                    player_.drivetrain.rpm >
+                        0.45 * playerParams_.drivetrain.maxRpm) {
+                    audioEvents_.push_back({"turbo_flutter",
+                                            std::clamp(prevThrottle_, 0.4,
+                                                       1.0)});
+                }
                 prevThrottle_ = lastThrottle_;
+                // Parking brake edges: ratchet clicks on apply, air dump on
+                // release (Phase 9.7 handbrake mechanics).
+                if (cockpit_.handbrake != prevHandbrake_) {
+                    audioEvents_.push_back(
+                        {cockpit_.handbrake ? "handbrake_ratchet"
+                                            : "handbrake_release",
+                         0.6});
+                    prevHandbrake_ = cockpit_.handbrake;
+                }
                 // Air-powered door hiss (trucks, coaches, buses): fires on
                 // the door-TARGET edge (the latch change), not per slew
                 // substep — the state changes every substep while moving.

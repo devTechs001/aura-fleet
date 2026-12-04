@@ -4,6 +4,9 @@
 #include <algorithm>
 #include <cmath>
 
+#include <cstdio>
+#include <fstream>
+
 #include "aura/core/fixed_step.hpp"
 #include "aura/core/test.hpp"
 #include "aura/rt/paths.hpp"
@@ -133,13 +136,91 @@ AURA_TEST(handbrake_holds_parked_truck) {
             sim::VehicleInputs in;
             in.throttle = 1.0; // driver floors it with the brake on
             const sim::VehicleInputs eff =
-                world::applyCockpitToInputs(c, v, in);
+                world::applyCockpitToInputs(c, v, in, st.u);
             sim::stepVehicle(p, st, eff, dt);
         });
     }
-    // Throttle capped + brake floor: the truck creeps but never runs.
+    // Throttle capped + firm park-hold floor: the truck creeps but never runs.
     EXPECT_LT(st.u, 2.5);
 }
+
+AURA_TEST(graduated_handbrake_park_vs_rolling) {
+    world::CockpitState c{}; // handbrake on
+    world::CockpitView v{};
+    sim::VehicleInputs in;
+    in.throttle = 0.0;
+    // Firm park hold at a standstill (0.70 floor).
+    const sim::VehicleInputs parked =
+        world::applyCockpitToInputs(c, v, in, 0.0);
+    EXPECT_NEAR(parked.brake, 0.70, 1e-9);
+    // Progressive drag while creeping: floor grows with speed but stays
+    // below the park hold, so pulling it at speed slows without snapping.
+    const sim::VehicleInputs at2 =
+        world::applyCockpitToInputs(c, v, in, 2.0);
+    EXPECT_TRUE(at2.brake > 0.35);
+    EXPECT_LT(at2.brake, parked.brake);
+    const sim::VehicleInputs at8 =
+        world::applyCockpitToInputs(c, v, in, 8.0);
+    EXPECT_TRUE(at8.brake > at2.brake);
+    // Throttle cap applies in every handbrake state.
+    sim::VehicleInputs flooring;
+    flooring.throttle = 1.0;
+    EXPECT_NEAR(world::applyCockpitToInputs(c, v, flooring, 5.0).throttle,
+                0.15, 1e-9);
+}
+
+AURA_TEST(control_feel_per_vehicle_variants) {
+    // The optional "controls" section carries per-vehicle pedal press rates
+    // (Phase 9.7): the crisp Scania applies brakes faster than the smooth
+    // Mercedes; defaults apply when the section is omitted.
+    const char* kChassis =
+        R"("chassis":{"massKg":12000.0,"yawInertiaKgM2":100000.0,
+                   "cgToFrontAxleM":3.0,"cgToRearAxleM":2.0,
+                   "cgHeightM":1.2,"trackWidthM":2.5},
+          "wheels":{"radiusM":0.5,"inertiaKgM2":12.0,
+                    "brakeTorqueFrontNm":30000.0,
+                    "brakeTorqueRearNm":30000.0},
+          "drivetrain":{"idleRpm":600.0,"maxRpm":2300.0,"finalDrive":3.9,
+                        "gearRatios":[10.0,7.0,5.0,3.5],
+                        "torqueCurve":[[600,1200],[1200,2200],[2000,1800]]})";
+    const auto writeTmp = [&kChassis](const char* name, const std::string& controls) {
+        const std::string path =
+            std::string("/tmp/aura_ctl_") + name + ".json";
+        std::ofstream f(path);
+        f << "{\"name\":\"" << name << "\",\"class\":\"coach\","
+                 "\"description\":\"pedal variant probe\","
+          << kChassis << (controls.empty() ? "" : ",") << controls << "}";
+        f.close();
+        return path;
+    };
+    const std::string scaniaPath = writeTmp(
+        "CtlA",
+        R"("controls":{"throttleRateUp":3.0,"throttleRateDown":5.0,
+                        "brakeRateUp":4.6,"brakeRateDown":6.5,
+                        "brakeLightOn":0.06,"hardBrake":0.55})");
+    rt::VehicleDef def;
+    std::string err;
+    EXPECT_TRUE(rt::loadVehicleDef(scaniaPath, def, err));
+    EXPECT_NEAR(def.params.controls.throttleRateUp, 3.0, 1e-9);
+    EXPECT_NEAR(def.params.controls.brakeRateUp, 4.6, 1e-9);
+    EXPECT_NEAR(def.params.controls.brakeLightOn, 0.06, 1e-9);
+    std::remove(scaniaPath.c_str());
+    const std::string plainPath = writeTmp("CtlB", "");
+    rt::VehicleDef plain;
+    std::string err2;
+    EXPECT_TRUE(rt::loadVehicleDef(plainPath, plain, err2));
+    EXPECT_NEAR(plain.params.controls.throttleRateUp, 2.6, 1e-9);
+    EXPECT_NEAR(plain.params.controls.brakeRateDown, 6.0, 1e-9);
+    std::remove(plainPath.c_str());
+    // Out-of-range rates are rejected.
+    const std::string badPath = writeTmp(
+        "CtlC", R"("controls":{"brakeRateUp":99.0})");
+    rt::VehicleDef bad;
+    std::string err3;
+    EXPECT_FALSE(rt::loadVehicleDef(badPath, bad, err3));
+    std::remove(badPath.c_str());
+}
+
 
 // ----------------------------------------------------------- job loop
 

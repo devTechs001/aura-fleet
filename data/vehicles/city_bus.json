@@ -340,5 +340,13 @@
         "price": 12000
       }
     ]
+  },
+  "controls": {
+    "throttleRateUp": 2.0,
+    "throttleRateDown": 3.8,
+    "brakeRateUp": 3.4,
+    "brakeRateDown": 5.2,
+    "brakeLightOn": 0.1,
+    "hardBrake": 0.5
   }
 }

@@ -212,4 +212,19 @@ const scDisplay=P.buildBrandDisplayCoach(THREE,P.makeMaterials(THREE,{}),'scania
 let hornInCoach=false;
 scDisplay.group.traverse(o=>{if(o.geometry&&o.geometry.type==='ConeGeometry')hornInCoach=true;});
 assert.ok(hornInCoach,'Scania display coach wears its roof horns');
+
+// ---------------------------------------------------------------------------
+// Divided windscreens (slice 4): Scania + MAN two-piece screens with the
+// division beam + upper pane (grounded in the brand front references).
+// ---------------------------------------------------------------------------
+for(const [name,builder] of [['scania',P.buildScaniaNose],['man',P.buildManNose]]){
+ const n=builder(THREE,mats,bDims);
+ let beams=0;
+ n.group.traverse(o=>{
+  if(o.geometry&&o.geometry.type==='BoxGeometry'&&o.geometry.parameters?.height===0.055
+     &&Math.abs(o.rotation?.z||0)>0.1)beams++;
+ });
+ assert.ok(beams===1,name+' divided-screen beam present');
+}
+console.log('PASS: vehicle parts catalogue — shaped nose/rear/roof/wheel/door/cockpit/seat/engine builds, finite bounded geometry, star badge + glazing, animation pivots, spec tyre size, 8-item showroom kit with real photos on disk, brand packs (distinct noses, cockpits, engines, rears, side markers, roof horns, black Scania dome, MAN L 13.901 m, divided screens), researched exhaust notes.');
 console.log('PASS: vehicle parts catalogue — shaped nose/rear/roof/wheel/door/cockpit/seat/engine builds, finite bounded geometry, star badge + glazing, animation pivots, spec tyre size, 8-item showroom kit with real photos on disk, brand packs (distinct noses, cockpits, engines, rears, side markers, roof horns, black Scania dome, MAN L 13.901 m), researched exhaust notes.');

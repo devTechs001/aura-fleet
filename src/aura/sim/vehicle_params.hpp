@@ -20,6 +20,20 @@ struct AudioFlavour {
     double exhaustNote{1.0}; // exhaust timbre scale (0.5 deep .. 1.5 raspy)
 };
 
+// Per-vehicle control feel (Phase 9.7): pedal press/release rates (input
+// slew limits, fraction per second) and the driver-facing thresholds. Real
+// coaches differ: a TipMatic/Opticruise 2-pedal coach snaps off the line
+// while an EBS coach builds brake pressure progressively. The bridge uses
+// the rates as its pedal slew clamps; the client mirrors them for feel.
+struct ControlFeel {
+    double throttleRateUp{2.6};    // throttle slew up (fraction/s)
+    double throttleRateDown{4.5};  // throttle release slew
+    double brakeRateUp{4.0};       // brake apply slew
+    double brakeRateDown{6.0};     // brake release slew (air dump)
+    double brakeLightOn{0.08};     // brake-lamp threshold
+    double hardBrake{0.55};        // hard-brake marker (squeal/ABS layer)
+};
+
 struct VehicleParams {
     // Chassis
     double mass{19000.0};   // kg
@@ -52,6 +66,7 @@ struct VehicleParams {
     ThermalParams thermal[2];
     DrivetrainParams drivetrain;
     AudioFlavour audio; // per-vehicle sound flavour (Phase 7.6)
+    ControlFeel controls; // per-vehicle pedal rates + thresholds (Phase 9.7)
 };
 
 // Fleet presets (GDD section 3). Truck: 4x2 rigid ~19 t, 10-speed, ~380 kW.

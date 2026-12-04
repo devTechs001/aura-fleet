@@ -455,3 +455,40 @@ rear view.
 - Scania gains the glossy black roof dome per press photos (roof brand key).
 - Certification unchanged: AFC-001 b54b4e2c / AFC-002 c27401cb / AFC-003
   1f6f0fac — all 22/22 PASS; 271/271 C++, ctest 2/2, all 14 node suites PASS.
+
+### 2026-12-04 — Slice 4: brake/throttle mechanics + sounds, divided screens, preview fix
+
+User direction: Scania/MAN divided windscreens look best; work on the brakes
+and gas sounds and mechanics (variants, press rates, thresholds — gear
+changes, braking, hand brakes, speeding, slowing down); fix the preview
+window showing no vehicles/garage.
+
+- **Per-vehicle control feel (deterministic)**: new `sim::ControlFeel` in
+  VehicleParams + optional `controls` JSON section parsed/validated in
+  vehicle_defs (rates rejected out-of-range): throttle/brake press and
+  release slew rates, brake-lamp threshold, hard-brake marker. The bridge's
+  pedal slew clamps now read the vehicle's rates — smooth progressive
+  Mercedes EBS (2.2/3.6), crisp Opticruise Scania (3.0/4.6), TipMatic MAN
+  (2.6/4.1), city bus (2.0/3.4); all other vehicles keep the tuned defaults.
+  The client catalogue mirrors the rates for input feel and per-vehicle
+  brake-lamp thresholds.
+- **Graduated handbrake**: `applyCockpitToInputs` takes speed — firm 0.70
+  park hold at a standstill, progressive 0.35→0.55 drag while creeping,
+  throttle cap unchanged; job_system passes the live speed. Tests:
+  park-vs-rolling graduation + throttle cap.
+- **New state-synthesized events** (C++ edges → AudioSys one-shots): 
+  `handbrake_ratchet` (3 pawl clicks + latch clunk), `handbrake_release`
+  (spring-brake air dump), `turbo_flutter` (blow-off AM pulse on hard lift at
+  boost, turbo flavours). Gear-shift/air-release/jake events already fired —
+  now every brake/gas edge in the ask has a sound.
+- **Divided windscreens**: Scania + MAN noses get the two-piece screen —
+  division beam + upper pane (per the brand front references), both wired
+  into the parts tests.
+- **Preview window fix**: the Arena preview loads only while the server is
+  running (sandbox restores kill processes — restart each session); and the
+  boot now builds a **depot arrival** at the scenario spawn: heavy service
+  garage + the three manufactured coaches parked on a pad (brand display
+  builders), so vehicles + garage are visible the moment the preview opens.
+- Tests: 273/273 C++ (2 new: graduated handbrake, control-feel variants);
+  ctest 2/2; all 14 node suites PASS; certifications AFC-001/002/003 22/22
+  with hashes unchanged (9456ebe7… / 06ff81fe… / 3c4295ad…).
