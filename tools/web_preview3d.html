@@ -3945,16 +3945,24 @@ function buildVehicle(rig, paint, cls) {
         spear.position.set(sideCx, 0.36 + skirtH + 0.02, s * (W * 0.502));
         bodyRoot.add(spear);
       }
-      // Roof dome + climate pod + service hatches (parts module).
-      const roof = AuraVehicleParts.buildRoofModule(THREE, partMats, { L, W, H });
+      // Roof dome + climate pod + service hatches (parts module); Scania
+      // carries the glossy black dome per the brand references.
+      const roof = AuraVehicleParts.buildRoofModule(THREE, partMats, { L, W, H },
+        casing === 'scania_touring' ? 'scania' : casing === 'man_lions_coach' ? 'man' : 'mercedes');
       bodyRoot.add(roof.group);
-      // Front fascia module — the BRAND's own mask (star grille / Scania black
-      // mask + DRL blades / MAN ribbed grille + A-pillar wings).
-      const nose = pack.nose(THREE, partMats, { L, W, H });
-      bodyRoot.add(nose.group);
-      for (const wp of nose.wipers) vehParts.wipers.push(wp);
-      // Rear module (tail lamps, engine louvres, valance).
-      const rear = AuraVehicleParts.buildRearModule(THREE, partMats, { L, W, H });
+      // Exterior decorative lighting: amber side markers along the skirt
+      // edges (lit), and the twin roof air-horn trumpets on the Scania.
+      const markers = AuraVehicleParts.buildSideMarkers(THREE, partMats, { L, W, H });
+      bodyRoot.add(markers.group);
+      if (casing === 'scania_touring') {
+        const horns = AuraVehicleParts.buildRoofHorns(THREE, partMats);
+        horns.group.position.set(L / 2 - 1.2, H + 0.14, 0);
+        bodyRoot.add(horns.group);
+      }
+      // Rear module — the BRAND's own tail (Scania LED blades / MAN chrome
+      // band + corner clusters / Mercedes louvres).
+      const rear = AuraVehicleParts.buildRearModule(THREE, partMats, { L, W, H },
+        casing === 'scania_touring' ? 'scania' : casing === 'man_lions_coach' ? 'man' : 'mercedes');
       bodyRoot.add(rear.group);
       // Wheel-arch flares + REAL underbody, both anchored to the rig wheels
       // (tag axle 1.35 m behind the drive axle per the researched spec).
@@ -5044,15 +5052,16 @@ function update(stateNow, pose, dt) {
         .add(new THREE.Vector3(0, 0.62, 0)));
     camera.fov = 56;
   } else if (camMode === 'chase') {
-    const backDist = stateNow.class === 'car' ? 8.8 : (rig.hgt > 3.9 ? 17.2 : 15.5);
-    const upH = stateNow.class === 'car' ? 3.2 : (rig.hgt > 3.9 ? 7.4 : 6.4);
+    const longCoach = rig.len > 13.5;
+    const backDist = stateNow.class === 'car' ? 8.8 : (longCoach ? 18.6 : (rig.hgt > 3.9 ? 17.2 : 15.5));
+    const upH = stateNow.class === 'car' ? 3.2 : (longCoach ? 7.8 : (rig.hgt > 3.9 ? 7.4 : 6.4));
     const desired = busPos.clone().addScaledVector(fwd, -backDist)
         .add(new THREE.Vector3(0, upH + stateNow.cam.fov * 0.05, 0));
     if (!chasePos || chasePos.distanceTo(desired) > 35) chasePos = desired.clone();
     chasePos.lerp(desired, 1 - Math.exp(-7.5 * dt));
     camera.position.copy(chasePos);
     camera.lookAt(busPos.clone().addScaledVector(fwd, 5.5).add(new THREE.Vector3(0, rig.hgt * 0.50, 0)));
-    camera.fov = 58 + stateNow.cam.fov;
+    camera.fov = (longCoach ? 54 : 58) + stateNow.cam.fov;
   } else if (camMode === 'cabin') {
     const isPassenger = stateNow.class === 'coach' || stateNow.class === 'bus';
     if (isPassenger) {

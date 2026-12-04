@@ -144,7 +144,7 @@
     {
       "id": "man_lions_coach",
       "productionOrder": 3,
-      "model": "MAN Lion's Coach C R08 (3-axle)",
+      "model": "MAN Lion's Coach L R08 (3-axle)",
       "axleLayout": "6x2",
       "engine": {
         "model": "MAN D2676 LOH Common Rail (Euro VI, HVO-capable)",
@@ -160,7 +160,7 @@
         "speeds": 12
       },
       "chassis": {
-        "lengthM": 13.361,
+        "lengthM": 13.901,
         "widthM": 2.55,
         "heightM": 3.87,
         "wheelbaseFrontDriveM": 0,

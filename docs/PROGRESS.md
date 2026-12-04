@@ -431,3 +431,27 @@ connectivity**; one piece at a time; research widely; docs after each phase.
   cockpits/engines/underbody/display coaches, exhaust-note ordering, brand
   photos on disk, pads + tools); all 14 node suites PASS; 271/271 C++;
   ctest 2/2; manufacture 22/22 per coach.
+
+### 2026-12-04 — Slice 3: brand rears, decorative lights, bigger real sizes
+
+User direction: buses bigger in size (better look/feel); every part built at
+the right coordinates from the researched real vehicles including the company
+outer designs — horns, outer decorative lights/animations/effects; fix the
+rear view.
+
+- **Rear view fixed**: `buildRearModule(THREE, mats, dims, brand)` — Scania
+  full-width darkened glass + LED tail blades + dark lower mask; MAN curved
+  glass with curtain rails + chrome band + corner clusters + engine slats;
+  Mercedes louvred tail + amber indicators; shared valance + plate recess.
+  6 new rear-view references collected (3 per brand).
+- **Outer decorative lights/effects**: amber side-marker lamps along both
+  skirt edges (`buildSideMarkers`, 14 lamps); Scania's twin chrome roof
+  air-horn trumpets (`buildRoofHorns`) — the per-brand horn *sounds* already
+  existed (`hornStyle` per rig + N-key styles), the hardware is now visible.
+- **Bigger (real)**: MAN rig → the real L-variant 13.901 m (source: Bus &
+  Coach Buyer launch review) with panels re-spanned; reference spec + vehicle
+  README updated; Scania already 13.7 m real; chase camera pulls back
+  (18.6 m / 7.8 m / 54° fov) on 13.5 m+ coaches.
+- Scania gains the glossy black roof dome per press photos (roof brand key).
+- Certification unchanged: AFC-001 b54b4e2c / AFC-002 c27401cb / AFC-003
+  1f6f0fac — all 22/22 PASS; 271/271 C++, ctest 2/2, all 14 node suites PASS.

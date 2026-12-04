@@ -71,3 +71,29 @@ cision & scania.com; MAN media library & dealer listings; magyarbusz article
 photos). Licences NOT verified; geometry built from them is original art —
 no OEM meshes/logos copied (wordmarks/lion/star are generic stand-ins).
 See `assets/reference_blueprints/parts/README.md` policy.
+
+## Slice-3 addendum (2026-12-04): rears, decorative lighting, MAN L length
+
+- **Rear designs** (grounded in new rear-view references
+  `scania-touring-rear-tail-li-{1..3}.jpg` (Scania press/newsroom) and
+  `man-lions-coach-rear-tail-li-{1..3}.jpg` (Wikimedia Commons R07/L photos)):
+  - Scania Touring: full-width **darkened glass band**, slim **horizontal LED
+    tail blades** across the corners, dark lower mask, wordmark bar,
+    **glossy black roof dome** continuing over the tail (press photos),
+    amber side markers low on the skirt.
+  - MAN Lion's Coach: **large curved rear glass with curtain rails**, MAN bar
+    high centre, **chrome trim band above the tail lamps**, large corner
+    clusters (amber/red/clear segments), horizontal engine slats flanking the
+    plate, dark valance.
+  - Mercedes keeps the louvred tail (unchanged) + amber indicator segments.
+- **Decorative exterior lighting/effects**: amber side-marker lamps along both
+  skirt edges (always-lit emissive, as in the photos), Scania's twin
+  pneumatic **roof air-horn trumpets** (chrome) visible at the roof front —
+  the *sounds* were already per-brand (`hornStyle` rigs + selectable N-key
+  styles); now the horn hardware is visible where the brand mounts it.
+- **Bigger buses (real lengths)**: MAN moves from the C variant (13.361 m) to
+  the real **L variant 13.901 m** — per the Bus & Coach Buyer launch review
+  ("13.361m and 13.901m options on three axles"); rig shell + reference spec
+  updated consistently; Scania already at its real 13.7 m; Tourismo at its
+  real 13.115 m. Chase camera pulls back to 18.6 m / 7.8 m up with a 54° fov
+  on 13.5 m+ coaches so the bigger bodies read as bigger.

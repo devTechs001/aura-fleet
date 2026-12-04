@@ -164,7 +164,7 @@
       "cabinFlavour": "executive_blue",
       "dashFlavour": "modern_blue_mfd",
       "shell": {
-        "length": 13.36,
+        "length": 13.901,
         "width": 2.55,
         "height": 3.87,
         "casing": "man_lions_coach",
@@ -191,9 +191,9 @@
         {
           "kind": "panel",
           "name": "roof_panel",
-          "x": 6.1,
+          "x": 6.2,
           "y": 0.0,
-          "w": 12.2,
+          "w": 12.3,
           "h": 2.55,
           "attach": "welded",
           "material": "painted"
@@ -201,9 +201,9 @@
         {
           "kind": "panel",
           "name": "skirt_left",
-          "x": 6.1,
+          "x": 5.95,
           "y": 1.29,
-          "w": 11.2,
+          "w": 11.7,
           "h": 0.5,
           "attach": "bolted",
           "material": "painted"
@@ -211,9 +211,9 @@
         {
           "kind": "panel",
           "name": "skirt_right",
-          "x": 6.1,
+          "x": 5.95,
           "y": -1.29,
-          "w": 11.2,
+          "w": 11.7,
           "h": 0.5,
           "attach": "bolted",
           "material": "painted"
@@ -221,9 +221,9 @@
         {
           "kind": "panel",
           "name": "engine_hatch_rear",
-          "x": 0.9,
+          "x": 0.95,
           "y": 0.0,
-          "w": 1.6,
+          "w": 1.7,
           "h": 2.2,
           "attach": "latched",
           "material": "alu_polished"

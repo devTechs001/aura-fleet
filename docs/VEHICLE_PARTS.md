@@ -45,6 +45,21 @@ an **inspection pit with real tools** (trolley jack, 4 axle stands, creeper,
 toolbox with lid, drop light) for underbody work. The `/workshop` UI grows a
 BRAND SHOWCASE section (focus camera + caption + brand photo per pad).
 
+## Brand rears + decorative lighting + bigger sizes (slice 3)
+
+- **Rear view fixed**: each coach's tail is now its own (`buildRearModule`
+  brand key): Scania — full-width darkened glass band, slim LED tail blades,
+  dark lower mask; MAN — curved glass with curtain rails, chrome trim band,
+  big corner clusters, engine slats; Mercedes — louvred tail. All share the
+  brake-light emissive (they light with the brakes) and amber indicators.
+- **Outer decorative lights**: amber side-marker lamps along both skirt edges;
+  Scania's twin chrome roof air-horn trumpets (its `hornStyle` sound was
+  already the Scania twin-pneumatic — now the hardware is visible).
+- **Scania black roof dome** (glossy, per press photos) via the roof brand key.
+- **Bigger, real**: MAN Lion's Coach L at the real **13.901 m** (rig + spec +
+  docs consistent), Scania at 13.7 m, Tourismo at 13.115 m; the chase camera
+  pulls back (18.6 m, 7.8 m up, 54° fov) so the longer coaches read big.
+
 ## The original Tourismo per-part upgrade (slice 1)
 
 `tools/web_preview3d.html` previously assembled the coach from a skirt box +
