@@ -1651,15 +1651,36 @@ void handle(int fd, const std::string& req) {
         std::string fname = route.substr(12);
         const std::size_t q = fname.find('?');
         if (q != std::string::npos) fname.resize(q);
-        bool safe = !fname.empty() && fname.find("..") == std::string::npos &&
-                    fname.find('/') == std::string::npos;
+        // Parts catalogue images may live one directory deep
+        // (parts/<vehicle>/<file>); deeper nesting and traversal stay blocked.
+        std::string rel;
+        bool safe = !fname.empty() && fname.find("..") == std::string::npos;
+        if (safe && fname.rfind("parts/", 0) == 0) {
+            const std::size_t slash = fname.find('/', 6);
+            if (slash != std::string::npos &&
+                fname.find('/', slash + 1) == std::string::npos) {
+                rel = "assets/reference_blueprints/" + fname;
+                fname = fname.substr(slash + 1);
+            } else {
+                safe = false;
+            }
+        } else if (safe && fname.find('/') == std::string::npos) {
+            rel = "assets/reference_blueprints/" + fname;
+        } else {
+            safe = false;
+        }
         const bool jpg = fname.size() > 4 && fname.substr(fname.size() - 4) == ".jpg";
+        const bool png = fname.size() > 4 && fname.substr(fname.size() - 4) == ".png";
         const bool webp = fname.size() > 5 && fname.substr(fname.size() - 5) == ".webp";
-        if (safe && (jpg || webp)) {
-            payload = readFileOr("assets/reference_blueprints/" + fname, "");
-            if (!payload.empty()) type = webp ? "image/webp" : "image/jpeg";
+        if (safe && !rel.empty() && (jpg || png || webp)) {
+            payload = readFileOr(rel, "");
+            if (!payload.empty())
+                type = png ? "image/png" : (webp ? "image/webp" : "image/jpeg");
         }
         if (payload.empty()) payload = "{\"err\":\"not found\"}";
+    } else if (route == "/vehicle-parts.js") {
+        payload = readFileOr("tools/vehicle_parts.js", "");
+        type = "application/javascript";
     } else if (route.rfind("/cockpit", 0) == 0) {
         std::lock_guard<std::mutex> lock(g.mtx);
         double pressure = 1.0;

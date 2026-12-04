@@ -357,3 +357,36 @@ executive summary._
   flow (runs where a browser is provisioned).
 - Full scope: `docs/MANUFACTURING.md`; research + sources:
   `docs/research/vehicle_manufacturing_research.md`.
+
+### 2026-12-04 — Real per-part vehicle geometry + garage showrooms
+
+User clarification: "manufacture a real vehicle" means the **real look/feel,
+not boxes** — every part as for real buses (engine, frameworks, tyres,
+screens, steering, dynamic doors that open, cockpit, dashboards,
+bonnets/headlight housings, headlights, front fascia, side mirrors, driver's
+deck, internal lighting, passenger seats, rolling system), built **using the
+real images — some in the workspace, some found online**; the garage also gets
+**real-stuff showcase rooms**; research + assets first; then physics + a
+sound system that is procedural rather than scripted; Mercedes first.
+
+- **Assets**: 13 per-part reference photos collected to
+  `assets/reference_blueprints/parts/mercedes_tourismo/` (front fascia ×3
+  incl. the official Daimler press photo, cockpit ×2, OM 470 engine ×2,
+  saloon ×2, 295/80 R 22.5 wheel ×2, rear lamps ×2) + sourced manifest
+  (`parts/README.md`).
+- **Parts catalogue** `tools/vehicle_parts.js`: shaped builders — front nose
+  (raked one-piece windscreen, chrome-bar grille + 3-D star, twin projector
+  headlamps, animated wipers), rear module (tail lamps, engine louvres), roof
+  dome, spec wheel (1.0435 m), dynamic plug door, cockpit (two-spoke wheel,
+  digital cluster, angled display), seat, OM 470 engine, cooling pack,
+  headlamp module, 8-item showroom kit.
+- **/drive**: Tourismo branch assembles from the same builders (skirt +
+  pillars + spears, rig-derived wheel-arch flares, 55-seat saloon); generic
+  windscreen/lamp boxes guarded off; other 23 vehicles unchanged.
+- **Showrooms**: hall west of the training bay — 8 rotating plinths with the
+  real parts next to their reference photos; `/blueprints/parts/<vehicle>/<file>`
+  + `/vehicle-parts.js` routes (traversal-blocked); `/workshop` panel.
+- **Tests**: new `tests/vehicle_parts_tests.js`; yard tests extended; all
+  `tests/*.js` PASS; 271/271 C++; ctest 2/2; AFC-001 re-run 22/22 PASS,
+  `coach` 0–80 km/h 20.05 s.
+- Scope/status: `docs/VEHICLE_PARTS.md`; roadmap Phase 9.6.

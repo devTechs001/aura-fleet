@@ -536,6 +536,7 @@
 <script src="/nairobi-detail.js"></script>
 <script src="/city-lighting.js"></script>
 <script src="/tree-mesh.js"></script>
+<script src="/vehicle-parts.js"></script>
 <script>window.THREE || document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"><\\/script>');</script>
 <div id="err" style="position:fixed;top:60px;left:50%;transform:translateX(-50%);
     color:#ff8a8a;font-size:12px;z-index:99;max-width:70vw"></div>
@@ -3352,6 +3353,11 @@ function buildVehicle(rig, paint, cls) {
     color: 0xf8fafc, emissive: 0x000000, roughness: 0.2 });
   const lampMatB = new THREE.MeshStandardMaterial({
     color: 0x7f1d1d, emissive: 0x000000, roughness: 0.3 });
+  // Real-parts catalogue materials (vehicle_parts.js): shared with the garage
+  // showrooms; head/brake lamp materials stay shared with the lights-on system.
+  const partMats = (typeof AuraVehicleParts !== 'undefined')
+    ? AuraVehicleParts.makeMaterials(THREE, { paint: bodyCol.getHex(), headMat: lampMatH, brakeMat: lampB })
+    : null;
 
   const parts = (rig.parts && rig.parts.length) ? rig.parts : [
     { k: 'wheel', n: 'wheel_front_left', x: L - 1.9, y: W * 0.41, w: 0.28 },
@@ -3898,6 +3904,72 @@ function buildVehicle(rig, paint, cls) {
       hvac.position.set(-1.2, H + 0.08, 0);
       bodyRoot.add(hvac);
       buildPassengerSaloon(bodyRoot, cabinFlavour, L, W, H, 0.54, vehParts);
+    } else if (casing === 'mercedes_tourismo' || casing === 'touring_coach') {
+      // REAL per-part Tourismo assembly (vehicle_parts.js — the same builders
+      // the garage showrooms display): shaped nose, roof dome and rear module
+      // replace the box shell; the side band keeps the livery wrap.
+      const noseLen = 2.15, rearLen = 1.0;
+      const sideLen = L - noseLen - rearLen;
+      const sideCx = (L / 2 - noseLen + -L / 2 + rearLen) / 2;
+      const skirtH = H * 0.53;
+      const lowerSkirt = new THREE.Mesh(
+          new THREE.BoxGeometry(sideLen, skirtH, W),
+          [bodyMat, bodyMat, bodyMat, darkMat, sideWrapMat, sideWrapMat]);
+      lowerSkirt.position.set(sideCx, 0.36 + skirtH * 0.5, 0);
+      bodyRoot.add(lowerSkirt);
+      const winBandH = H * 0.33;
+      const winBand = new THREE.Mesh(
+          new THREE.BoxGeometry(sideLen * 0.985, winBandH, W * 0.988), saloonGlassMat);
+      winBand.position.set(sideCx, 0.36 + skirtH + winBandH * 0.5, 0);
+      bodyRoot.add(winBand);
+      // Window pillars along the side band (T-quality glazing, not one strip).
+      const nPillars = Math.floor(sideLen / 1.32);
+      for (let pi = 0; pi <= nPillars; pi++) {
+        const px = sideCx - sideLen * 0.5 + pi * (sideLen / nPillars);
+        for (const s of [-1, 1]) {
+          const pil = new THREE.Mesh(new THREE.BoxGeometry(0.075, winBandH + 0.03, W * 0.995 - W * 0.988), bodyMat);
+          pil.position.set(px, 0.36 + skirtH + winBandH * 0.5, s * (W * 0.4935));
+          bodyRoot.add(pil);
+        }
+      }
+      // Chrome beltline spears along the shoulder.
+      for (const s of [-1, 1]) {
+        const spear = new THREE.Mesh(new THREE.BoxGeometry(sideLen, 0.075, 0.02), chromeMat);
+        spear.position.set(sideCx, 0.36 + skirtH + 0.02, s * (W * 0.502));
+        bodyRoot.add(spear);
+      }
+      // Roof dome + climate pod + service hatches (parts module).
+      const roof = AuraVehicleParts.buildRoofModule(THREE, partMats, { L, W, H });
+      bodyRoot.add(roof.group);
+      // Front fascia module (windscreen, grille + star, headlamps, bumper).
+      const nose = AuraVehicleParts.buildFrontNose(THREE, partMats, { L, W, H });
+      bodyRoot.add(nose.group);
+      for (const wp of nose.wipers) vehParts.wipers.push(wp);
+      // Rear module (tail lamps, engine louvres, valance).
+      const rear = AuraVehicleParts.buildRearModule(THREE, partMats, { L, W, H });
+      bodyRoot.add(rear.group);
+      // Wheel-arch flares over the axles (positions from the rig wheel parts;
+      // the tag axle sits 1.35 m ahead... behind the drive axle per the spec).
+      {
+        let wxFront = null, wxRear = null;
+        for (const p of parts) {
+          if (p.k !== 'wheel') continue;
+          if (wxFront === null || p.x > wxFront) wxFront = p.x;
+          if (wxRear === null || p.x < wxRear) wxRear = p.x;
+        }
+        const archXs = [wxFront, wxRear, wxRear - 1.35]
+          .filter(v => v !== null).map(v => dx(v));
+        for (const ax of archXs) {
+          for (const s of [-1, 1]) {
+            const arch = new THREE.Mesh(
+              new THREE.TorusGeometry(wheelR + 0.10, 0.045, 8, 16, Math.PI), darkMat);
+            arch.position.set(ax, wheelR + 0.06, s * (W / 2 - 0.02));
+            arch.rotation.y = Math.PI / 2;
+            bodyRoot.add(arch);
+          }
+        }
+      }
+      buildPassengerSaloon(bodyRoot, cabinFlavour, L, W, H, 0.36 + skirtH - 0.34, vehParts);
     } else {
       const skirtH = casing === 'city_transit' ? H * 0.46 : H * 0.53;
       const lowerSkirt = new THREE.Mesh(
@@ -4065,6 +4137,10 @@ function buildVehicle(rig, paint, cls) {
     if (p.k === 'wheel') continue;
     const z = -p.y;
     const x = dx(p.x);
+    // The Tourismo nose module builds the real one-piece windscreen + wipers;
+    // the generic flat screen would z-fight inside it.
+    if (p.k === 'windscreen' && partMats &&
+        (casing === 'mercedes_tourismo' || casing === 'touring_coach')) continue;
     if (p.k === 'door') {
       const doorH = isCar ? 0.82 : (casing === 'crane_mobile' ? 1.45 : 2.05);
       const doorY = isCar ? 0.78 : (casing === 'crane_mobile' ? 1.45 : 1.48);
@@ -4166,7 +4242,8 @@ function buildVehicle(rig, paint, cls) {
     pmF.rotation.y = Math.PI / 2;
     bodyRoot.add(pmF);
   }
-  if (casing !== 'retro_classic') {
+  if (casing !== 'retro_classic' && !(partMats &&
+      (casing === 'mercedes_tourismo' || casing === 'touring_coach'))) {
     for (const s of [-1, 1]) {
       const hy = isCar ? (isSuv ? 0.84 : 0.62) : (isCoach ? 0.86 : 0.96);
       const hl = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.18, 0.40), lampMatH);
@@ -4175,6 +4252,7 @@ function buildVehicle(rig, paint, cls) {
     }
   }
   for (const s of [-1, 1]) {
+    if (partMats && (casing === 'mercedes_tourismo' || casing === 'touring_coach')) break;
     const bl = new THREE.Mesh(new THREE.BoxGeometry(0.10, isFastback ? 0.10 : 0.18, isFastback ? 0.56 : 0.40), lampMatB);
     bl.position.set(-L / 2 + 0.02, isCar ? (isSuv ? 0.92 : 0.68) : 0.88, s * (W / 2 - 0.34));
     bodyRoot.add(bl);
