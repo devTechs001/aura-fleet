@@ -417,6 +417,11 @@ photos**, and the garage gains **showrooms** for the real stuff.
   JSON, deterministic), graduated handbrake (park hold vs rolling drag),
   handbrake/turbo-flutter synthesized events, divided Scania/MAN windscreens,
   depot arrival at spawn (garage + parked coaches visible in the preview)
+- [x] Slice 5: Nairobi coach terminal at the spawn (Green-Park-modelled:
+  bays + sheds + hall + info screen + garden beds + solar masts + boom
+  barrier + boda/taxi rank, brand coaches nose-in) with the construction
+  manual (docs/BUS_TERMINAL.md); self-healing preview boot
+  (tools/run_preview.sh)
 - [ ] Steering close-up / internal-lighting / door / screen reference
   expansion; remaining casings (volvo_9900, double-decker); browser-visual
   pass when a browser is provisioned
