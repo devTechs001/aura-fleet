@@ -1345,7 +1345,9 @@ void handle(int fd, const std::string& req) {
         const bool atlasStart = route == "/" && startView && std::string(startView) == "atlas";
         const bool citiesStart = route == "/" && startView && std::string(startView) == "cities";
         const bool regionsStart = route == "/" && startView && std::string(startView) == "regions";
-        payload = regionsStart ? readFileOr("tools/regional_explorer.html", "Regional viewer missing") :
+        const bool roadLabStart = route == "/" && startView && std::string(startView) == "road-lab";
+        payload = roadLabStart ? readFileOr("tools/road_lab.html", "Road material studio missing") :
+            regionsStart ? readFileOr("tools/regional_explorer.html", "Regional viewer missing") :
             citiesStart ? readFileOr("tools/city_network.html", "City viewer missing") :
             atlasStart ? readFileOr("tools/kenya_atlas.html", "Atlas viewer missing") :
             readFileOr("tools/web_preview3d.html", g.html3d);
@@ -1436,6 +1438,15 @@ void handle(int fd, const std::string& req) {
     } else if (route.rfind("/2d", 0) == 0) {
         payload = g.html2d;
         type = "text/html; charset=utf-8";
+    } else if (route == "/road-lab" || route == "/road-lab/") {
+        payload = readFileOr("tools/road_lab.html", "");
+        type = "text/html; charset=utf-8";
+    } else if (route == "/road-material-guide") {
+        payload = readFileOr("docs/research/road_materials_and_access.md", "");
+        type = "text/plain; charset=utf-8";
+    } else if (route == "/road-surface.js") {
+        payload = readFileOr("tools/road_surface.js", "");
+        type = "application/javascript";
     } else if (route == "/solar-lighting.js") {
         payload = readFileOr("tools/solar_lighting.js", "");
         type = "application/javascript";

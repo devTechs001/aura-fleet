@@ -264,3 +264,10 @@ docs/               GDD, research, architecture, roadmap
 ```
 
 CI (GitHub Actions) builds, runs the test suite, and verifies replay determinism on every push.
+
+### Road material studio
+
+Open `/road-lab` on `aura_web_preview` to compare dry/wet road materials and
+grazing light. `AURA_START_VIEW=road-lab` opens the studio first; `/drive` retains
+the game. This is a synthetic appearance study, not a surveyed road or new
+network. [Research, implementation and source-map/access limits](docs/research/road_materials_and_access.md).
