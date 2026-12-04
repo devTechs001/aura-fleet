@@ -1343,9 +1343,35 @@ void handle(int fd, const std::string& req) {
     if (route == "/" || route == "/drive" || route.rfind("/index", 0) == 0) {
         const char* startView = std::getenv("AURA_START_VIEW");
         const bool atlasStart = route == "/" && startView && std::string(startView) == "atlas";
-        payload = atlasStart ? readFileOr("tools/kenya_atlas.html", "Atlas viewer missing") :
+        const bool citiesStart = route == "/" && startView && std::string(startView) == "cities";
+        payload = citiesStart ? readFileOr("tools/city_network.html", "City viewer missing") :
+            atlasStart ? readFileOr("tools/kenya_atlas.html", "Atlas viewer missing") :
             readFileOr("tools/web_preview3d.html", g.html3d);
         type = "text/html; charset=utf-8";
+    } else if (route == "/cities" || route == "/cities/") {
+        payload = readFileOr("tools/city_network.html", "City viewer missing");
+        type = "text/html; charset=utf-8";
+    } else if (route == "/cities.js" || route == "/city-core.js") {
+        payload = readFileOr(route == "/cities.js" ? "tools/city_network.js" : "tools/city_network_core.js", "");
+        type = "application/javascript";
+    } else if (route == "/cities.css") {
+        payload = readFileOr("tools/city_network.css", "");
+        type = "text/css; charset=utf-8";
+    } else if (route == "/city-guide") {
+        payload = readFileOr("docs/KENYA_CITY_CONSTRUCTION.md", "City guide missing");
+        type = "text/plain; charset=utf-8";
+    } else if (route.rfind("/city-data/", 0) == 0) {
+        const std::string name = route.substr(11);
+        const bool safe = name.size() > 5 && name.size() < 90 &&
+            name.substr(name.size()-5) == ".json" &&
+            std::all_of(name.begin(), name.end()-5, [](unsigned char c) {
+                return (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '-';
+            });
+        const char* configured = std::getenv("AURA_CITY_DIR");
+        const std::string directory = configured && *configured ? configured : "data/generated/city_network";
+        payload = safe ? readFileOr(directory + "/" + name,
+            "{\"error\":\"City data missing. Run acquisitions, then python3 tools/build_city_network.py\"}") :
+            "{\"error\":\"Invalid city file name\"}";
     } else if (route == "/atlas" || route == "/atlas/") {
         payload = readFileOr("tools/kenya_atlas.html", "Atlas viewer missing");
         type = "text/html; charset=utf-8";

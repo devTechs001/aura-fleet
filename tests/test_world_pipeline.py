@@ -157,7 +157,7 @@ class WorldPipelineTests(unittest.TestCase):
 
     def test_build_plan_bounds_and_honesty(self):
         plan = json.loads((ROOT / 'data/worlds/kenya_build_plan.json').read_text())
-        self.assertEqual(plan['sourceExtractStatus'], 'partial-nairobi-mirror-acquired; complete-reviewed-extracts-pending')
+        self.assertEqual(plan['sourceExtractStatus'], 'partial-nairobi-and-mombasa-mirrors-acquired; reviewed-complete-extracts-pending')
         self.assertEqual(plan['trafficSide'], 'left')
         for cell in plan['cells'][:2]:
             west, south, east, north = cell['bboxWsen']
