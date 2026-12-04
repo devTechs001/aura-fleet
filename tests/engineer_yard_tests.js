@@ -51,6 +51,18 @@ assert.equal(yard.tourismoFrameStudy.group.parent,yard.group,'separate inspectab
 assert.deepEqual(yard.tourismoFrameStudy.group.position.toArray(),[42,0,-26]);
 assert.equal(yard.tourismoFrameStudy.sections.length,3);
 assert.equal(yard.tourismoFrameStudy.group.userData.visualOnly,true);
+assert.ok(yard.tourismoFloorStudy,'Mercedes floor datum sample available in workshop');
+assert.equal(yard.tourismoFloorStudy.group.parent,yard.group,'separate from frame and production assembly');
+assert.deepEqual(yard.tourismoFloorStudy.group.position.toArray(),[42,0,-35]);
+assert.equal(yard.tourismoFloorStudy.group.userData.visualOnly,true);
+assert.equal(yard.tourismoFloorStudy.aisleY,1.37);
+assert.equal(yard.tourismoFloorStudy.platformRise,0.15);
+const workshopHtml=fs.readFileSync(path.join(__dirname,'../tools/engineer_yard.html'),'utf8');
+assert.match(workshopHtml,/<button id="inspectFloor">/,'floor inspection control exists');
+assert.match(workshopHtml,/el\('inspectFloor'\)\.onclick=/,'floor inspection handler exists');
+for(const script of workshopHtml.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)){
+ if(script[1].trim())new (require('node:vm').Script)(script[1]);
+}
 
 // Showroom hall: 8 real-part plinths + reference-photo panels.
 assert.ok(yard.showroom,'showroom hall built');

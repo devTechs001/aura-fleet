@@ -1307,6 +1307,29 @@
     return {group, sections, floorY};
   }
 
+  // A short, isolated cross-section study, not a floor cut pattern or a
+  // structural component. Only the two top-surface elevations are sourced;
+  // length, widths, slab thickness and material are visualization choices.
+  // Road is y=0; the workshop puts the sample on a separate display support.
+  function buildTourismoFloorStudy(THREE, mats) {
+    const group = new THREE.Group();
+    group.name = 'Mercedes M/3 illustrative aisle and platforms';
+    group.userData = {type:'tourismoFloorStudy', visualOnly:true};
+    const aisleY = 1.370, platformRise = 0.150;
+    function slab(name, xSize, ySize, zSize, y, z, mat) {
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(xSize, ySize, zSize), mat);
+      mesh.position.set(0, y, z);
+      mesh.userData = {type:name, visualOnly:true};
+      group.add(mesh);
+      return mesh;
+    }
+    // Finite sample lengths/widths are arbitrary, not a measured floor plan.
+    const aisle = slab('tourismoAisleSample', 2, 0.04, 0.65, aisleY - 0.02, 0, mats.engineAlu);
+    const platforms = [-1,1].map(sign => slab('tourismoPlatformSample', 2, platformRise, 0.65,
+      aisleY + platformRise/2, sign * 0.65, mats.seatFabric));
+    return {group, aisle, platforms, aisleY, platformRise};
+  }
+
   // Published M/3 axle positions in vehicle-centred coordinates (+x forward).
   // Overhang / wheelbase values: 2.890 m / 6.090 m / 1.350 m.
   function tourismoAxlePositions(L) {
@@ -1456,6 +1479,7 @@
     buildD2676,
     buildUnderbody,
     buildTourismoFrameStudy,
+    buildTourismoFloorStudy,
     tourismoAxlePositions,
     buildBrandDisplayCoach,
     buildTourismoSideDetail,

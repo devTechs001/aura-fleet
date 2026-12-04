@@ -22,6 +22,14 @@ tolerances, load ratings, or a production process. For manufacturing or
 safety-critical designs, obtain authorised OEM drawings, specifications and
 applicable standards; do not infer them from these references.
 
+## Recent coach references
+
+References 36–47 include user-supplied coach photos, a game screenshot and
+livery layouts. See the [coach reference index](coach_refs_2026-12-04.md) and
+[styling and chassis analysis](../../docs/research/user_coach_references_2026-12-04.md)
+for image links, duplicate mapping, rights limitations and technical context.
+These are also available in the preview's Coach category.
+
 ## Blueprint Index
 
 | File | Machine / Environment Blueprint | Mechanical & Environmental Specifications Extracted |
