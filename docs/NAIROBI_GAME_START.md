@@ -40,7 +40,8 @@ AURA_WORLD=kenya_training_loop ./build/aura_web_preview
   (~892 m), Moi Avenue (~442 m). These are directed exact-node graph studies,
   not approved turns, scheduled services or legal navigation instructions.
 - Traffic and autopilot start **off** in the source scene. Buildings retain source
-  footprint prisms; facade appearance remains generic. There is no invented CBD
+  footprints; most facades remain generic, with source-bound architectural detail
+  for KICC and Teleposta (see the follow-up below). There is no invented CBD
   mountain, forest, DEM, or fabricated road to distant cities.
 - Nairobi–Mombasa and Nairobi–Nakuru remain **future corridor studies** in
   `/cities`; gaps stay gaps. See `KENYA_CITY_CONSTRUCTION.md`.
@@ -111,3 +112,13 @@ See `NAIROBI_SOURCE_DRAFT.md` for provenance and remaining limitations.
 
 These checks do not certify current roads, legal turns, all source topology,
 factory access or complete real-world road construction.
+
+## Source-bound architecture and public-realm follow-up
+
+See [Nairobi engineering handoff](NAIROBI_ENGINEERING_BRIEF.md): Industrial Area /
+Enterprise Road is now the recommended manufacturing district for planning,
+with exact parcel/access still unresolved. The default game adds source footways,
+green polygons and limited explicit-lane study paint, plus KICC tower/Amphitheatre
+and Teleposta source-part architecture. Recompile the acquired draft to enable
+this metadata. Thika Superhighway remains a researched acquisition target, not
+a fabricated driveable extension.

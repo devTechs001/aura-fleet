@@ -241,10 +241,13 @@
 <div id="gl"></div>
 <a id="sourceCredit" href="/survey" style="display:none;position:fixed;bottom:8px;left:50%;transform:translateX(-50%);z-index:12;background:#102027e8;padding:7px 12px;border-radius:4px;color:#a7dacd;font-size:10px;max-width:72%;text-align:center">Source draft · inspect provenance</a>
 
-<div id="routeStudy" style="display:none;position:fixed;top:65px;left:12px;z-index:12;background:#102027ed;padding:12px;border-radius:6px;color:#def2ec;font-size:11px;max-width:290px">
+<div id="routeStudy" style="display:none;position:fixed;top:65px;left:12px;z-index:12;background:#102027ed;padding:12px;border-radius:6px;color:#def2ec;font-size:11px;max-width:290px;max-height:calc(100vh - 160px);overflow:auto">
   <b id="routeTitle"></b><p id="routeStart"></p>
   <label>Source-connected study <select id="routeSelect" style="max-width:270px"><option value="">No overlay</option></select></label>
-  <p id="routeNotice" style="color:#edc387"></p><a href="/cities" style="color:#80dfc6">Cities &amp; future corridor studies ↗</a>
+  <p id="routeNotice" style="color:#edc387"></p>
+  <label id="landmarkControls" style="display:none">Architecture view <select id="landmarkSelect"><option value="">Driving view</option></select></label>
+  <p id="manufacturingDistrict" style="display:none"></p>
+  <a href="/nairobi-engineering" target="_blank" rel="noopener" style="color:#80dfc6">Manufacturing &amp; road engineering brief ↗</a><br><a href="/cities" style="color:#80dfc6">Cities &amp; future corridor studies ↗</a>
 </div>
 <div id="start"><div class="card">
   <h1>
@@ -523,6 +526,7 @@
 <script src="/road-surface.js"></script>
 <script src="/terrain-nature.js"></script>
 <script src="/world-geometry.js"></script>
+<script src="/nairobi-detail.js"></script>
 <script src="/tree-mesh.js"></script>
 <script>window.THREE || document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"><\\/script>');</script>
 <div id="err" style="position:fixed;top:60px;left:50%;transform:translateX(-50%);
@@ -1438,6 +1442,15 @@ function buildWorld(w) {
       rocks01: {map:environmentTexture('rocks01_c.jpg',true)}
   };
 
+  const detailedMarkings=new Set(w.presentation?.laneMarkings||[]);
+  if(sourceDraft && w.presentation?.footways) {
+    const publicRealm=AuraNairobiDetail.createGround(THREE,w.presentation,{
+      paving:environmentTexture('stone01_c.jpg',true),grass:environmentTexture('grass01_c.jpg',true)},
+      // Remove paving triangles at road overlaps rather than asserting a crossing.
+      AuraTerrainNature.exclusion({lanes:w.lanes.map(l=>({...l,w:Math.max(0.1,l.w-3.2)}))}));
+    scene.add(publicRealm);
+    window._nairobiDetail={footways:w.presentation.footways.length,greens:w.presentation.greens.length,markedLanes:0,landmarks:[]};
+  }
   const pavedSegments=new Set();
   w.lanes.forEach((ln, li) => {
     // Both directed graph lanes share one physical source carriageway.
@@ -1460,6 +1473,18 @@ function buildWorld(w) {
     for (const run of runs) {
       const road=ribbon(run, ln.w, 0, 0.0, { material: mat, tileM: profile.tileM });
       road.userData.type='roadSurface';road.userData.lane=li;scene.add(road);
+      if(sourceDraft && detailedMarkings.has(li) && run.at(-1)[2]>20) {
+        // Never paint through source junctions. Dimensions are visual tuning,
+        // not a current lane-use/turn permission or a Kenyan marking standard.
+        const interior=run.filter(p=>p[2]>8 && p[2]<run.at(-1)[2]-8);
+        if(interior.length>1) {
+          for(let k=1;k<ln.n;k++){
+            const paint=ribbon(offsetPts(interior,-ln.w/2+k*ln.w/ln.n),0.12,0xffffff,0.022,{material:markMat,uvScale:1/9});
+            paint.userData={type:'sourceStudyMarking',lane:li};scene.add(paint);
+          }
+          window._nairobiDetail.markedLanes++;
+        }
+      }
       // Paved shoulders follow the exact same profile, including the ramps.
       if(!sourceDraft && !isRural)for(const side of [-1,1]) {
         const shoulder=ribbon(offsetPts(run,side*(ln.w/2+0.55)),1.1,0, -0.015,{material:mat,tileM:profile.tileM});
@@ -2266,10 +2291,16 @@ function buildWorld(w) {
   const beaconRedM = new THREE.MeshBasicMaterial({ color: 0xef4444 });
   const boxG = new THREE.BoxGeometry(1, 1, 1);
   const sourceByIndex = new Map((w.sourceBuildings || []).map(b => [b.index, b]));
+  const landmarkBySource = new Map((w.presentation?.landmarks||[]).map(b=>[b.sourceId,b]));
   for (let bi = 0; bi < w.buildings.length; bi++) {
     const b = w.buildings[bi];
     const source = sourceByIndex.get(bi);
     if (source) {
+      const entry=landmarkBySource.get(source.sourceId);
+      if(entry){
+        const landmark=AuraNairobiDetail.createLandmark(THREE,source,entry,AuraSourceBuildingMesh.createPrism);
+        if(landmark){scene.add(landmark);window._nairobiDetail?.landmarks.push(source.sourceId);continue;}
+      }
       // Extrude the same simple ring used for C++ contact. No guessed box,
       // entrance, rooftop machinery or authentic facade is added to source data.
       const prism = AuraSourceBuildingMesh.createPrism(THREE, source, [b[0], b[1]], roofCapM, wallMats[2]);
@@ -5855,6 +5886,22 @@ fetch('/world').then(r => r.json()).then(w => {
     for(const [i,r]of w.scenario.routes.entries()) {
       const option=document.createElement('option');option.value=i;
       option.textContent=r.name+' · '+Math.round(r.lengthM)+' m';$('routeSelect').append(option);
+    }
+    if(w.presentation?.landmarks?.length) {
+      $('landmarkControls').style.display='block';
+      for(const entry of w.presentation.landmarks) {
+        const b=w.sourceBuildings.find(b=>b.sourceId===entry.sourceId);if(!b)continue;
+        const c=AuraNairobiDetail.center(b.footprint),height=entry.profile==='kicc-amphitheatre'?b.heightM+entry.roofHeightM:b.heightM;
+        const idx=scenicViews.length;
+        scenicViews.push({pos:[c[0]+height*0.75+45,height*0.65+20,-c[1]+height+50],target:[c[0],height*0.43,-c[1]]});
+        const option=document.createElement('option');option.value=idx;option.textContent=entry.name;$('landmarkSelect').append(option);
+      }
+      $('landmarkSelect').onchange=()=>{
+        if($('landmarkSelect').value===''){setView('chase');return;}
+        scenicIndex=Number($('landmarkSelect').value);camMode='scenic';
+      };
+      $('manufacturingDistrict').style.display='block';
+      $('manufacturingDistrict').textContent='Manufacturing study: '+w.presentation.manufacturing.preferredDistrict+' · Enterprise Road corridor. Parcel/access pending.';
     }
     $('routeSelect').onchange=()=>{
       for(const child of [...overlay.children]) {overlay.remove(child);child.geometry.dispose();child.material.dispose();}

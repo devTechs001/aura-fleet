@@ -10,6 +10,19 @@
 | [Architecture](docs/ARCHITECTURE.md) | layers, determinism policy, data flow |
 | [Roadmap](docs/ROADMAP.md) | Phase 0 (done) → Early Access |
 
+## Nairobi roads, architecture and manufacturing study
+
+The game now draws source-bound CBD footways/green areas and reviewed lane-study
+paint, plus architectural detail for **KICC tower, KICC Amphitheatre and Teleposta
+Towers**. Use **Architecture view** in the driving scene. The
+[engineer's handoff](docs/NAIROBI_ENGINEERING_BRIEF.md) recommends **Industrial
+Area / Enterprise Road** as the manufacturing district for planning (no parcel
+or access road claimed), documents **Thika Superhighway's separate mainline,
+service roads and interchange requirements**, and records the source/accuracy
+limits of each landmark. Rebuild the locally acquired Nairobi draft offline with
+`python3 tools/acquire_nairobi_draft.py` to include this presentation metadata.
+No invented factory link or full Thika reconstruction is bundled.
+
 ## Kenya-first world engineering
 
 The existing Kenya cities map is a **procedural blockout**, not a reconstructed
