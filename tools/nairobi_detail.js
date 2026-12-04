@@ -20,7 +20,7 @@
    totalEmissiveRadiance+=mix(vec3(${color}),vec3(1.0,0.85,0.63),0.22*fract(${position}.y*0.291))*${mask}*occupied*uNairobiNight*0.5;`);
  }
  function facadeMaterial(THREE,style={}){
-  const heritage=style.style==='heritage',afya=style.style==='afya',tower=style.style==='tower';
+  const heritage=style.style==='heritage',stone=style.style==='stone',afya=style.style==='afya',tower=style.style==='tower';
   const mat=new THREE.MeshStandardMaterial({color:style.color||'#b1aaa0',roughness:heritage?0.9:0.8,metalness:0.03});
   mat.onBeforeCompile=shader=>{
    shader.vertexShader='varying vec3 vCityPosition; varying vec3 vCityNormal;\n'+shader.vertexShader;
@@ -31,6 +31,11 @@
     float course=fract(vCityPosition.y/${afya?'3.2':heritage?'4.8':tower?'3.6':'3.4'});
     float bay=fract(along/${afya?'1.5':heritage?'3.4':tower?'1.7':'3.0'});
     float cityWindow=step(0.20,course)*(1.0-step(${heritage?'0.86':'0.79'},course))*step(0.18,bay)*(1.0-step(0.82,bay));
+    ${stone?`// Original stone-joint and arched-window abstraction; not a measured elevation.
+    float masonry=1.0-smoothstep(0.018,0.048,fract(vCityPosition.y/0.38));
+    float arch=step(pow((bay-0.5)/0.34,2.0),max(0.0,(0.92-course)*3.2));
+    cityWindow*=arch;
+    diffuseColor.rgb*=1.0-0.13*masonry;`:''}
     float sill=step(0.14,course)*(1.0-step(0.20,course));
     diffuseColor.rgb*=1.0-sill*0.15;
     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(${afya?'0.12,0.32,0.24':'0.065,0.115,0.14'}),cityWindow*0.93);`);
@@ -199,6 +204,14 @@
     for(const y of [0.43,source.heightM-1.02])put(new THREE.BoxGeometry(1,0.3,1),trim,along,0.85,y,'libraryCapital');
    }
    for(let i=0;i<3;i++)put(new THREE.BoxGeometry(length-0.3,0.12,2.4-i*0.55),trim,length/2,1.3+i*0.275,0.06+i*0.12,'libraryStep');
+  }else if(['heritage-stone','heritage-gallery','civic-stone'].includes(entry.profile)){
+   const gallery=entry.profile==='heritage-gallery',civic=entry.profile==='civic-stone';
+   const cap=new THREE.MeshStandardMaterial({color:gallery?0xa18c72:0xb9b8ab,roughness:0.92});
+   const wall=facadeMaterial(THREE,{color:gallery?'#c5ac87':civic?'#bcbfb4':'#a5aaa8',style:'stone',lightFlavour:'amber'});
+   // Entire original ring/envelope retained. Cornice sits inside the existing height.
+   group.add(prism(THREE,{...source,heightM:source.heightM-0.55},c,cap,wall));
+   const top=prism(THREE,{...source,heightM:0.55},c,cap,cap);top.position.y=source.heightM-0.55;group.add(top);
+   group.userData.envelopeStatus='source-ring-inferred-height-no-guessed-tower';
   }else if(['afya-centre','national-archives','times-tower'].includes(entry.profile)){
    const archives=entry.profile==='national-archives',afya=entry.profile==='afya-centre';
    const roof=new THREE.MeshStandardMaterial({color:archives?0x4c853d:0x858d89,roughness:0.84});
@@ -213,6 +226,55 @@
    }
   }else return null;
   group.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});return group;
+ }
+ function createStreetscape(THREE,context){
+  const group=new THREE.Group();group.name='Source Nairobi street context';
+  group.userData={type:'sourceStreetscape',treeSources:[],boundarySources:[],collision:false};
+  const trees=context.trees||[],boundaries=context.boundaries||[];
+  if(trees.length>400||boundaries.length>600)throw Error('Street context budget exceeded');
+  const pieces={trunk:[],crown:[],wall:[],fence:[],hedge:[]};
+  for(const t of trees){
+   const [x,n]=t.position,h=t.heightM;
+   if(![x,n,h].every(Number.isFinite)||h<0.4||h>30)throw Error('Invalid source tree');
+   const trunk=Math.max(0.4,h*0.55),radius=Math.max(0.35,Math.min(2.2,h*0.25));
+   pieces.trunk.push({p:[x,trunk/2,-n],s:[0.15,trunk,0.15],angle:0});
+   pieces.crown.push({p:[x,h*0.72,-n],s:[radius,h*0.28,radius],angle:0});
+   group.userData.treeSources.push(t.sourceId);
+  }
+  for(const b of boundaries){
+   const [a,c]=b.points,h=b.heightM,length=Math.hypot(c[0]-a[0],c[1]-a[1]);
+   if(![...a,...c,h].every(Number.isFinite)||h<=0||h>3||length>500)throw Error('Invalid source boundary');
+   const angle=Math.atan2(c[1]-a[1],c[0]-a[0]);
+   const put=(u,y,w,height,d)=>pieces[b.kind].push({p:[a[0]+(c[0]-a[0])*u,y,-a[1]-(c[1]-a[1])*u],s:[w,height,d],angle});
+   if(b.kind==='fence'){
+    for(const y of [h*0.38,h*0.8])put(0.5,y,length,0.06,0.06);
+    const count=Math.ceil(length/4);
+    for(let i=0;i<=count;i++)put(i/Math.max(1,count),h/2,0.07,h,0.07);
+   }else if(b.kind==='wall'||b.kind==='hedge')put(0.5,h/2,length,h,b.kind==='hedge'?0.42:0.18);
+   else throw Error('Unsupported source boundary');
+   group.userData.boundarySources.push(b.sourceId);
+  }
+  const colors={trunk:0x615246,crown:0x638267,wall:0x898d85,fence:0x5d7278,hedge:0x52745c};
+  const dummy=new THREE.Object3D();
+  for(const [kind,items] of Object.entries(pieces)){
+   if(!items.length)continue;
+   const geometry=kind==='trunk'?new THREE.CylinderGeometry(1,1,1,7):kind==='crown'?new THREE.IcosahedronGeometry(1,1):new THREE.BoxGeometry(1,1,1);
+   const material=new THREE.MeshStandardMaterial({color:colors[kind],roughness:kind==='fence'?0.72:0.95});
+   const mesh=new THREE.InstancedMesh(geometry,material,items.length);
+   items.forEach((item,i)=>{dummy.position.set(...item.p);dummy.scale.set(...item.s);dummy.rotation.set(0,item.angle,0);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);});
+   mesh.instanceMatrix.needsUpdate=true;mesh.frustumCulled=false;mesh.receiveShadow=true;mesh.castShadow=kind==='crown'||kind==='trunk';
+   mesh.userData={type:'sourceContextInstances',kind,appearance:'artistic-not-surveyed'};group.add(mesh);
+  }
+  return group;
+ }
+ function createStreetStudy(THREE,study){
+  const group=new THREE.Group();group.userData={type:'sourceStreetStudy',id:study.id,sourceIds:study.sourceIds};
+  const pts=study.points;
+  if(!pts?.length||pts.length>5000||pts.some(p=>p.length!==2||!p.every(Number.isFinite)))throw Error('Invalid source street study');
+  const material=new THREE.LineBasicMaterial({color:0x7ce6e3,depthTest:true});
+  const lines=pts.length>1?[pts]:[[[pts[0][0]-2,pts[0][1]],[pts[0][0]+2,pts[0][1]]],[[pts[0][0],pts[0][1]-2],[pts[0][0],pts[0][1]+2]]];
+  for(const points of lines)group.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(points.map(p=>new THREE.Vector3(p[0],0.12,-p[1]))),material));
+  return group;
  }
  function createNameTag(THREE,source,entry){
   if(typeof document==='undefined'||!source||source.sourceId!==entry.sourceId)return null;
@@ -230,6 +292,6 @@
   tag.position.set(c[0],source.heightM+4,-c[1]);tag.scale.set(30,5.16,1);
   tag.userData={type:'landmarkNameTag',sourceId:source.sourceId,artistic:true};return tag;
  }
- const api={createNameTag,pavingMaterial,center,pathGeometry,roofGeometry,createGround,createLandmark,facadeMaterial,setNight};
+ const api={createStreetscape,createStreetStudy,createNameTag,pavingMaterial,center,pathGeometry,roofGeometry,createGround,createLandmark,facadeMaterial,setNight};
  if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.AuraNairobiDetail=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

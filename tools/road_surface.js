@@ -55,24 +55,33 @@
       normalMap:maps.normalMap || null, roughnessMap:maps.roughnessMap || null,
       normalScale:new THREE.Vector2(p.normal,p.normal), metalness:0, roughness:p.dry,
       envMap:environment, envMapIntensity:0.22});
+    mat.defaultAttributeValues={roadEdge:[0]};
     mat.userData.roadProfile=profiles[key]?key:'unknown';
     mat.userData.roadBaseColor=mat.color.clone();
     // Low-frequency world-space modulation breaks long ribbon tiling. No displacement.
     mat.onBeforeCompile=shader=>{
-      shader.vertexShader='varying vec3 vRoadPosition;\n'+shader.vertexShader;
+      shader.vertexShader='attribute float roadEdge; varying float vRoadEdge; varying vec3 vRoadPosition;\n'+shader.vertexShader;
       shader.vertexShader=shader.vertexShader.replace('#include <worldpos_vertex>',
-        '#include <worldpos_vertex>\nvRoadPosition=(modelMatrix*vec4(transformed,1.0)).xyz;');
-      shader.fragmentShader='varying vec3 vRoadPosition;\n'+shader.fragmentShader;
+        '#include <worldpos_vertex>\nvRoadPosition=(modelMatrix*vec4(transformed,1.0)).xyz;vRoadEdge=roadEdge;');
+      shader.fragmentShader='varying float vRoadEdge; varying vec3 vRoadPosition;\n'+shader.fragmentShader;
       shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',
         `#include <color_fragment>
         float roadVariation=sin(vRoadPosition.x*0.29+sin(vRoadPosition.z*0.17))*sin(vRoadPosition.z*0.41+vRoadPosition.x*0.13);
-        diffuseColor.rgb *= 0.96 + 0.04*roadVariation;`);
+        float edgeDust=smoothstep(0.70,1.0,abs(vRoadEdge));
+        diffuseColor.rgb *= 0.96 + 0.04*roadVariation;
+        diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.06,1.025,0.94),edgeDust*0.45);`);
       shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>',
-        '#include <roughnessmap_fragment>\nroughnessFactor=clamp(roughnessFactor+0.045*roadVariation,0.22,1.0);');
+        '#include <roughnessmap_fragment>\nroughnessFactor=clamp(roughnessFactor+0.045*roadVariation+0.045*edgeDust,0.22,1.0);');
     };
-    mat.customProgramCacheKey=()=> 'aura-road-surface-v1';
+    mat.customProgramCacheKey=()=> 'aura-road-surface-v2';
     updateMaterial(mat,0);
     return mat;
+  }
+  function addEdgeAppearance(THREE,geometry) {
+    const count=geometry.attributes.position.count;
+    if(count%2)throw Error('Road ribbon requires paired edge vertices');
+    const values=new Float32Array(count);for(let i=0;i<count;i++)values[i]=i%2?1:-1;
+    geometry.setAttribute('roadEdge',new THREE.Float32BufferAttribute(values,1));return geometry;
   }
   function updateMaterial(mat, wetness, lightLevel=1) {
     if(!mat.userData.roadProfile) return;
@@ -117,7 +126,7 @@
       throw Error('Invalid metric UV dimensions');
     return [width/tileM,distance/tileM];
   }
-  const api={profiles,surfaceKeys,keyForLane,appearance,roughnessData,createRoughnessTexture,
+  const api={addEdgeAppearance,profiles,surfaceKeys,keyForLane,appearance,roughnessData,createRoughnessTexture,
     createMaterial,updateMaterial,createMarkingMaterial,createEnvironment,metricUV};
   root.AuraRoadSurface=api;
   if(typeof module!=='undefined' && module.exports) module.exports=api;

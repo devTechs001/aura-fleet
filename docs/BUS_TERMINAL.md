@@ -24,10 +24,13 @@ respond" until rebuilt. One command repairs everything:
 tools/run_preview.sh          # self-healing boot
 ```
 
-It, in order: reinstalls cmake (pip) if missing → configures + rebuilds when
-the binary is missing or the client is newer → regenerates the Nairobi draft
-(`tools/acquire_nairobi_draft.py --fetch`, pinned GitHub mirror) when
-missing → execs the server on `${AURA_WEB_PORT:-8080}`.
+The launcher now verifies/regenerates the Nairobi draft first (fetching pinned
+inputs only when absent), restores missing CMake/Ninja into ignored local cache,
+then always runs an incremental CMake dependency check before starting the
+server on `${AURA_WEB_PORT:-8080}`. It does not swallow setup errors.
+`--offline` prohibits downloads; `--prepare-only` verifies/builds without serving.
+See [the street-construction repair record](research/nairobi_street_construction.md)
+for the `stateNow` and `lampB` runtime fixes and launcher regression tests.
 
 Manual equivalent:
 
@@ -38,8 +41,9 @@ python3 tools/acquire_nairobi_draft.py --fetch
 AURA_WEB_PORT=8080 ./build/aura_web_preview
 ```
 
-The server reads `tools/web_preview3d.html` at boot, so **restart the server
-after client edits**. Static routes already send
+The server retains a boot fallback but reads `tools/web_preview3d.html` on
+each page request; reload after client-only edits. Restart after C++ or loaded
+world/metadata changes. Static routes already send
 `Cache-Control: no-store, no-cache, must-revalidate`, so a browser reload
 never serves a stale client.
 
@@ -93,7 +97,7 @@ except the two canvas sprites (hall sign).
 - **userData conventions**: `T.userData = { type: 'busTerminal',
   geolocated: false, drivableConnection: false }` — consistent with the yard
   showrooms (this is decorative, not a surveyed feature).
-- **Restart after edits**: the server snapshots the client HTML at boot.
+- **Restart after C++/world edits**; reload after client-only edits (HTML is read per request).
 
 ## 5. Verification checklist
 

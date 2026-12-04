@@ -323,3 +323,13 @@ maintenance instruction or structural design. Return to Nairobi is explicit.
 - Screenshots reviewed under ignored `data/generated/nairobi_architecture_review`,
   `nairobi_lighting_review`, `engineer_yard_review`. Daytime workshop header
   contrast was improved after visual review and the workshop browser test rerun.
+
+## Subsequent street-construction and preview repair
+
+See [the December 4 construction/research record](research/nairobi_street_construction.md)
+for the pulled-main input/vehicle preview errors and restore-safe launcher,
+268 mapped trees, 93 accepted boundary segments, asphalt edge appearance,
+five complete historical roundabout alignments, 24 exact-node junction views
+and source-bound Kipande House/Gallery/City Hall facades. There are now ten
+landmark models/tags. Prior counts above record their respective earlier passes.
+No current roundabout-island, clock-tower, ramp or legal-turn geometry is inferred.

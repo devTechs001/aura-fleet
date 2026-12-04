@@ -12,6 +12,21 @@
 
 ## Nairobi roads, architecture and manufacturing study
 
+**Preview restore/fix:** run `tools/run_preview.sh` after a sandbox restart. It
+restores missing pinned map inputs, verifies/regenerates the world, incrementally
+builds the server and starts it on `0.0.0.0:8080`. Use `--offline` to prohibit
+downloads or `--prepare-only` to stop after setup. Errors are no longer hidden.
+The input-loop/vehicle lamp regressions (`stateNow` / `lampB`) are fixed.
+
+The [new street-construction research pass](docs/research/nairobi_street_construction.md)
+adds source-positioned tree/boundary context, subtle asphalt edge treatment and
+**Street / junction study** views for five complete historical roundabout
+alignments and 24 exact-node junctions. Optional cyan overlays are source
+alignment, not road paint or current legal-turn guidance. **Kipande House (main
+envelope), Nairobi Gallery and City Hall (main block)** join the existing seven
+landmarks, with source-bound masonry/cornice detail and labels. Unresolved clock
+towers, domes and current roadworks are not guessed.
+
 The game now draws source-bound CBD footways/green areas and reviewed lane-study
 paint, plus architectural detail for **KICC tower, KICC Amphitheatre, Teleposta
 Towers, McMillan Memorial Library, Afya Centre, Kenya National Archives and Times Tower**. Use **Architecture view** in the driving scene. The
