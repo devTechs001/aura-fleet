@@ -813,7 +813,13 @@ struct GameServer {
             bridge.potholePose(i, px4, py4);
             if (i) o << ",";
             o << "[" << px4 << "," << py4 << "," << bridge.potholeRadius(i)
-              << "]";
+              << "," << bridge.potholeDepth(i) << "]";
+        }
+        o << "],\"roadWear\":[";
+        for (int i = 0; i < bridge.wearCount(); ++i) {
+            if (i) o << ",";
+            o << "{\"lane\":" << bridge.wearLane(i) << ",\"s0\":" << bridge.wearS0(i)
+              << ",\"s1\":" << bridge.wearS1(i) << ",\"severity\":" << bridge.wearSeverity(i) << "}";
         }
         o << "],\"tolls\":[";
         for (int i = 0; i < bridge.tollCount(); ++i) {
@@ -939,6 +945,7 @@ struct GameServer {
                 if (r) rv << ",";
                 rv << "{\"d\":" << bridge.riverDepth(r)
                    << ",\"f\":" << bridge.riverFlood(r)
+                   << ",\"v\":" << bridge.riverCurrentSpeed(r)
                    << ",\"s\":" << bridge.riverFlowNorm(r) << "}";
             }
             riverJson = rv.str();

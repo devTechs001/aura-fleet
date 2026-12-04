@@ -229,6 +229,7 @@ public:
     double riverDepth(int river) const;
     double riverFlood(int river) const;
     double riverFlowNorm(int river) const;
+    double riverCurrentSpeed(int river) const;
     // Current under the player (0 when not in water): normalized strength
     // and local depth including flood rise.
     double playerRiverFlow01() const { return playerRiverFlow_; }
@@ -643,6 +644,7 @@ public:
     }
     void potholePose(int i, double& x, double& y) const;
     double potholeRadius(int i) const;
+    double potholeDepth(int i) const;
     int potholeHits() const { return potholeHits_; }
     double playerElevation() const { return playerElevation_; }
     double playerSlopeRad() const { return playerSlopeRad_; }

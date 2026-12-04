@@ -280,3 +280,12 @@ synthetic flat/rolling/steep terrain, with six sky modes and wind/day/night
 controls. The same module is integrated into `/drive`; unverified source maps
 remain neutral with no invented terrain or land cover.
 [Research, implementation details and direct integration examples](docs/research/terrain_grass_and_sky.md).
+
+
+### Living environment mechanics
+
+Existing game assets now drive radial pothole tire contact, wear-zone suspension
+roughness, grade/flood-dependent river current and nearest-bank river sound.
+`/drive` reuses these systems; river ripples use simulated m/s rather than a
+separate artistic speed multiplier. Source-map provenance rules are unchanged.
+[Research, mechanics, limitations and staged buildings/bridges/expressway work](docs/research/living_environment_and_infrastructure.md).

@@ -163,3 +163,56 @@ AURA_TEST(speed_hump_loader_rejects_invalid_and_elevated_locations) {
     EXPECT_TRUE(env.speedHumps.size()==1);
     if (!env.speedHumps.empty()) EXPECT_NEAR(env.speedHumps[0].s,190,1e-9);
 }
+
+AURA_TEST(pothole_is_a_smooth_radial_depression_not_a_lane_trigger) {
+    world::EnvironmentWorld env;
+    env.potholes.push_back({0, 20.0, 2.0, 0.12});
+    EXPECT_NEAR(world::potholeHeightAt(env,0,20,0), -0.12, 1e-12);
+    EXPECT_NEAR(world::potholeHeightAt(env,0,20,1), -0.06, 1e-12);
+    EXPECT_NEAR(world::potholeHeightAt(env,0,21,0), -0.06, 1e-12);
+    EXPECT_NEAR(world::potholeHeightAt(env,0,20,2.01), 0.0, 1e-12);
+    EXPECT_NEAR(world::potholeHeightAt(env,1,20,0), 0.0, 1e-12);
+    const double eps=1e-4;
+    EXPECT_TRUE(std::fabs(world::potholeHeightAt(env,0,22-eps,0)/eps)<0.001);
+    env.potholes.push_back({0,20.0,2.0,0.05});
+    EXPECT_NEAR(world::potholeHeightAt(env,0,20,0), -0.12, 1e-12);
+}
+
+AURA_TEST(playable_potholes_drive_suspension_front_then_rear) {
+    nlohmann::json j;
+    {std::ifstream in(rt::paths::resolveData("worlds/four_biome_loop.json")); in >> j;}
+    j["environment"]["speedHumps"] = nlohmann::json::array();
+    j["environment"]["potholes"] = {{{"lane",0},{"s",85.0},{"r",2.2},{"depth",0.12}}};
+    const auto temp=std::filesystem::temp_directory_path() /
+        ("aura-pothole-"+std::to_string(std::chrono::steady_clock::now().time_since_epoch().count())+".json");
+    {std::ofstream out(temp); out << j;}
+    engine::SimLoopBridge br; std::string err;
+    const bool loaded=br.loadWorld(temp.string(), rt::paths::resolveData("vehicles/rigid_truck.json"),0,true,err);
+    std::filesystem::remove(temp);
+    EXPECT_TRUE(loaded); if (!loaded) return;
+    br.setCockpitTargets(-1,-1,-1,-1,-1,false,false,true);
+    bool front=false,rear=false; double maxHeave=0;
+    for (int i=0;i<60*18;++i) {
+        br.setPlayerInputs(0.8,0,0); br.stepFrame(1.0/60.0);
+        front |= br.playerRoadWheelHeight(0)<-0.005;
+        if (br.playerRoadWheelHeight(2)<-0.005) { EXPECT_TRUE(front); rear=true; }
+        maxHeave=std::max(maxHeave,std::fabs(br.playerRoadHeave()));
+    }
+    EXPECT_TRUE(front && rear && maxHeave>0.001);
+    EXPECT_TRUE(br.potholeHits()>=1 && br.potholeHits()<=2);
+}
+
+AURA_TEST(pothole_loader_rejects_unphysical_dimensions) {
+    nlohmann::json j;
+    {std::ifstream in(rt::paths::resolveData("worlds/four_biome_loop.json")); in >> j;}
+    const auto temp=std::filesystem::temp_directory_path() /
+        ("aura-pothole-invalid-"+std::to_string(std::chrono::steady_clock::now().time_since_epoch().count())+".json");
+    for (double radius : {-1.0,0.0,11.0}) {
+        j["environment"]["potholes"]={{{"lane",0},{"s",85.0},{"r",radius},{"depth",0.12}}};
+        {std::ofstream out(temp); out << j;}
+        world::RoadNetwork net; world::EnvironmentWorld env; std::string err;
+        EXPECT_TRUE(world::loadRoadNetwork(temp,net,err));
+        EXPECT_FALSE(world::loadEnvironment(temp,net,env,err));
+    }
+    std::filesystem::remove(temp);
+}

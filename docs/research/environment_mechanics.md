@@ -23,7 +23,8 @@ or a claim of photorealism, full hydrodynamics, or engineering approval.
   left/right force transfer, or physical terrain mesh/raycast. Spring tuning and
   load caps are provisional; traffic AI and the Godot shell do not yet share
   this dynamic visualization. The truck's many physical axles are approximated
-  by two effective axles. Potholes still use their previous simplified jolt.
+  by two effective axles. Potholes now supply radial negative road-height inputs;
+  see the [living environment pass](living_environment_and_infrastructure.md).
 
 ## River flow and water
 
@@ -41,7 +42,9 @@ or a claim of photorealism, full hydrodynamics, or engineering approval.
 - There is **no** flow solver, riverbed depth, buoyancy, flood propagation,
   erosion, wake, shallow-water equations, or validated fluid forces. Scenery
   water is still a flat overlay, with no carved riverbed or physical shoreline.
-  Segment seams and constant authored velocity are visual/physical approximations.
+  Segment seams and channel-uniform velocity are visual/physical approximations.
+  Grade/flood scaling, nearest-bank sound and m/s surface animation are described
+  in the [living environment pass](living_environment_and_infrastructure.md).
 
 ## Trees, grass and clouds
 
@@ -56,8 +59,9 @@ or a claim of photorealism, full hydrodynamics, or engineering approval.
   grass without moving collision trunks; it is not a physical wind field.
 - [NOAA cloud classification](https://www.noaa.gov/jetstream/clouds/ten-basic-clouds)
   describes domed, flat-based cumulus and patchy, layered stratocumulus.
-  Soft procedural cloud impostors vary with weather and day/night lighting,
-  but are billboard approximations at scenic altitudes, not volumetric clouds.
+  The shared [terrain/sky presentation](terrain_grass_and_sky.md) now uses six
+  procedural sky-dome modes with weather/day-night lighting, not physical
+  volumetric clouds.
 
 ## Further work
 

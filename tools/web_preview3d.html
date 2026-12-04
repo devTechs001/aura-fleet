@@ -1403,7 +1403,7 @@ function buildWorld(w) {
     const mat = new THREE.MeshStandardMaterial({ color: 0x527b77, roughness: 0.24,
       metalness: 0, normalMap, normalScale: new THREE.Vector2(0.19, 0.19) });
     scene.add(ribbon(pts, width, 0, -0.055, { material: mat, uvScale: 0.08 }));
-    window._riverFlows.push({ texture: normalMap, speed: (w.riverFlowSpeeds || [])[ri] ?? 0.5 });
+    window._riverFlows.push({ material: mat, texture: normalMap, speed: (w.riverFlowSpeeds || [])[ri] ?? 0.5 });
   }
 
   // Lanes by surface: textured aggregate asphalt + raised concrete curbs + lane dividers + sign gantries
@@ -1552,6 +1552,19 @@ function buildWorld(w) {
           const pier = new THREE.Mesh(new THREE.BoxGeometry(1.4, height, Math.max(2, ln.w * 0.42)), concrete);
           pier.position.set(p[0], height / 2, -p[1]);
           scene.add(pier);
+          // T-cap and elastomeric bearing blocks visibly support the deck.
+          // Decorative components only: not a structural/scour calculation.
+          const cap = new THREE.Mesh(new THREE.BoxGeometry(1.9,0.45,ln.w*0.88),concrete);
+          cap.position.set(p[0],height-0.35,-p[1]); scene.add(cap);
+          const here = deck.indexOf(p), next = deck[Math.min(deck.length-1,here+1)];
+          const heading = Math.atan2(next[1]-p[1],next[0]-p[0]);
+          pier.rotation.y = cap.rotation.y = heading;
+          for (const side of [-1,1]) {
+            const offset = side*ln.w*0.3;
+            const bearing = new THREE.Mesh(new THREE.BoxGeometry(0.7,0.14,0.75),gantrySteelM);
+            bearing.position.set(p[0]-Math.sin(heading)*offset,height-0.07,-(p[1]+Math.cos(heading)*offset));
+            bearing.rotation.y=heading; scene.add(bearing);
+          }
         }
       }
     }
@@ -2189,10 +2202,10 @@ function buildWorld(w) {
   window._puddleMat = new THREE.MeshStandardMaterial({ color: 0x637987, roughness: 0.18, transparent: true, opacity: 0, depthWrite: false });
   for (const ph of w.potholes || []) {
     // Broken, irregular edges distinguish damaged pavement from circular decals.
-    const holeGeo = new THREE.CircleGeometry(ph[2] * 0.7, 18);
+    const holeGeo = new THREE.CircleGeometry(ph[2], 24);
     const hp = holeGeo.attributes.position;
     for (let v = 1; v < hp.count; v++) {
-      const jitter = 0.82 + detailNoise(v, ph[0] + ph[1]) * 0.3;
+      const jitter = 0.97 + detailNoise(v, ph[0] + ph[1]) * 0.06;
       hp.setXY(v, hp.getX(v) * jitter, hp.getY(v) * jitter);
     }
     const d = new THREE.Mesh(holeGeo, potholeMat);
@@ -2202,6 +2215,30 @@ function buildWorld(w) {
     const puddle = new THREE.Mesh(new THREE.CircleGeometry(ph[2] * 0.52, 16), window._puddleMat);
     puddle.rotation.x = -Math.PI / 2; puddle.position.set(ph[0], 0.04, -ph[1]); scene.add(puddle);
   }
+
+  // Authored wear zones receive stronger, localized fatigue/raveling marks.
+  // Hairline tears remain cosmetic; centimeter roughness is sampled by tires.
+  const wearCracks = [];
+  for (const wear of w.roadWear || []) {
+    const lane = w.lanes[wear.lane];
+    if (!lane || sourceDraft) continue;
+    const severity = Math.max(0, Math.min(1, wear.severity));
+    const count = Math.min(350, Math.ceil((wear.s1-wear.s0)*severity/1.8));
+    for (let i=0; i<count; i++) {
+      const station = wear.s0 + detailNoise(i, wear.lane+91)*(wear.s1-wear.s0);
+      const p = lanePointAt(lane, station), q = lanePointAt(lane, station+0.6);
+      if (!p || !q) continue;
+      const yaw = Math.atan2(q[1]-p[1],q[0]-p[0]);
+      const lateral = (detailNoise(i,37)-0.5)*lane.w*0.8;
+      const len = 0.15+detailNoise(i,42)*0.75;
+      const x=p[0]-Math.sin(yaw)*lateral, z=p[1]+Math.cos(yaw)*lateral;
+      wearCracks.push(x,0.032,-z, x+Math.cos(yaw+1.1)*len,0.032,-(z+Math.sin(yaw+1.1)*len));
+    }
+  }
+  const wearGeo = new THREE.BufferGeometry();
+  wearGeo.setAttribute('position',new THREE.Float32BufferAttribute(wearCracks,3));
+  const wearMarks = new THREE.LineSegments(wearGeo,new THREE.LineBasicMaterial({color:0x171511,transparent:true,opacity:0.8}));
+  wearMarks.userData.type='roadWear'; scene.add(wearMarks);
 
   // Construction sites
   const coneMat = new THREE.MeshStandardMaterial({ color: 0xf06a1e, roughness: 0.7 });
@@ -4541,9 +4578,13 @@ function update(stateNow, pose, dt) {
   for (let ri = 0; ri < (window._riverFlows || []).length; ri++) {
     const flow = window._riverFlows[ri];
     const rv = rivers[ri] || {};
-    const rSpeed = (rv.s !== undefined ? rv.s : flow.speed);
+    const rSpeed = Math.max(0, rv.v !== undefined ? rv.v : flow.speed);
     const rFlood = (rv.f !== undefined ? rv.f : 0);
-    flow.texture.offset.y = (flow.texture.offset.y - rSpeed * 0.08 * dt * (1 + rFlood * 1.5)) % 1;
+    // UVs are 0.08 repeats/m: downstream motion matches actual current m/s.
+    // Flood is already accounted for by the sim; do not multiply it twice.
+    flow.texture.offset.y = (flow.texture.offset.y - rSpeed * 0.08 * dt) % 1;
+    flow.material.normalScale.setScalar(0.10 + Math.min(0.35, rSpeed * 0.12));
+    flow.material.color.setHex(rFlood > 0.5 ? 0x77745b : 0x527b77);
     if (flow.userData && flow.userData.floodMat) {
       flow.userData.floodMat.opacity = Math.min(0.7, rFlood * 0.7);
     }
