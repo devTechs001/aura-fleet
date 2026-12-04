@@ -163,6 +163,19 @@ BRAND SHOWCASE section (focus camera + caption + brand photo per pad).
   docs consistent), Scania at 13.7 m, Tourismo at 13.115 m; the chase camera
   pulls back (18.6 m, 7.8 m up, 54° fov) so the longer coaches read big.
 
+## MAN engineering set (slice 7): chassis, lamps, mirrors, windscreens
+
+The same one-brand-at-a-time pass for the Lion's Coach — `buildManChassis`
+(ladder rails, **rigid I-beam front axle** on radius/link arms with kingpin
+knuckles, drag link + trapeze tie rod, air-sprung drive axle, **steered tag
+axle** 6x2*4, air lines), `buildManLampModule` (full-LED array with heat-sink
+fins), `buildManMirrors` (angular arms wired into the /drive body),
+`buildManWindscreen` (divided panes module), and the cockpit column with the
+**TipMatic selector lever**. The MAN brand showroom now also carries **9
+manufactured parts** — every front-end component visibly distinct from the
+Scania's (beam axle vs IFS, LED segments vs xenon rings, TipMatic vs
+Opticruise).
+
 ## Scania engineering set (slice 6): chassis, lamps, mirrors, windscreens
 
 The parts-manufacturing programme continues per brand, Scania first —

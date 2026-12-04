@@ -1042,6 +1042,22 @@
     map.position.set(-0.27, -0.22, 0.74);
     map.rotation.z = -0.12;
     g.add(map);
+    // Steering column + stalks + TipMatic W/T selector lever (MAN).
+    const col = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.05, 0.32, 10), mats.dark);
+    col.rotation.z = Math.PI / 2;
+    col.position.set(-0.33, 0.08, -0.38);
+    g.add(col);
+    const stalkL = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.19, 8), mats.dark);
+    stalkL.rotation.x = Math.PI / 2.6;
+    stalkL.position.set(-0.33, 0.18, -0.24);
+    g.add(stalkL);
+    const tipmatic = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.20, 0.06), mats.dashLower);
+    tipmatic.position.set(-0.30, -0.06, -0.55);
+    tipmatic.rotation.z = 0.35;
+    g.add(tipmatic);
+    const tipKnob = new THREE.Mesh(new THREE.SphereGeometry(0.026, 8, 8), mats.copper);
+    tipKnob.position.set(-0.26, -0.14, -0.58);
+    g.add(tipKnob);
     return { group: g, wheel };
   }
 
@@ -1600,6 +1616,239 @@
     return { group: g };
   }
 
+  // -------------------------------------------------------------------------
+  // MAN ENGINEERING SET (slice 7 — parts manufacturing, one piece at a time):
+  // chassis with rigid front beam axle + air-sprung drive axle + steered tag
+  // (6x2*4), full-LED headlamp module, angular mirror arms, divided
+  // windscreen, TipMatic column. Grounded in the MAN research
+  // (docs/research/scania_man_brand_research.md: D2676 rear mount, steered
+  // tag 6x2, LED DRLs/full-LED lamps, R08 rear-view references) — the front
+  // axle is built as the classic MAN coach beam axle, visually distinct from
+  // the Scania's independent suspension.
+  // -------------------------------------------------------------------------
+
+  function buildManChassis(THREE, mats, opts) {
+    const o = opts || {};
+    const L = o.L || 13.9, W = o.W || 2.55;
+    const wheelR = o.wheelR || 0.522;
+    const frontX = o.frontX != null ? o.frontX : L * 0.30;
+    const driveX = o.driveX != null ? o.driveX : -L * 0.16;
+    const tagX = o.tagX != null ? o.tagX : driveX - 1.42;
+    const railZ = W * 0.34, railY = wheelR + 0.32;
+    const g = new THREE.Group();
+    const railLen = L - 1.9, railCx = -0.3;
+    for (const s of [-1, 1]) {
+      const web = new THREE.Mesh(new THREE.BoxGeometry(railLen, 0.30, 0.03), mats.engineBlock);
+      web.position.set(railCx, railY, s * railZ);
+      g.add(web);
+      for (const fy of [-0.16, 0.16]) {
+        const flange = new THREE.Mesh(new THREE.BoxGeometry(railLen, 0.032, 0.10), mats.engineBlock);
+        flange.position.set(railCx, railY + fy, s * railZ);
+        g.add(flange);
+      }
+    }
+    for (let i = 0; i < 7; i++) {
+      const cxm = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.22, railZ * 2), mats.engineBlock);
+      cxm.position.set(railCx - railLen * 0.46 + i * (railLen * 0.92) / 6, railY, 0);
+      g.add(cxm);
+    }
+    // FRONT: rigid I-beam axle on semi-elliptic-style link arms — the classic
+    // MAN coach beam-axle architecture, distinctly different from Scania IFS.
+    const axleY = wheelR;
+    const beam = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.20, W * 0.82), mats.engineBlock);
+    beam.position.set(frontX, axleY + 0.06, 0);
+    g.add(beam);
+    for (const s of [-1, 1]) {
+      // Kingpin knuckle + hub + disc brake at each end of the beam.
+      const knuckle = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.34, 0.12), mats.engineBlock);
+      knuckle.position.set(frontX, axleY + 0.06, s * (W * 0.40));
+      g.add(knuckle);
+      const kingpin = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.30, 10), mats.engineAlu);
+      kingpin.position.set(frontX, axleY + 0.06, s * (W * 0.40));
+      g.add(kingpin);
+      const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.045, 18), mats.engineAlu);
+      disc.rotation.x = Math.PI / 2;
+      disc.position.set(frontX + 0.14, axleY, s * (W * 0.40));
+      g.add(disc);
+      const caliper = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.16, 0.12), mats.copper);
+      caliper.position.set(frontX + 0.18, axleY + 0.10, s * (W * 0.40));
+      g.add(caliper);
+      const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.10, 0.16, 12), mats.engineAlu);
+      hub.rotation.x = Math.PI / 2;
+      hub.position.set(frontX + 0.22, axleY, s * (W * 0.40));
+      g.add(hub);
+      // Radius arms (longitudinal) + link arm (lateral) locating the beam.
+      for (const ax of [-0.5, 0.5]) {
+        const arm = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.07, 0.07), mats.engineBlock);
+        arm.position.set(frontX + ax, axleY + 0.22, s * (railZ + 0.06));
+        arm.rotation.z = -ax * 0.10;
+        g.add(arm);
+      }
+      const link = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.06, railZ + 0.10), mats.engineBlock);
+      link.position.set(frontX + 0.42, axleY + 0.30, s * 0.62 * (railZ + 0.10));
+      g.add(link);
+    }
+    // Steering: box on the left rail + drag link across to the beam knuckle
+    // + trapeze tie rod linking both knuckles (beam-axle geometry).
+    const steerBox = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.20, 0.18), mats.engineAlu);
+    steerBox.position.set(frontX + 0.38, railY + 0.02, railZ + 0.14);
+    g.add(steerBox);
+    const dragLink = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.9, 8), mats.fin);
+    dragLink.rotation.x = Math.PI / 2.9;
+    dragLink.rotation.z = 0.5;
+    dragLink.position.set(frontX + 0.30, axleY + 0.24, railZ + 0.10);
+    g.add(dragLink);
+    const tieRod = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, W * 0.76, 8), mats.fin);
+    tieRod.rotation.x = Math.PI / 2;
+    tieRod.position.set(frontX - 0.14, axleY - 0.06, 0);
+    g.add(tieRod);
+    // DRIVE axle: air bellows + trailing arms + discs (same pneumatic style
+    // as the Scania but on the MAN's tubular housing).
+    const diff = new THREE.Mesh(new THREE.SphereGeometry(0.21, 14, 12), mats.engineBlock);
+    diff.position.set(driveX, axleY, 0);
+    g.add(diff);
+    for (const s of [-1, 1]) {
+      const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.085, W * 0.40, 12), mats.engineBlock);
+      tube.rotation.x = Math.PI / 2;
+      tube.position.set(driveX, axleY, s * (W * 0.20));
+      g.add(tube);
+      const disc2 = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, 0.05, 18), mats.engineAlu);
+      disc2.rotation.x = Math.PI / 2;
+      disc2.position.set(driveX + 0.14, axleY, s * (W * 0.40));
+      g.add(disc2);
+      for (const bxs of [-0.45, 0.45]) {
+        const bellows = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.17, 0.30, 12), mats.rubber);
+        bellows.position.set(driveX + bxs, railY + 0.06, s * (railZ + 0.10));
+        g.add(bellows);
+        const arm = new THREE.Mesh(new THREE.BoxGeometry(0.90, 0.07, 0.07), mats.engineBlock);
+        arm.position.set(driveX + bxs * 0.5, axleY + 0.12, s * (railZ + 0.10));
+        arm.rotation.z = bxs * 0.12;
+        g.add(arm);
+      }
+    }
+    const dShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 1.4, 10), mats.engineAlu);
+    dShaft.rotation.z = Math.PI / 2;
+    dShaft.position.set(driveX + 1.3, axleY + 0.18, 0);
+    g.add(dShaft);
+    // TAG axle (steered, 6x2*4): steer beam + trailing arms + discs.
+    for (const s of [-1, 1]) {
+      const beam2 = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, W * 0.70, 10), mats.fin);
+      beam2.rotation.x = Math.PI / 2;
+      beam2.position.set(tagX, axleY + 0.05, 0);
+      g.add(beam2);
+      for (const tzs of [-0.35, 0.35]) {
+        const trailing = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.06, 0.06), mats.engineBlock);
+        trailing.position.set(tagX + 0.42, axleY + 0.16, s * (railZ + tzs));
+        trailing.rotation.z = -0.08;
+        g.add(trailing);
+      }
+      const disc3 = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.045, 18), mats.engineAlu);
+      disc3.rotation.x = Math.PI / 2;
+      disc3.position.set(tagX + 0.12, axleY, s * (W * 0.36));
+      g.add(disc3);
+    }
+    for (const s of [-1, 1]) {
+      const line = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, railLen * 0.94, 8), mats.copper);
+      line.rotation.z = Math.PI / 2;
+      line.position.set(railCx, railY - 0.20, s * (railZ + 0.07));
+      g.add(line);
+    }
+    return { group: g };
+  }
+
+  // MAN full-LED headlamp module (close-up manufacturable part): angular
+  // casing with LED lens segments (the R08 lamps are swept/angled), LED DRL
+  // brow, amber indicator, heat-sink fins, mounting lugs.
+  function buildManLampModule(THREE, mats) {
+    const g = new THREE.Group();
+    const kase = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.30, 0.68), mats.dark);
+    kase.rotation.x = 0.10;
+    kase.position.set(0, 0.15, 0);
+    g.add(kase);
+    // LED lens segments (full-LED array, not xenon projectors).
+    for (const pz of [-0.22, -0.06, 0.10]) {
+      const lens = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.10, 0.13), mats.lampH);
+      lens.position.set(0.15, 0.14, pz);
+      g.add(lens);
+    }
+    const brow = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.05, 0.60), mats.lampDRL);
+    brow.rotation.x = 0.10;
+    brow.position.set(0.12, 0.33, 0);
+    g.add(brow);
+    const ind = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.11, 0.10), mats.amber);
+    ind.position.set(0.11, 0.02, 0.29);
+    g.add(ind);
+    // Heat-sink fins behind the LED array.
+    for (let i = 0; i < 4; i++) {
+      const fin = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.16, 0.03), mats.engineAlu);
+      fin.position.set(-0.14, 0.14, -0.18 + i * 0.12);
+      g.add(fin);
+    }
+    for (const lz of [-0.30, 0.30]) {
+      const lug = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.10, 0.06), mats.engineBlock);
+      lug.position.set(-0.13, 0.02, lz);
+      g.add(lug);
+    }
+    return g;
+  }
+
+  // MAN Lion's Coach mirror arms: straight angular arms from the window line
+  // (per the fascia references), main + wide-angle stacked, LED strip.
+  function buildManMirrors(THREE, mats, dims) {
+    const { W } = dims || {};
+    const g = new THREE.Group();
+    for (const s of [-1, 1]) {
+      const arm = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, 0.52), mats.dark);
+      arm.rotation.x = s * 0.10;
+      arm.position.set(0, 0.06, s * 0.26);
+      g.add(arm);
+      const main = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.26, 0.20), mats.dark);
+      main.position.set(0.03, -0.08, s * 0.52);
+      g.add(main);
+      const glassM = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.20, 0.14), mats.chrome);
+      glassM.position.set(0.08, -0.08, s * 0.52);
+      g.add(glassM);
+      const wide = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.13, 0.18), mats.dark);
+      wide.position.set(0.03, -0.29, s * 0.50);
+      g.add(wide);
+      const led = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.03, 0.17), mats.lampDRL);
+      led.position.set(0.06, 0.08, s * 0.48);
+      g.add(led);
+    }
+    return { group: g };
+  }
+
+  // MAN divided windscreen module (standalone): lighter tint panes between
+  // the black mask wings, division beam, rubber seals, dark header band.
+  function buildManWindscreen(THREE, mats, dims) {
+    const { W, H } = dims || {};
+    const g = new THREE.Group();
+    const rake = 0.14;
+    const lower = new THREE.Mesh(new THREE.BoxGeometry(0.10, 1.40, W * 0.80), mats.glass);
+    lower.position.set(0, 0, 0);
+    lower.rotation.z = rake;
+    g.add(lower);
+    const beam = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.055, W * 0.78), mats.grilleDark);
+    beam.position.set(0.02, 0.72, 0);
+    beam.rotation.z = rake;
+    g.add(beam);
+    const upper = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.24, W * 0.76), mats.glass);
+    upper.position.set(0.07, 0.94, 0);
+    upper.rotation.z = rake;
+    g.add(upper);
+    for (const sz of [-1, 1]) {
+      const seal = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.76, 0.05), mats.rubber);
+      seal.position.set(0.01, 0.30, sz * (W * 0.402));
+      seal.rotation.z = rake;
+      g.add(seal);
+    }
+    const header = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.16, W * 0.82), mats.grilleDark);
+    header.position.set(0.10, 1.12, 0);
+    header.rotation.z = rake;
+    g.add(header);
+    return { group: g };
+  }
+
   // Display-scale coach assembled from the BRAND's own pack builders — the
   // same functions the /drive bodies use; used by the yard brand showcase.
   function buildBrandDisplayCoach(THREE, mats, casing, dims) {
@@ -1680,7 +1929,12 @@
       label: "MAN Lion's Coach",
       nose: buildManNose, cockpit: buildManCockpit, engine: buildD2676,
       engineLabel: 'D2676 LOH · 12.4 L I6', wheelR: 0.522, wheelLabel: '295/80 R 22.5',
-      exhaustNote: 0.76, fuelSide: -1, rearKey: 'man', roofKey: 'man'
+      exhaustNote: 0.76, fuelSide: -1, rearKey: 'man', roofKey: 'man',
+      chassis: buildManChassis, lamps: buildManLampModule,
+      mirrors: buildManMirrors, windscreen: buildManWindscreen,
+      chassisLabel: 'Chassis · beam front axle + air drive axle + steered tag (6x2*4)',
+      lampsLabel: 'Full-LED headlamp module', mirrorsLabel: 'Angular mirror arms',
+      windscreenLabel: 'Divided two-piece windscreen'
     })
   });
 
@@ -1751,6 +2005,10 @@
     buildDC13,
     buildD2676,
     buildUnderbody,
+    buildManChassis,
+    buildManLampModule,
+    buildManMirrors,
+    buildManWindscreen,
     buildScaniaChassis,
     buildScaniaLampModule,
     buildScaniaMirrors,
