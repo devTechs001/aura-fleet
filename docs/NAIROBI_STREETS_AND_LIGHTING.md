@@ -1,0 +1,194 @@
+# Nairobi streets, archives and landmark lighting
+
+Research / implementation review: **4 December 2026**. Companion to
+[the manufacturing and road engineering handoff](NAIROBI_ENGINEERING_BRIEF.md).
+This is an environment-art implementation, **not** a new road survey, utility
+inventory, conservation plan or lighting design certificate.
+
+## Research first: archive register
+
+| Reference | What was inspected | How to use it / limits |
+| --- | --- | --- |
+| [Book Bunk — McMillan Library archive](https://artsandculture.google.com/story/the-mcmillan-memorial-library-archive-book-bunk/LgXB7gMuAp1PcA?hl=en) | Collection description, historical building view, glass negatives, photographs, newspapers and Nairobi council minutes; credited archive items | A primary archive discovery point. Request item-level date, photographer, direction and reproduction permission before incorporating images. Public viewing is not a blanket asset licence. |
+| [Book Bunk — Step Inside a 90-Year-Old Time Capsule](https://artsandculture.google.com/story/step-inside-a-90-year-old-time-capsule-in-nairobi-39-s-city-centre-book-bunk/_gXBFDtsaqA1OA?hl=en) | Building and entrance references credited to Bill Muganda (2023) / Paul Munene (2015), stone lions, neoclassical identity, skylight, first-floor balcony facing Supreme Court down Wabera Street | Operator/restoration-partner evidence for library character and urban orientation. Interior ceiling descriptions must not be used as the entire building's surveyed height. |
+| [McCrow — Nairobi 1960 to 1962](http://www.mccrow.org.uk/EastAfrica/Kenya/Kenya.htm) | Captioned street-photograph index: Kenyatta/Delamere Avenue, Government Road/Moi Avenue, Kimathi/Hardinge Street, Town Hall, market and bus stance; credits Ron Leese, Malcolm McCrow, Zanna Laws and Elite Studios | Historical street-view leads, **not** a current condition survey. Some captions mix street aliases/dates; verify each item independently. No lamp spacing, lane count, curb dimension or current turn permission is extracted from the captions. HTTPS fetch failed; HTTP page was readable. |
+| [Book Bunk — The Blueprint, Volume One](https://blueprint.bookbunk.org/volume-1/) | Search-indexed account of the Nairobi Libraries Archive and digitisation/metadata workflow | Discovery lead only: full-page fetch was unavailable in this review. Do not imply a specific street photo was inspected here. |
+| [The Star — City Hall restores streetlights, 17 Sep 2025](https://www.the-star.co.ke/counties/nairobi/2025-09-17-city-hall-restores-streetlights-cracks-down-on-illegal-billboards) | Report of restoration/new lighting poles, including CBD and Enterprise Road; warns about pole-mounted billboard interference | Supports researching modern utility lighting, **not** the locations, working state, lamp type or coverage of an individual pole. Do not equate a reported programme with a completed inventory. |
+
+No archive photographs, web imagery, downloaded building models or external
+browser assets are bundled. All new meshes and window patterns are procedural.
+The pinned OSM-attributed mirror remains the plan-geometry reference; its original
+snapshot date and current utility condition are unknown.
+
+### Street names and period discipline
+
+For historical photo matching, search both old and present aliases:
+**Delamere / Kenyatta Avenue**, **Government Road / Moi Avenue**, and
+**Hardinge / Kimathi Street**. These aliases are also present in the pinned road
+tags. They are research keys, not proof that every historical roadway element
+survives today. The game continues to display current source names and modern
+artistic utility fixtures; it is **not** a wholesale 1960s reconstruction.
+
+Record for any future archive-derived street asset:
+`archive / item URL / photographer / image date or range / view direction /
+landmark anchors / feature observed / confidence / rights / modelling decision`.
+Never derive metric widths from uncalibrated perspective photographs.
+
+## Famous landmark pass
+
+### McMillan Memorial Library — added
+
+The acquired source contains three named rings: **123357801**, **123357803** and
+**123357804**. The main ring 123357804 now receives an original neoclassical
+abstraction: **six granite-coloured columns**, recessed portico, flat cornice
+and low entrance steps. The six-column composition appears in the search-indexed
+[McConnell architectural description](https://shop.aesop.com/ch/en/r/the-fabulist/the-mcmillan-memorial-library/)
+(the full-page request redirected to a storefront), and is corroborated by the [Guardian's account of Book Bunk's restoration work](https://www.theguardian.com/global-development/2026/feb/16/the-goal-has-been-to-demystify-how-a-colonial-nairobi-library-was-restored-and-given-back-to-the-people).
+The two small companion rings receive matching warm heritage facade treatment,
+rather than generic blue office glazing.
+
+The frontage is bound to source nodes **1375967820 → 6569476065**, facing the Banda Street forecourt at the Wabera Street end. The compiler refuses missing/changed frontage topology. Column
+radius, recess, cornice, stairs, bay pattern and materials are **artistic**.
+The source compiler's **inferred 9.6 m height** is retained, not upgraded to a
+measured claim. Ornament stays inside the acquired plan/height envelope.
+No lion sculpture, inscription, public entrance trigger or interior is guessed.
+Existing conservative parent-footprint collision remains; the portico recess is
+not newly navigable.
+
+### Existing landmarks — refined at night
+
+KICC tower, KICC Amphitheatre and Teleposta retain their source-bound geometry.
+KICC and Teleposta facade shaders now light **selected windows**, not entire
+walls. A deterministic occupancy mask provides warm variation without flicker.
+This represents fictional evening occupation, **not** a claim about office use,
+a current illumination programme, floodlighting or real electrical circuits.
+
+### Next research targets — do not invent roof locations
+
+- **Jamia Mosque**, source ring **140320795**: [Sacred Footsteps](https://sacredfootsteps.com/2022/10/31/saints-of-the-savannah-the-mughals-in-africa/)
+  describes Mughal references, three bulbous domes, chhatris, iwan and courtyard.
+  Secondary summaries disagree on some minaret/history details. Acquire roof
+  plan, individual dome/minaret positions, heights and current facade imagery
+  before placing roof ornaments. A building centroid is not a dome coordinate.
+- **Kipande House**, source ring **274786676**: the
+  [National Museums of Kenya heritage-tour guide](https://museums.or.ke/wp-content/uploads/2023/12/Heritage-Tour.pdf)
+  identifies the heritage site and its railway-warehouse/registration history.
+  Roof profile and clock-tower subfootprint are unresolved in our extract.
+- **Nairobi Gallery**: the [NMK operator page](https://museums.or.ke/nairobi-gallery/)
+  describes natural-stone ornament, columns, niches, friezes, pediments and an
+  octagonal domed hall. Acquire/verify the exact source identity and dome plan
+  before implementation; do not replace another building using a broad place name.
+- Times Tower, City Hall clock tower and the wider-city towers retain their
+  existing acquisition gates in the engineering handoff.
+
+## Street infrastructure implementation
+
+### Two explicit fixture classes
+
+1. **Mapped nodes: 3.** Actual `highway=street_lamp` source nodes retain their
+   positions and `node/...` IDs. Two have `lamp_type=led` tags. Current operation,
+   mast shape, orientation and source accuracy remain unverified; missing height
+   uses a labelled **artistic 7 m**. Mapped nodes are not silently relocated to
+   fix disagreements with inferred carriageway widths. They have no new collision.
+2. **Artistic footway fixtures: 31.** Additional game-art poles are placed on
+   complete acquired footway centrelines beside **explicitly `lit=yes` asphalt
+   roads**. They have `sourceId: null`, an artistic placement status, the footway
+   ID and supporting road-way ID. They do not become source assets. Approximately
+   36 m candidate spacing / 28 m minimum separation is visual tuning, not measured
+   pole spacing. Private/elevated/covered paths are filtered upstream. Candidates
+   inside motor ribbons or conservative building boxes are rejected. This is
+   selective visual coverage, not a promise of universally lit streets.
+
+The 34 fixtures use original tapered shafts, concrete bases, outreach arms,
+modern utility heads and luminous undersides. They do not claim the ornate
+historic pole design of a particular archival photo. No overhead power network,
+pole-mounted advertisements, signals, traffic rules or graph connections are
+inferred.
+
+### Night → dawn → day
+
+The existing geographic sun, clock, sky, clouds and atmospheric transition are
+unchanged. New luminaires and window emission follow the existing `tod.dark`
+value with a continuous smoothstep fade (artistic thresholds), rather than a
+hard on/off at a particular hour.
+
+- **Four reusable point lights**, no added shadow maps. Nearest fixtures are
+  selected around the **camera**, so architecture views and driving both work.
+  Intensity fades at distance. The light budget does not grow with pole count.
+- Downward lenses and restrained additive ground halos give distant fixtures
+  presence. Halos are **non-photometric, unshadowed ground presentation** and can
+  cross surface/material boundaries. No lux, uniformity, fixture wattage or
+  accurate occlusion is claimed. The four point lights also do not cast shadows.
+- Daylight disables the added emission/intensity. Reproducible per-window
+  selection avoids frame-random flashing. Walls remain opaque and non-emissive
+  outside the generated window masks.
+- Source building plan rings, heights, contact, lanes, turns, vehicle grip and
+  start position are unchanged. New facade colours use source `building:colour`
+  where available; untagged facades use a labelled artistic warm concrete palette.
+  Window grids/sills and occupancy are entirely artistic, not surveyed elevations.
+
+## Engineer / artist acceptance and reproduction
+
+```sh
+python3 tools/acquire_nairobi_draft.py --fetch # first acquisition only; pinned/checksummed
+python3 tools/acquire_nairobi_draft.py         # offline rebuild afterwards
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build -j4
+./build/aura_web_preview
+```
+
+In `/drive`, use **Architecture view → McMillan Memorial Library** or
+**Inspect street lighting**. Use the environment menu to compare night,
+morning and midday. The street panel links this research at `/nairobi-streets`.
+
+Tests:
+- `tests/test_nairobi_streets.py`: deterministic compilation, explicit lighting
+  provenance, exact mapped positions, clearance, no input/graph mutation, no
+  inferred poles on unlit/elevated roads.
+- `tests/city_lighting_tests.js`: finite geometry and fixed light budget, gradual
+  dimming, window-only shader hooks and six-column geometry inside the envelope.
+- `tests/nairobi_lighting_browser_smoke.cjs`: actual C++/Chromium library/street
+  scenes at day/night/morning, active/dormant lights, source/artistic counts,
+  shader errors, archive route and screenshot review. Optional local Playwright
+  tooling uses the same environment variables as the architecture smoke test.
+
+Generated geographic data and screenshots stay ignored under `data/generated/`.
+Future work: licensed dated curb/fixture surveys, calibrated facade elevations,
+verified additional roof subfootprints and a wider light-occlusion/performance pass.
+
+### Validation recorded for this pass
+
+Release build and both CTest targets passed; **163 Python tests** and all
+JavaScript CPU/stub suites passed. Actual C++/Chromium checks passed for:
+
+- Library portico (six columns), all four landmark camera views and finite geometry.
+- Three mapped plus 31 artistic fixtures, bounded four-light pool, night → morning
+  → midday operation, and no browser/GLSL errors or external asset requests.
+- Existing 130 footway features / 28 green polygons / 82 painted study segments.
+- Nairobi startup, every authored road corner, 1,109 deduplicated pavement meshes,
+  exact source-node joins and three route overlays (unchanged road-height error: 0).
+
+Day/night/morning screenshots were visually reviewed. The first camera review
+exposed the library's rear rather than its frontage; the frontage binding and
+camera were corrected before the final passing run. Generated mesh vertices were
+also checked against the actual acquired library ring (rounding tolerance 1 mm):
+no ornament or recessed-body vertex outside the source envelope.
+Local screenshots: `data/generated/nairobi_lighting_review/` and
+`data/generated/nairobi_architecture_review/` (ignored, not bundled map data).
+
+### Display recovery follow-up
+
+City boot previously used an unhandled one-shot `/world` request and assumed all
+scene helpers were present. A failed request/helper could stop environment
+construction while the independently polled vehicle continued to render alone.
+The display now checks/retries required helpers, retries the city request, and
+validates that roads/buildings are present before starting the vehicle scene.
+Optional decoration failures preserve basic source geometry. Loading/failure
+status and a reload button replace the silent vehicle-only state.
+
+`tests/scene_boot_tests.js` exercises the actual inline controller with fake IO.
+`tests/scene_recovery_browser_smoke.cjs` verifies required-helper recovery,
+transient city failure, optional lighting failure, permanent failure messaging
+and successful reload against the real C++ preview. The recovered scene retains
+1,109 road meshes and 1,203 building/landmark objects. This is a recovery fix,
+not replacement or fabrication of missing geographic data.

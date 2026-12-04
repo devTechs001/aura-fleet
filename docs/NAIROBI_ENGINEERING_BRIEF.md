@@ -204,6 +204,14 @@ engineering brief** link opens this handoff at `/nairobi-engineering`.
   `data/generated/nairobi_architecture_review/`; not third-party imagery or
   authoritative architectural survey products.
 
+## Archive-led follow-up
+
+See [Nairobi streets, archives and landmark lighting](NAIROBI_STREETS_AND_LIGHTING.md)
+for the subsequent McMillan Library portico, source/artistically distinguished
+street fixtures, warm facade treatment and continuous night/dawn dimming. The
+validation counts above record the initial three-landmark pass; the follow-up
+adds a fourth landmark without changing motor geometry or factory-site status.
+
 ## Sources consulted
 
 - **S1 — Manufacturer directory:** https://imit.co.th/worldwild.php?gid=1

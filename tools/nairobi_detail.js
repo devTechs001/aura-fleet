@@ -4,6 +4,38 @@
 (function(root){
  'use strict';
  const G=typeof module!=='undefined'&&module.exports?require('./world_geometry.js'):root.AuraWorldGeometry;
+ const nightUniform={value:0};
+ function setNight(dark){
+  const t=Math.max(0,Math.min(1,((Number.isFinite(dark)?dark:0)-0.12)/0.65));
+  nightUniform.value=t*t*(3-2*t);return nightUniform.value;
+ }
+ function nightShader(shader,mask,position){
+  shader.uniforms.uNairobiNight=nightUniform;
+  shader.fragmentShader='uniform float uNairobiNight;\n'+shader.fragmentShader;
+  shader.fragmentShader=shader.fragmentShader.replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
+   // Stable per-window occupancy; no random flickering or whole-wall emission.
+   float occupied=step(0.60,fract(sin(dot(floor(${position}*vec3(0.22,0.27,0.22)),vec3(12.9898,78.233,37.719)))*43758.5453));
+   totalEmissiveRadiance+=vec3(1.0,0.69,0.37)*${mask}*occupied*uNairobiNight*0.5;`);
+ }
+ function facadeMaterial(THREE,style={}){
+  const heritage=style.style==='heritage';
+  const mat=new THREE.MeshStandardMaterial({color:style.color||'#b1aaa0',roughness:heritage?0.9:0.8,metalness:0.03});
+  mat.onBeforeCompile=shader=>{
+   shader.vertexShader='varying vec3 vCityPosition; varying vec3 vCityNormal;\n'+shader.vertexShader;
+   shader.vertexShader=shader.vertexShader.replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nvCityPosition=(modelMatrix*vec4(transformed,1.0)).xyz; vCityNormal=normalize(mat3(modelMatrix)*normal);');
+   shader.fragmentShader='varying vec3 vCityPosition; varying vec3 vCityNormal;\n'+shader.fragmentShader;
+   shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+    float along=mix(vCityPosition.x,vCityPosition.z,step(abs(vCityNormal.z),abs(vCityNormal.x)));
+    float course=fract(vCityPosition.y/${heritage?'4.8':'3.4'});
+    float bay=fract(along/${heritage?'3.4':'3.0'});
+    float cityWindow=step(0.20,course)*(1.0-step(${heritage?'0.86':'0.79'},course))*step(0.18,bay)*(1.0-step(0.82,bay));
+    float sill=step(0.14,course)*(1.0-step(0.20,course));
+    diffuseColor.rgb*=1.0-sill*0.15;
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.065,0.115,0.14),cityWindow*0.93);`);
+   nightShader(shader,'cityWindow','vCityPosition');
+  };
+  mat.customProgramCacheKey=()=> 'nairobi-city-facade-v2-'+heritage;return mat;
+ }
  function center(ring){return ring.reduce((a,p)=>[a[0]+p[0]/ring.length,a[1]+p[1]/ring.length],[0,0]);}
  function polygon(THREE,ring,material,height){
   const shape=new THREE.Shape();ring.forEach((p,i)=>i?shape.lineTo(...p):shape.moveTo(...p));shape.closePath();
@@ -63,8 +95,9 @@
     float bay=fract((atan(offset.y,offset.x)/6.2831853+0.5)*32.0);
     float windowMask=step(0.23,course)*(1.0-step(0.79,course))*step(0.12,bay)*(1.0-step(0.88,bay));
     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.075,0.13,0.145),windowMask*0.94);`);
+   nightShader(shader,'windowMask','vNairobiPosition');
   };
-  mat.customProgramCacheKey=()=> 'nairobi-kicc-window-bands-v1';return mat;
+  mat.customProgramCacheKey=()=> 'nairobi-kicc-window-bands-v2';return mat;
  }
  function partMaterial(THREE,part){
   const mat=new THREE.MeshStandardMaterial({color:part.color,roughness:0.72,metalness:0.08});
@@ -78,8 +111,9 @@
     float bay=fract((vPartPosition.x+vPartPosition.z)*0.24);
     float glazing=step(0.22,storey)*(1.0-step(0.80,storey))*step(0.12,bay)*(1.0-step(0.88,bay));
     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.07,0.13,0.15),glazing*0.92);`);
+   nightShader(shader,'glazing','vPartPosition');
   };
-  mat.customProgramCacheKey=()=> 'nairobi-source-part-'+course.toFixed(6);return mat;
+  mat.customProgramCacheKey=()=> 'nairobi-source-part-v2-'+course.toFixed(6);return mat;
  }
  function roofGeometry(THREE,ring,base,rise){
   const c=center(ring),pos=[];
@@ -119,6 +153,33 @@
      new THREE.Vector3(apex[0],source.heightM+entry.roofHeightM+0.04,-apex[1])]),new THREE.LineBasicMaterial({color:0xaaa79b}));
     group.add(line);
    }
+  }else if(entry.profile==='mcmillan-library'){
+   const edge=entry.frontEdge||[],a=source.footprint[edge[0]],b=source.footprint[edge[1]];
+   if(!a||!b)return null;
+   const dx=b[0]-a[0],dn=b[1]-a[1],length=Math.hypot(dx,dn),ux=dx/length,un=dn/length;
+   if(length<12)return null;
+   const mid=[(a[0]+b[0])/2,(a[1]+b[1])/2];
+   let nx=-un,nn=ux;
+   if((c[0]-mid[0])*nx+(c[1]-mid[1])*nn<0){nx=-nx;nn=-nn;}
+   const ring=source.footprint.map(p=>p.slice());
+   for(const [j,i] of edge.entries()){const along=j===0?0.4:-0.4;ring[i][0]+=nx*2.5+ux*along;ring[i][1]+=nn*2.5+un*along;}
+   const stone=facadeMaterial(THREE,{color:'#c4b8a0',style:'heritage'});
+   const trim=new THREE.MeshStandardMaterial({color:0xccc1a9,roughness:0.92});
+   const granite=new THREE.MeshStandardMaterial({color:0x8d887f,roughness:0.8});
+   group.add(prism(THREE,{...source,footprint:ring,heightM:source.heightM-0.8},center(ring),grey,stone));
+   // Flat source-ring cornice: same plan envelope, no invented site extension.
+   const cap=prism(THREE,{...source,heightM:0.8},c,trim,trim);cap.position.y=source.heightM-0.8;group.add(cap);
+   const put=(geometry,material,along,inset,y,type)=>{
+    const m=new THREE.Mesh(geometry,material);m.position.set(a[0]+ux*along+nx*inset,y,-a[1]-un*along-nn*inset);
+    m.rotation.y=Math.atan2(un,ux);m.userData.type=type;group.add(m);return m;
+   };
+   const columnHeight=source.heightM-1.5;
+   for(let i=0;i<6;i++){
+    const along=1.7+(length-3.4)*i/5;
+    put(new THREE.CylinderGeometry(0.36,0.44,columnHeight,16),granite,along,0.85,0.4+columnHeight/2,'libraryColumn');
+    for(const y of [0.43,source.heightM-1.02])put(new THREE.BoxGeometry(1,0.3,1),trim,along,0.85,y,'libraryCapital');
+   }
+   for(let i=0;i<3;i++)put(new THREE.BoxGeometry(length-0.3,0.12,2.4-i*0.55),trim,length/2,1.3+i*0.275,0.06+i*0.12,'libraryStep');
   }else if(entry.profile==='source-parts'){
    for(const part of entry.parts){
     const mat=partMaterial(THREE,part);
@@ -127,6 +188,6 @@
   }else return null;
   group.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});return group;
  }
- const api={center,pathGeometry,roofGeometry,createGround,createLandmark};
+ const api={center,pathGeometry,roofGeometry,createGround,createLandmark,facadeMaterial,setNight};
  if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.AuraNairobiDetail=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

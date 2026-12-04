@@ -122,3 +122,12 @@ green polygons and limited explicit-lane study paint, plus KICC tower/Amphitheat
 and Teleposta source-part architecture. Recompile the acquired draft to enable
 this metadata. Thika Superhighway remains a researched acquisition target, not
 a fabricated driveable extension.
+
+### Archive-led streets and lighting
+
+The [street/lighting follow-up](NAIROBI_STREETS_AND_LIGHTING.md) documents Book Bunk
+and historic street-photograph archive leads. McMillan Memorial Library now has
+a source-bound neoclassical portico. Warm facade windows and streetlights fade
+through dawn without changing the existing geographic sky/sun transition. Three
+mapped lamps and 31 clearly labelled artistic footway fixtures are distinct from
+a current utility survey. Four nearby lights are reused around the camera.

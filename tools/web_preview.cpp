@@ -1497,6 +1497,12 @@ void handle(int fd, const std::string& req) {
     } else if (route == "/solar-lighting.js") {
         payload = readFileOr("tools/solar_lighting.js", "");
         type = "application/javascript";
+    } else if (route == "/city-lighting.js") {
+        payload = readFileOr("tools/city_lighting.js", "");
+        type = "application/javascript";
+    } else if (route == "/nairobi-streets") {
+        payload = readFileOr("docs/NAIROBI_STREETS_AND_LIGHTING.md", "Street research missing");
+        type = "text/plain; charset=utf-8";
     } else if (route == "/nairobi-detail.js") {
         payload = readFileOr("tools/nairobi_detail.js", "");
         type = "application/javascript";
