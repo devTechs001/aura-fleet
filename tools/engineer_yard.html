@@ -7,10 +7,10 @@
 <header><div><div class="eyebrow">AURAFLEET / ENGINEERING</div><h1>Manufacturing yard</h1><small>Inspect · fabricate · manufacture · assemble · certify</small></div><a href="/drive">← Back to Nairobi</a></header>
 <div class="notice">FICTIONAL TRAINING SITE · Not a mapped Industrial Area parcel. No road link, repairs or career changes are applied to the live vehicle. Production gates mirror the C++ line (`aura_sim_cli manufacture`).</div>
 <section class="panel"><div class="eyebrow">ENGINEER'S WORK ORDER / 001</div><h2>Training chassis preparation</h2><small>Choose a station to inspect its workspace.</small><div class="stations" id="stations"></div><b id="stationTitle"></b><p id="task"></p><button id="complete" disabled>Complete training step</button><p id="status" role="status" aria-live="polite">Loading yard…</p><button id="reset">Reset work order</button></section>
-<aside class="prod" aria-label="Production order"><div class="eyebrow">PRODUCTION ORDER / AFC-001</div><h2>Mercedes-Benz Tourismo M/3</h2><small id="prodModel">6x2 tri-axle · OM 470 · 55 seats · one piece at a time</small><div class="facilities" id="prodStations"></div><div class="steps" id="prodSteps"></div><b id="prodStepTitle"></b><p id="prodStatus" role="status" aria-live="polite">The production line is ready. Build the first piece.</p><button id="prodNext">Build next piece</button><button id="prodReset">Reset order</button><small id="plantData">Plant QC data: loading…</small></aside>
+<aside class="prod" aria-label="Production order"><div class="eyebrow">PRODUCTION ORDER / AFC-001</div><h2>Mercedes-Benz Tourismo M/3</h2><small id="prodModel">6x2 tri-axle · OM 470 · 55 seats · one piece at a time</small><div class="facilities" id="prodStations"></div><div class="steps" id="prodSteps"></div><b id="prodStepTitle"></b><p id="prodStatus" role="status" aria-live="polite">The production line is ready. Build the first piece.</p><button id="prodNext">Build next piece</button><button id="prodReset">Reset order</button><small id="plantData">Plant QC data: loading…</small><div class="eyebrow" style="margin-top:12px">SHOWROOM HALL / REAL PARTS</div><div class="facilities" id="showroomItems"></div><b id="showroomTitle"></b><p id="showroomCaption" style="font-size:12px;color:#c8d8d3;min-height:30px"></p><img id="showroomPhoto" alt="Part reference photo" style="display:none;width:100%;border-radius:8px;border:1px solid #3c5c63"></aside>
 <div class="tools"><button id="overview">Yard overview</button><button id="night" aria-pressed="false">Night shift</button><button id="rotate" aria-pressed="true">Auto orbit</button><div class="hint">Drag to orbit · scroll to zoom · tap a station marker or a work-order step</div></div>
 <div id="error" role="alert">The workshop could not load.<br><button onclick="location.reload()">Retry workshop</button><br><a href="/drive">Return to city</a></div>
-<script src="/three.js"></script><script src="/engineer-yard.js"></script><script>
+<script src="/three.js"></script><script src="/vehicle-parts.js"></script><script src="/engineer-yard.js"></script><script>
 'use strict';
 try{
  const scene=new THREE.Scene();scene.background=new THREE.Color(0x8fa9ac);scene.fog=new THREE.Fog(0x8fa9ac,95,210);
@@ -58,9 +58,17 @@ try{
   el('prodSteps').appendChild(row);
  }
  el('complete').onclick=()=>{if(selected)session.complete(selected);update();};el('reset').onclick=()=>{session.reset();update();};
+ // Showroom hall: focus a real part, show its caption + reference photo.
+ for(const p of yard.showroom.plinths){
+  const b=document.createElement('button');b.textContent=p.label;
+  b.onclick=()=>{desired.set(...p.position);distance=9;phi=1.0;auto=false;el('rotate').setAttribute('aria-pressed','false');
+   el('showroomTitle').textContent=p.label;el('showroomCaption').textContent=p.caption;
+   const ph=el('showroomPhoto');ph.style.display='block';ph.src='/blueprints/parts/mercedes_tourismo/'+p.image;};
+  el('showroomItems').appendChild(b);
+ }
  el('prodNext').onclick=()=>{const ni=prod.nextIndex();if(ni<0)return;prod.run(ni);focusFacility(stationByStep[AuraEngineerYard.productionSteps[ni].id]);update();};
  el('prodReset').onclick=()=>{prod.reset();update();};
- el('overview').onclick=()=>{desired.set(38,2,0);distance=105;phi=0.95;selected=null;el('stationTitle').textContent='Workshop overview';el('task').textContent='Open inspection bay, fabrication bench, parts racks, quality-control station — and the production wing: chassis line, U-shaped body shop, paint booth, dyno cell, marriage bay and the acceptance test centre.';update();};
+ el('overview').onclick=()=>{desired.set(38,2,0);distance=105;phi=0.95;selected=null;el('stationTitle').textContent='Workshop overview';el('task').textContent='Training bay, production wing (chassis line, U-shaped body shop, paint booth, dyno cell, marriage bay, acceptance centre) — and the showroom hall: eight real manufactured parts on rotating plinths with their reference photos.';update();};
  el('rotate').onclick=()=>{auto=!auto;el('rotate').setAttribute('aria-pressed',String(auto));};
  el('night').onclick=()=>{dark=!dark;el('night').setAttribute('aria-pressed',String(dark));scene.background.set(dark?0x0a1924:0x8fa9ac);scene.fog.color.copy(scene.background);sky.intensity=dark?0.25:1;sun.intensity=dark?0.08:1.5;yard.lamps.forEach(l=>l.intensity=dark?2.8:0.8);yard.materials.light.emissiveIntensity=dark?2:0.8;yard.materials.targetGlow.emissiveIntensity=dark?3.4:1.6;};
  const canvas=renderer.domElement;canvas.style.touchAction='none';
@@ -69,7 +77,7 @@ try{
  canvas.onpointerup=e=>{if(drag&&Math.hypot(e.clientX-drag.startX,e.clientY-drag.startY)<5){const rect=canvas.getBoundingClientRect(),ray=new THREE.Raycaster();ray.setFromCamera(new THREE.Vector2((e.clientX-rect.left)/rect.width*2-1,-(e.clientY-rect.top)/rect.height*2+1),camera);const hit=ray.intersectObjects(markers)[0];if(hit)hit.object.userData.station?choose(hit.object.userData.station):chooseProd(hit.object.userData.facility);}drag=null;};canvas.onpointercancel=()=>{drag=null;};
  canvas.addEventListener('wheel',e=>{e.preventDefault();distance=Math.max(13,Math.min(180,distance*Math.exp(e.deltaY*0.001)));},{passive:false});
  function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);}addEventListener('resize',resize);resize();
- let last=performance.now();function frame(now){const dt=Math.min((now-last)/1000,0.05);last=now;if(auto)theta+=dt*0.07;target.lerp(desired,1-Math.exp(-dt*4));camera.position.set(target.x+Math.cos(theta)*Math.sin(phi)*distance,target.y+Math.cos(phi)*distance,target.z+Math.sin(theta)*Math.sin(phi)*distance);camera.lookAt(target);renderer.render(scene,camera);requestAnimationFrame(frame);}requestAnimationFrame(frame);
+ let last=performance.now();function frame(now){const dt=Math.min((now-last)/1000,0.05);last=now;if(auto)theta+=dt*0.07;for(const p of yard.showroom.plinths)p.spinner.rotation.y+=dt*0.3;target.lerp(desired,1-Math.exp(-dt*4));camera.position.set(target.x+Math.cos(theta)*Math.sin(phi)*distance,target.y+Math.cos(phi)*distance,target.z+Math.sin(theta)*Math.sin(phi)*distance);camera.lookAt(target);renderer.render(scene,camera);requestAnimationFrame(frame);}requestAnimationFrame(frame);
  // Live plant QC evidence from the deterministic C++ production line.
  fetch('/manufacturing.json').then(r=>r.ok?r.json():Promise.reject(r.status)).then(d=>{
   if(d.error){el('plantData').textContent='Plant QC: '+d.error;return;}

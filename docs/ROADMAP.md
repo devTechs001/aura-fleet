@@ -381,6 +381,36 @@ time.
 certified orders for all three researched coaches; plan/session parity
 between the C++ line and the workshop UI (22 steps, same ids/order).
 
+## Phase 9.6 — Real per-part vehicle geometry & showrooms ✅ **(this commit)**
+
+The built vehicle is no longer a box shell: the Mercedes-Benz Tourismo
+assembles from **shaped per-part builders** grounded in **real reference
+photos**, and the garage gains **showrooms** for the real stuff.
+
+- [x] Asset collection: 13 per-part reference photos
+  (`assets/reference_blueprints/parts/mercedes_tourismo/` — front fascia,
+  cockpit, OM 470 engine, saloon, 295/80 R 22.5 wheel, rear lamps) with a
+  sourced manifest and rights policy
+- [x] Shared parts catalogue `tools/vehicle_parts.js`: front nose (raked
+  windscreen, star grille, projector headlamps, animated wipers), roof dome,
+  rear module with engine louvres, 295/80 R 22.5 wheel (spec 1.0435 m), dynamic
+  plug door, cockpit (two-spoke wheel, digital cluster, MBUX-style display),
+  passenger seat, OM 470 engine module, cooling pack, headlamp module, 8-item
+  showroom kit
+- [x] `/drive` Tourismo branch assembles from the same builders; generic
+  windscreen/lamp boxes guarded off; other 23 fleet vehicles unchanged
+- [x] Garage showroom hall: 8 rotating plinths + reference-photo wall,
+  `/blueprints/parts/<vehicle>/<file>` and `/vehicle-parts.js` routes
+- [x] Tests: `tests/vehicle_parts_tests.js` new; yard tests cover the
+  showroom; 271/271 C++ unchanged (presentation-only change)
+- [ ] Remaining fleet casings (Scania Touring next); steering close-up /
+  internal-lighting / door / screen reference expansion; browser-visual pass
+  when a browser is provisioned
+
+**Exit criteria met:** all `tests/*.js` PASS, 271/271 C++, ctest 2/2;
+certification re-run AFC-001 22/22 PASS; numeric bbox verification of the new
+modules; part↔photo mapping in [VEHICLE_PARTS.md](VEHICLE_PARTS.md).
+
 ## Phase 10 — Ship Early Access
 
 - [ ] Steam page, demo build, performance budget pass (1 kHz sim LOD for AI vehicles)

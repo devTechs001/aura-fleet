@@ -86,6 +86,80 @@
    done.add(id);return true;
   },isDone:id=>done.has(id),reset:()=>done.clear(),count:()=>done.size};
  }
+ // Showroom hall (2026-12-04): real manufactured parts on rotating plinths,
+ // each with its real reference photo. Uses the shared parts catalogue
+ // (tools/vehicle_parts.js) when it is loaded; without it the hall still
+ // builds with empty plinths (headless engineer_yard tests).
+ function createShowroom(THREE, partsCatalogue, materials){
+  const group=new THREE.Group();group.name='Parts showroom hall';
+  group.userData={type:'partsShowroom',geolocated:false,drivableConnection:false};
+  const kit=partsCatalogue?partsCatalogue.showroomKit(THREE):[];
+  const hallMat=materials?materials.steel:new THREE.MeshStandardMaterial({color:0x34464e,metalness:0.6,roughness:0.42});
+  const floorMat=new THREE.MeshStandardMaterial({color:0x5a6a68,roughness:0.9});
+  const plinthMat=new THREE.MeshStandardMaterial({color:0x22333c,roughness:0.6});
+  const photoMat=new THREE.MeshStandardMaterial({color:0x1a2a33,roughness:0.4,emissive:0x2a4a55,emissiveIntensity:0.25});
+  const hx=-34, hz0=-10.5, hzSpan=7.0;
+  // Hall: floor, roof, columns, back wall for the photo panels.
+  const floor=new THREE.Mesh(new THREE.BoxGeometry(15,0.24,hzSpan*4+3),floorMat);
+  floor.position.set(hx,-0.10,hz0+hzSpan*1.5);group.add(floor);
+  const roof=new THREE.Mesh(new THREE.BoxGeometry(15.5,0.22,hzSpan*4+3.5),hallMat);
+  roof.position.set(hx,4.9,hz0+hzSpan*1.5);group.add(roof);
+  for(const cz of [hz0-1.2,hz0+hzSpan*3+1.2])for(const cx of [hx-7,hx+7]){
+   const col=new THREE.Mesh(new THREE.BoxGeometry(0.3,4.8,0.3),hallMat);
+   col.position.set(cx,2.4,cz);group.add(col);
+  }
+  const backWall=new THREE.Mesh(new THREE.BoxGeometry(0.18,3.4,hzSpan*4+3),hallMat);
+  backWall.position.set(hx-7.3,1.9,hz0+hzSpan*1.5);group.add(backWall);
+  const plinths=[];
+  kit.forEach((item,i)=>{
+   const row=i<4?0:1;
+   const pz=hz0+ (i%4)*hzSpan;
+   const px=hx+(row===0?-2.6:2.6);
+   const plinth=new THREE.Mesh(new THREE.BoxGeometry(2.9,0.62,1.8),plinthMat);
+   plinth.position.set(px,0.42,pz);group.add(plinth);
+   const spinner=new THREE.Group();
+   spinner.position.set(px,0.73,pz);
+   try{
+    const mats=partsCatalogue.makeMaterials(THREE,{});
+    const built=item.build(mats,{L:13.115,W:2.55,H:3.68});
+    const inner=new THREE.Group();
+    inner.add(built);
+    const scales={front_fascia:0.92,door_assembly:1.1,cockpit_deck:1.15,passenger_seat:1.35,
+      wheel_tyre:1.35,engine_om470:1.05,headlamp_module:1.7,cooling_system:1.5};
+    const sc=scales[item.id]||1.0;
+    inner.scale.set(sc,sc,sc);
+    // Lay long parts along z so they fit the 1.8 m plinth depth.
+    if(item.id==='front_fascia'||item.id==='engine_om470')inner.rotation.y=Math.PI/2;
+    spinner.add(inner);
+   }catch(e){/* showroom is decorative; never break the yard */}
+   group.add(spinner);
+   // Reference-photo panel on the back wall facing the plinth.
+   const panel=new THREE.Mesh(new THREE.PlaneGeometry(2.6,1.72),photoMat);
+   panel.position.set(hx-7.18,2.1,pz);
+   panel.rotation.y=Math.PI/2;
+   group.add(panel);
+   if(typeof document!=='undefined'&&root.THREE){
+    try{
+     const tex=new root.THREE.TextureLoader().load('/blueprints/parts/mercedes_tourismo/'+item.image);
+     panel.material=new THREE.MeshBasicMaterial({map:tex});
+    }catch(e){/* fallback panel colour */}
+   }
+   // Label sprite.
+   if(typeof document!=='undefined'){
+    const c=document.createElement('canvas');c.width=512;c.height=80;
+    const ctx=c.getContext('2d');
+    ctx.fillStyle='#0d2b26';ctx.fillRect(0,0,512,80);
+    ctx.font='600 30px system-ui';ctx.fillStyle='#bfe8d6';ctx.textAlign='center';
+    ctx.fillText(item.label,256,50);
+    const tag=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:true}));
+    tag.material.toneMapped=false;
+    tag.position.set(px,2.35,pz);tag.scale.set(3.4,0.53,1);group.add(tag);
+   }
+   plinths.push({id:item.id,label:item.label,caption:item.caption,image:item.image,
+     position:[px,0.9,pz],panel,spinner});
+  });
+  return {group,plinths,items:kit};
+ }
  function createYard(THREE){
   const group=new THREE.Group();group.name='Fictional engineer manufacturing yard';
   group.userData={type:'fictionalEngineerYard',geolocated:false,drivableConnection:false};
@@ -163,8 +237,7 @@
    const light=new THREE.PointLight(0xcbe9ef,0.8,28,2);light.position.set(x,7,0);group.add(light);lamps.push(light);
   }
   // ---- Production wing (2026-12-04): the fleet manufacturing facilities.
-  // Fictional art like the training yard - no mapped parcel, no road link.
-  materials.boothWhite=new THREE.MeshStandardMaterial({color:0xdfe8ea,roughness:0.5});
+  // Fictional art like the training yard - no mapped parcel, no road link.  materials.boothWhite=new THREE.MeshStandardMaterial({color:0xdfe8ea,roughness:0.5});
   materials.filterBlue=new THREE.MeshStandardMaterial({color:0x2f6d9e,metalness:0.3,roughness:0.5});
   materials.targetGlow=new THREE.MeshStandardMaterial({color:0xf3f7ee,emissive:0xd8f3e6,emissiveIntensity:1.6,roughness:0.4});
   materials.shellWhite=new THREE.MeshStandardMaterial({color:0xe9edf0,metalness:0.35,roughness:0.3});
@@ -264,7 +337,12 @@
   for(const[x,z] of [[76,20],[104,22]]){
    const light=new THREE.PointLight(0xcbe9ef,0.8,34,2);light.position.set(x,8,0);light.position.z=z;group.add(light);lamps.push(light);
   }
-  return {group,materials,lamps,stations,productionStations};
+  // Showroom hall west of the training bay (real parts + reference photos).
+  const showroom = (typeof AuraVehicleParts !== 'undefined' && AuraVehicleParts)
+    ? createShowroom(THREE, AuraVehicleParts, materials)
+    : createShowroom(THREE, null, materials);
+  group.add(showroom.group);
+  return {group,materials,lamps,stations,productionStations,showroom};
  }
  const api={stations,createSession,createYard,productionSteps,productionStations,createProductionSession};
  if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.AuraEngineerYard=api;

@@ -1,5 +1,7 @@
 'use strict';
 const assert=require('node:assert/strict'),THREE=require('../tools/web/three.min.js');
+globalThis.THREE=THREE; // showroom photo loader + parts catalogue integration
+globalThis.AuraVehicleParts=require('../tools/vehicle_parts.js'); // mirror the browser global
 const E=require('../tools/engineer_yard.js');
 // Training work order (unchanged contract).
 const s=E.createSession();assert.equal(s.complete('quality'),false);assert.equal(s.count(),0);
@@ -32,6 +34,11 @@ assert.equal(yard.group.userData.geolocated,false);assert.equal(yard.group.userD
 assert.equal(yard.lamps.length,4,'two training lamps + two production-wing lamps (bounded pool)');
 assert.equal(yard.stations.length,4);
 assert.equal(yard.productionStations.length,10);
+// Showroom hall: 8 real-part plinths + reference-photo panels.
+assert.ok(yard.showroom,'showroom hall built');
+assert.equal(yard.showroom.plinths.length,8);
+assert.ok(yard.showroom.plinths.every(p=>p.label&&p.caption&&p.image));
+assert.ok(yard.showroom.plinths.every(p=>p.spinner&&p.panel&&p.position.every(Number.isFinite)));
 const facilityIds=new Set(yard.productionStations.map(f=>f.id));
 for(const step of E.productionSteps)assert.ok(facilityIds.has(stationFacility(step)),step.id);
 function stationFacility(step){for(const f of yard.productionStations)if(f.stepIds.includes(step.id))return f.id;return null;}
@@ -41,5 +48,5 @@ yard.group.traverse(o=>{types.add(o.userData.type);for(const n of o.geometry?.at
 for(const t of ['mobileLift','fabricationBench','qualityBench','partsBin','workshopCanopy','gantryCrane','trainingChassis',
  'paintBooth','boothFilter','dynoEngine','gearboxUnit','axleAssembly','harnessBoard','marriageGantry',
  'bodyInWhite','coachWheel','weighDeck','darkRoom','beamTarget','nozzleBar','rattlePatch','qaGate'])assert.ok(types.has(t),t);
-assert.ok(yard.group.children.length<520,'bounded plant prop budget (training yard + production wing)');
-console.log('PASS: training work order intact, 22-step production plan (10 components, 6 marriages, 6 acceptance tests), strict one-piece-at-a-time gates, 10 built facilities with finite geometry, four bounded lamps, prop budget.');
+assert.ok(yard.group.children.length<900,'bounded plant prop budget (training yard + production wing + showroom)');
+console.log('PASS: training work order intact, 22-step production plan, strict gates, 10 facilities + 8-plinth parts showroom with photo panels, finite geometry, four bounded lamps, prop budget.');

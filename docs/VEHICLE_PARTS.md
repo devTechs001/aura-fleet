@@ -1,0 +1,95 @@
+# Real per-part vehicle geometry & showroom — Tourismo flagship
+
+_Status: 2026-12-04 · built and verified on this branch. Follows the garage
+production line ([MANUFACTURING.md](MANUFACTURING.md)): the plant now builds
+**real shaped parts** — engine, framework, tyres, screens, steering, dynamic
+doors, cockpit, dashboard, bonnet/engine hatches, headlights, front fascia,
+side mirrors, driver deck, internal lighting, passenger seats and the cooling
+system — grounded in **real reference photos** (workspace + collected online),
+with **showrooms** in the garage. Physics and sound stay data-driven (below)._
+
+## What changed (the "no boxes" upgrade)
+
+`tools/web_preview3d.html` previously assembled the coach from a skirt box +
+window-band box + roof-cap box. The Mercedes-Benz Tourismo (`mercedes_tourismo`
+/ `touring_coach` casings) now assembles from the **shared parts catalogue**
+`tools/vehicle_parts.js` — the SAME builders the garage showrooms display, so
+what the engineer inspects in `/workshop` is literally what the vehicle is
+built from in `/drive`:
+
+| Part | Builder | Real-photo grounding | In-vehicle behaviour |
+|---|---|---|---|
+| Front fascia | `buildFrontNose` | Daimler press photo (fasci-1) | raked one-piece windscreen + wrap-around returns, dark header band, chrome-bar grille with 3-D star badge, twin-projector swept headlamps + LED strips (share the client's lights-on emissive), body-colour bumper, lower intake, fog blades, wiper shelf with **animated wipers** |
+| Roof module | `buildRoofModule` | production photos | aero dome (geometry-space rotated/flattened half-cylinder), climate pod, service hatches |
+| Rear module | `buildRearModule` | tail-lamp listing photos | curved tail, dark rear glass, segmented tail lamps (shared brake-light emissive), **engine-bay louvre slats**, valance |
+| Wheel & tyre | `buildWheel` | 295/80 R 22.5 photos | radial tyre with tread shoulders, polished 10-spoke alloy, hub cap, valve stem; spec diameter 1.0435 m |
+| Plug door | `buildPlugDoor` | open-door press photo | glazed upper section + smooth lower panel, chrome grab bar, rubber seal — **dynamic**, opens on the client's doors system (E/Q) |
+| Cockpit | `buildCockpit` | official cockpit photo | curved dash shelf, **two-spoke wheel with star hub** (steering-animated), free-standing digital cluster (live canvas), angled MBUX-style centre display (live tiles texture), round vents, switch rows, sun visor |
+| Passenger seat | `buildSeat` | saloon photos | bolstered squab/backrest, headrest, piping trim, folding armrests, footrest, pedestal rails — the saloon builder seats 55 |
+| OM 470 engine | `buildEngineOM470` | repair-manual engine photos | block + ribbed valve cover, turbo + snail, intake piping, bell housing, alternator, oil filler |
+| Cooling system | `buildRadiatorPack` | engine-bay photos | radiator cores + fins + shroud |
+| Headlamp module | `buildHeadlampModule` | tail-lamp/lamp photos | twin projectors with chrome bezels + LED signature (showroom close-up) |
+
+Guards keep the old generic geometry out of the way (no z-fighting): the
+Tourismo branch skips the generic flat windscreen and the generic lamp boxes;
+all other 23 fleet vehicles keep their existing builders.
+
+## Garage showrooms (`/workshop`)
+
+New **showroom hall** west of the training bay: eight rotating plinths, each
+displaying one real part assembly with its **real reference photo** on the
+photo wall behind it (served from `/blueprints/parts/mercedes_tourismo/…`),
+labels, captions, and a showroom panel in the work-order page (focus camera +
+caption + photo). Without the parts catalogue the hall degrades gracefully
+(empty plinths), so headless yard tests still pass.
+
+The production wing from the previous milestone is unchanged (chassis line →
+marriage bay → acceptance centre), and the training work-order contract is
+intact.
+
+## Physics (already verified, unchanged by geometry)
+
+- The Tourismo sim data is the researched real geometry: 6.09 m wheelbase,
+  21.428 m turning circle (max steer 29.61°), 0.5218 m tyre radius,
+  OM 470 torque/power ratings — certified by the production line
+  (`AFC-001-mercedes_tourismo-b54b4e2c`, dyno ±3%/±4%, EAC weighbridge).
+- `aura_sim_cli coach`: 0–80 km/h in 20.05 s, reaching 100 km/h in gear 8 —
+  within the coach band; 271/271 C++ tests green after the client changes
+  (the client is presentation-only; the deterministic sim is untouched).
+
+## Sound system (procedural, not scripted)
+
+The audio is **synthesized from sim state**, not sample playback:
+`rust/aura_dsp` + `src/aura/audio/dsp_graph.cpp` synthesize the engine from
+cylinder count/firing frequency (the OM 470's I-6 fires 3×/rev — the dyno
+gate maps 29 Hz idle → 80 Hz rated), turbo whine from boost, gear-mesh whine
+from ratios, road/surface noise, pneumatic brake release, air-door hiss and
+the horn — all layered per the vehicle JSON `audio` flavour
+(`cylinders: 6, turbo: true, exhaustNote: 0.85` for the Tourismo). The client
+(`web_preview3d.html` AudioSys) renders these layers live from `/state`
+telemetry; nothing is keyed to a recorded script.
+
+## Files
+
+- `tools/vehicle_parts.js` — the parts catalogue (builders + showroom kit +
+  photo manifest).
+- `tools/web_preview3d.html` — Tourismo assembly branch + script include.
+- `tools/engineer_yard.js/.html` — showroom hall + panel.
+- `tools/web_preview.cpp` — `/vehicle-parts.js` route + `/blueprints/parts/<vehicle>/<file>`
+  photo route (traversal-blocked).
+- `assets/reference_blueprints/parts/` — collected photos + `README.md`
+  manifest (sources, rights policy).
+- Tests: `tests/vehicle_parts_tests.js` (builders, pivots, kit, images on
+  disk), `tests/engineer_yard_tests.js` (showroom plinths, budget 900).
+
+## Honest limits
+
+- The geometry is **original artistic interpretation** from photos: correct
+  design language and proportions, not OEM CAD. No logos copied — the star is
+  generic three-spoke chrome geometry and badges carry the livery company text.
+- Reference photos are internal visual references; rights are not verified
+  (see the parts README) — obtain permissions before any public shipment.
+- Other fleet vehicles still use their existing casings; the parts treatment
+  rolls out per-vehicle (Scania Touring next) in later slices.
+- Cockpit textures render in the browser only; headless tests exercise the
+  guarded fallbacks (verified: no `document` access at module load).
