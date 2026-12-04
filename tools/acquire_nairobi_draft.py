@@ -17,6 +17,7 @@ import xml.etree.ElementTree as ET
 from import_osm_world import compile_world
 from audit_world import audit_world
 from nairobi_scenario import setup
+from nairobi_presentation import compile_presentation
 
 ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = ROOT / "data/sources/nairobi_mirror.json"
@@ -74,6 +75,7 @@ def build(input_path, output_path, manifest=MANIFEST):
     # Only the official pinned Nairobi manifest opts into this site-specific setup.
     if Path(manifest).resolve() == MANIFEST.resolve():
         setup(world)
+        world["presentation"] = compile_presentation(world, json.loads(raw))
     world["geo"]["audit"] = audit_world(world)
     Path(output_path).parent.mkdir(parents=True, exist_ok=True)
     Path(output_path).write_text(json.dumps(world, ensure_ascii=False, indent=2, allow_nan=False)+"\n")

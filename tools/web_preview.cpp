@@ -686,6 +686,7 @@ struct GameServer {
         const auto rawWorld=nlohmann::json::parse(sourceWorldJson);
         o << "{\"sourceDraft\":" << (sourceDraft ? "true" : "false")
           << ",\"scenario\":" << rawWorld.value("scenario", nlohmann::json::object()).dump()
+          << ",\"presentation\":" << rawWorld.value("presentation", nlohmann::json::object()).dump()
           << ",\"sourceAttribution\":\"" << jsonEscape(sourceAttribution)
           << "\",\"trafficSide\":\"" << (bridge.leftHandTraffic() ? "left" : "right")
           << "\",\"vehicle\":\"" << jsonEscape(vehicleName)
@@ -1496,6 +1497,12 @@ void handle(int fd, const std::string& req) {
     } else if (route == "/solar-lighting.js") {
         payload = readFileOr("tools/solar_lighting.js", "");
         type = "application/javascript";
+    } else if (route == "/nairobi-detail.js") {
+        payload = readFileOr("tools/nairobi_detail.js", "");
+        type = "application/javascript";
+    } else if (route == "/nairobi-engineering") {
+        payload = readFileOr("docs/NAIROBI_ENGINEERING_BRIEF.md", "Engineering brief missing");
+        type = "text/plain; charset=utf-8";
     } else if (route == "/source-building-mesh.js") {
         payload = readFileOr("tools/source_building_mesh.js", "");
         type = "application/javascript";

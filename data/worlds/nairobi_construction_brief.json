@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "type": "research-and-presentation-brief-not-runtime-roads",
+  "reviewedDate": "2026-12-04",
+  "manufacturing": {
+    "preferredDistrict": "Industrial Area, Nairobi",
+    "studyCorridor": "Enterprise Road / Mombasa Road interface",
+    "status": "district-recommended-parcel-not-selected",
+    "parcel": null,
+    "gateLatLon": null,
+    "drivableConnection": false,
+    "evidence": [{"url":"https://imit.co.th/worldwild.php?gid=1","supports":"Isuzu international directory locates Isuzu East Africa on Enterprise Road, Industrial Area, Nairobi; an existing-company reference, not our property or a land offer"}],
+    "handoff": "docs/NAIROBI_ENGINEERING_BRIEF.md",
+    "releaseGates": ["Complete licensed source extract for Industrial Area and adjoining cells", "Identify an available parcel with owner permission; never appropriate an existing factory", "Survey entrance, public-road access, truck swept paths, utilities, drainage and flood risk", "Review legal turns, axle/height/weight limits and road/rail separation", "Only then author factory spawn, yard and graph connections"]
+  },
+  "roadStudies": [
+    {"id":"thika","name":"Nairobi–Thika Superhighway","runtimeStatus":"research-only-outside-current-CBD-extract","reference":"https://www.afdb.org/sites/default/files/documents/projects-and-operations/kenya_-_thika_highway_improvement_project.pdf","structure":["Section-varying six/eight-lane main carriageway in the historical project; not eight lanes everywhere", "Separate service and slip roads; no direct arbitrary business driveways onto mainline", "Grade-separated interchanges, pedestrian footbridges, drainage and lighting", "Review Pangani, Muthaiga, GSU, Kasarani, Githurai, Ruiru/Eastern Bypass and Thika separately"],"geometryPolicy":"No synthetic centreline or straight connector to the CBD. Acquire source-continuous cells, ramp topology, lane counts, restrictions and deck elevations."},
+    {"id":"cbd","name":"Kenyatta Avenue / Moi Avenue / City Hall Way / Harambee Avenue","runtimeStatus":"historical-source-CBD-presentation","structure":["Preserve separate source carriageways, service lanes and exact junction nodes", "Display existing source footways and simple ground-level green polygons", "Lane separators only on explicitly source-tagged multi-lane one-way asphalt segments; paint dimensions are artistic", "Do not assume a current median, bus bay, parking layout or legal turn from a street name"]},
+    {"id":"industrial-access","name":"CBD to Industrial Area access study","runtimeStatus":"research-only-not-a-connected-route","reviewRoadNames":["Haile Selassie Avenue","Landhies Road","Lusaka Road","Enterprise Road","Mombasa Road"],"geometryPolicy":"Names identify acquisition/review areas, not a verified ordered itinerary. Retain source gaps and review rail crossings and truck access."}
+  ],
+  "landmarks": [
+    {"sourceId":"way/1396270912","name":"KICC tower","profile":"kicc-tower","geometry":"Retain exact source fluted ring and source height 105 m; terracotta window treatment and roof crown are artistic abstractions","references":["https://buildesign.co.ke/the-kenyatta-international-conference-centre/","https://kicc.co.ke/view-tower-helipad/"]},
+    {"sourceId":"way/123414930","name":"KICC Amphitheatre","profile":"kicc-amphitheatre","geometry":"Exact source ring; conical roof from source roof:shape and roof:height tags. Base height remains explicitly inferred.","references":["https://kicc.co.ke/amphitheater/","https://buildesign.co.ke/the-kenyatta-international-conference-centre/"]},
+    {"sourceId":"way/101987509","name":"Teleposta Towers","profile":"source-parts","partWayIds":[1189974687,1189974688,1189974689,1189974690],"geometry":"Separate source tower and podium parts, not one 120 m extrusion of the entire complex. Untagged part heights use labelled 3.2 m per source level.","references":["https://www.constructionkenya.com/8330/tallest-buildings-kenya/"]}
+  ],
+  "deferredLandmarks": [
+    {"name":"Times Tower","reference":"https://triad.co.ke/times-tower/","reason":"Architect documents tower, banking wing and car park. No confidently identified footprint/parts in current extract; do not insert at guessed coordinates. Published storey counts conflict; retain architect's description separately."},
+    {"name":"City Hall clock tower","reference":"https://www.businessdailyafrica.com/bd/lifestyle/society/neo-classical-city-hall-stands-tall-more-than-half-a-century-on-as-seat-of-power-2137808","reason":"City Hall wings have source footprints, but clock-tower subfootprint and roof profiles are unresolved. Preserve wings; do not attach a tower at an arbitrary centroid."},
+    {"name":"Britam / UAP / GTC","reason":"Important wider skyline targets outside the present CBD coverage; require independent footprints, heights, orientation and licensed facade references."}
+  ]
+}
