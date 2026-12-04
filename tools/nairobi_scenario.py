@@ -36,6 +36,18 @@ def setup(world):
         target = min(targets, key=lambda n: (best[n][0], n))
         routes.append({"name": f"Kenyatta Avenue → {name}", "lanes": best[target][1],
                        "lengthM": round(best[target][0] + lengths[target] - 40, 1)})
+    # Opt-in real-source approaches only. A street name or visual proximity is
+    # not sufficient to connect a landmark to this graph.
+    if any(s.get("roadWayIds") for s in world.get("geo", {}).get("supplementalSources", [])):
+        for name, way_id in [("Afya Centre approach · Tom Mboya Street", 1120657389),
+                             ("OTC area approach · Ronald Ngala Street", 572087310)]:
+            targets = [l["id"] for l in lanes if l["source"]["wayId"] == way_id and l["id"] in best]
+            if not targets:
+                raise ValueError("No source-connected eastern approach to "+name)
+            target = min(targets, key=lambda n: (best[n][0], n))
+            routes.append({"name": "Kenyatta Avenue → "+name, "lanes": best[target][1],
+                           "lengthM": round(best[target][0]+lengths[target]-40, 1),
+                           "status": "source-connected-approach-not-a-verified-entrance"})
     world["scenario"] = {
         "title": "Nairobi CBD · driving study",
         "start": "Kenyatta Avenue · authored road start, not a depot or factory",

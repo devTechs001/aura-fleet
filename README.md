@@ -82,13 +82,15 @@ road network. Start source-based construction with the new offline pipeline:
   roads/materials, terrain/water, city systems, climate, lighting, vegetation,
   sound, toolchain and release gates.
 - **[Nairobi source-geometry draft](docs/NAIROBI_SOURCE_DRAFT.md):** a pinned
-  OSM-attributed historical mirror now produces 1,720 directed road segments
-  and 1,203 simple building prisms with matching planar polygon contact.
+  OSM-attributed historical mirror plus explicitly dated eastern CBD supplements
+  now produces 2,128 directed road segments and 1,224 source building prisms
+  with matching planar polygon contact. The [Afya / OTC / Farmers research](docs/research/nairobi_eastern_cbd.md)
+  records the new context, candidate identity and remaining coverage gaps.
   Reproduce with `python3 tools/acquire_nairobi_draft.py --fetch` and start with
   `./build/aura_web_preview` (Nairobi is now the default web-game scene).
   The mirror date/restrictions are unknown or absent; AI/autopilot default off.
   **[Nairobi-first gameplay & contact fixes](docs/NAIROBI_GAME_START.md):** Kenyatta
-  Avenue start, three source-connected candidate route overlays, photographic
+  Avenue start, five source-connected candidate route overlays, photographic
   road assets, corner-preserving meshes and shared synthetic terrain contact.
   Factory parcel unselected; intercity links remain non-drivable studies.
 - **[Mombasa & Kenya city construction](docs/KENYA_CITY_CONSTRUCTION.md):**  

@@ -333,3 +333,14 @@ five complete historical roundabout alignments, 24 exact-node junction views
 and source-bound Kipande House/Gallery/City Hall facades. There are now ten
 landmark models/tags. Prior counts above record their respective earlier passes.
 No current roundabout-island, clock-tower, ramp or legal-turn geometry is inferred.
+
+## Eastern CBD context expansion
+
+The later [Afya / OTC / Farmers research and acquisition pass](research/nairobi_eastern_cbd.md)
+repairs the building-only Afya coverage gap with 193 allowlisted complete source
+road/path ways and 18 building rings. Current totals: **2,128 directed lanes,
+1,224 source buildings, 16 architecture views and 31 street studies (7 complete
+roundabout centrelines)**. The two new approach routes follow exact source-node
+connections; they are not verified building entrances or legal routes. OTC is
+explicitly an identity candidate, and Farmers remains footprint-unresolved.
+These totals supersede earlier-pass counts above without rewriting their history.

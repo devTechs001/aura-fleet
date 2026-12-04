@@ -19,6 +19,7 @@ from audit_world import audit_world
 from nairobi_scenario import setup
 from nairobi_presentation import compile_presentation
 from acquire_nairobi_landmarks import supplement, fetch_sources
+from nairobi_east_sources import expand_mirror, annotate_roads
 
 ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = ROOT / "data/sources/nairobi_mirror.json"
@@ -26,7 +27,7 @@ MANIFEST = ROOT / "data/sources/nairobi_mirror.json"
 
 def convert_mirror(raw, output):
     """Convert the pinned mirror's nodes/ways schema, without inventing relations."""
-    data = json.loads(raw)
+    data = json.loads(raw) if isinstance(raw, (str, bytes)) else raw
     if not isinstance(data.get("nodes"), dict) or not isinstance(data.get("ways"), list):
         raise ValueError("unsupported mirror schema: expected nodes map and ways array")
     root = ET.Element("osm", {"version": "0.6", "generator": "AuraFleet mirror adapter"})
@@ -53,15 +54,21 @@ def build(input_path, output_path, manifest=MANIFEST):
     if actual != spec["sha256"]:
         raise ValueError("mirror SHA-256 differs from pinned acquisition manifest")
     xml_path = Path(input_path).with_suffix(".osm")
-    convert_mirror(raw, xml_path)
+    official = Path(manifest).resolve() == MANIFEST.resolve()
+    merged = json.loads(raw)
+    road_sources, coordinate_updates = [], []
+    if official:
+        merged, road_sources, coordinate_updates = expand_mirror(merged)
+    convert_mirror(merged, xml_path)
     world = compile_world(xml_path, spec["originLatLon"], source_url=spec["url"], source_date=None)
     world["name"] = "nairobi_cbd_source_draft"
     world["description"] = ("OSM-attributed Nairobi mirror draft with source-shaped roads and building prisms. "
                              "Original map snapshot date unknown; restrictions absent; NOT navigation-ready or a surveyed city.")
     source = world["geo"]["source"]
-    source.update({"adapterVersion": 1, "mirrorCommit": spec["commit"], "mirrorSha256": actual,
+    source.update({"adapterVersion": 2, "mirrorCommit": spec["commit"], "mirrorSha256": actual,
                    "retrievedDate": spec["retrievedDate"], "snapshotDateKnown": False,
-                   "sourceQuality": "third-party OSM-attributed mirror, independently unverified"})
+                   "sourceQuality": "third-party OSM-attributed mirror, independently unverified",
+                   "compiledInputScope": "base-plus-explicit-dated-supplements" if official else "base-only"})
     validation = world["geo"]["validation"]
     validation["status"] = "mirror-draft-unknown-snapshot"
     validation["warnings"] = sorted(set(validation["warnings"] + spec["limitations"]))
@@ -74,14 +81,16 @@ def build(input_path, output_path, manifest=MANIFEST):
                          "date": "2026-12-03", "dayLengthS": 600,
                          "dateStatus": "authored-scenario-not-map-snapshot"}
     # Only the official pinned Nairobi manifest opts into this site-specific setup.
-    if Path(manifest).resolve() == MANIFEST.resolve():
+    if official:
         additions, sources = supplement(world)
         world["environment"]["sourceBuildings"].extend(additions)
-        world["geo"]["supplementalSources"] = sources
+        world["geo"]["supplementalSources"] = sources + road_sources
+        world["geo"]["sharedNodeCoordinateUpdates"] = coordinate_updates
+        annotate_roads(world, road_sources)
         validation["sourceBuildingCount"] = len(world["environment"]["sourceBuildings"])
-        validation["warnings"].append("Three building-only October 2026 ODbL footprints supplement unknown-date CBD; no adjoining roads or flyovers acquired")
+        validation["warnings"].append("Mixed-date draft: allowlisted October 2026 buildings and eastern CBD roads supplement unknown-date base; shared-node changes audited; restrictions and flyover elevations remain unavailable")
         setup(world)
-        world["presentation"] = compile_presentation(world, json.loads(raw))
+        world["presentation"] = compile_presentation(world, merged)
     world["geo"]["audit"] = audit_world(world)
     Path(output_path).parent.mkdir(parents=True, exist_ok=True)
     Path(output_path).write_text(json.dumps(world, ensure_ascii=False, indent=2, allow_nan=False)+"\n")

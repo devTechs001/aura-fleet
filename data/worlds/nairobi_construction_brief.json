@@ -184,6 +184,73 @@
       "references": [
         "https://www.businessdailyafrica.com/bd/lifestyle/society/neo-classical-city-hall-stands-tall-more-than-half-a-century-on-as-seat-of-power-2137808"
       ]
+    },
+    {
+      "sourceId": "way/687444197",
+      "name": "OTC / Wholesale Mall · candidate",
+      "profile": "otc-mall",
+      "artisticColor": "#d3d3cb",
+      "geometry": "Unnamed source way, 10 mapped levels (32 m inferred), not a measured height. Crowd-sourced OTC locator falls inside this ring and reporting identifies Ronald Ngala/former Jack & Jill; identity remains a candidate. Press reports nine floors; retain conflicting 10 source levels without silently reconciling. No Wikimapia geometry or imagery imported.",
+      "references": [
+        "https://whownskenya.com/otc-explained-how-the-renowned-nairobi-bus-stop-got-its-name/",
+        "https://www.tuko.co.ke/business-economy/581363-victor-maina-kenyan-billionaire-iconic-otc-building-nairobi-opens-mall/",
+        "https://wikimapia.org/42266116/Wholesale-Mall-OTC"
+      ],
+      "identityStatus": "candidate-location-match-not-source-named",
+      "locatorLatLon": [
+        -1.2851116,
+        36.8304566
+      ]
+    },
+    {
+      "sourceId": "way/106296569",
+      "name": "Coffee Plaza",
+      "profile": "source-office",
+      "artisticColor": "#c7b49a",
+      "geometry": "Exact allowlisted OSM source ring and unmodified source/inferred envelope. Facade rhythm and color are artistic, not a measured facade. No guessed podium, rooftop plant, entrance or tower.",
+      "references": [
+        "https://afa.go.ke/get-in-touch-coffee-directorate/"
+      ]
+    },
+    {
+      "sourceId": "way/123243334",
+      "name": "National Housing Corporation",
+      "profile": "source-office",
+      "artisticColor": "#bbb8a8",
+      "geometry": "Exact allowlisted OSM source ring and unmodified source/inferred envelope. Facade rhythm and color are artistic, not a measured facade. No guessed podium, rooftop plant, entrance or tower.",
+      "references": [
+        "https://www.nhckenya.go.ke/"
+      ]
+    },
+    {
+      "sourceId": "way/686184137",
+      "name": "Uchumi House",
+      "profile": "source-office",
+      "artisticColor": "#c7a899",
+      "geometry": "Exact allowlisted OSM source ring and unmodified source/inferred envelope. Facade rhythm and color are artistic, not a measured facade. No guessed podium, rooftop plant, entrance or tower.",
+      "references": [
+        "https://www.kdc.go.ke/about-us/properties/uchumi-house"
+      ]
+    },
+    {
+      "sourceId": "way/699393576",
+      "name": "National Bank House",
+      "profile": "source-office",
+      "artisticColor": "#b2b6b0",
+      "geometry": "Exact allowlisted OSM source ring and unmodified source/inferred envelope. Facade rhythm and color are artistic, not a measured facade. No guessed podium, rooftop plant, entrance or tower.",
+      "references": [
+        "https://www.nationalbank.co.ke/"
+      ]
+    },
+    {
+      "sourceId": "way/499873616",
+      "name": "Nairobi Central Railway Station",
+      "profile": "railway-station",
+      "artisticColor": "#d6c6ac",
+      "geometry": "Exact allowlisted OSM source ring and unmodified source/inferred envelope. Facade rhythm and color are artistic, not a measured facade. No guessed podium, rooftop plant, entrance or tower.",
+      "references": [
+        "https://krc.co.ke/"
+      ]
     }
   ],
   "deferredLandmarks": [
@@ -209,9 +276,18 @@
       "reason": "NMK establishes heritage identity and historical use. Current outline lacks tower subfootprint and roof profile; no fabricated clocktower placement."
     },
     {
-      "name": "OTC / Wholesale Mall",
+      "name": "OTC / Wholesale Mall identity and floor-count survey",
       "reference": "https://www.kenyans.co.ke/news/116613-commercial-otc-ambassadeur-interesting-ways-nairobi-stages-got-their-names",
-      "reason": "OTC denotes a stage/area as well as a modern mall. No identity-bound footprint in acquired extracts. Research entry only; never substitute an invented tower or confuse it with Archives."
+      "reason": "Candidate source footprint way/687444197 is now rendered and explicitly labelled candidate. Unnamed OSM ring contains the crowd locator; reporting identifies Ronald Ngala/former Jack & Jill. No official parcel binding acquired; 9 press floors vs 10 OSM levels unresolved. No bus bays or stage geometry fabricated."
+    },
+    {
+      "name": "Farmers / “Femers” Building",
+      "references": [
+        "https://www.kips.ac.ke/our-campuses/",
+        "https://www.tysons.co.ke/property/ktda-farmers-building-moi-avenue/",
+        "https://github.com/jamiewanderi/NairobiCBD/tree/fc55eb8ee0b273149a9bbbae5a21bd325bfb09cd"
+      ],
+      "reason": "KIPS tenant confirms KTDA Farmers Building on Tom Mboya Street (2nd and 9th floors), whereas letting listing says Moi Avenue/Ronald Ngala Lane. Historical archive labels Farmers Building southwest of Afya with four floors, incompatible with modern references. Identity-bound current footprint not established: do not transplant a label or invent a building."
     }
   ],
   "publicRealmResearch": {

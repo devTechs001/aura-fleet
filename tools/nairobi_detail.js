@@ -219,6 +219,13 @@
    group.add(prism(THREE,source,c,roof,wall));
    // Horizontal recessed-looking bands rendered in shader; original ring/envelope unchanged.
    group.userData.envelopeStatus='exact-source-ring-height-unverified';
+  }else if(['source-office','otc-mall','railway-station'].includes(entry.profile)){
+   const mall=entry.profile==='otc-mall',station=entry.profile==='railway-station';
+   const roof=new THREE.MeshStandardMaterial({color:station?0x736d64:0x888f89,roughness:0.87});
+   const wall=facadeMaterial(THREE,{color:entry.artisticColor||'#c2bfb2',style:station?'heritage':'tower',lightFlavour:mall?'amber':'ivory'});
+   group.add(prism(THREE,source,c,roof,wall));
+   group.userData.envelopeStatus='exact-source-ring-height-unverified';
+   group.userData.identityStatus=entry.identityStatus||'source-named';
   }else if(entry.profile==='source-parts'){
    for(const part of entry.parts){
     const mat=partMaterial(THREE,part);
@@ -284,7 +291,7 @@
   ctx.fillStyle=entry.profile==='afya-centre'?'#8ee5b3':'#e9c28a';ctx.fillRect(0,0,12,176);
   ctx.font='600 46px system-ui';ctx.textAlign='center';ctx.fillStyle='#f3eee3';
   ctx.fillText(entry.name,520,76,970);
-  ctx.font='26px system-ui';ctx.fillStyle='#a9c2ba';ctx.fillText('NAIROBI  /  LANDMARK STUDY',520,128);
+  ctx.font='26px system-ui';ctx.fillStyle='#a9c2ba';ctx.fillText(entry.identityStatus?.startsWith('candidate')?'LOCATION MATCH  /  IDENTITY UNCONFIRMED':'NAIROBI  /  LANDMARK STUDY',520,128);
   const texture=new THREE.CanvasTexture(canvas);
   const mat=new THREE.SpriteMaterial({map:texture,depthTest:true,depthWrite:false,sizeAttenuation:true});
   mat.toneMapped=false;

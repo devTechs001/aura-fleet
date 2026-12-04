@@ -32,7 +32,7 @@ const clip=clipped.children[0].geometry,cp=clip.attributes.position;
 assert.ok(clip.index.count>0);
 for(const i of clip.index.array)assert.ok(cp.getX(i)<4);
 
-for(const profile of ['afya-centre','national-archives','times-tower']){
+for(const profile of ['afya-centre','national-archives','times-tower','source-office','otc-mall','railway-station']){
  const landmark=N.createLandmark(THREE,source,{sourceId:source.sourceId,profile},P.createPrism);
  const box=new THREE.Box3().setFromObject(landmark);near(box.min.x,80);near(box.max.x,120);near(box.max.y,105);
  assert.equal(JSON.stringify(source),original);

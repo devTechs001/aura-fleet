@@ -58,6 +58,19 @@ class NairobiPresentationTests(unittest.TestCase):
         brief['landmarks'][0]['sourceId']='way/missing'
         self.assertEqual(compile_presentation(world,raw,brief)['landmarks'],[])
 
+    def test_candidate_identity_stays_explicit_and_locator_must_be_inside(self):
+        world, raw, brief = self.inputs()
+        entry = {'sourceId': 'way/200', 'name': 'Synthetic candidate', 'profile': 'otc-mall',
+                 'identityStatus': 'candidate-location-match-not-source-named',
+                 'locatorLatLon': [.00005, .00005]}
+        brief['landmarks'] = [entry]
+        output = compile_presentation(world, raw, brief)['landmarks'][0]
+        self.assertEqual(output['identityStatus'], entry['identityStatus'])
+        self.assertEqual(output['name'], 'Synthetic candidate')
+        entry['locatorLatLon'] = [1, 1]
+        with self.assertRaisesRegex(ValueError, 'locator no longer inside'):
+            compile_presentation(world, raw, brief)
+
     def test_missing_or_outside_parts_fail_closed(self):
         world, raw, brief = self.inputs()
         raw['ways'][0]['nodes'][1]='999'

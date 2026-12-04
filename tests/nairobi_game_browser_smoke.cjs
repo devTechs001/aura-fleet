@@ -39,12 +39,12 @@ const base=process.env.AURA_ENV_URL||'http://127.0.0.1:8080';
   const state=await(await page.request.get(base+'/state')).json();
   assert.equal(state.auto,false);assert.equal(state.agents.length,0);
   await page.locator('#start').click({position:{x:100,y:300},timeout:90000});
-  assert.equal(await page.locator('#routeSelect option').count(),4);
-  for(const choice of ['0','1','2',''])await page.locator('#routeSelect').selectOption(choice);
+  assert.equal(await page.locator('#routeSelect option').count(),source.scenario.routes.length+1);
+  for(const choice of [...source.scenario.routes.map((_,i)=>String(i)),''])await page.locator('#routeSelect').selectOption(choice);
   await page.locator('#routeSelect').selectOption('0');await page.waitForTimeout(500);
   fs.mkdirSync('data/generated/nairobi_game_review',{recursive:true});
   await page.screenshot({path:'data/generated/nairobi_game_review/kenyatta-start.png',timeout:90000});
   assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
-  console.log('PASS: default Nairobi startup, every source corner, textured/deduplicated roads, source-node joins, start marker, three route overlays, no invented DEM/traffic. '+JSON.stringify(report));
+  console.log('PASS: default Nairobi startup, every source corner, textured/deduplicated roads, source-node joins, start marker, all five source-connected route overlays, no invented DEM/traffic. '+JSON.stringify(report));
  } finally {await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
