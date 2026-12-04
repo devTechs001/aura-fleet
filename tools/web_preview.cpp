@@ -1344,10 +1344,36 @@ void handle(int fd, const std::string& req) {
         const char* startView = std::getenv("AURA_START_VIEW");
         const bool atlasStart = route == "/" && startView && std::string(startView) == "atlas";
         const bool citiesStart = route == "/" && startView && std::string(startView) == "cities";
-        payload = citiesStart ? readFileOr("tools/city_network.html", "City viewer missing") :
+        const bool regionsStart = route == "/" && startView && std::string(startView) == "regions";
+        payload = regionsStart ? readFileOr("tools/regional_explorer.html", "Regional viewer missing") :
+            citiesStart ? readFileOr("tools/city_network.html", "City viewer missing") :
             atlasStart ? readFileOr("tools/kenya_atlas.html", "Atlas viewer missing") :
             readFileOr("tools/web_preview3d.html", g.html3d);
         type = "text/html; charset=utf-8";
+    } else if (route == "/regions" || route == "/regions/") {
+        payload = readFileOr("tools/regional_explorer.html", "Regional viewer missing");
+        type = "text/html; charset=utf-8";
+    } else if (route == "/regions.js" || route == "/regional-core.js") {
+        payload = readFileOr(route == "/regions.js" ? "tools/regional_explorer.js" : "tools/regional_core.js", "");
+        type = "application/javascript";
+    } else if (route == "/regions.css") {
+        payload = readFileOr("tools/regional_explorer.css", "");
+        type = "text/css; charset=utf-8";
+    } else if (route == "/region-guide") {
+        payload = readFileOr("docs/REGIONAL_EXPLORER.md", "Regional guide missing");
+        type = "text/plain; charset=utf-8";
+    } else if (route.rfind("/region-data/", 0) == 0) {
+        const std::string name = route.substr(13);
+        const bool safe = name.size() > 5 && name.size() < 100 &&
+            name.substr(name.size()-5) == ".json" &&
+            std::all_of(name.begin(), name.end()-5, [](unsigned char c) {
+                return (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '-';
+            });
+        const char* configured = std::getenv("AURA_REGION_DIR");
+        const std::string directory = configured && *configured ? configured : "data/generated/regions";
+        payload = safe ? readFileOr(directory + "/" + name,
+            "{\"error\":\"Regional data missing. Run acquire_counties.py --fetch and build_regional_explorer.py\"}") :
+            "{\"error\":\"Invalid regional file name\"}";
     } else if (route == "/cities" || route == "/cities/") {
         payload = readFileOr("tools/city_network.html", "City viewer missing");
         type = "text/html; charset=utf-8";

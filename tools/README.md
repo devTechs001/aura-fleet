@@ -134,3 +134,17 @@ separate stricter gate and currently fails, as expected.
 at `data/generated/maps/index.html`. Every tool is offline by default and checks
 source pins at consumption. No full street grid, buildings, terrain or driving
 connections are inferred; `/cities` acquisition states remain unchanged.
+
+
+### County / geofeature explorer
+
+`acquire_counties.py --fetch` verifies the pinned OSM boundary mirror; omit
+`--fetch` to verify offline. `build_regional_explorer.py` publishes 47 local county
+cells and 336 source city/town anchors with the existing major-feature layers.
+Optional `--world CITY=FILE` includes existing validated city streets/building
+prisms. `serve_regions.py --port 8081` runs an allowlisted static preview, or open
+`/regions` on the C++ preview (`AURA_REGION_DIR` selects generated data).
+
+[Full source/reproduction/limits](../docs/REGIONAL_EXPLORER.md). Terrain has no DEM
+and stays explicitly unavailable; no new buildings, rail connectivity, terrain
+collision or simulator world connections are inferred.

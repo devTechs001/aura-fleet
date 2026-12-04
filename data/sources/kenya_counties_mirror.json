@@ -1,0 +1,402 @@
+{
+  "schemaVersion": 1,
+  "id": "kenya-counties-osm-mirror",
+  "repository": "Mondieki/kenya-counties-subcounties",
+  "commit": "1aaa7e14e1895caf68f9b59083edbf38a44646bb",
+  "tarballUrl": "https://codeload.github.com/Mondieki/kenya-counties-subcounties/tar.gz/1aaa7e14e1895caf68f9b59083edbf38a44646bb",
+  "innerDir": "kenya-counties-subcounties-1aaa7e14e1895caf68f9b59083edbf38a44646bb",
+  "files": {
+    "counties.json": {
+      "sha256": "f3f31110f5015bf2cbb7a1cecc6b6993053edfa614be2ffc82fefe497d08114c",
+      "size": 13522
+    },
+    "counties/baringo.json": {
+      "sha256": "fea6ade848cf48c3816ab9e915f046a8bf5d47c3c6c56fdab1de4d13ce8bd535",
+      "size": 3215
+    },
+    "counties/bomet.json": {
+      "sha256": "6a6f7aeb7c4953296484176fa5bba601fa67e783c7e53bdda02e5d14ccdab537",
+      "size": 3042
+    },
+    "counties/bungoma.json": {
+      "sha256": "6136d2ac70dd55705da8b799e628fa275ae0da58982136a43d477520a0cdafa4",
+      "size": 3447
+    },
+    "counties/busia.json": {
+      "sha256": "6a145af5b7642dfb765e99edbff3c5a4d862e9db1633e35b941a268a49ca6bed",
+      "size": 3663
+    },
+    "counties/elgeyo-marakwet.json": {
+      "sha256": "dda8022613550ad20a5f3847e0430afe03ac5004b2358abb3507fcf82b64fea9",
+      "size": 3129
+    },
+    "counties/embu.json": {
+      "sha256": "663b3795c0b924e0a175281ca80b41cd4a99c09a60915a5107c11ce7ff23e5be",
+      "size": 3561
+    },
+    "counties/garissa.json": {
+      "sha256": "2f0e5c80738a29cf9c41bde9e0ca1ebd543c2d3c3c68d318f1ae92ab208d317b",
+      "size": 3325
+    },
+    "counties/homabay.json": {
+      "sha256": "f0bfa75bdf6ce13ad42e21c5a30d7e279855af749e95059c7025e3ddbff0613a",
+      "size": 3585
+    },
+    "counties/isiolo.json": {
+      "sha256": "fd203bc2c46a808191ebbbb1a39f69e113e17262150ff03086aa57144343b8e7",
+      "size": 3415
+    },
+    "counties/kajiado.json": {
+      "sha256": "7512e49e0294704bb8f4742a31e28e039e5ece4060947069796d1e13c517723f",
+      "size": 3128
+    },
+    "counties/kakamega.json": {
+      "sha256": "dc0978d16db60cba52c49074a0ac1f49c07bec0d3419072ccfc545af22fa41d6",
+      "size": 3711
+    },
+    "counties/kericho.json": {
+      "sha256": "8fa71dfc44a61ffe6c224c1eadd40914bc05f205377e51ca5f18d2813f123b91",
+      "size": 3241
+    },
+    "counties/kiambu.json": {
+      "sha256": "81533bfff555064579cc5eee13144db613617d0a7a8ebf0415a868e6cb59a129",
+      "size": 3527
+    },
+    "counties/kilifi.json": {
+      "sha256": "a82a2818d7f64f93e221c96c86d5a88b9e8ce5132540853aa0ec209db7a1b797",
+      "size": 3658
+    },
+    "counties/kirinyaga.json": {
+      "sha256": "90e0930c1f00807d72f3a7b69658394348a6638ec32b06ee370716f61cce772c",
+      "size": 3876
+    },
+    "counties/kisii.json": {
+      "sha256": "539bff3bc7b6914793b990b5e616fab9c4146fc8dbebf6e2ed8e01446127bd28",
+      "size": 3480
+    },
+    "counties/kisumu.json": {
+      "sha256": "62c4ca3819985287bd3d0d87f69fd094462077ec1f8c65940d8887d92b66a576",
+      "size": 3428
+    },
+    "counties/kitui.json": {
+      "sha256": "367d0159ef8abff800b7f90641988794f4453dd3e6bcecf6c4bf5439bcba57ad",
+      "size": 3674
+    },
+    "counties/kwale.json": {
+      "sha256": "348fdea8d7956da435fcf4bf73439343aea3b2c9649b29a0a0cdd615b121da5c",
+      "size": 3441
+    },
+    "counties/laikipia.json": {
+      "sha256": "985fb01326edd29fee46a6e2628fcd4806ae0a5c9b44dde4d4172f200b8c1cb3",
+      "size": 3239
+    },
+    "counties/lamu.json": {
+      "sha256": "b573f3bfd24396466f91c679596c6d25cdd0bb1138026de1c64b3accfed21985",
+      "size": 2856
+    },
+    "counties/machakos.json": {
+      "sha256": "6939cc43bc91f6cd223320df9db6d730012a9fdb0dcf2fd5ee7131026254782f",
+      "size": 3718
+    },
+    "counties/makueni.json": {
+      "sha256": "7c6f1e398402158d9e8ffa6d8b8de2120b55c76fde1fa4dd868f18da71402417",
+      "size": 3548
+    },
+    "counties/mandera.json": {
+      "sha256": "0f3848c3fa2c2ee532c7074bffa6a91e95e556ae11b9ab0d1ed68d1fcfdf528e",
+      "size": 3648
+    },
+    "counties/marsabit.json": {
+      "sha256": "553db58548b229c46b9735550701dc2c28b236bfae83915b6d1282c2c0d3fdf2",
+      "size": 3687
+    },
+    "counties/meru.json": {
+      "sha256": "221d6c126c47e5091ed42cb38b01f2d08d750badcce5522d85182abc1dccd855",
+      "size": 3443
+    },
+    "counties/migori.json": {
+      "sha256": "15abaf850382f5e429eeccbe9b10ad0bbd3679e7a207005db5886044b1f3fb8e",
+      "size": 3479
+    },
+    "counties/mombasa.json": {
+      "sha256": "e0c2b4b34fa8a2b5a417929d9b7a9c46ed7e8bcf7fc10a4ae39557355c79f12e",
+      "size": 3727
+    },
+    "counties/muranga.json": {
+      "sha256": "c2ea0d78560031dbaaae85634db7642dc12b3ddfde6668599d8172fecb1c61fd",
+      "size": 3484
+    },
+    "counties/nairobi.json": {
+      "sha256": "2b76e78f5ae31e4bdb9bd8c4ecb03c8c01761cf50705ac01a0e3d4eb7a7b4174",
+      "size": 3447
+    },
+    "counties/nakuru.json": {
+      "sha256": "457de381ab89216e00de6da11f64bfa5534db2df26f0b3ea4d0adedb70a4db0d",
+      "size": 3115
+    },
+    "counties/nandi.json": {
+      "sha256": "b4892203db72d196aaed36c76d2507f0341e6af968c08f0cfea1891784971d22",
+      "size": 3283
+    },
+    "counties/narok.json": {
+      "sha256": "34eccee5ac382a1e53705e37eda94e77961614316ba345a00f7a8e9406b5803c",
+      "size": 2860
+    },
+    "counties/nyamira.json": {
+      "sha256": "eccad996355f2d55eae9797bc1b227af2b1f9e28b36112234765ae5f3e306fd5",
+      "size": 3476
+    },
+    "counties/nyandarua.json": {
+      "sha256": "efad86872588a1b17609fc5121af0d5bbf39a063bd36cefaf0a757dedc22799f",
+      "size": 3697
+    },
+    "counties/nyeri.json": {
+      "sha256": "6a6e7faace5ff11b3f69fe64aa3a171c9344c4cc5e14c5524a17dd7fd088fb94",
+      "size": 3586
+    },
+    "counties/samburu.json": {
+      "sha256": "41169d750feac97c166acc5e314cb794a4384ec278f3e6134560959e744f1338",
+      "size": 3158
+    },
+    "counties/siaya.json": {
+      "sha256": "1f8f87f74889bda071227fd608d1ffb45cfe03c578b45468153f06ba62978c7a",
+      "size": 3647
+    },
+    "counties/taita-taveta.json": {
+      "sha256": "2613945f8c78a23c7ec25e0b1f58182bd978a2fb85b9e33d2aa27ea2b74cb7a8",
+      "size": 3613
+    },
+    "counties/tana-river.json": {
+      "sha256": "3f880825355b8ba060b06d214266b113c6d79768596562f5bbbf9a3abf2c2a54",
+      "size": 3751
+    },
+    "counties/tharaka-nithi.json": {
+      "sha256": "f4df380902b52a38e0d355c9c66bafe26e556327f0feed1cb1bb4a4f52c1b8ec",
+      "size": 3713
+    },
+    "counties/trans-nzoia.json": {
+      "sha256": "966a47fbb717562ae36369245c4bf32c3eabf9e8522f1c8b4590b3e964b44ae1",
+      "size": 3477
+    },
+    "counties/turkana.json": {
+      "sha256": "dd23d6ec7a923b1224584f513fb131b29d347d0cb041802a339f3139e0e719b5",
+      "size": 3062
+    },
+    "counties/uasin-gishu.json": {
+      "sha256": "3694a84691c6c041f12fd9425ab5d88412c4abefe63245230895cc17bb59c9a6",
+      "size": 3441
+    },
+    "counties/vihiga.json": {
+      "sha256": "4ba42c01f69b1bb7c9b191e145019516c219e3afda078014c77d9baddd1a4419",
+      "size": 3650
+    },
+    "counties/wajir.json": {
+      "sha256": "ad912a191ca0ab701c228f6cc4cf8c6468eb971b484732c82d52f244dad84789",
+      "size": 3629
+    },
+    "counties/west-pokot.json": {
+      "sha256": "2ae8ccaa550c83cd6ba3c5693c2cbd1abac662a5258da7835c0b758453bacb54",
+      "size": 3040
+    },
+    "geojson/baringo.json": {
+      "sha256": "78fdc26a15039ec41335860c8181a114417002b004c53831a8592c364e46584a",
+      "size": 283601
+    },
+    "geojson/bomet.json": {
+      "sha256": "bdf85cf39c2754efb47eb6c222ef89ead536f0de3611e5992b266da096be8ad2",
+      "size": 102111
+    },
+    "geojson/bungoma.json": {
+      "sha256": "78bb03226536d8f602fa26adbdb4494634d5a7a20c60bf8a12b49d9d6c1ee4f4",
+      "size": 243511
+    },
+    "geojson/busia.json": {
+      "sha256": "d74fe468e5734dc214903ed493c3fccfe123378de16f21bd7f2ed0379f911d66",
+      "size": 610943
+    },
+    "geojson/elgeyo-marakwet.json": {
+      "sha256": "b5a73f14afea6fc3a30eaeb1ca4105388cb557b9469efaada4aa53d2eacb7eb0",
+      "size": 256166
+    },
+    "geojson/embu.json": {
+      "sha256": "1db92a544a62f04253c0094571c0ca7ef05fa6aa01278ddeb2c1011fadbdae4e",
+      "size": 98949
+    },
+    "geojson/garissa.json": {
+      "sha256": "06224a77cfcb68727a3067bd008654fcb043bc461b2be4aaeee9832981e88c35",
+      "size": 152328
+    },
+    "geojson/homabay.json": {
+      "sha256": "fcfe7fafa173637a856ceb4648b6ba123722aff3f182b0d5bb98cff46fb0b476",
+      "size": 152976
+    },
+    "geojson/isiolo.json": {
+      "sha256": "4303ed4d7041ebe0100bebabb03b7f5171325a51ae709e133d3c2fc98f20f0ec",
+      "size": 192365
+    },
+    "geojson/kajiado.json": {
+      "sha256": "7a8c9df31b7eca34515fee0423dea0a89b5e11d1d2665aeac86d17a69cc4d6ed",
+      "size": 97618
+    },
+    "geojson/kakamega.json": {
+      "sha256": "597f2933565fc8231dc436cb275e693f6fd764e171cfaa781fd90bab99f2f5f0",
+      "size": 102783
+    },
+    "geojson/kericho.json": {
+      "sha256": "26722f96ace538341b62ae39acc0b67bfc8ae8fa7e665400f7b4439eddef4a5b",
+      "size": 84818
+    },
+    "geojson/kiambu.json": {
+      "sha256": "9ab44ec95683da5a6369b3046c5f1eb05299e60affea47c1201fa90c5005245a",
+      "size": 111732
+    },
+    "geojson/kilifi.json": {
+      "sha256": "6bc1fb27d8f41e16c713f0bd1dff72b805ad74a3f4f96eaf71de9985a69e4519",
+      "size": 250219
+    },
+    "geojson/kirinyaga.json": {
+      "sha256": "fafb0328598e7ab93484f7278846ad6c56b85922a204da485ab987eaa357ed52",
+      "size": 75630
+    },
+    "geojson/kisii.json": {
+      "sha256": "b8f76c2d604c58f318638c9bcdc5a134915d6e76ed484dc6890a30d0fa765678",
+      "size": 541016
+    },
+    "geojson/kisumu.json": {
+      "sha256": "9f36a4c0ff69221f9bf923f579b6192a4862ceafc00e904341141c226c2283f3",
+      "size": 63456
+    },
+    "geojson/kitui.json": {
+      "sha256": "a22bd7e4fd50a74aa626ace70479e7af82f30e5b7d4de6be3f902cd000898d4b",
+      "size": 234428
+    },
+    "geojson/kwale.json": {
+      "sha256": "110d64e294ba15f1098d0bd43d0120ae64fc42b02905b190c615da2f8842f372",
+      "size": 41748
+    },
+    "geojson/laikipia.json": {
+      "sha256": "277669c2020269d200e0a348be979ce076e5f304d8c68bc160fb2531fe61e86c",
+      "size": 92081
+    },
+    "geojson/lamu.json": {
+      "sha256": "2cd4da6df558bbdfe83a5f2cea43802f4355c26d5eecf308ba94b5c47e2199a5",
+      "size": 9585
+    },
+    "geojson/machakos.json": {
+      "sha256": "7a71113caf7d8a4db5ec5116e0ff68137fd1d196cd54d47f0f2ea2b44f427cae",
+      "size": 186197
+    },
+    "geojson/makueni.json": {
+      "sha256": "598f6f9b45182147476514b5300eb66255cfff29bfd941de3d3365a46239aa39",
+      "size": 206067
+    },
+    "geojson/mandera.json": {
+      "sha256": "04729fc4c5036a312b59b7292e0ebe67604679066e2cf9aa883fd6a42cbc060a",
+      "size": 72345
+    },
+    "geojson/marsabit.json": {
+      "sha256": "026b05097a529c9fd73a198d0673ea2d5ec7d4177a877f8dadb60c10c0ddceb9",
+      "size": 159805
+    },
+    "geojson/meru.json": {
+      "sha256": "3e21d18b3ff59853fd87b71010cd5682b675855a4d59d68771a820089f69213d",
+      "size": 84410
+    },
+    "geojson/migori.json": {
+      "sha256": "80e0d72397325c3499971df5a434d18fedecbd15797f278e7bd0476fa07ceb7d",
+      "size": 165344
+    },
+    "geojson/mombasa.json": {
+      "sha256": "7b2ea207300433f29d049078ca35be43e6536801461f9ce6ceb43aa8608e615f",
+      "size": 77858
+    },
+    "geojson/muranga.json": {
+      "sha256": "9aac46b3a3cb1c7555578c67066f3029997f0d9a806bded64748533595914e3a",
+      "size": 83150
+    },
+    "geojson/nairobi.json": {
+      "sha256": "3c1c4f1bc1f6f6cad852053ef7401d59856766c456a6a38b82e2b82adf763c99",
+      "size": 48616
+    },
+    "geojson/nakuru.json": {
+      "sha256": "87f5c0d12261a8754737c72d859808cf21daf19ae071557ba75e2e75ed888ace",
+      "size": 174999
+    },
+    "geojson/nandi.json": {
+      "sha256": "7845e2d137103de86417513121f0ca197a1c7502cf59b39e09cc4f32a8bde340",
+      "size": 65396
+    },
+    "geojson/narok.json": {
+      "sha256": "eee5998a30f6e29bfe955e7522a6f74f507763516c9a650b5289494cf0948b50",
+      "size": 223197
+    },
+    "geojson/nyamira.json": {
+      "sha256": "c98d50f7db9a3612b6bdb63974837fb8b9669d5cb54ab560ce64e941694acedb",
+      "size": 260084
+    },
+    "geojson/nyandarua.json": {
+      "sha256": "ac63ba16bff4bde51ccd8bca4964a08ac81c85aa22924fdcaad4e842525c10f6",
+      "size": 126272
+    },
+    "geojson/nyeri.json": {
+      "sha256": "4073e5cb1422f52b75499c46ee719daab2f6eb5765a635cf02c0b1d81522987a",
+      "size": 59289
+    },
+    "geojson/samburu.json": {
+      "sha256": "4b455da4efa28d3fc03501dea67a8645a6502fb62c80ac6835028dab7bb16ed8",
+      "size": 173252
+    },
+    "geojson/siaya.json": {
+      "sha256": "2afee03c149daed5cfeaaa92d07a4adccd43845621aab030e58c37329dbc98d3",
+      "size": 57775
+    },
+    "geojson/taita-taveta.json": {
+      "sha256": "64f53e3c3c10773ee69757f0242fd6bbc6418c4ce15dc09d7c904f36e688604d",
+      "size": 75713
+    },
+    "geojson/tana-river.json": {
+      "sha256": "cb7d42dd8e5cf90e6f635373d8089ebbdd34f625734a195399f52ece5f426837",
+      "size": 197384
+    },
+    "geojson/tharaka-nithi.json": {
+      "sha256": "4153c33c0762142eb3f438116c67b8e10ffb0a1acdc4fa647249f00392222db4",
+      "size": 77985
+    },
+    "geojson/trans-nzoia.json": {
+      "sha256": "0977fb4eff75eee0072cab31ee528cdd3fba19fa60cb17b37e25b6ffb24d248e",
+      "size": 70734
+    },
+    "geojson/turkana.json": {
+      "sha256": "1e2ceb809356a1636bcb123f42e07f7319a1694db1c476d3553623255f239c1d",
+      "size": 213607
+    },
+    "geojson/uasin-gishu.json": {
+      "sha256": "5928ad390aa221c60d89e14b343aa911e517e6349a906b296a654ec5b394b430",
+      "size": 78451
+    },
+    "geojson/vihiga.json": {
+      "sha256": "0aa4ffe92c96b08b35b25df5441c8033d9cc15223f01a14614e0023db646cd96",
+      "size": 36658
+    },
+    "geojson/wajir.json": {
+      "sha256": "01f2617886c6acc65a48cac5455fdeaec2fc6e45ae4439de3ae5815ca9999f36",
+      "size": 146323
+    },
+    "geojson/west-pokot.json": {
+      "sha256": "a49ca66e2bec569003408a73ce83f8d978b2662474adb6cdb76f37b9d60be728",
+      "size": 108797
+    }
+  },
+  "dataLicense": "ODbL-1.0",
+  "attribution": "© OpenStreetMap contributors",
+  "mirrorRepoLicense": "MIT for repository code; does not relicense OSM boundary data",
+  "originalSnapshotDate": null,
+  "retrievedDate": "2026-12-04",
+  "evidence": "README identifies counties/*.json as OSM records. Records retain osm_type/osm_id, country_code, admin_level and indexed_date. geojson/*.json contain corresponding geometry. indexed_date is NOT an extraction date.",
+  "limitations": [
+    "Historical simplified/unverified OSM boundaries, not authoritative legal county extents",
+    "No DEM, land cover, building footprints or local streets",
+    "Point-in-polygon assignment is geometric, not legal jurisdiction verification",
+    "No upstream code executed; raw/generated data stay ignored"
+  ]
+}

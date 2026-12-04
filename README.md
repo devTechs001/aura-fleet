@@ -41,6 +41,12 @@ road network. Start source-based construction with the new offline pipeline:
   protected areas, dams and airports; these are not detailed city street/building maps.
   Run `python3 tools/acquire_mombasa_draft.py --fetch`, then
   `python3 tools/build_city_network.py`; start with `AURA_START_VIEW=cities`.
+- **[47-county regional explorer](docs/REGIONAL_EXPLORER.md):** `/regions` adds
+  pinned OSM-derived county boundaries, 336 source town/city anchors, water,
+  protected areas, railways, dams and aerodromes, plus optional existing Nairobi/
+  Mombasa source-building/street overlays. Orbit, plan view, source inspection,
+  lighting studies and mobile controls. **Geographic review, not 47 finished
+  simulations:** terrain awaits DEM and most city footprints remain unavailable.
 - **[Metro 360° road atlas](docs/METRO_360_ATLAS.md):** 32,207 source inventory features across Nairobi, Kiambu and limited Machakos coverage; city-scale orbit/pan/zoom, road inspection, source-part tours and coordinate-aligned CBD prisms. **Local evaluation only: mirror rights/date unresolved; not expanded drivable coverage.**
 - [Geographic sunlight](docs/GEOGRAPHIC_SUNLIGHT.md): opt-in scenario-date/location sun direction, browser lighting and shared darkness; moon remains stylized.
 - [Source-world engineering audit](docs/WORLD_ENGINEERING_AUDIT.md): source-bound graph, crossing, building and control review with mapped inspector findings.
