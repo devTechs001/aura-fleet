@@ -344,3 +344,16 @@ roundabout centrelines)**. The two new approach routes follow exact source-node
 connections; they are not verified building entrances or legal routes. OTC is
 explicitly an identity candidate, and Farmers remains footprint-unresolved.
 These totals supersede earlier-pass counts above without rewriting their history.
+
+
+## Architecture materials and original-form studies
+
+The [later material/form pass](research/nairobi_architecture_materials.md) adds
+metre-based edge UVs, pane/masonry variation, window-dependent roughness and
+floor-aware facade rhythm. The city selector now has **20** source-backed views,
+including the explicitly admitted, already-acquired Hilton tower part; runtime
+source buildings total **1,225**, while roads and existing shapes stay unchanged.
+The new `/architecture-studies` viewer contains original proportional Co-op
+bell-bottom and Farmers sunbreaker models, explicitly **not map placement**.
+It is linked from the driving panel; reference photographs are not redistributed.
+The preview is a C++ simulation/server with browser Three.js/WebGL rendering.

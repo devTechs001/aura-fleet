@@ -251,6 +251,42 @@
       "references": [
         "https://krc.co.ke/"
       ]
+    },
+    {
+      "sourceId": "way/239055333",
+      "name": "Hilton Nairobi · circular tower",
+      "profile": "hilton-tower",
+      "sourceGeometry": "grounded-building-part",
+      "geometry": "Exact existing closed ground-level OSM building:part ring and tagged 80 m height. Circular plan is sourced, not substituted with a cylinder. Cream fins, dark ribbon windows and in-envelope roof band are reference-informed artistic detail.",
+      "references": [
+        "https://nation.africa/kenya/news/named-kenya-s-top-15-buildings--827344",
+        "https://github.com/Denzy7/HKNA_VFR_Landmarks/blob/a4118f4ebb3ff061e011ab027be257d0e521316c/README.md"
+      ]
+    },
+    {
+      "sourceId": "way/100763946",
+      "name": "Anniversary Towers",
+      "profile": "anniversary-tower",
+      "geometry": "Existing exact footprint and tagged 80 m envelope. Blue glazing and concrete banding are artistic reference-informed material work; no silhouette rescaling.",
+      "references": [
+        "https://www.jambonews.co.ke/top-10-hallmark-buildings-in-nairobi-city/"
+      ]
+    },
+    {
+      "sourceId": "way/577491382",
+      "name": "Corner House",
+      "profile": "modernist-office",
+      "artisticColor": "#baa38f",
+      "geometry": "Existing 19-level source ring; envelope and inferred height retained. Recessed glazing rhythm is artistic, not a measured elevation.",
+      "references": []
+    },
+    {
+      "sourceId": "way/239056076",
+      "name": "International House",
+      "profile": "modernist-office",
+      "artisticColor": "#aaa99f",
+      "geometry": "Existing source ring and tagged 65 m height retained. Original procedural facade, not photographic replication.",
+      "references": []
     }
   ],
   "deferredLandmarks": [
@@ -281,13 +317,13 @@
       "reason": "Candidate source footprint way/687444197 is now rendered and explicitly labelled candidate. Unnamed OSM ring contains the crowd locator; reporting identifies Ronald Ngala/former Jack & Jill. No official parcel binding acquired; 9 press floors vs 10 OSM levels unresolved. No bus bays or stage geometry fabricated."
     },
     {
-      "name": "Farmers / “Femers” Building",
+      "name": "Farmers Building · behind Afya area",
       "references": [
         "https://www.kips.ac.ke/our-campuses/",
         "https://www.tysons.co.ke/property/ktda-farmers-building-moi-avenue/",
         "https://github.com/jamiewanderi/NairobiCBD/tree/fc55eb8ee0b273149a9bbbae5a21bd325bfb09cd"
       ],
-      "reason": "KIPS tenant confirms KTDA Farmers Building on Tom Mboya Street (2nd and 9th floors), whereas letting listing says Moi Avenue/Ronald Ngala Lane. Historical archive labels Farmers Building southwest of Afya with four floors, incompatible with modern references. Identity-bound current footprint not established: do not transplant a label or invent a building."
+      "reason": "KIPS tenant confirms KTDA Farmers Building on Tom Mboya Street (2nd and 9th floors), whereas letting listing says Moi Avenue/Ronald Ngala Lane. Historical archive labels Farmers Building southwest of Afya with four floors, incompatible with modern references. Identity-bound current footprint not established: do not transplant a label or invent a building. User corrected the spelling to Farmers and confirmed the area behind Afya on 2026-12-04. This is area confirmation, not a footprint binding. A separate local-coordinate architectural study can proceed without guessing city placement."
     }
   ],
   "publicRealmResearch": {
@@ -303,5 +339,14 @@
       }
     ],
     "lightingPolicy": "Preserve mapped street_lamp nodes separately. Additional decorative fixtures use sampled source footways beside explicit lit=yes roads; positions/spacing/height/intensity are artistic, not mapped assets or photometry."
+  },
+  "architectureStudies": {
+    "url": "/architecture-studies",
+    "scope": "authored-local-coordinate-reference-models-not-map-placement",
+    "models": [
+      "Co-operative House / Bell Bottom",
+      "Farmers Building"
+    ],
+    "notice": "User identifies Farmers in the area behind Afya. Local shape studies are not verified map parcels or surveyed elevations."
   }
 }

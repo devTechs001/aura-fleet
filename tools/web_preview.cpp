@@ -912,6 +912,7 @@ struct GameServer {
             if (!firstSource) o << ",";
             firstSource=false;
             o << "{\"index\":" << i << ",\"heightM\":" << b->heightM
+              << ",\"floors\":" << b->floors
               << ",\"sourceId\":\"" << jsonEscape(b->sourceId)
               << "\",\"name\":\"" << jsonEscape(b->name)
               << "\",\"heightStatus\":\"" << jsonEscape(b->heightStatus)
@@ -1604,6 +1605,15 @@ void handle(int fd, const std::string& req) {
     } else if (route == "/city-lighting.js") {
         payload = readFileOr("tools/city_lighting.js", "");
         type = "application/javascript";
+    } else if (route == "/architecture-studies") {
+        payload = readFileOr("tools/architecture_studies.html", "Architecture studies unavailable");
+        type = "text/html; charset=utf-8";
+    } else if (route == "/landmark-studies.js") {
+        payload = readFileOr("tools/landmark_studies.js", "");
+        type = "application/javascript";
+    } else if (route == "/architecture-research") {
+        payload = readFileOr("docs/research/nairobi_architecture_materials.md", "Research unavailable");
+        type = "text/plain; charset=utf-8";
     } else if (route == "/workshop") {
         payload = readFileOr("tools/engineer_yard.html", "Workshop unavailable");
         type = "text/html; charset=utf-8";

@@ -19,6 +19,24 @@
     const geometry = new THREE.ExtrudeGeometry(shape, {
       depth: source.heightM, bevelEnabled: false, steps: 1, curveSegments: 1
     });
+    // Metre-based facade coordinates follow the actual source edge, including
+    // diagonal/curved plans. Appearance attributes never alter contact vertices.
+    const pos=geometry.attributes.position,norm=geometry.attributes.normal,coords=[];
+    let perimeter=0;
+    const edges=source.footprint.map((a,i)=>{
+      const b=source.footprint[(i+1)%source.footprint.length],dx=b[0]-a[0],dy=b[1]-a[1],len=Math.hypot(dx,dy);
+      const edge={x:a[0]-center[0],y:a[1]-center[1],dx,dy,len,start:perimeter};perimeter+=len;return edge;
+    }).filter(e=>e.len>1e-7);
+    for(let i=0;i<pos.count;i++){
+      const x=pos.getX(i),y=pos.getY(i);let best=Infinity,along=0;
+      for(const e of edges){
+        const u=((x-e.x)*e.dx+(y-e.y)*e.dy)/(e.len*e.len),t=Math.max(0,Math.min(1,u));
+        const score=Math.hypot(x-e.x-e.dx*t,y-e.y-e.dy*t)+Math.abs(norm.getX(i)*e.dx+norm.getY(i)*e.dy)/e.len*10000;
+        if(score<best){best=score;along=e.start+u*e.len;}
+      }
+      coords.push(along,pos.getZ(i));
+    }
+    geometry.setAttribute('facadeUV',new THREE.Float32BufferAttribute(coords,2));
     const mesh = new THREE.Mesh(geometry, [roofMaterial, wallMaterial]);
     mesh.rotation.x = -Math.PI / 2;
     mesh.position.set(center[0], 0, -center[1]);

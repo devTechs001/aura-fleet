@@ -147,5 +147,56 @@ def compile_presentation(world, raw, brief=None):
     return {"schemaVersion": 1, "scope": "historical-source-CBD-artistic-detail",
             "footways": paths, "greens": greens, "landmarks": landmarks, "laneMarkings": markings,
             "skippedInvalidPaths": skipped, "streets": streets, "streetscape": context,
+            "architectureStudies": brief.get("architectureStudies"),
             "notice": "Source footprints/paths retained. Paint, facade details, untagged widths and colors are artistic, not construction drawings or current navigation.",
             "manufacturing": brief["manufacturing"], "roadStudies": brief["roadStudies"]}
+
+
+def grounded_landmark_parts(world, raw, brief=None):
+    """Admit only explicitly allowlisted, complete, grounded source parts.
+
+    In particular the Hilton tower was absent because it is mapped as a part,
+    not a whole-building tag. Never promote arbitrary/elevated building parts.
+    """
+    import copy
+    from import_osm_world import building_from_feature
+    brief = json.loads(BRIEF.read_text()) if brief is None else brief
+    frame = LocalFrame(world['geo']['referenceLat'], world['geo']['referenceLon'])
+    ways = {str(w['id']): w for w in raw['ways']}
+    existing = {b['sourceId'] for b in world['environment']['sourceBuildings']}
+    additions = []
+    for entry in brief['landmarks']:
+        if entry.get('sourceGeometry') != 'grounded-building-part':
+            continue
+        ident = entry['sourceId']
+        if ident in existing:
+            raise ValueError('Duplicate grounded landmark part '+ident)
+        way = ways.get(ident.split('/')[-1])
+        if way is None:
+            raise ValueError('Missing grounded landmark part '+ident)
+        tags = way['tags']
+        if tags.get('building:part') != 'yes' or tags.get('layer', '0') != '0' or not 0.5 <= (number(tags.get('height')) or 0) <= 300:
+            raise ValueError('Unreviewed landmark part tags '+ident)
+        nodes = [raw['nodes'].get(str(n)) for n in way['nodes']]
+        if any(n is None for n in nodes):
+            raise ValueError('Incomplete grounded landmark part '+ident)
+        points = [[round(v, 3) for v in frame.project(n['lat'], n['lon'])] for n in nodes]
+        building = building_from_feature({'id': ident, 'tags': tags, 'points': points})
+        if building is None or max(math.hypot(*p) for p in points) > 5000:
+            raise ValueError('Invalid/elevated grounded landmark part '+ident)
+        # Never introduce a solid inside another accepted source building.
+        def crosses(a, b, c, d):
+            def turn(a, b, c):
+                return (b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0])
+            return turn(a,b,c)*turn(a,b,d) < -1e-9 and turn(c,d,a)*turn(c,d,b) < -1e-9
+        for other in world['environment']['sourceBuildings']+additions:
+            ring, other_ring = building['footprint'], other['footprint']
+            edge_crossing = any(crosses(a,b,c,d) for a,b in zip(ring,ring[1:]+ring[:1])
+                                for c,d in zip(other_ring,other_ring[1:]+other_ring[:1]))
+            if edge_crossing or any(within(p, other['footprint'], tolerance=0) for p in building['footprint']) or any(within(p, building['footprint'], tolerance=0) for p in other['footprint']):
+                raise ValueError('Grounded landmark part overlaps existing building '+ident)
+        building['source'] = {**copy.deepcopy(world['geo'].get('source', {})),
+                              'scope': 'allowlisted-grounded-landmark-part', 'tags': copy.deepcopy(tags)}
+        additions.append(building)
+        existing.add(ident)
+    return additions

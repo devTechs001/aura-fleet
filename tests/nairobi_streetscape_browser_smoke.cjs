@@ -9,7 +9,7 @@ const base=process.env.AURA_ENV_URL||'http://127.0.0.1:8080';
   const page=await browser.newPage({viewport:{width:1280,height:800}}),errors=[];
   page.on('pageerror',e=>errors.push(String(e)));page.on('console',m=>{if(m.type()==='error')errors.push(m.text());});
   await page.request.post(base+'/env',{data:{preset:'midday',rain:0}});await page.goto(base+'/drive');
-  await page.waitForFunction(()=>window._worldLoad?.status==='ready'&&window._streetContext&&window._nairobiDetail?.landmarks.length===16,null,{timeout:120000});
+  await page.waitForFunction(()=>window._worldLoad?.status==='ready'&&window._streetContext&&window._nairobiDetail?.landmarks.length===20,null,{timeout:120000});
   await page.locator('#start .card h1').click();
   const audit=await page.evaluate(()=>{
    let invalid=0;scene.traverse(o=>{for(const n of o.geometry?.attributes?.position?.array||[])if(!Number.isFinite(n))invalid++;});
@@ -19,7 +19,7 @@ const base=process.env.AURA_ENV_URL||'http://127.0.0.1:8080';
     tags:scene.children.filter(o=>o.userData.type==='landmarkNameTag').length,
     studies:world.presentation.streetscape.studies.map(s=>({kind:s.kind,closed:s.points.length>1&&JSON.stringify(s.points[0])===JSON.stringify(s.points.at(-1)),island:s.islandGeometry}))};
   });
-  assert.equal(audit.invalid,0);assert.equal(audit.trees,268);assert.equal(audit.boundaries,93);assert.ok(audit.contextDraws<=5);assert.equal(audit.roads,audit.edges);assert.equal(audit.tags,16);
+  assert.equal(audit.invalid,0);assert.equal(audit.trees,268);assert.equal(audit.boundaries,93);assert.ok(audit.contextDraws<=5);assert.equal(audit.roads,audit.edges);assert.equal(audit.tags,20);
   assert.equal(audit.studies.filter(s=>s.kind==='roundabout').length,7);assert.ok(audit.studies.filter(s=>s.kind==='roundabout').every(s=>s.closed&&s.island===null));
   const out='data/generated/nairobi_streetscape_review';fs.mkdirSync(out,{recursive:true});
   await page.locator('#streetStudySelect').selectOption('0');await page.locator('#streetStudyOverlay').check();await page.waitForTimeout(500);
@@ -34,6 +34,6 @@ const base=process.env.AURA_ENV_URL||'http://127.0.0.1:8080';
    await page.locator('#landmarkSelect').selectOption(value);await page.waitForTimeout(400);
    await page.screenshot({path:out+'/'+text.split(' ')[0].toLowerCase()+'.png',timeout:90000});
   }
-  assert.deepEqual(errors,[]);console.log('PASS: restored preview, sixteen landmarks/tags, exact source-bound roadside context, seven closed source roundabouts, shared-node junction views, bounded instancing and source-only overlays. '+JSON.stringify(audit));
+  assert.deepEqual(errors,[]);console.log('PASS: restored preview, twenty landmarks/tags, exact source-bound roadside context, seven closed source roundabouts, shared-node junction views, bounded instancing and source-only overlays. '+JSON.stringify(audit));
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
