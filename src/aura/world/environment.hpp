@@ -286,6 +286,11 @@ inline double flyoverRampLength(const Flyover& f) {
 // angle [rad] (>0 climbing, <0 descending) across flyover approach ramps and
 // elevated box-girder viaduct decks. Sets *outExpansionJoint true within 0.85 m
 // of deck expansion joints (s0, s1, and 55 m pier spans).
+// Shared vertical road alignment for player, traffic, collisions and export.
+double roadElevationAt(const EnvironmentWorld& env, const RoadNetwork& net,
+                       int lane, double station, double* slopeRad = nullptr,
+                       bool* expansionJoint = nullptr);
+
 double flyoverElevationAt(const EnvironmentWorld& env, int lane, double s,
                           double* outSlopeRad = nullptr,
                           bool* outExpansionJoint = nullptr);

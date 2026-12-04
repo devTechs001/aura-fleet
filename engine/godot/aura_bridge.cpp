@@ -417,31 +417,8 @@ void SimLoopBridge::stepFrame(double frameDt) {
                         0.5 * net_.lane(playerLane_).width + 2.2;
                     if (std::fabs(gProj.lateral) <= laneHalfW) {
                         double slopeRad = 0.0;
-                        double elev = world::flyoverElevationAt(
-                            env_, playerLane_, gProj.s, &slopeRad, &nearJoint);
-                        for (const world::BridgeSpan& b : net_.bridges) {
-                            if (b.lane == playerLane_ &&
-                                gProj.s >= b.s0 - 18.0 &&
-                                gProj.s <= b.s1 + 18.0) {
-                                constexpr double kPi = 3.14159265358979323846;
-                                const double bLen =
-                                    std::max(10.0, (b.s1 - b.s0) + 36.0);
-                                const double u = std::clamp(
-                                    (gProj.s - (b.s0 - 18.0)) / bLen, 0.0, 1.0);
-                                const double bElev =
-                                    0.55 * 0.5 * (1.0 - std::cos(2.0 * kPi * u));
-                                if (bElev > elev) {
-                                    elev = bElev;
-                                    slopeRad = std::atan(
-                                        (0.55 * kPi / bLen) *
-                                        std::sin(2.0 * kPi * u));
-                                }
-                                if (std::fabs(gProj.s - b.s0) < 0.80 ||
-                                    std::fabs(gProj.s - b.s1) < 0.80) {
-                                    nearJoint = true;
-                                }
-                            }
-                        }
+                        const double elev = world::roadElevationAt(env_, net_, playerLane_,
+                            gProj.s, &slopeRad, &nearJoint);
                         playerElevation_ = elev;
                         playerSlopeRad_ = slopeRad;
                     } else {
@@ -864,26 +841,7 @@ void SimLoopBridge::stepFrame(double frameDt) {
                             const world::LaneProjection prE =
                                 net_.projectToLane(a.agent.lane, a.st.x,
                                                    a.st.y);
-                            agentElev = world::flyoverElevationAt(
-                                env_, a.agent.lane, prE.s);
-                            for (const world::BridgeSpan& b : net_.bridges) {
-                                if (b.lane == a.agent.lane &&
-                                    prE.s >= b.s0 - 18.0 &&
-                                    prE.s <= b.s1 + 18.0) {
-                                    constexpr double kPiE =
-                                        3.14159265358979323846;
-                                    const double bLen = std::max(
-                                        10.0, (b.s1 - b.s0) + 36.0);
-                                    const double uE = std::clamp(
-                                        (prE.s - (b.s0 - 18.0)) / bLen,
-                                        0.0, 1.0);
-                                    agentElev = std::max(
-                                        agentElev,
-                                        0.55 * 0.5 *
-                                            (1.0 -
-                                             std::cos(2.0 * kPiE * uE)));
-                                }
-                            }
+                            agentElev = world::roadElevationAt(env_, net_, a.agent.lane, prE.s);
                         }
                         if (std::fabs(playerElevation_ - agentElev) > 2.2) {
                             continue;
@@ -1626,8 +1584,8 @@ std::vector<double> SimLoopBridge::bridgePoly(int bridge, double stepM) const {
         return out;
     }
     const world::BridgeSpan& b = net_.bridges[static_cast<std::size_t>(bridge)];
-    for (double s = b.s0; s <= b.s1; s += stepM) {
-        const world::LaneSample p = net_.sampleLane(b.lane, s);
+    for (double s = b.s0; s < b.s1 + stepM; s += stepM) {
+        const world::LaneSample p = net_.sampleLane(b.lane, std::min(s,b.s1));
         out.push_back(p.x);
         out.push_back(p.y);
     }
@@ -1643,8 +1601,8 @@ std::vector<double> SimLoopBridge::bridgeRail(int bridge, int side,
     }
     const world::BridgeSpan& b = net_.bridges[static_cast<std::size_t>(bridge)];
     const double off = (side == 0 ? 1.0 : -1.0) * b.railOffset;
-    for (double s = b.s0; s <= b.s1; s += stepM) {
-        const world::LaneSample p = net_.sampleLane(b.lane, s);
+    for (double s = b.s0; s < b.s1 + stepM; s += stepM) {
+        const world::LaneSample p = net_.sampleLane(b.lane, std::min(s,b.s1));
         out.push_back(p.x - std::sin(p.heading) * off);
         out.push_back(p.y + std::cos(p.heading) * off);
     }
@@ -2168,41 +2126,16 @@ double SimLoopBridge::agentElevation(int i) const {
     if (net_.laneCount() <= 0) return 0.0;
     const world::LaneProjection pr =
         net_.projectToLane(a.agent.lane, a.st.x, a.st.y);
-    double elev = world::flyoverElevationAt(env_, a.agent.lane, pr.s);
-    for (const world::BridgeSpan& b : net_.bridges) {
-        if (b.lane == a.agent.lane && pr.s >= b.s0 - 18.0 &&
-            pr.s <= b.s1 + 18.0) {
-            constexpr double kPiA = 3.14159265358979323846;
-            const double bLen = std::max(10.0, (b.s1 - b.s0) + 36.0);
-            const double u = std::clamp((pr.s - (b.s0 - 18.0)) / bLen,
-                                        0.0, 1.0);
-            elev = std::max(
-                elev, 0.55 * 0.5 * (1.0 - std::cos(2.0 * kPiA * u)));
-        }
-    }
-    return elev;
+    return world::roadElevationAt(env_,net_,a.agent.lane,pr.s);
 }
 
 double SimLoopBridge::agentSlopeRad(int i) const {
-    if (i < 0 || i >= static_cast<int>(agents_.size())) return 0.0;
-    const BridgeAgent& a = agents_[static_cast<std::size_t>(i)];
-    if (net_.laneCount() <= 0) return 0.0;
-    const world::LaneProjection pr =
-        net_.projectToLane(a.agent.lane, a.st.x, a.st.y);
-    double slopeRad = 0.0;
-    double elev = world::flyoverElevationAt(env_, a.agent.lane, pr.s, &slopeRad);
-    for (const world::BridgeSpan& b : net_.bridges) {
-        if (b.lane != a.agent.lane || pr.s < b.s0 - 18.0 || pr.s > b.s1 + 18.0) continue;
-        constexpr double pi = 3.14159265358979323846;
-        const double len = std::max(10.0, b.s1 - b.s0 + 36.0);
-        const double u = std::clamp((pr.s - (b.s0 - 18.0)) / len, 0.0, 1.0);
-        const double bridgeElev = 0.55 * 0.5 * (1.0 - std::cos(2.0 * pi * u));
-        if (bridgeElev > elev) {
-            elev = bridgeElev;
-            slopeRad = std::atan(0.55 * pi / len * std::sin(2.0 * pi * u));
-        }
-    }
-    return slopeRad;
+    if (i < 0 || i >= static_cast<int>(agents_.size()) || net_.laneCount()<=0) return 0.0;
+    const auto& a=agents_[static_cast<std::size_t>(i)];
+    const auto p=net_.projectToLane(a.agent.lane,a.st.x,a.st.y);
+    double slope=0.0;
+    world::roadElevationAt(env_,net_,a.agent.lane,p.s,&slope);
+    return slope;
 }
 
 double SimLoopBridge::terminalYaw(int i) const {

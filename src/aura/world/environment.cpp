@@ -460,6 +460,24 @@ double flyoverElevationAt(const EnvironmentWorld& env, int lane, double s,
     return bestY;
 }
 
+double roadElevationAt(const EnvironmentWorld& env, const RoadNetwork& net,
+                       int lane, double station, double* slopeRad, bool* expansionJoint) {
+    double slope=0.0; bool joint=false;
+    double height=flyoverElevationAt(env,lane,station,&slope,&joint);
+    constexpr double pi=3.14159265358979323846;
+    for (const auto& bridge : net.bridges) {
+        if (bridge.lane!=lane || station<bridge.s0-18.0 || station>bridge.s1+18.0) continue;
+        const double length=std::max(10.0,bridge.s1-bridge.s0+36.0);
+        const double u=std::clamp((station-(bridge.s0-18.0))/length,0.0,1.0);
+        const double h=0.275*(1.0-std::cos(2*pi*u));
+        if (h>height) {height=h; slope=std::atan(0.55*pi/length*std::sin(2*pi*u));}
+        joint |= std::fabs(station-bridge.s0)<0.8 || std::fabs(station-bridge.s1)<0.8;
+    }
+    if (slopeRad) *slopeRad=slope;
+    if (expansionJoint) *expansionJoint=joint;
+    return height;
+}
+
 PolygonContact buildingContact(const Building& b, double x, double y, double radius) {
     if (!std::isfinite(x) || !std::isfinite(y) || !std::isfinite(radius) || radius<0) return {};
     if (std::fabs(x-b.x)>0.5*b.w+radius || std::fabs(y-b.y)>0.5*b.h+radius) return {};

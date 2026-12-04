@@ -699,7 +699,8 @@ struct GameServer {
             for (std::size_t i = 0; i + 1 < poly.size(); i += 2) {
                 if (i) o << ",";
                 o << "[" << poly[i] << "," << poly[i + 1] << ","
-                  << std::min(bridge.laneLength(l), (i / 2) * 6.0) << "]";
+                  << std::min(bridge.laneLength(l), (i / 2) * 6.0) << ","
+                  << bridge.roadElevation(l, std::min(bridge.laneLength(l), (i / 2) * 6.0)) << "]";
             }
             o << "]}";
         }
@@ -1450,6 +1451,9 @@ void handle(int fd, const std::string& req) {
     } else if (route == "/terrain-lab" || route == "/terrain-lab/") {
         payload = readFileOr("tools/terrain_lab.html", "");
         type = "text/html; charset=utf-8";
+    } else if (route == "/world-geometry.js" || route == "/tree-mesh.js") {
+        payload = readFileOr(route == "/world-geometry.js" ? "tools/world_geometry.js" : "tools/tree_mesh.js", "");
+        type = "application/javascript";
     } else if (route == "/terrain-nature.js") {
         payload = readFileOr("tools/terrain_nature.js", "");
         type = "application/javascript";

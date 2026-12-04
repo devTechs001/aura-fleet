@@ -1135,14 +1135,14 @@
       "s0": 700.0,
       "s1": 780.0,
       "name": "Creek bridge",
-      "railOffset": 2.75
+      "railOffset": 8.35
     },
     {
       "lane": 4,
       "s0": 300.0,
       "s1": 400.0,
       "name": "River bridge",
-      "railOffset": 2.75
+      "railOffset": 3.95
     }
   ],
   "environment": {

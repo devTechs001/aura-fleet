@@ -15,6 +15,11 @@ class WebSyntaxTests(unittest.TestCase):
                 result = subprocess.run(["node", path], cwd=ROOT, capture_output=True, text=True, timeout=30)
                 self.assertEqual(result.returncode, 0, result.stderr)
 
+    def test_world_geometry_and_trees(self):
+        result = subprocess.run(["node", "tests/world_geometry_tests.js"], cwd=ROOT,
+                                capture_output=True, text=True, timeout=30)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
     def test_terrain_grass_and_sky(self):
         result = subprocess.run(["node", "tests/terrain_nature_tests.js"], cwd=ROOT,
                                 capture_output=True, text=True, timeout=30)
