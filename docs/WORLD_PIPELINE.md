@@ -234,3 +234,11 @@ restrictions, grade-separated non-connections, provenance, preserved features,
 invalid XML/nodes/coordinates, unsupported restrictions and failure behavior.
 C++ tests load the compiled fixture in the real bridge, exercise its environment
 and verify regional weather continuity, bounds, seasonality and manual overrides.
+
+## Plan-view engineering audit
+
+Run `python3 tools/audit_world.py WORLD.json --report data/generated/audit.json
+--annotated-world data/generated/audited.json --fail-on-errors` (one line), then
+open the annotated world in `/survey`. The Nairobi acquisition attaches the audit
+automatically. Findings are review candidates, not repairs or navigation approval.
+See [audit scope, results and fingerprint checks](WORLD_ENGINEERING_AUDIT.md).

@@ -86,3 +86,11 @@ file drafts disable decorative training ridges/forest/grass, and start with
 zero AI traffic and autopilot off. `AURA_TRAFFIC_COUNT` explicitly overrides the
 AI count (0..32) for engineering tests. Full 3D structure physics and the Godot
 source-polygon presentation remain future work.
+
+### Engineering audit
+
+`audit_world.py WORLD.json --report data/generated/audit.json --annotated-world
+ data/generated/audited.json --fail-on-errors` (one line) produces source-bound,
+plan-view review diagnostics without repairs. `--check-report` detects changed
+input. Nairobi acquisition embeds the report automatically; `/survey` can filter,
+map and select findings. See [scope and results](../docs/WORLD_ENGINEERING_AUDIT.md).

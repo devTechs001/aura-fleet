@@ -111,16 +111,64 @@ LaneSample interpStation(const Lane& lane, double s) {
 } // namespace
 
 bool RoadNetwork::build(std::string& error) {
+    error.clear();
+    // Bound resampling before converting ceil(length/spacing) to int or
+    // allocating station vectors. Invalid/non-finite source must fail closed.
+    std::size_t stationBudget = 0;
+    for (const auto& light : lights) {
+        if (!std::isfinite(light.cycleS) || !std::isfinite(light.greenS) ||
+            !std::isfinite(light.amberS) || !std::isfinite(light.offsetS) ||
+            light.cycleS <= 0 || light.greenS < 0 || light.amberS < 0 ||
+            light.greenS + light.amberS > light.cycleS) {
+            error = "invalid traffic-light timing";
+            return false;
+        }
+    }
     for (Lane& lane : lanes) {
+        if (lane.px.size() != lane.py.size()) {
+            error = "lane " + std::to_string(lane.id) + ": XY point counts differ";
+            return false;
+        }
         if (lane.px.size() < 2) {
             error = "lane " + std::to_string(lane.id) + ": needs >= 2 points";
             return false;
         }
-        if (lane.mu < kMuMin || lane.mu > kMuMax) {
+        if (!std::isfinite(lane.speedLimit) || lane.speedLimit < 0) {
+            error = "lane " + std::to_string(lane.id) + ": invalid speed limit";
+            return false;
+        }
+        double authoredLength = 0;
+        for (std::size_t i = 0; i < lane.px.size(); ++i) {
+            if (!std::isfinite(lane.px[i]) || !std::isfinite(lane.py[i]) ||
+                std::fabs(lane.px[i]) > 1e7 || std::fabs(lane.py[i]) > 1e7) {
+                error = "lane " + std::to_string(lane.id) + ": invalid local coordinate";
+                return false;
+            }
+            if (i) {
+                const double segment = std::hypot(lane.px[i] - lane.px[i - 1],
+                                                 lane.py[i] - lane.py[i - 1]);
+                authoredLength += segment;
+                if (authoredLength > 1e6) {
+                    error = "lane length exceeds 1000 km resampling budget";
+                    return false;
+                }
+                stationBudget += static_cast<std::size_t>(
+                    std::max(1.0, std::ceil(segment / kStationSpacing)));
+                if (stationBudget > 2000000) {
+                    error = "world exceeds two million resampled stations; split into cells";
+                    return false;
+                }
+            }
+        }
+        if (authoredLength <= 0.001) {
+            error = "lane " + std::to_string(lane.id) + ": collapsed geometry";
+            return false;
+        }
+        if (!std::isfinite(lane.mu) || lane.mu < kMuMin || lane.mu > kMuMax) {
             error = "lane " + std::to_string(lane.id) + ": mu out of range";
             return false;
         }
-        if (lane.width < kWidthMin || lane.width > kWidthMax) {
+        if (!std::isfinite(lane.width) || lane.width < kWidthMin || lane.width > kWidthMax) {
             error = "lane " + std::to_string(lane.id) + ": width out of range";
             return false;
         }
@@ -150,11 +198,11 @@ bool RoadNetwork::build(std::string& error) {
             }
         }
         for (const StopLine& stop : lane.stops) {
-            if (stop.s < 0 || stop.s > lane.length) {
+            if (!std::isfinite(stop.s) || stop.s < 0 || stop.s > lane.length) {
                 error = "lane " + std::to_string(lane.id) + ": stop line out of range";
                 return false;
             }
-            if (stop.group >= static_cast<int>(lights.size())) {
+            if (stop.group < 0 || stop.group >= static_cast<int>(lights.size())) {
                 error = "lane " + std::to_string(lane.id) +
                         ": stop line references missing light group";
                 return false;
@@ -265,7 +313,15 @@ bool loadRoadNetwork(const std::filesystem::path& path, RoadNetwork& out,
                 applySurfaceToLane(lane.surface, lane.mu, lane.rollScaleDry,
                                    lane.rollScaleWet, lane.dustDry);
             }
+            if (!lj.at("points").is_array()) {
+                error = "world JSON error: lane points must be an array";
+                return false;
+            }
             for (const auto& p : lj.at("points")) {
+                if (!p.is_array() || p.size() != 2) {
+                    error = "world JSON error: lane point must contain exactly X and Y";
+                    return false;
+                }
                 lane.px.push_back(p[0].get<double>());
                 lane.py.push_back(p[1].get<double>());
             }

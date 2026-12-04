@@ -146,3 +146,13 @@ filled as a 100 m² box. HTTP tests compare all 1,203 exported rings/heights wit
 the compiled input and verify that source drafts default to no AI/autopilot.
 DOM smoke tests exercised real-draft loading/building inspection with a stubbed
 canvas. None of these is a GPU render test or an independent geographic audit.
+
+## Engineering-audit continuation
+
+The acquisition now attaches a source-bound plan-view audit. In `/survey`, use
+**Engineering audit** to filter findings, then select one to center it on the map.
+The pinned draft produced 0 structural errors, **89 review / 180 informational
+findings**; notably 23 road/building plan overlaps and 15 barrier nodes. These
+are unverified review candidates, not automatically corrected map errors.
+See [the audit report and limitations](WORLD_ENGINEERING_AUDIT.md). No traffic,
+geometry, permissions or navigation-readiness claims were upgraded by this audit.

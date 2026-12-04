@@ -15,6 +15,7 @@ import urllib.request
 import xml.etree.ElementTree as ET
 
 from import_osm_world import compile_world
+from audit_world import audit_world
 
 ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = ROOT / "data/sources/nairobi_mirror.json"
@@ -64,6 +65,7 @@ def build(input_path, output_path, manifest=MANIFEST):
     world["geo"]["sourceCompleteness"] = {"restrictionRelations": False,
                                               "polygonRelations": False,
                                               "originalSnapshotDate": None}
+    world["geo"]["audit"] = audit_world(world)
     Path(output_path).parent.mkdir(parents=True, exist_ok=True)
     Path(output_path).write_text(json.dumps(world, ensure_ascii=False, indent=2, allow_nan=False)+"\n")
     return world
