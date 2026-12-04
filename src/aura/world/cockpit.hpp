@@ -62,11 +62,13 @@ CockpitView stepCockpit(CockpitState& c, const CockpitCommands& cmds,
                         const Weather& weather, double dt);
 
 // Apply cockpit effects to the vehicle inputs: an ajar door zeroes the
-// throttle (drive interlock); the handbrake imposes a brake floor. Call
+// throttle (drive interlock); the handbrake imposes a graduated brake floor
+// (firm park hold at a standstill, progressive drag while creeping). Call
 // BEFORE stepVehicle. Returns the (possibly modified) inputs.
 sim::VehicleInputs applyCockpitToInputs(const CockpitState& c,
                                         const CockpitView& view,
-                                        const sim::VehicleInputs& in);
+                                        const sim::VehicleInputs& in,
+                                        double speedMs = 0.0);
 
 // Dashboard v1: everything a gauge cluster needs, derived from sim + cockpit.
 struct Dashboard {

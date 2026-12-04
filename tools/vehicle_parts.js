@@ -687,12 +687,22 @@
     const mask = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.92, W * 0.96), mats.grilleDark);
     mask.position.set(xFront - 0.34, 1.28, 0);
     g.add(mask);
-    // Darkened one-piece raked windscreen (Scania brand glazing).
+    // Darkened one-piece raked windscreen (Scania brand glazing) — divided
+    // two-piece screen per the brand references: slim black beam across the
+    // upper third + tinted upper pane above it.
     const wsGeo = new THREE.BoxGeometry(0.10, 1.34, W * 0.92);
     const ws = new THREE.Mesh(wsGeo, mats.darkGlass);
     ws.position.set(xFront - 0.52, 2.18, 0);
     ws.rotation.z = 0.135;
     g.add(ws);
+    const wsDiv = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.055, W * 0.90), mats.grilleDark);
+    wsDiv.position.set(xFront - 0.50, 2.44, 0);
+    wsDiv.rotation.z = 0.135;
+    g.add(wsDiv);
+    const wsTop = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.26, W * 0.88), mats.darkGlass);
+    wsTop.position.set(xFront - 0.44, 2.62, 0);
+    wsTop.rotation.z = 0.135;
+    g.add(wsTop);
     // SCANIA wordmark bar (generic chrome strip — no OEM lettering).
     const word = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.10, W * 0.34), mats.chrome);
     word.position.set(xFront - 0.20, 1.30, 0);
@@ -768,11 +778,20 @@
       wing.rotation.z = s * 0.16;
       g.add(wing);
     }
-    // Raked windscreen between the mask wings.
+    // Raked two-piece windscreen between the mask wings (MAN divided
+    // screen): joint beam across the middle + matching upper pane.
     const ws = new THREE.Mesh(new THREE.BoxGeometry(0.10, 1.40, W * 0.80), mats.glass);
     ws.position.set(xFront - 0.54, 2.20, 0);
     ws.rotation.z = 0.14;
     g.add(ws);
+    const wsDiv = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.055, W * 0.78), mats.grilleDark);
+    wsDiv.position.set(xFront - 0.52, 2.40, 0);
+    wsDiv.rotation.z = 0.14;
+    g.add(wsDiv);
+    const wsTop = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.24, W * 0.76), mats.glass);
+    wsTop.position.set(xFront - 0.46, 2.56, 0);
+    wsTop.rotation.z = 0.14;
+    g.add(wsTop);
     // Tall ribbed radiator grille with vertical slats + chrome crest bar.
     const grille = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.72, W * 0.42), mats.grilleDark);
     grille.position.set(xFront - 0.26, 1.22, 0);

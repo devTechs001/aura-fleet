@@ -71,13 +71,23 @@ CockpitView stepCockpit(CockpitState& c, const CockpitCommands& cmds,
 
 sim::VehicleInputs applyCockpitToInputs(const CockpitState& c,
                                         const CockpitView& view,
-                                        const sim::VehicleInputs& in) {
+                                        const sim::VehicleInputs& in,
+                                        double speedMs) {
     sim::VehicleInputs out = in;
     if (view.anyDoorAjar()) {
         out.throttle = 0.0; // drive interlock with an ajar door
     }
     if (c.handbrake) {
-        out.brake = std::max(out.brake, 0.35); // parking brake floor
+        // Graduated parking brake (Phase 9.7): a real spring/park brake holds
+        // firm at a standstill and drags progressively while creeping —
+        // pulling it at speed slows the coach without an instant stop.
+        const double absU = std::fabs(speedMs);
+        const double floor = absU < 0.3 ? 0.70 // firm park hold
+                                        : 0.35 +
+                                              0.20 * std::clamp(
+                                                         absU / 8.0, 0.0,
+                                                         1.0);
+        out.brake = std::max(out.brake, floor);
         out.throttle = std::min(out.throttle, 0.15);
     }
     return out;

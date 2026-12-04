@@ -477,5 +477,13 @@
       "company": "LION EXECUTIVE",
       "price": 3400
     }
-  ]
+  ],
+  "controls": {
+    "throttleRateUp": 2.6,
+    "throttleRateDown": 4.5,
+    "brakeRateUp": 4.1,
+    "brakeRateDown": 6.0,
+    "brakeLightOn": 0.07,
+    "hardBrake": 0.55
+  }
 }

@@ -373,6 +373,32 @@ bool loadVehicleDef(const std::filesystem::path& path, VehicleDef& out, std::str
             }
         }
 
+        // Optional control feel (Phase 9.7): pedal press/release rates and
+        // driver-facing thresholds — real coaches differ per drivetrain.
+        if (j.contains("controls") && j.at("controls").is_object()) {
+            const json& ctl = j.at("controls");
+            c.path = "controls.";
+            const auto rate = [&](const char* key, double& dst, double lo,
+                                  double hi) {
+                if (ctl.contains(key) && ctl.at(key).is_number()) {
+                    const double v = ctl.at(key).get<double>();
+                    if (v < lo || v > hi) {
+                        c.err(std::string(key) + ": must be in " +
+                              std::to_string(lo) + ".." + std::to_string(hi));
+                    } else {
+                        dst = v;
+                    }
+                }
+            };
+            rate("throttleRateUp", p.controls.throttleRateUp, 0.5, 12.0);
+            rate("throttleRateDown", p.controls.throttleRateDown, 0.5, 20.0);
+            rate("brakeRateUp", p.controls.brakeRateUp, 0.5, 14.0);
+            rate("brakeRateDown", p.controls.brakeRateDown, 0.5, 24.0);
+            rate("brakeLightOn", p.controls.brakeLightOn, 0.01, 0.4);
+            rate("hardBrake", p.controls.hardBrake, 0.2, 0.95);
+            c.path = "";
+        }
+
         // Optional body style (Phase 7): paint name/RGB + shell finish.
         if (j.contains("body") && j.at("body").is_object()) {
             const json& b = j.at("body");

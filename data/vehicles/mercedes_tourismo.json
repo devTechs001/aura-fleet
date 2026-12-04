@@ -417,5 +417,13 @@
         "priceEur": 2200
       }
     ]
+  },
+  "controls": {
+    "throttleRateUp": 2.2,
+    "throttleRateDown": 4.0,
+    "brakeRateUp": 3.6,
+    "brakeRateDown": 5.5,
+    "brakeLightOn": 0.08,
+    "hardBrake": 0.5
   }
 }

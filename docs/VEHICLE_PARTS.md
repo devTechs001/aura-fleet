@@ -60,6 +60,28 @@ BRAND SHOWCASE section (focus camera + caption + brand photo per pad).
   docs consistent), Scania at 13.7 m, Tourismo at 13.115 m; the chase camera
   pulls back (18.6 m, 7.8 m up, 54° fov) so the longer coaches read big.
 
+## Pedal mechanics & brake/gas sound variants (slice 4)
+
+- **`sim::ControlFeel`** (per vehicle, optional `controls` JSON): press and
+  release slew rates for throttle and brake, brake-lamp threshold, hard-brake
+  marker. The deterministic sim applies them as pedal slew clamps; the client
+  mirrors them for input feel. Variants in the fleet: Mercedes 2.2/3.6
+  (progressive EBS), Scania 3.0/4.6 (crisp Opticruise), MAN 2.6/4.1
+  (TipMatic), city bus 2.0/3.4; defaults for the rest.
+- **Graduated handbrake**: firm 0.70 park hold at a standstill, progressive
+  drag (0.35→0.55) while creeping — pulling it at speed slows the coach
+  without snapping; ratchet/release are one-shot synthesized events.
+- **Every brake/gas edge has a sound, all synthesized from sim state**:
+  treadle apply hiss (per brake voice), air release on pedal lift, stop-hold
+  release, jake/engine-brake rasp on lift-off at revs, turbo blow-off flutter,
+  gear-shift clunk (from the drivetrain shift counter), handbrake ratchet +
+  release, ABS/squeal layer from deceleration. Nothing is scripted.
+- **Divided windscreens**: Scania and MAN carry the two-piece screen with
+  division beam + upper pane per the brand references.
+- **Preview window**: shows the depot arrival — heavy service garage + the
+  three manufactured coaches parked beside the spawn; restart the preview
+  server after a session restore (processes do not survive snapshots).
+
 ## The original Tourismo per-part upgrade (slice 1)
 
 `tools/web_preview3d.html` previously assembled the coach from a skirt box +

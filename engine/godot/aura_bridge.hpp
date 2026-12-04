@@ -545,6 +545,7 @@ private:
     double prevThrottle_{0.0};
     double prevDoorL_{0.0};
     double prevDoorR_{0.0};
+    bool prevHandbrake_{true}; // parked at spawn: handbrake pulled
     std::string vehicleName_;
     std::string playerClass_{"truck"};
     world::VehicleRig rig_{};

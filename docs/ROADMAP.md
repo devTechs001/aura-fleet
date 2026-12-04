@@ -413,6 +413,10 @@ photos**, and the garage gains **showrooms** for the real stuff.
 - [x] Slice 3: brand rear modules (Scania LED blades / MAN chrome band +
   corner clusters), amber side markers, visible Scania roof air horns, black
   Scania roof dome, MAN at the real L 13.901 m, coach chase-camera presence
+- [x] Slice 4: per-vehicle ControlFeel pedal rates + thresholds (controls
+  JSON, deterministic), graduated handbrake (park hold vs rolling drag),
+  handbrake/turbo-flutter synthesized events, divided Scania/MAN windscreens,
+  depot arrival at spawn (garage + parked coaches visible in the preview)
 - [ ] Steering close-up / internal-lighting / door / screen reference
   expansion; remaining casings (volvo_9900, double-decker); browser-visual
   pass when a browser is provisioned
