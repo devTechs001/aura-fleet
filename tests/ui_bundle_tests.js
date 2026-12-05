@@ -57,6 +57,11 @@ assert.ok(drive.includes("else {\n    $('spd').textContent"),'legacy direct-writ
 assert.ok(drive.includes('<div id="paxBar">'),'passenger bar stays legacy inside the pod');
 assert.ok(fs.existsSync(path.join(root,'tools','ui','src','hud.tsx')),'hud TSX source');
 assert.ok(bundle.includes('mountTelemetryPod'),'bundle exports mountTelemetryPod');
+// Phase A exposure fix: city materials get a capped envMapIntensity (0.18)
+// so facades no longer clip white; parts keep their tuned values.
+assert.ok(drive.includes('!mat.userData.envTuned'),'world env cap skips tagged parts materials');
+assert.ok(drive.includes('mat.envMapIntensity = 0.18'),'city env cap applied after world build');
+assert.ok(drive.includes('toneMappingExposure = 1.04'),'exposure lowered from the blowing-out value');
 
 // Yard plinths carry mesh counts (part data sheet), server serves the route,
 // and the boot rebuilds the bundle when npm is available.

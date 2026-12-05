@@ -804,3 +804,25 @@ User direction: continue the flow.
   target, bridge push, legacy fallback, paxBar untouched, bundle export);
   21/21 node suites PASS. No C++ changes. Preview smoke: drive page serves
   bundle+target+bridge; state 200.
+
+### 2026-12-04 — Slice 16: fix — city buildings clipped white under the new pipeline
+
+User report: "the buildings are clipped white."
+
+Root cause: the Phase A PMREM scene.environment applies to EVERY
+MeshStandardMaterial (default envMapIntensity 1.0) — the city facades/roofs/
+roads were tuned for sun+hemi only, so light-beige facades received a full
+sky of extra light and blew out under ACES + exposure 1.12.
+
+Fix:
+- Parts materials are tagged `userData.envTuned` in makeMaterials (their
+  per-surface envMapIntensity values are authoritative and untouched).
+- `enableWorldShadows()` (the post-buildWorld material pass) now also caps
+  every untagged standard material at envMapIntensity 0.18 — facades keep
+  their sunlit look, reflections stay subtle on concrete/asphalt.
+- Tone-mapping exposure 1.12 → 1.04 (keeps the ACES film look, removes the
+  last of the highlight push).
+
+Tests: parts tagged envTuned asserted; drive-page env cap + exposure
+asserted; 21/21 node suites PASS. Client-only change — no C++ rebuild, cert
+hashes unchanged. Live: / serves the cap + new exposure; /state 200.
