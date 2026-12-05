@@ -163,6 +163,16 @@ BRAND SHOWCASE section (focus camera + caption + brand photo per pad).
   docs consistent), Scania at 13.7 m, Tourismo at 13.115 m; the chase camera
   pulls back (18.6 m, 7.8 m up, 54° fov) so the longer coaches read big.
 
+## Parts polish (slice 13): textures + curved detail
+
+`makeMaterials` gains procedural canvas textures (browser-only, silent
+degradation under node, no external assets): brushed-metal roughness on
+engine/alloy parts, seat fabric weave, tyre circumferential tread bands,
+grille slats. Geometry detail: wheels get a rim dish step + **10 hex wheel
+nuts**; the Scania lamp module gets a curved glass lens cover over its
+projector array; MAN's LED segments gain convex emitter dots. All keys and
+counts unchanged elsewhere — existing tests still hold.
+
 ## Rendering realism pass (slice 10): how the parts are lit
 
 Phase A of the agreed realism plan: ACES filmic tone mapping + sRGB output,

@@ -737,3 +737,30 @@ User direction: continue with the flow (the plan's phase B2).
   integrity, inspector wiring, route, boot fallback); 21/21 node suites
   PASS; preview smoke: /workshop carries inspector markup, /ui-bundle.js
   200.
+
+### 2026-12-04 — Slice 13: parts polish (textures + curved detail) + shared CSS
+
+User direction: polish all parts with references for more realism now that
+the toolchain exists; CSS for enhanced styling confirmed useful (panels/HUD
+around the canvas).
+
+- **Procedural texture maps** (makeMaterials, browser-only with silent node
+  degradation — no external assets, offline constraint kept): brushed-metal
+  roughness (engineAlu + alloy), seat fabric weave (seatFabric), tyre
+  circumferential tread bands (tyre), grille slats (grilleDark).
+- **Curved/finer geometry**: wheel rim dish step + 10 hex wheel nuts
+  (stud detail visible in the pit); Scania lamp gets a curved glass lens
+  cover over the projector array; MAN LED segments get convex emitter
+  dots (3).
+- **Shared stylesheet** `tools/ui/ui.css` (served at /ui.css, linked by the
+  workshop after its inline styles): design tokens (--af-*), frosted panel
+  chrome with backdrop blur over the 3D canvas, always-visible
+  :focus-visible outlines, step-state colours via tokens, inspector
+  data-sheet styling, prefers-reduced-motion respected, zero external
+  assets.
+- Tests: browser-parity texture test (document stub → maps attached; bare
+  node → plain materials), wheel-nut count, LED dots; ui_bundle_tests grew
+  stylesheet checks (tokens, balanced braces, no external url(), route +
+  link tag). 21/21 node suites PASS; C++ rebuilt for the /ui.css route —
+  275/0, ctest green, cert hash unchanged (06ff81fe). Boot verified end-to-end
+  incl. npm ci + bundle rebuild after snapshot restore.

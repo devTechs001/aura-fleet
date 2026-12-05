@@ -23,6 +23,23 @@ function assertFinite(group,label,maxN){
 
 const mats=P.makeMaterials(THREE,{});
 assert.ok(Object.keys(mats).length>=18,'material kit');
+// Parts polish (slice 13): the procedural canvas textures attach when a
+// document exists (browser parity via a minimal 2D-context stub) and
+// degrade silently to plain materials under node (no document).
+{
+ const hadDoc=typeof global.document!=='undefined';
+ if(!hadDoc)global.document={createElement:()=>({width:0,height:0,
+  getContext:()=>({fillStyle:'',fillRect(){},createLinearGradient:()=>({addColorStop(){}}),
+   createRadialGradient:()=>({addColorStop(){}})})})};
+ const texMats=P.makeMaterials(THREE,{});
+ assert.ok(texMats.engineAlu.roughnessMap,'brushed-metal roughness map attached');
+ assert.ok(texMats.seatFabric.map,'seat fabric weave map attached');
+ assert.ok(texMats.tyre.map,'tyre tread map attached');
+ assert.ok(texMats.grilleDark.map,'grille slat map attached');
+ if(!hadDoc)delete global.document;
+ const bare=P.makeMaterials(THREE,{});
+ assert.ok(!bare.tyre.map,'node path degrades to plain materials');
+}
 const dims={L:13.115,W:2.55,H:3.68};
 
 // Mercedes framework is an independent conceptual assembly, with separately

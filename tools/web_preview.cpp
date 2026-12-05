@@ -1640,6 +1640,9 @@ void handle(int fd, const std::string& req) {
     } else if (route == "/ui-bundle.js") {
         payload = readFileOr("tools/ui/dist/ui-bundle.js", "");
         type = "application/javascript";
+    } else if (route == "/ui.css") {
+        payload = readFileOr("tools/ui/ui.css", "");
+        type = "text/css; charset=utf-8";
     } else if (route == "/nairobi-streets") {
         payload = readFileOr("docs/NAIROBI_STREETS_AND_LIGHTING.md", "Street research missing");
         type = "text/plain; charset=utf-8";

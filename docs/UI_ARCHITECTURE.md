@@ -110,6 +110,16 @@ panel and the drive HUD (speed/pedals/gears/audio indicators) are the first
 targets. Phase C (FSM production line, torque/QC data) consumes the same
 inspector panel — its QC row is already a placeholder for gate evidence.
 
+## 6b. Styling layer (slice 13)
+
+`tools/ui/ui.css` — served at `/ui.css`, linked by the workshop AFTER its
+inline `<style>` so refinements win on equal specificity. Design tokens as
+CSS custom properties (`--af-accent`, `--af-panel`, `--af-focus`, …),
+frosted panel chrome (backdrop-filter over the 3D canvas), always-visible
+`:focus-visible` outlines, `prefers-reduced-motion` respected. Offline
+constraint enforced by test: **no external `url()` assets** — system-ui
+stack only. The B2 Preact components style through the same tokens.
+
 ## 7. Conventions going forward
 
 - No framework inside the 3D scene builders — imperative THREE only.
