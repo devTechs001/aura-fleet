@@ -783,3 +783,24 @@ User direction: continue the flow (B2b after B2a).
   push, fallback loop, bundle export); 21/21 node suites PASS. No C++
   changes (route unchanged); preview smoke: fresh bundle served, bridge +
   fallback present on /workshop.
+
+### 2026-12-04 — Slice 15: UI phase B2b part 2 (typed TelemetryPod on /drive)
+
+User direction: continue the flow.
+
+- **tools/ui/src/hud.tsx** (new): typed TelemetryPod — speed, gear (+colour
+  state), rpm fill %, rpm text, fuel, balance. mountTelemetryPod(container)
+  → {setHud}; re-renders only when a displayed value changes (60 Hz-safe
+  change detection).
+- **Drive page migration (strangler)**: #hudPod's telemetry blocks wrapped
+  in a #podMain mount target — #paxBar and #hudFlags stay legacy inside the
+  pod. updateHud() pushes an immutable snapshot through window._hudTelemetry
+  when the bundle is present; the direct-write path (identical values) is
+  retained as the explicit no-bundle fallback. The drive page now loads
+  /ui-bundle.js.
+- Bundle rebuilt (16.9 kB, mountTelemetryPod exported); strict tsc clean
+  (fixed an unused-import error the strict build caught).
+- Tests: ui_bundle_tests grew HUD migration checks (script tag, podMain
+  target, bridge push, legacy fallback, paxBar untouched, bundle export);
+  21/21 node suites PASS. No C++ changes. Preview smoke: drive page serves
+  bundle+target+bridge; state 200.

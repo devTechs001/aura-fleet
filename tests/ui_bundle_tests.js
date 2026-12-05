@@ -45,6 +45,19 @@ assert.ok(page.includes('stepList.setSteps('),'update() pushes step snapshots in
 assert.ok(page.includes("if(!stepList)for(const st of"),'legacy inline loop retained as no-bundle fallback');
 assert.ok(bundle.includes('mountStepList'),'bundle exports mountStepList');
 
+// B2b part 2: the drive page's telemetry pod migrates to the typed
+// TelemetryPod — paxBar/hudFlags stay legacy, snapshot push + legacy write
+// path both present, bundle script loaded by the drive page.
+const drive=fs.readFileSync(path.join(root,'tools','web_preview3d.html'),'utf8');
+assert.ok(drive.includes('src="/ui-bundle.js"'),'drive page loads the UI bundle');
+assert.ok(drive.includes('<div id="podMain">'),'telemetry blocks wrapped in the podMain mount target');
+assert.ok(drive.includes('mountTelemetryPod($(\'podMain\'))'),'typed pod mounted at boot');
+assert.ok(drive.includes('hudBridge.setHud('),'updateHud pushes typed snapshots');
+assert.ok(drive.includes("else {\n    $('spd').textContent"),'legacy direct-write path retained as fallback');
+assert.ok(drive.includes('<div id="paxBar">'),'passenger bar stays legacy inside the pod');
+assert.ok(fs.existsSync(path.join(root,'tools','ui','src','hud.tsx')),'hud TSX source');
+assert.ok(bundle.includes('mountTelemetryPod'),'bundle exports mountTelemetryPod');
+
 // Yard plinths carry mesh counts (part data sheet), server serves the route,
 // and the boot rebuilds the bundle when npm is available.
 const yardSrc=fs.readFileSync(path.join(root,'tools','engineer_yard.js'),'utf8');
