@@ -1,0 +1,112 @@
+{
+  "schemaVersion": 1,
+  "id": "thika-evidence-led-pilot",
+  "researchedDate": "2026-12-04",
+  "mapPlacement": false,
+  "navigationReady": false,
+  "collision": false,
+  "roadSourceSha256": "9fe8fb27ea85e289d713f0a9bab0e089a7da4be4e5b3f70fbf7c6e23754fa037",
+  "evidenceUrl": "https://www.afdb.org/sites/default/files/documents/projects-and-operations/kenya_-_nairobi-thika_highway_improvement_project_-_project_completion_report_compressed.pdf",
+  "sectionEvidenceUrl": "https://www.constructionkenya.com/1676/thika-road/",
+  "policy": "Bounded visual enhancement pilot from historical section evidence, NOT an exact current reconstruction. Explicit line-role selections are provisional mainline candidates, not source highway roles. Retain all source points. Artistic widths, paint and flat elevation. Withhold enhancement near endpoints, bends, other road envelopes and existing buildings/references; never move assets or infer joins, direction, turns, bridges or service roads.",
+  "displayEstimates": {
+    "laneWidthM": 3.5,
+    "shoulderM": 1,
+    "paintWidthM": 0.12,
+    "dashLengthM": 3,
+    "dashPeriodM": 9,
+    "endpointHoldbackM": 35,
+    "bendHoldbackM": 2,
+    "patchLengthM": 20,
+    "clearanceM": 0.5,
+    "topM": 0.17
+  },
+  "sections": [
+    {
+      "id": "thika-pilot-four",
+      "name": "Muthaiga–Utalii approach · four-lane-per-piece pilot",
+      "lanesPerPiece": 4,
+      "wayIds": [
+        231502886,
+        512997816
+      ],
+      "role": "provisional-mainline-candidate",
+      "evidence": "Historical four main lanes per direction in the Pangani/Muthaiga–Kasarani section. These two retained Thika Road trunk lines are provisional mainline candidates; exact current road roles and lane-transition stations are not surveyed. Their opposite coordinate ordering does not establish permitted travel direction."
+    },
+    {
+      "id": "thika-pilot-three",
+      "name": "Kahawa-side approach · three-lane-per-piece pilot",
+      "lanesPerPiece": 3,
+      "wayIds": [
+        97815369,
+        231491309
+      ],
+      "role": "provisional-mainline-candidate",
+      "evidence": "Historical six main lanes overall between Kasarani and Kenyatta University, described by the secondary section summary. These retained Thika Road trunk lines are provisional mainline candidates, not a survey of current lane allocation or the exact transition."
+    },
+    {
+      "id": "thika-pilot-ku",
+      "name": "KU-side approach · three-lane-per-piece pilot",
+      "lanesPerPiece": 3,
+      "wayIds": [
+        97816393,
+        184369608
+      ],
+      "role": "provisional-mainline-candidate",
+      "evidence": "Historical six main lanes overall on the Kenyatta University–Juja section, described by the secondary section summary. These retained trunk pieces are provisional mainline candidates. Area labels describe approach context, not surveyed junction boundaries, exact lane-transition stations or current travel permissions."
+    },
+    {
+      "id": "thika-pilot-ruiru",
+      "name": "Ruiru southern approach · three-lane-per-piece pilot",
+      "lanesPerPiece": 3,
+      "wayIds": [
+        169041727,
+        231493242
+      ],
+      "role": "provisional-mainline-candidate",
+      "evidence": "Historical six main lanes overall on the Kenyatta University–Juja section, described by the secondary section summary. These retained trunk pieces are provisional mainline candidates. Area labels describe approach context, not surveyed junction boundaries, exact lane-transition stations or current travel permissions."
+    },
+    {
+      "id": "thika-pilot-juja",
+      "name": "Juja southern approach · three-lane-per-piece pilot",
+      "lanesPerPiece": 3,
+      "wayIds": [
+        233060431,
+        363390669
+      ],
+      "role": "provisional-mainline-candidate",
+      "evidence": "Historical six main lanes overall on the Kenyatta University–Juja section, described by the secondary section summary. These retained trunk pieces are provisional mainline candidates. Area labels describe approach context, not surveyed junction boundaries, exact lane-transition stations or current travel permissions."
+    }
+  ],
+  "junctionWork": [
+    {
+      "name": "Pangani",
+      "finding": "Underpass plus additional flyover",
+      "status": "awaiting-ramp-alignments-and-profiles"
+    },
+    {
+      "name": "Muthaiga",
+      "finding": "Overpass, underpass and main carriageway in cutting",
+      "status": "awaiting-surveyed-cutting-and-structure-profiles"
+    },
+    {
+      "name": "Allsops / GSU",
+      "finding": "Different historical and later structures must be individually identified",
+      "status": "awaiting-current-asset-matching"
+    },
+    {
+      "name": "Eastern Bypass / Ruiru",
+      "finding": "Completion report records eight-lane instead of six-lane interchange",
+      "status": "awaiting-current-ramp-and-cross-section-survey"
+    }
+  ],
+  "serviceRoadPolicy": "Keep service roads separate from mainline. This source excludes service-class roads and carries no verified per-piece role. No new parallel service road is fabricated. All non-allowlisted named pieces remain role-unresolved, not automatically service roads.",
+  "pending": [
+    "Current road-role and lane-use confirmation",
+    "Measured lane, shoulder and median widths",
+    "Exact lane transitions, ramps and legal movements",
+    "Current service-road alignments and access restrictions",
+    "Surveyed flyover profiles, cuttings and clearances",
+    "Current BRT and footbridge status"
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "thika-fictional-roadside-spaces",
+  "researchedDate": "2026-12-04",
+  "invented": true,
+  "realWorldVerified": false,
+  "mapPlacement": false,
+  "navigationReady": false,
+  "collision": false,
+  "sourceSha256": "9fe8fb27ea85e289d713f0a9bab0e089a7da4be4e5b3f70fbf7c6e23754fa037",
+  "policy": "User-authorized invention, visibly separated from as-existing reconstruction. Source lines anchor camera/context only. Entire sites, placement, dimensions, features, vehicles and materials are fictional design experiments, not actual bus stops, parcels, BRT stations or approved proposals. No new public access or driving connections. Clearance against known display envelopes does not establish vacant land, ownership, permission or engineering safety.",
+  "research": [
+    {"url": "https://africa.itdp.org/enhancing-the-viability-of-bus-rapid-transit-in-nairobi/", "status": "read", "documentDate": "2022-03-15", "use": "Pedestrian access, cycle parking and station planning principles only, not dimensions or current as-built evidence."},
+    {"url": "https://www.kenyanews.go.ke/kenha-calls-for-new-approach-to-managing-thika-superhighway/", "status": "read", "documentDate": "2026-08-11", "use": "Attributed KeNHA discussion of shelters, bus bays, lighting, drainage and roadside-station proposals. Not site approval."},
+    {"url": "https://www.kenyans.co.ke/news/129249-kenha-announces-month-long-closure-thika-superhighway-service-lanes-kihunguro", "status": "read-secondary-report", "documentDate": "2026-11-09", "use": "Reported November 15–December 20, 2026 Kihunguro works programme. No completed/open bridge inferred."},
+    {"url": "https://namata.go.ke/brt_corridor", "status": "search-excerpt-only-fetch-failed", "documentDate": null, "use": "Planning context only. Not current operational status or measured station geometry."}
+  ],
+  "sites": [
+    {"id": "thika-concept-hub", "name": "CONCEPT A · invented mobility garden", "kind": "mobility-hub", "sourceId": "way/97816393", "stationM": 700, "side": 1, "offsetsM": [60, 85], "lengthM": 120, "depthM": 40, "colour": "#3b807e"},
+    {"id": "thika-concept-green", "name": "CONCEPT B · invented shaded rest pocket", "kind": "green-pocket", "sourceId": "way/233060431", "stationM": 420, "side": -1, "offsetsM": [60, 85], "lengthM": 120, "depthM": 40, "colour": "#b16f45"}
+  ],
+  "features": ["Independent 6 m internal demonstration aisle, NOT an acquired service road", "Fictional pull-in bus display and shelter, not an operational public stop", "2.4 m illustrative clear footpath and 2 m cycle strip", "Solar-canopy design, panels and lighting without power-output claims", "Benches, cycle parking, shade trees, planted drainage demonstration and litter bins", "All dimensions, forms and placements are authored; no accessibility, drainage or engineering certification"]
+}

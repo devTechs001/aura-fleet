@@ -53,9 +53,9 @@ class PreviewLauncherTests(unittest.TestCase):
     def test_city_index_restoration_fetches_missing_mombasa(self):
         self.inputs()
         prepare_cities(self.root, env={}, run=self.runner, nairobi_prepared=True)
-        self.assertEqual(len(self.calls),6)
-        self.assertIn('tools/build_nairobi_approaches.py',self.calls[-3])
-        self.assertIn('--fetch',self.calls[-3])
+        self.assertEqual(len(self.calls),9)
+        self.assertIn('tools/build_nairobi_approaches.py',self.calls[-6])
+        self.assertIn('--fetch',self.calls[-6])
         self.assertIn('tools/acquire_mombasa_draft.py',self.calls[0])
         self.assertIn('--fetch',self.calls[0])
         self.assertIn('tools/build_city_network.py',self.calls[1])
@@ -66,17 +66,38 @@ class PreviewLauncherTests(unittest.TestCase):
             prepare_cities(self.root,offline=True,env={},run=self.runner,nairobi_prepared=True)
         self.assertEqual(self.calls,[])
         (self.root/'data/raw/mombasa-mirror.json').write_text('{}')
-        (self.root/'data/raw/major_roads').mkdir();(self.root/'data/raw/major_roads/roads_major.geojson').write_text('{}')
+        (self.root/'data/raw/major_roads').mkdir();(self.root/'data/raw/major_roads/roads_major.geojson').write_text('{}');(self.root/'data/raw/major_roads/protected_areas.geojson').write_text('{}');(self.root/'data/raw/major_roads/settlements.geojson').write_text('{}')
+        (self.root/'data/raw/nairobi-expansion').mkdir();(self.root/'data/raw/nairobi-expansion/runways.csv').write_text('fixture')
+        (self.root/'data/raw/thika').mkdir();(self.root/'data/raw/thika/waterways.geojson').write_text('{}')
         prepare_cities(self.root,offline=True,env={},run=self.runner,nairobi_prepared=True)
-        self.assertEqual(len(self.calls),6)
-        self.assertIn('tools/build_nairobi_south_study.py',self.calls[-4])
-        self.assertNotIn('--fetch',self.calls[-2])
-        self.assertIn('tools/build_nairobi_corridor.py',self.calls[-2])
+        self.assertEqual(len(self.calls),9)
+        self.assertIn('tools/build_nairobi_south_study.py',self.calls[-7])
+        self.assertNotIn('--fetch',self.calls[-5])
+        self.assertIn('tools/build_nairobi_corridor.py',self.calls[-5])
         self.assertNotIn('--fetch',self.calls[0])
 
     def test_city_offline_requires_approach_input(self):
         self.inputs();(self.root/'data/raw/mombasa-mirror.json').write_text('{}')
         with self.assertRaisesRegex(ValueError,'approach context'):
+            prepare_cities(self.root,offline=True,env={},run=self.runner,nairobi_prepared=True)
+        self.assertFalse(any('--fetch' in call for call in self.calls))
+
+    def test_city_offline_requires_runway_and_never_fetches_it(self):
+        self.inputs();(self.root/'data/raw/mombasa-mirror.json').write_text('{}')
+        (self.root/'data/raw/major_roads').mkdir()
+        for name in ('roads_major.geojson','protected_areas.geojson','settlements.geojson'):
+            (self.root/'data/raw/major_roads'/name).write_text('{}')
+        with self.assertRaisesRegex(ValueError,'JKIA runway'):
+            prepare_cities(self.root,offline=True,env={},run=self.runner,nairobi_prepared=True)
+        self.assertFalse(any('--fetch' in call for call in self.calls))
+
+    def test_city_offline_requires_thika_and_never_fetches_it(self):
+        self.inputs();(self.root/'data/raw/mombasa-mirror.json').write_text('{}')
+        (self.root/'data/raw/major_roads').mkdir()
+        for name in ('roads_major.geojson','protected_areas.geojson','settlements.geojson'):
+            (self.root/'data/raw/major_roads'/name).write_text('{}')
+        (self.root/'data/raw/nairobi-expansion').mkdir();(self.root/'data/raw/nairobi-expansion/runways.csv').write_text('fixture')
+        with self.assertRaisesRegex(ValueError,'Thika waterway'):
             prepare_cities(self.root,offline=True,env={},run=self.runner,nairobi_prepared=True)
         self.assertFalse(any('--fetch' in call for call in self.calls))
 

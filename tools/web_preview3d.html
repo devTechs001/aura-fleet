@@ -511,11 +511,11 @@
       <div class="secTitle">Weather &amp; Wet Road Physics</div>
       <div class="ctrlGrid3" id="rainBar">
         <button class="actBtn" data-rain="0"><span>No Rain</span></button>
-        <button class="actBtn" data-rain="0.4"><span>Rain Showers</span></button>
-        <button class="actBtn" data-rain="0.9"><span>Heavy Storm</span></button>
+        <button class="actBtn" data-rain="0.12"><span>Drizzle</span></button><button class="actBtn" data-rain="0.4"><span>Rain Showers</span></button>
+        <button class="actBtn" data-rain="0.9"><span>Heavy Rain</span></button><button class="actBtn" data-rain="1"><span>Thunderstorm Rain</span></button>
         <button class="actBtn on" id="scenarioRain"><span>Scenario Rain</span></button>
       </div>
-      <div class="secTitle">Fog (independent of rain)</div>
+      <label style="display:block;margin:8px 0"><input type="checkbox" id="weatherMotion" checked> Animate local rain / storm effects (uncheck to pause)</label><label style="display:block;margin:8px 0"><input type="checkbox" id="lightningFX"> Lightning &amp; distance-delayed thunder · flashing effects (opt in)</label><small>Irregular stochastic storms, not a scripted timeline or real weather. Lightning disabled with reduced motion. Wet-road grip remains simulation-controlled.</small><div class="secTitle">Fog (independent of rain)</div>
       <div class="ctrlGrid3" id="fogBar">
         <button class="actBtn on" data-fog="0"><span>Clear Air</span></button>
         <button class="actBtn" data-fog="0.45"><span>Light Fog</span></button>
@@ -579,7 +579,7 @@
 <script src="/solar-lighting.js"></script>
 <script src="/road-surface.js"></script>
 <script src="/terrain-nature.js"></script>
-<script src="/ambient-life.js"></script>
+<script src="/ambient-life.js"></script><script src="/natural-weather.js"></script>
 <script src="/world-geometry.js"></script>
 <script src="/nairobi-detail.js"></script>
 <script src="/city-lighting.js"></script>
@@ -794,6 +794,7 @@ const AudioSys = (() => {
     g.gain.setValueAtTime(Math.max(0.0001, vol), t0);
     g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
     src.connect(f); f.connect(g); g.connect(master);
+    src.onended=()=>{src.disconnect();f.disconnect();g.disconnect();};
     src.start(t0); src.stop(t0 + dur + 0.05);
   }
   function tone(freq, dur, vol, type, slide, delayS, lpHz) {
@@ -1054,7 +1055,12 @@ const AudioSys = (() => {
     else if (n === 'rail_graze') burst(2200, 8, 0.45, 0.16 * i);
     else if (n === 'tire_blowout') { burst(300, 0.6, 1.1, 0.55 * i, 'lowpass'); tone(88, 0.8, 0.18 * i, 'sawtooth', 0.4); }
   }
-  return { init, apply, event, horn, activeHornStyle, get ctx(){ return ctx; } };
+  function thunder({distance=1000,energy=.5}={}){
+    if(!ctx||ctx.state!=='running')return;
+    const attenuation=1/(1+Math.max(0,distance)/800);
+    burst(110+attenuation*140,.55,2.4+Math.min(3,distance/1000),Math.min(.16,energy*attenuation*.20),'lowpass');
+  }
+  return { init, apply, event, horn, activeHornStyle, thunder, get ctx(){ return ctx; } };
 })();
 
 // ============================== THREE SETUP ================================
@@ -1069,6 +1075,7 @@ let starPts = null, boulevardLights = [];
 let cityLighting = null;
 let ambientLife=null;
 const ambientPreference=matchMedia('(prefers-reduced-motion: reduce)');
+document.getElementById('weatherMotion').checked=!ambientPreference.matches;
 const ambientSettings={moving:!ambientPreference.matches,birds:!ambientPreference.matches,cloud:'weather'};
 let natureSky = null, natureGrass = null, grassCandidates = [], grassAllow = null;
 const windTrees = [];
@@ -1150,7 +1157,7 @@ function ensureAgents(n) {
   for (let i = 0; i < agentMeshes.length; i++)
     agentMeshes[i].visible = i < n;
 }
-let sunOrb = null, moonOrb = null, rainSys = null, snowSys = null, sprayPool = [];
+let sunOrb = null, moonOrb = null, rainSys = null, naturalWeather = null, snowSys = null, sprayPool = [];
 let terrainMesh = null, terrainSig = '';
 let cabinLightMode = 'auto'; // 'auto' | 'on' | 'off'
 let termPaxPool = [];
@@ -1992,24 +1999,12 @@ function buildWorld(w) {
         { color: 0xdbeafe, size: 2.3, transparent: true, opacity: 0, fog: false, sizeAttenuation: false }));
     scene.add(starPts);
 
-    // World-space 3D Rain Precipitation Streaks (1,000 falling streaks around camera)
-    const rainCount = 1000;
-    const rPos = new Float32Array(rainCount * 6);
-    for (let i = 0; i < rainCount; i++) {
-      const rx = (Math.random() - 0.5) * 90;
-      const ry = Math.random() * 38;
-      const rz = (Math.random() - 0.5) * 90;
-      rPos[i * 6 + 0] = rx; rPos[i * 6 + 1] = ry; rPos[i * 6 + 2] = rz;
-      rPos[i * 6 + 3] = rx - 0.22; rPos[i * 6 + 4] = ry - 1.65; rPos[i * 6 + 5] = rz;
-    }
-    const rGeo = new THREE.BufferGeometry();
-    rGeo.setAttribute('position', new THREE.BufferAttribute(rPos, 3));
-    rainSys = new THREE.LineSegments(rGeo, new THREE.LineBasicMaterial({
-      color: 0xbfd8ff, transparent: true, opacity: 0.0, depthWrite: false
-    }));
-    rainSys.visible = false;
-    rainSys.frustumCulled = false;
-    scene.add(rainSys);
+    // Bounded local precipitation; additive lightning is opt-in and reduced-motion safe.
+    naturalWeather=AuraNaturalWeather.create(THREE,{low:!!window._previewGraphics?.low,
+      groundHeight:(x,z)=>siteSample?.(x,-z)?.height??0,onThunder:event=>AudioSys.thunder(event)});
+    scene.add(naturalWeather.group);rainSys=naturalWeather.rain;window._naturalWeather=naturalWeather;
+    addEventListener('pagehide',e=>{if(!e.persisted)naturalWeather.dispose();},{once:true});
+    addEventListener('visibilitychange',()=>{if(document.hidden)naturalWeather.update({camera,paused:true});});
 
     // World-space 3D Snow Precipitation (600 drifting flakes around camera)
     const snowCount = 600;
@@ -5618,27 +5613,8 @@ function update(stateNow, pose, dt) {
 function updateRain(dt, rx, ry, ryaw, uVel) {
   const rain = (state && state.weather && state.weather.rain) || 0;
   const want = rain > 0.03;
-  if (rainSys) {
-    rainSys.visible = want;
-    if (want) {
-      rainSys.material.opacity = Math.min(0.68, 0.16 + rain * 0.52);
-      const arr = rainSys.geometry.attributes.position.array;
-      const cam = camera.position;
-      const fall = dt * (24 + rain * 18);
-      for (let i = 0; i < arr.length; i += 6) {
-        arr[i + 1] -= fall;
-        arr[i + 4] -= fall;
-        if (arr[i + 4] < cam.y - 12 || Math.abs(arr[i] - cam.x) > 50 || Math.abs(arr[i + 2] - cam.z) > 50) {
-          const nx = cam.x + (Math.random() - 0.5) * 86;
-          const ny = cam.y + 22 + Math.random() * 14;
-          const nz = cam.z + (Math.random() - 0.5) * 86;
-          arr[i + 0] = nx; arr[i + 1] = ny; arr[i + 2] = nz;
-          arr[i + 3] = nx - 0.24; arr[i + 4] = ny - (1.4 + rain * 1.1); arr[i + 5] = nz;
-        }
-      }
-      rainSys.geometry.attributes.position.needsUpdate = true;
-    }
-  }
+  naturalWeather?.update({dt,camera,rain,wind:state?.weather?.wind||0,
+    lightning:!!$('lightningFX')?.checked,reducedMotion:ambientPreference.matches,paused:document.hidden||!$('weatherMotion').checked});
   // Wet-road rear tire water-spray mist!
   if (sprayPool.length) {
     sprayTimer += dt;
