@@ -1,0 +1,73 @@
+/* AuraFleet UI design tokens + panel polish (slice 13, phase B2 styling).
+   Served by the C++ server at /ui.css and linked from the workshop page
+   AFTER its inline styles, so these refinements win on equal specificity.
+   Offline constraint: no external fonts or assets — system-ui stack only. */
+
+:root {
+  --af-accent: #e8bd69;
+  --af-accent-soft: #dfb575;
+  --af-panel: rgba(16, 38, 45, 0.93);
+  --af-panel-border: #3c5c63;
+  --af-panel-radius: 12px;
+  --af-text: #e4eae6;
+  --af-muted: #a6bebc;
+  --af-good: #9fd8bd;
+  --af-focus: #a2ddd1;
+  --af-shadow: 0 12px 40px rgba(0, 0, 0, 0.32);
+  --af-speed: 140ms;
+}
+
+/* Panel chrome: shared tokens, gentle depth, frosted over the 3D canvas. */
+.panel, .prod {
+  background: var(--af-panel);
+  border: 1px solid var(--af-panel-border);
+  border-radius: var(--af-panel-radius);
+  box-shadow: var(--af-shadow);
+  backdrop-filter: blur(7px);
+  -webkit-backdrop-filter: blur(7px);
+}
+
+.eyebrow {
+  color: var(--af-accent);
+  letter-spacing: 0.18em;
+  font-weight: 700;
+}
+
+/* Keyboard focus is always visible (accessibility). */
+button:focus-visible, a:focus-visible, .step:focus-visible {
+  outline: 2px solid var(--af-focus);
+  outline-offset: 2px;
+}
+
+button, .step {
+  transition: background var(--af-speed) ease, border-color var(--af-speed) ease;
+}
+
+/* Part Inspector (phase B2 panel) — the data-sheet look. */
+.inspector b { font-size: 15px; }
+.inspector dl {
+  border-left: 2px solid var(--af-good);
+  padding-left: 9px;
+  background: rgba(18, 49, 57, 0.66);
+  border-radius: 0 6px 6px 0;
+}
+.inspector dt { color: var(--af-accent); }
+.inspector dd { margin: 0; color: var(--af-muted); }
+.inspector code {
+  color: var(--af-good);
+  background: rgba(9, 26, 32, 0.8);
+  padding: 1px 5px;
+  border-radius: 4px;
+}
+.inspector img { box-shadow: var(--af-shadow); }
+
+/* Step rows: done/next state colours via tokens. */
+.step.done { color: var(--af-good); }
+.step.done .mk { color: var(--af-good); }
+.step.next { border-color: var(--af-accent-soft); }
+.step.next .mk { color: var(--af-accent); }
+
+/* Respect reduced motion: kill panel/step transitions. */
+@media (prefers-reduced-motion: reduce) {
+  button, .step { transition: none; }
+}

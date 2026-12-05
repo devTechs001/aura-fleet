@@ -58,6 +58,52 @@
   function makeMaterials(THREE, opts) {
     const o = opts || {};
     const paint = o.paint || 0xdfe3e8;
+    // Parts-polish pass (slice 13): procedural canvas textures — no external
+    // assets (offline constraint). Browser-only: node suites have no
+    // document, and every failure degrades to the plain material.
+    function makeTex(draw, repeatX, repeatY) {
+      try {
+        if (typeof document === 'undefined') return null;
+        const c = document.createElement('canvas');
+        c.width = 96; c.height = 96;
+        const ctx = c.getContext('2d');
+        if (!ctx) return null;
+        draw(ctx, 96);
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        if (tex.repeat) tex.repeat.set(repeatX || 1, repeatY || 1);
+        return tex;
+      } catch (e) { return null; }
+    }
+    const brushedTex = makeTex((ctx, s) => {
+      ctx.fillStyle = '#8d8d8d'; ctx.fillRect(0, 0, s, s);
+      for (let i = 0; i < 60; i++) {
+        const y = Math.random() * s;
+        ctx.fillStyle = Math.random() < 0.5 ? 'rgba(255,255,255,0.16)' : 'rgba(0,0,0,0.14)';
+        ctx.fillRect(0, y, s, 1 + Math.random() * 1.6);
+      }
+    }, 3, 1);
+    const weaveTex = makeTex((ctx, s) => {
+      ctx.fillStyle = '#3a6a78'; ctx.fillRect(0, 0, s, s);
+      for (let x = 0; x < s; x += 6) for (let y = 0; y < s; y += 6) {
+        ctx.fillStyle = ((x + y) / 6) % 2 ? 'rgba(255,255,255,0.10)' : 'rgba(0,0,0,0.12)';
+        ctx.fillRect(x, y, 6, 6);
+      }
+    }, 14, 14);
+    const treadTex = makeTex((ctx, s) => {
+      ctx.fillStyle = '#16181c'; ctx.fillRect(0, 0, s, s);
+      for (let y = 8; y < s; y += 20) {
+        ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.fillRect(0, y, s, 5);
+        ctx.fillStyle = 'rgba(255,255,255,0.07)'; ctx.fillRect(0, y + 5, s, 2);
+      }
+    }, 1, 8);
+    const slatTex = makeTex((ctx, s) => {
+      ctx.fillStyle = '#0b0e12'; ctx.fillRect(0, 0, s, s);
+      for (let x = 2; x < s; x += 8) {
+        ctx.fillStyle = 'rgba(190,205,215,0.30)'; ctx.fillRect(x, 0, 2, s);
+        ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fillRect(x + 2, 0, 3, s);
+      }
+    }, 6, 1);
     const m = {
       paint: new THREE.MeshStandardMaterial({ color: paint, metalness: 0.34, roughness: 0.34 }),
       dark: new THREE.MeshStandardMaterial({ color: 0x14181f, metalness: 0.3, roughness: 0.62 }),
@@ -87,8 +133,15 @@
     // Rendering realism pass (slice 10): tune the surfaces for image-based
     // lighting from the scene PMREM environment — chrome/paint read as real
     // reflective surfaces, rubber/tyres stay matte. Keys unchanged.
+    // Parts polish (slice 13): attach the procedural texture maps where they
+    // read (brushed engine metal, woven seat fabric, tyre grooves, grille
+    // slats). Skipped silently when canvas is unavailable.
     m.paint.roughness = 0.30;
     m.chrome.roughness = 0.10;
+    if (brushedTex) { m.engineAlu.roughnessMap = brushedTex; m.alloy.roughnessMap = brushedTex; }
+    if (weaveTex) m.seatFabric.map = weaveTex;
+    if (treadTex) m.tyre.map = treadTex;
+    if (slatTex) m.grilleDark.map = slatTex;
     const envSpec = { paint: 0.55, chrome: 0.9, alloy: 0.7, glass: 1.0, darkGlass: 1.0,
       engineBlock: 0.4, engineAlu: 0.45, copper: 0.5, grilleDark: 0.45,
       screen: 0.15, tyre: 0.05, rubber: 0.05 };
@@ -449,6 +502,20 @@
     const hub = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.16, r * 0.16, 0.30, 14), mats.chrome);
     hub.rotation.z = Math.PI / 2;
     g.add(hub);
+    // Rim dish step (inset face) + 10 wheel nuts on the outer face — real
+    // stud-p-count detail visible up close in the workshop/pit.
+    const dish = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.46, r * 0.55, 0.07, 20), mats.alloy);
+    dish.rotation.z = Math.PI / 2;
+    dish.position.x = 0.145;
+    g.add(dish);
+    for (let i = 0; i < 10; i++) {
+      const a = i * Math.PI / 5;
+      const nut = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, 0.035, 6), mats.engineAlu);
+      nut.rotation.z = Math.PI / 2;
+      nut.rotation.y = -a;
+      nut.position.set(0.185, Math.cos(a) * r * 0.22, Math.sin(a) * r * 0.22);
+      g.add(nut);
+    }
     const valve = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.09, 6), mats.alloy);
     valve.position.set(0.16, r * 0.52, 0);
     g.add(valve);
@@ -1800,11 +1867,15 @@
     kase.rotation.x = 0.10;
     kase.position.set(0, 0.15, 0);
     g.add(kase);
-    // LED lens segments (full-LED array, not xenon projectors).
+    // LED lens segments (full-LED array, not xenon projectors) — each with
+    // a convex emitter dot (parts-polish slice 13).
     for (const pz of [-0.22, -0.06, 0.10]) {
       const lens = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.10, 0.13), mats.lampH);
       lens.position.set(0.15, 0.14, pz);
       g.add(lens);
+      const dot = new THREE.Mesh(new THREE.SphereGeometry(0.032, 10, 8), mats.lampH);
+      dot.position.set(0.21, 0.14, pz);
+      g.add(dot);
     }
     const brow = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.05, 0.60), mats.lampDRL);
     brow.rotation.x = 0.10;
@@ -1813,6 +1884,12 @@
     const ind = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.11, 0.10), mats.amber);
     ind.position.set(0.11, 0.02, 0.29);
     g.add(ind);
+    // Curved glass lens cover over the LED array (parts-polish slice 13).
+    const lensCover = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 0.56, 14, 1, false), mats.glass);
+    lensCover.rotation.z = Math.PI / 2;
+    lensCover.rotation.y = 0.10;
+    lensCover.position.set(0.16, 0.16, 0);
+    g.add(lensCover);
     // Heat-sink fins behind the LED array.
     for (let i = 0; i < 4; i++) {
       const fin = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.16, 0.03), mats.engineAlu);

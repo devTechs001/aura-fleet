@@ -1,10 +1,13 @@
 'use strict';
 // Phase B2a: the typed UI bundle pipeline — committed bundle integrity, the
 // workshop inspector wiring, the server route, the boot-script build step.
+// Slice 13 adds the stylesheet checks and the parts-polish geometry checks.
 const assert=require('assert');
 const fs=require('fs');
 const path=require('path');
 const root=path.join(__dirname,'..');
+globalThis.THREE=require('../tools/web/three.min.js');
+const P=require('../tools/vehicle_parts.js');
 
 // Toolchain files exist and parse.
 const pkg=JSON.parse(fs.readFileSync(path.join(root,'package.json'),'utf8'));
@@ -46,5 +49,31 @@ assert.ok(cpp.includes('"tools/ui/dist/ui-bundle.js"'),'/ui-bundle.js server rou
 const boot=fs.readFileSync(path.join(root,'tools','run_preview.py'),'utf8');
 assert.ok(boot.includes("npm,'ci'")&&boot.includes("npm,'run','build'"),'boot rebuilds the UI bundle');
 assert.ok(boot.includes('serving the committed bundle'),'boot falls back to the committed bundle');
+
+// Slice 13: the shared stylesheet — tokens present, offline-safe (no
+// external url() assets), braces balanced, linked from the workshop and
+// served by the C++ server.
+const css=fs.readFileSync(path.join(root,'tools','ui','ui.css'),'utf8');
+assert.ok(css.includes(':root')&&css.includes('--af-accent'),'CSS design tokens');
+assert.ok(!/url\(\s*['"]?https?:/.test(css),'no external CSS assets (offline constraint)');
+const openB=(css.match(/{/g)||[]).length,closeB=(css.match(/}/g)||[]).length;
+assert.equal(openB,closeB,'CSS braces balanced');
+assert.ok(css.includes('prefers-reduced-motion'),'reduced motion respected');
+assert.ok(page.includes('href="/ui.css"'),'workshop links the stylesheet');
+assert.ok(cpp.includes('"tools/ui/ui.css"'),'/ui.css server route');
+
+// Slice 13: parts polish — wheel stud detail, MAN LED emitter dots,
+// Scania curved lens cover; and node-safe texture degradation.
+const partsSrc=fs.readFileSync(path.join(root,'tools','vehicle_parts.js'),'utf8');
+assert.ok(partsSrc.includes("makeTex("),'procedural texture helper present');
+assert.ok(partsSrc.includes("typeof document === 'undefined'"),"textures degrade without a document");
+const wheelsBuilt=P.buildWheel(THREE,P.makeMaterials(THREE,{}),{r:0.522});
+let hexNuts=0;
+wheelsBuilt.group.traverse(o=>{if(o.geometry&&o.geometry.type==='CylinderGeometry'&&o.geometry.parameters&&o.geometry.parameters.radialSegments===6)hexNuts++;});
+assert.ok(hexNuts>=10,'wheel nuts detail ('+hexNuts+')');
+const manLampBuilt=P.buildManLampModule(THREE,P.makeMaterials(THREE,{}));
+let dotsBuilt=0;
+manLampBuilt.traverse(o=>{if(o.geometry&&o.geometry.type==='SphereGeometry')dotsBuilt++;});
+assert.ok(dotsBuilt>=3,'MAN LED emitter dots');
 
 console.log('PASS: phase B2 toolchain + committed bundle + inspector wiring + route + boot integration');
