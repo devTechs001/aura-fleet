@@ -685,3 +685,29 @@ port rejected (fights the builder pattern). Phase A executed this slice:
   `node --check` OK; 19/19 node suites PASS; C++ untouched (275/275, certs
   green). Preview rebuilt and serving the new pipeline (ACES/PMREM/shadow
   hooks live on / and /vehicle-parts.js).
+
+### 2026-12-04 — Slice 11: UI phase B1 (AuraUI seam) + UI_ARCHITECTURE doc
+
+User direction: continue (phase B of the agreed realism plan), then doc
+changes.
+
+- **tools/ui.js** (new, served at /ui.js): dependency-free UI primitives in
+  the house IIFE-attach + CommonJS pattern — `createStore` (frozen patch
+  semantics, subscribe/unsubscribe), `createPanelToggler` (exactly-one-open,
+  aria-expanded sync, buttons wired), `renderKitList` (button per kit item,
+  onPick receives the item). This is the stable seam phase B2 (TS+Preact)
+  will sit behind.
+- **Workshop rewired**: engineer_yard.html loads /ui.js; inline showPanel
+  replaced by the toggler (call sites unchanged), showroom plinth list and
+  brand-showcase row now render through renderKitList with their existing
+  focus/caption/photo callbacks. Behaviour identical, less inline code.
+- **Route**: web_preview.cpp gains /ui.js (tools/ui.js, application/
+  javascript) beside the other module routes — C++ rebuilt, ctest 2/2,
+  aura_tests 275/0, cert hash unchanged (06ff81fe).
+- **Tests**: tests/ui_tests.js (store semantics incl. immutability +
+  unsubscribe, aria behaviour, kit list, null safety) against a minimal DOM
+  stub; 20/20 node suites PASS.
+- **Docs**: docs/UI_ARCHITECTURE.md written — the recorded realism decision
+  (A done, B in progress, C planned, backlog), current UI inventory,
+  AuraUI API + conventions, testing pattern, routes, B2 plan (npm/Vite/TS/
+  Preact behind the seam, HUD first target, run_preview + CI integration).

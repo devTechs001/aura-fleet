@@ -18,7 +18,7 @@ header{right:auto;gap:10px;align-items:flex-start}
 <nav class="panel-menu" aria-label="Workshop panels"><button id="showTraining" aria-controls="trainingPanel" aria-expanded="false">Training</button><button id="showProduction" aria-controls="productionPanel" aria-expanded="false">Production</button></nav>
 <div class="tools"><button id="overview">Yard overview</button><button id="night" aria-pressed="false">Night shift</button><button id="rotate" aria-pressed="true">Auto orbit</button><div class="hint">Drag to orbit · scroll to zoom · tap a station marker or a work-order step</div></div>
 <div id="error" role="alert">The workshop could not load.<br><button onclick="location.reload()">Retry workshop</button><br><a href="/drive">Return to city</a></div>
-<script src="/three.js"></script><script src="/vehicle-parts.js"></script><script src="/engineer-yard.js"></script><script>
+<script src="/three.js"></script><script src="/vehicle-parts.js"></script><script src="/engineer-yard.js"></script><script src="/ui.js"></script><script>
 'use strict';
 try{
  const scene=new THREE.Scene();scene.background=new THREE.Color(0x8fa9ac);scene.fog=new THREE.Fog(0x8fa9ac,95,210);
@@ -31,11 +31,8 @@ try{
  let evidenceState='loading',message='';
  const buttons=new Map(),facButtons=new Map(),markers=[];
  const el=id=>document.getElementById(id);let selected=null,auto=true,dark=false,theta=0.7,phi=0.85,distance=105,target=new THREE.Vector3(38,2,0),desired=new THREE.Vector3(38,2,0),drag=null;
- function showPanel(name){
-  for(const [panel,button] of [['trainingPanel','showTraining'],['productionPanel','showProduction']]){
-   const open=name===panel;el(panel).hidden=!open;el(button).setAttribute('aria-expanded',String(open));
-  }
- }
+ const panels=AuraUI.createPanelToggler(document,[['trainingPanel','showTraining'],['productionPanel','showProduction']]);
+ const showPanel=panels.show;
  el('showTraining').onclick=()=>showPanel(el('trainingPanel').hidden?'trainingPanel':null);
  el('showProduction').onclick=()=>showPanel(el('productionPanel').hidden?'productionPanel':null);
  const stationByStep={};for(const s of yard.productionStations)for(const id of s.stepIds)stationByStep[id]=s;
@@ -88,13 +85,11 @@ try{
  }
  el('complete').onclick=()=>{if(selected)session.complete(selected);update();};el('reset').onclick=()=>{session.reset();update();};
  // Showroom hall: focus a real part, show its caption + reference photo.
- for(const p of yard.showroom.plinths){
-  const b=document.createElement('button');b.textContent=p.label;
-  b.onclick=()=>{desired.set(...p.position);distance=9;phi=1.0;auto=false;el('rotate').setAttribute('aria-pressed','false');
-   el('showroomTitle').textContent=p.label;el('showroomCaption').textContent=p.caption;
-   const ph=el('showroomPhoto');ph.style.display='block';ph.src='/blueprints/parts/mercedes_tourismo/'+p.image;};
-  el('showroomItems').appendChild(b);
- }
+ AuraUI.renderKitList(document,el('showroomItems'),yard.showroom.plinths,p=>{
+  desired.set(...p.position);distance=9;phi=1.0;auto=false;el('rotate').setAttribute('aria-pressed','false');
+  el('showroomTitle').textContent=p.label;el('showroomCaption').textContent=p.caption;
+  const ph=el('showroomPhoto');ph.style.display='block';ph.src='/blueprints/parts/mercedes_tourismo/'+p.image;
+ });
  el('garageNext').onclick=()=>{const f=garage.next();if(f){garage.commission(f.id);focusFacility(f);}message='';update();};
  el('inspectFrame').hidden=!yard.tourismoFrameStudy;
  el('inspectFrame').onclick=()=>{
@@ -121,12 +116,12 @@ try{
   const sh=document.createElement('div');sh.className='eyebrow';sh.style.marginTop='12px';sh.textContent='BRAND SHOWCASE / MANUFACTURED COACHES';
   el('showroomPhoto').parentNode.insertBefore(sh,el('showroomTitle'));
   for(const p of yard.brandShowcase.pads){
-   const b=document.createElement('button');b.textContent=p.label;
-   b.onclick=()=>{desired.set(p.position[0],1.8,p.position[1]+11);distance=17;phi=1.02;auto=false;el('rotate').setAttribute('aria-pressed','false');
+   AuraUI.renderKitList(document,el('showroomItems'),[p],p=>{
+    desired.set(p.position[0],1.8,p.position[1]+11);distance=17;phi=1.02;auto=false;el('rotate').setAttribute('aria-pressed','false');
     el('showroomTitle').textContent=p.label;
     el('showroomCaption').textContent=p.label+' — procedural study based on reference images, not a scanned or licensed production model.';
-    const ph=el('showroomPhoto');ph.style.display='block';ph.src='/blueprints/parts/'+p.id+'/'+p.image;};
-   el('showroomItems').appendChild(b);
+    const ph=el('showroomPhoto');ph.style.display='block';ph.src='/blueprints/parts/'+p.id+'/'+p.image;
+   });
   }
  }
  el('overview').onclick=()=>{desired.set(38,2,0);distance=105;phi=0.95;selected=null;el('stationTitle').textContent='Workshop overview';el('task').textContent='Training bay, production wing (chassis line, U-shaped body shop, paint booth, dyno cell, marriage bay, acceptance centre), the showroom hall with eight real parts — and the brand showcase: the three manufactured coaches (Mercedes, Scania, MAN) full-size beside an inspection pit with real tools.';update();};
