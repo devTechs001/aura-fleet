@@ -44,6 +44,15 @@ class StreetscapeTests(unittest.TestCase):
             c=self.compile(w,r);self.assertEqual(c['trees'],[]);self.assertEqual(c['boundaries'],[])
         w,r=self.inputs();w['lanes'][0]['points']=[[300,333],[600,333]]
         self.assertEqual(self.compile(w,r)['boundaries'],[])
+    def test_fence_type_is_metadata_not_an_inferred_mesh(self):
+        w,r=self.inputs();self.assertEqual(self.compile(w,r)['boundaries'][0]['fenceType'],'unknown')
+        for kind in ['chain_link','metal','Stone']:
+            r['ways'][-1]['tags']['fence_type']=kind
+            b=self.compile(w,r)['boundaries'][0]
+            self.assertEqual(b['fenceType'],kind);self.assertFalse(b['collision'])
+    def test_non_fence_boundary_does_not_inherit_fence_type(self):
+        w,r=self.inputs();r['ways'][-1]['tags'].update(barrier='hedge',fence_type='chain_link')
+        self.assertIsNone(self.compile(w,r)['boundaries'][0]['fenceType'])
     def test_branching_roundabout_component_is_not_forced_into_a_ring(self):
         w,r=self.inputs();r['ways'].append({'id':'50','nodes':['1','5'],'tags':r['ways'][0]['tags'].copy()})
         w['lanes'].append({'source':{'wayId':50,'tags':r['ways'][-1]['tags']},'points':[]})

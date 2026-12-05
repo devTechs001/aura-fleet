@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AuraFleet · Street materials & living edges</title>
+<style>
+:root{font:14px/1.5 system-ui,sans-serif;color:#e6eee5;background:#122c2b;color-scheme:dark}*{box-sizing:border-box}body{margin:0}a{color:#b3d8c4}main{position:fixed;inset:0 330px 0 0;background:#a8b8bd}canvas{display:block}aside{position:fixed;right:0;top:0;bottom:0;width:330px;padding:26px;overflow:auto}h1{font-size:29px;line-height:1.15;font-weight:550;margin:20px 0 12px}p{color:#acc2b9;font-size:12px}.kicker{font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:#d5c796}.badge{display:inline-block;border:1px solid #a39158;color:#e2d4a2;padding:4px 7px;font-size:10px;letter-spacing:.06em}label{display:block;font-size:12px;color:#bdd3c7;margin-top:17px}input[type=range],select{width:100%;accent-color:#c8c58d}select,button{border:1px solid #608279;color:#edf3e7;background:#25433a;font:inherit;border-radius:4px;padding:8px;cursor:pointer}select{margin:6px 0}button{margin:12px 6px 0 0}button[aria-pressed=true]{background:#a9ac79;color:#172e24}output{float:right;color:#d4cc93}.overlay{position:absolute;left:24px;top:24px;max-width:430px;color:#183b36;background:#f4f1e4ed;padding:12px 17px;border-radius:6px;pointer-events:none;font-size:12px}.overlay b{display:block;font-size:16px;margin-bottom:4px}.help{position:absolute;bottom:20px;left:20px;color:#163b34;background:#f4f1e4e8;padding:7px 12px;font-size:11px}.facts{border-top:1px solid #46665b;margin-top:24px;padding-top:14px;font-size:12px;color:#acc2b9}#error{color:#9e3228}small{color:#a8bfb3;font-size:11px}@media(max-width:750px){main{inset:0 0 47% 0}aside{top:53%;width:100%;padding:18px 22px}h1{font-size:24px;margin-top:10px}.overlay{top:14px;left:14px;right:14px;font-size:10px}.overlay b{font-size:14px}.help{font-size:10px;left:12px;bottom:12px}}
+</style></head><body>
+<main id="view" aria-label="Synthetic close-up street material study"><div class="overlay"><b>Street edges, at human scale.</b>Shared materials from the city. This small test scene is NOT Nairobi West Hospital, a mapped utility line or a flyover.<div id="error" role="alert"></div></div><div class="help">Drag to orbit · scroll to zoom · keyboard view selector</div></main>
+<aside><a href="/drive">← Back to live city</a><h1>Living edges.<br>Honest materials.</h1><span class="badge">SYNTHETIC ASSET STUDY / NO MAP PLACEMENT</span>
+<p>Leaf cut-outs, connected branches, tapered trunks, rounded hedge clumps, restrained metal/concrete grain and surface-aware paving. No new road or parcel geometry.</p>
+<label for="viewSelect">Inspection view<select id="viewSelect"><option value="street">Street & footpath</option><option value="tree">Tree / leaves / branches</option><option value="boundary">Mesh & hedge</option><option value="utility">Illustrative utility assembly</option><option value="facade">Hospital-inspired façade swatch</option></select></label>
+<label for="wind">Wind response <output id="windValue">55%</output></label><input id="wind" type="range" min="0" max="100" value="55">
+<label for="wet">Surface wetness <output id="wetValue">0%</output></label><input id="wet" type="range" min="0" max="100" value="0">
+<button id="pause" type="button" aria-pressed="false">Pause motion</button><button id="night" type="button" aria-pressed="false">Night</button><button id="reset" type="button">Reset view</button>
+<p id="selectionNote"></p><div class="facts">Source-context batches <output id="batches">—</output><br>Leaf motion <output id="motion">—</output><br>Collision / electrical network <output>Not simulated</output></div>
+<p><a href="/nairobi-west-research" target="_blank" rel="noopener">Nairobi West Hospital & flyover research ↗</a></p><small>Tree positions in the city remain source-bound; silhouettes and wind response are artistic, not identified species or structural engineering. Unknown fence types are not converted into chain-link. The mesh and utility assembly here are explicitly authored samples. Hospital materials are reference-informed only; no hospital dimensions, entrances, helipad geometry or real-map location are reconstructed.</small></aside>
+<script src="/three.js"></script><script src="/world-geometry.js"></script><script src="/source-building-mesh.js"></script><script src="/nairobi-detail.js"></script><script src="/road-surface.js"></script><script src="/city-lighting.js"></script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id),study=window.streetStudio={ready:false,mapPlacement:false};
+try{
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)'),renderer=new THREE.WebGLRenderer({antialias:true});
+ renderer.setPixelRatio(Math.min(devicePixelRatio,1.25,Math.sqrt(1200000/(innerWidth*innerHeight))));renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.9;$('view').prepend(renderer.domElement);
+ const scene=new THREE.Scene();scene.background=new THREE.Color(0xa8becb);const camera=new THREE.PerspectiveCamera(48,1,.1,250);
+ const hemi=new THREE.HemisphereLight(0xdbeaff,0x6a7254,.95),sun=new THREE.DirectionalLight(0xffedcf,1.5);sun.position.set(-10,16,12);scene.add(hemi,sun);
+ const N=AuraNairobiDetail,materials=new Set(),geometries=new Set();
+ function mesh(geo,mat,x,y,z){materials.add(mat);geometries.add(geo);const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);scene.add(m);return m;}
+ const base=mesh(new THREE.PlaneGeometry(75,60),new THREE.MeshStandardMaterial({color:0x87907c,roughness:1}),0,-.04,0);base.rotation.x=-Math.PI/2;base.material.color.convertSRGBToLinear();
+ const textureLoader=new THREE.TextureLoader(),roadMap=textureLoader.load('/environment/road01_c.jpg',()=>{dirty=true;}),roadNormal=textureLoader.load('/environment/road01_n.jpg',()=>{dirty=true;});roadMap.encoding=THREE.sRGBEncoding;
+ for(const t of [roadMap,roadNormal]){t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(50,7.5);}
+ const roadMat=AuraRoadSurface.createMaterial(THREE,'asphalt',{map:roadMap,normalMap:roadNormal}),road=mesh(new THREE.PlaneGeometry(40,6),roadMat,0,.003,0);road.rotation.x=-Math.PI/2;roadMat.userData.roadBaseColor.convertSRGBToLinear();
+ const realm=N.createGround(THREE,{footways:[{sourceId:'synthetic/cabro',surface:'paving_stones',points:[[-20,4.4],[20,4.4]],widthM:2.4}]});scene.add(realm);
+ const context=N.createStreetscape(THREE,{trees:[{sourceId:'synthetic/tree-1',position:[-5,6.9],heightM:7.2},{sourceId:'synthetic/tree-2',position:[6,7.1],heightM:5.6}],boundaries:[{sourceId:'synthetic/hedge',kind:'hedge',points:[[-15,8.8],[15,8.8]],heightM:1.1},{sourceId:'synthetic/mesh',kind:'fence',fenceType:'chain_link',points:[[-15,9.2],[15,9.2]],heightM:1.8}]});scene.add(context);
+ const lamp=AuraCityLighting.create(THREE,[{position:[0,6.1],aim:[0,0],heightM:7,sourceId:null,positionStatus:'synthetic-study-only'}]);scene.add(lamp.group);
+ const metal=N.streetMaterial(THREE,'metal'),concrete=N.streetMaterial(THREE),ceramic=new THREE.MeshStandardMaterial({color:0x606b62,roughness:.25});
+ function beam(a,b,r,mat){const start=new THREE.Vector3(...a),end=new THREE.Vector3(...b),delta=end.clone().sub(start);const m=mesh(new THREE.CylinderGeometry(r*.8,r,delta.length(),8),mat,...start.clone().add(end).multiplyScalar(.5).toArray());m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),delta.normalize());return m;}
+ // Utility demonstrator only: no poles or cables are inserted into the real map.
+ for(const x of [-12,12]){
+  mesh(new THREE.CylinderGeometry(.10,.18,8,10),concrete,x,4,-12);
+  mesh(new THREE.BoxGeometry(.14,.15,2.3),metal,x,7.4,-12);
+  for(const z of [-12.9,-12,-11.1]){mesh(new THREE.CylinderGeometry(.08,.08,.28,8),ceramic,x,7.62,z);for(let y=7.53;y<7.8;y+=.08)mesh(new THREE.CylinderGeometry(.12,.12,.035,8),ceramic,x,y,z);}
+ }
+ for(const z of [-12.9,-12,-11.1]){
+  const points=Array.from({length:25},(_,i)=>{const u=i/24;return new THREE.Vector3(-12+24*u,7.8-4*.7*u*(1-u),z);});
+  mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points),32,.018,4,false),metal,0,0,0);
+ }
+ // Generic short pedestrian rail, not a crash-tested vehicle restraint.
+ for(let x=-17;x<=-9;x+=2)beam([x,0,-3.1],[x,1.05,-3.1],.035,metal);
+ for(const y of [.45,1])beam([-17,y,-3.1],[-9,y,-3.1],.035,metal);
+ const source={sourceId:'synthetic/facade-swatch',footprint:[[10,17],[18,17],[18,21],[10,21]],heightM:10};
+ const facade=AuraSourceBuildingMesh.createPrism(THREE,source,N.center(source.footprint),concrete,N.facadeMaterial(THREE,{style:'hospital',color:'#c6c0ac',storeyM:3.3,lightFlavour:'cool'}));scene.add(facade);
+ const notes={street:'Cabro is an authored sample here; only source-tagged paving_stones gets this pattern in the city. Unknown surfaces stay neutral.',tree:'Shared alpha-cut leaflets, root-weighted flutter and softly damped wind strength. Trunks/branches stay connected; no new tree collision or breakage physics.',boundary:'Chain-link is explicitly authored for this sample. Unknown city fence types retain an unspecified rail abstraction. Hedges keep their source alignments.',utility:'Synthetic concrete poles, crossarms, insulators and illustrative cable sag—not a mapped KPLC network, certified clearances or an electrical/structural solver.',facade:'Original glazing/ACP swatch informed by Sunframe’s hospital reference. This short panel is NOT the hospital building, footprint, height or a complete elevation.'};
+ const targets={street:[0,2,-4],tree:[-5,4.4,-6.9],boundary:[-9,1,-9],utility:[-9,6.2,-12],facade:[14,5,-19]};
+ let paused=reduced.matches,dark=false,last=performance.now(),angle=.30,elev=.32,distance=27,target=new THREE.Vector3(...targets.street),dirty=true,drag=null;
+ $('pause').setAttribute('aria-pressed',String(paused));
+ function updateCamera(){camera.position.set(target.x+Math.sin(angle)*distance,target.y+elev*distance,target.z+Math.cos(angle)*distance);camera.lookAt(target);dirty=true;}
+ function choose(){const key=$('viewSelect').value;target.set(...targets[key]);distance=key==='street'?27:key==='tree'?12:key==='boundary'?9:key==='utility'?13:17;angle=.30;elev=key==='tree'?.1:.22;study.view=key;$('selectionNote').textContent=notes[key];updateCamera();}
+ $('viewSelect').onchange=choose;$('reset').onclick=choose;
+ $('pause').onclick=()=>{paused=!paused;$('pause').setAttribute('aria-pressed',String(paused));dirty=true;};
+ reduced.addEventListener('change',e=>{paused=e.matches;$('pause').setAttribute('aria-pressed',String(paused));dirty=true;});
+ $('night').onclick=()=>{dark=!dark;$('night').setAttribute('aria-pressed',String(dark));scene.background.setHex(dark?0x152836:0xa8becb);sun.intensity=dark?.08:1.5;hemi.intensity=dark?.28:.95;N.setNight(dark?1:0);dirty=true;};
+ for(const id of ['wind','wet'])$(id).oninput=()=>{dirty=true;};
+ renderer.domElement.style.touchAction='none';renderer.domElement.onpointerdown=e=>{drag=[e.clientX,e.clientY];renderer.domElement.setPointerCapture(e.pointerId);};renderer.domElement.onpointerup=renderer.domElement.onpointercancel=()=>drag=null;
+ renderer.domElement.onpointermove=e=>{if(!drag)return;angle-=(e.clientX-drag[0])*.008;elev=Math.max(-.05,Math.min(.9,elev+(e.clientY-drag[1])*.003));drag=[e.clientX,e.clientY];updateCamera();};
+ renderer.domElement.addEventListener('wheel',e=>{e.preventDefault();distance=Math.max(5,Math.min(60,distance*Math.exp(e.deltaY*.001)));updateCamera();},{passive:false});
+ function resize(){renderer.setPixelRatio(Math.min(devicePixelRatio,1.25,Math.sqrt(1200000/Math.max(1,$('view').clientWidth*$('view').clientHeight))));renderer.setSize($('view').clientWidth,$('view').clientHeight);camera.aspect=$('view').clientWidth/$('view').clientHeight;camera.updateProjectionMatrix();dirty=true;}addEventListener('resize',resize);resize();choose();
+ renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();$('error').textContent='Graphics context lost. Reload this study or use the low-graphics city preview.';study.lost=true;});renderer.domElement.addEventListener('webglcontextrestored',()=>{study.lost=false;$('error').textContent='';dirty=true;});
+ function frame(now){requestAnimationFrame(frame);const dt=Math.max(0,Math.min(.05,(now-last)/1000));last=now;if(study.lost||document.hidden||(paused&&!dirty))return;dirty=false;
+  const wind=Number($('wind').value)/100,wet=Number($('wet').value)/100;N.updateStreetscape(context,{dt,wind,moving:!paused});N.updatePublicRealm(realm,wet);AuraRoadSurface.updateMaterial(roadMat,wet);lamp.update(camera.position,dark?1:0);
+  $('windValue').textContent=Math.round(wind*100)+'%';$('wetValue').textContent=Math.round(wet*100)+'%';$('batches').textContent=context.children.length;$('motion').textContent=paused?'Paused':'Damped wind';
+  renderer.render(scene,camera);Object.assign(study,{ready:true,time:context.userData.wind.time.value,wind:context.userData.wind.strength.value,wet,paused,dark,batches:context.children.length,drawCalls:renderer.info.render.calls});
+ }requestAnimationFrame(frame);
+ addEventListener('pagehide',event=>{if(event.persisted)return;context.userData.dispose();lamp.dispose();realm.traverse(o=>{o.geometry?.dispose();});for(const m of realm.userData.surfaceMaterials)m.dispose();facade.geometry.dispose();facade.material.forEach(m=>m.dispose());geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());roadMap.dispose();roadNormal.dispose();renderer.dispose();});
+}catch(error){$('error').textContent='Study unavailable: '+error.message;study.error=String(error);console.error(error);}
+</script></body></html>

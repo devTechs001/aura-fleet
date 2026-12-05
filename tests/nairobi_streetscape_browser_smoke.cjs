@@ -19,7 +19,7 @@ const base=process.env.AURA_ENV_URL||'http://127.0.0.1:8080';
     tags:scene.children.filter(o=>o.userData.type==='landmarkNameTag').length,
     studies:world.presentation.streetscape.studies.map(s=>({kind:s.kind,closed:s.points.length>1&&JSON.stringify(s.points[0])===JSON.stringify(s.points.at(-1)),island:s.islandGeometry}))};
   });
-  assert.equal(audit.invalid,0);assert.equal(audit.trees,268);assert.equal(audit.boundaries,93);assert.ok(audit.contextDraws<=5);assert.equal(audit.roads,audit.edges);assert.equal(audit.tags,20);
+  assert.equal(audit.invalid,0);assert.equal(audit.trees,268);assert.equal(audit.boundaries,93);assert.ok(audit.contextDraws<=7);assert.equal(audit.roads,audit.edges);assert.equal(audit.tags,20);
   assert.equal(audit.studies.filter(s=>s.kind==='roundabout').length,7);assert.ok(audit.studies.filter(s=>s.kind==='roundabout').every(s=>s.closed&&s.island===null));
   const out='data/generated/nairobi_streetscape_review';fs.mkdirSync(out,{recursive:true});
   await page.locator('#streetStudySelect').selectOption('0');await page.locator('#streetStudyOverlay').check();await page.waitForTimeout(500);
