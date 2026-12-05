@@ -94,6 +94,8 @@ def prepare_cities(root=ROOT, *, offline=False, env=None, run=subprocess.run,
         raise ValueError('Pinned Mombasa city input missing in offline mode.')
     command([sys.executable,'tools/acquire_mombasa_draft.py']+(['--fetch'] if missing else []))
     command([sys.executable,'tools/build_city_network.py'])
+    # Separate source study; uses two already-verified landmark inputs, never the drive graph.
+    command([sys.executable,'tools/build_nairobi_south_study.py'])
 
 
 def main(argv=None):

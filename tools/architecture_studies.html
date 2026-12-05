@@ -14,19 +14,19 @@
 <script>
 'use strict';
 const main=document.querySelector('main'),renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.85;main.prepend(renderer.domElement);
-const scene=new THREE.Scene();scene.background=new THREE.Color(0xe6e2d5);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x829c9b);
 const camera=new THREE.PerspectiveCamera(42,1,.1,1200),target=new THREE.Vector3(0,36,0);
 const ambient=new THREE.HemisphereLight(0xe7f3ff,0x837660,.8);scene.add(ambient);
 const sun=new THREE.DirectionalLight(0xfff1d2,1.6);sun.position.set(-60,130,80);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-85,right:85,top:110,bottom:-60,near:1,far:300});sun.shadow.bias=-.0003;scene.add(sun);
-const ground=new THREE.Mesh(new THREE.PlaneGeometry(1000,1000),new THREE.MeshStandardMaterial({color:0xd5d0bd,roughness:1}));ground.rotation.x=-Math.PI/2;ground.position.y=-.02;ground.receiveShadow=true;scene.add(ground);
-const grid=new THREE.GridHelper(240,24,0xb8b59e,0xc8c4af);grid.position.y=.005;scene.add(grid);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(1000,1000),AuraNairobiDetail.datumMaterial(THREE));ground.rotation.x=-Math.PI/2;ground.position.y=-.02;ground.receiveShadow=true;scene.add(ground);
+const grid=new THREE.GridHelper(240,24,0xb8b59e,0xc8c4af);grid.position.y=.005;grid.visible=false;scene.add(grid);
 let model,angle=28*Math.PI/180,distance=160,elevation=.32,dark=false;
 function updateCamera(){camera.position.set(Math.sin(angle)*distance,Math.max(8,target.y+distance*elevation),Math.cos(angle)*distance);camera.lookAt(target);}
 function choose(){if(model){scene.remove(model);model.traverse(o=>{o.geometry?.dispose();const materials=Array.isArray(o.material)?o.material:[o.material];materials.forEach(m=>m?.dispose());});}const key=document.querySelector('#model').value,info=AuraLandmarkStudies.models[key];model=AuraLandmarkStudies.createStudy(THREE,key);scene.add(model);target.y=info.height*.44;distance=key==='cooperative'?160:112;document.querySelector('#name').textContent=info.name;document.querySelector('#subtitle').textContent=info.subtitle;document.querySelector('#notice').textContent=info.notice;const refs=document.querySelector('#references');refs.replaceChildren();for(const [name,url]of info.references){const li=document.createElement('li'),a=document.createElement('a');a.textContent=name;a.href=url;a.target='_blank';a.rel='noopener';li.append(a);refs.append(li);}updateCamera();window._architectureStudy={key,mapPlacement:false,height:info.height};}
 document.querySelector('#model').onchange=choose;
 document.querySelector('#orbit').oninput=e=>{angle=Number(e.target.value)*Math.PI/180;updateCamera();};
 document.querySelector('#reset').onclick=()=>{angle=28*Math.PI/180;elevation=.32;document.querySelector('#orbit').value=28;choose();};
-document.querySelector('#night').onclick=e=>{dark=!dark;AuraNairobiDetail.setNight(dark?1:0);ambient.intensity=dark?.3:.8;sun.intensity=dark?.25:1.6;scene.background.setHex(dark?0x152c36:0xe6e2d5);e.target.setAttribute('aria-pressed',String(dark));e.target.textContent=dark?'Day materials':'Night materials';};
+document.querySelector('#night').onclick=e=>{dark=!dark;AuraNairobiDetail.setNight(dark?1:0);ambient.intensity=dark?.3:.8;sun.intensity=dark?.25:1.6;scene.background.setHex(dark?0x152c36:0x829c9b);e.target.setAttribute('aria-pressed',String(dark));e.target.textContent=dark?'Day materials':'Night materials';};
 let drag=null;renderer.domElement.style.touchAction='none';renderer.domElement.onpointerdown=e=>{drag=[e.clientX,e.clientY];renderer.domElement.setPointerCapture(e.pointerId);};renderer.domElement.onpointerup=()=>drag=null;renderer.domElement.onpointercancel=()=>drag=null;renderer.domElement.onpointermove=e=>{if(!drag)return;angle-=(e.clientX-drag[0])*.008;elevation=Math.max(.05,Math.min(1.2,elevation+(e.clientY-drag[1])*.003));drag=[e.clientX,e.clientY];updateCamera();};renderer.domElement.addEventListener('wheel',e=>{e.preventDefault();distance=Math.max(65,Math.min(300,distance*Math.exp(e.deltaY*.001)));updateCamera();},{passive:false});
 function resize(){renderer.setSize(main.clientWidth,main.clientHeight);camera.aspect=main.clientWidth/main.clientHeight;camera.updateProjectionMatrix();}window.addEventListener('resize',resize);resize();choose();
 function draw(){requestAnimationFrame(draw);renderer.render(scene,camera);}draw();document.querySelector('#status').textContent='LOCAL-COORDINATE STUDY / NOT A SURVEYED PARCEL';

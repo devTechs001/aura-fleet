@@ -286,6 +286,7 @@
     <a href="/cities" style="color:#80dfc6" onpointerdown="event.stopPropagation()" onclick="event.stopPropagation()">Mombasa &amp; Kenya city construction ↗</a><br>
     <a href="/atlas" style="color:#80dfc6" onpointerdown="event.stopPropagation()" onclick="event.stopPropagation()">Explore metro cities &amp; roads in 360° ↗</a><br>
     <a href="/survey" style="color:#80dfc6" onpointerdown="event.stopPropagation()" onclick="event.stopPropagation()">Open world engineering lab ↗</a><br>
+    <a href="/south-construction" style="color:#80dfc6" onpointerdown="event.stopPropagation()" onclick="event.stopPropagation()">Hospital-area construction &amp; dimensions ↗</a><br>
     <a href="/streetscape-lab" style="color:#80dfc6" onpointerdown="event.stopPropagation()" onclick="event.stopPropagation()">Street materials, trees &amp; utility studies ↗</a><br>
     <a href="/terrain-lab" style="color:#80dfc6" onpointerdown="event.stopPropagation()" onclick="event.stopPropagation()">Open terrain, grass &amp; sky studio ↗</a></p>
   <div class="keys">
@@ -335,6 +336,7 @@
     <p id="ambientStatus">Preparing atmosphere…</p>
     <small>Synthetic ambience, not observed weather or wildlife. Cloud study changes visuals only, not road physics. Reduced-motion preference is respected.</small>
   </fieldset>
+  <a href="/south-construction">Hospital-area construction &amp; dimensions ↗</a>
   <a href="/streetscape-lab">Street materials &amp; tree studio ↗</a>
   <a href="/cities">Open city viewer ↗</a>
   <a href="/workshop">Open engineer garage ↗</a>
@@ -1491,6 +1493,7 @@ function buildWorld(w) {
 
   // Source drafts use a neutral flat datum, not invented forests/mountains.
   const sourceDraft = !!w.sourceDraft;
+  const sourceRoadClear=sourceDraft?AuraTerrainNature.exclusion({lanes:w.lanes.map(l=>({...l,w:Math.max(0.1,l.w-3.0)}))}):null;
   siteGeometry=sourceDraft?null:AuraWorldGeometry.createSite(w,AuraTerrainNature);
   let groundSize=2800;
   if(sourceDraft) for(const lane of w.lanes) for(const p of lane.pts)
@@ -1498,9 +1501,10 @@ function buildWorld(w) {
   // Photographic dressing is retained only for the procedural training worlds.
   const ground = new THREE.Mesh(
       new THREE.PlaneGeometry(groundSize, groundSize),
-      new THREE.MeshStandardMaterial({ color: sourceDraft ? 0x59616a : 0xffffff,
+      sourceDraft ? AuraNairobiDetail.datumMaterial(THREE) : new THREE.MeshStandardMaterial({ color: 0xffffff,
         map: sourceDraft ? null : environmentTexture('grass04_c.jpg', true, 350, 350),
         roughness: 0.98, metalness: 0 }));
+  ground.userData.type=sourceDraft?'sourceUrbanDatum':'syntheticGround';
   ground.rotation.x = -Math.PI / 2;
   ground.position.y = -0.08;
   scene.add(ground);
@@ -2196,8 +2200,8 @@ function buildWorld(w) {
     const T = new THREE.Group();
     T.name = 'Nairobi coach terminal';
     T.userData = { type: 'busTerminal', geolocated: false, drivableConnection: false };
-    const cabroMat = new THREE.MeshStandardMaterial({ color: 0xb9bfc6, roughness: 0.62, metalness: 0.05 });
-    const cabroDark = new THREE.MeshStandardMaterial({ color: 0x8f979e, roughness: 0.72 });
+    const cabroMat = AuraNairobiDetail.pavingMaterial(THREE,null,0x74766b,{pattern:'blocks'});
+    const cabroDark = AuraNairobiDetail.pavingMaterial(THREE,null,0x77796d,{pattern:'blocks'});
     const bayMat = new THREE.MeshStandardMaterial({ color: 0x4a5258, roughness: 0.85 });
     const lineMat = new THREE.MeshBasicMaterial({ color: 0xf2f5f7 });
     const shedRoofMat = new THREE.MeshStandardMaterial({ color: 0x5b7285, metalness: 0.35, roughness: 0.5 });
@@ -2210,16 +2214,23 @@ function buildWorld(w) {
     const mastMat = new THREE.MeshStandardMaterial({ color: 0x8a939c, metalness: 0.6, roughness: 0.4 });
     const lampMat = new THREE.MeshStandardMaterial({ color: 0xfff3d6, emissive: 0xffe9b0, emissiveIntensity: 0.8 });
     const boomMat = new THREE.MeshStandardMaterial({ color: 0xc23b32, roughness: 0.5 });
+    // This terminal is already an artistic gameplay asset, not a mapped parcel.
+    // Decode only its surface palette; preserve vehicle/paint/light materials.
+    for(const mat of [bayMat,shedRoofMat,shedPostMat,benchMat,greenFascia,hallGlass,soilMat,hedgeMat,mastMat,boomMat])AuraNairobiDetail.linearMaterial(mat);
+    T.userData.surfaceMaterials=[cabroMat,cabroDark];
+    (window._artisticPavingGroups||(window._artisticPavingGroups=[])).push(T);
 
     // World-position helper: forward-lane distance s, lateral offset o.
     const P = (s, o) => [a0[0] + tx2 * s + nx2 * o, a0[1] + ty2 * s + ny2 * o];
 
     // 1. Polished cabro apron (62 m along the lane x 30 m) + dark asphalt
     //    coach lane + bay pads. One entrance / one exit per Green Park ops.
-    const apron = new THREE.Mesh(new THREE.BoxGeometry(62, 0.08, 30), cabroMat);
     const [apX, apY] = P(31, 8.2);
-    apron.position.set(apX, elev0 + 0.05, -apY);
-    apron.rotation.y = depYaw;
+    // The authored terminal apron used to cover part of a source carriageway
+    // with a pale slab. Clip decoration, never the authoritative road or bay triggers.
+    const apron = sourceDraft ? AuraNairobiDetail.artisticApron(THREE,{width:62,depth:30,x:apX,north:apY,y:elev0+.09,yaw:depYaw,material:cabroMat,allow:sourceRoadClear})
+        : new THREE.Mesh(new THREE.BoxGeometry(62, 0.08, 30), cabroMat);
+    if(!sourceDraft){apron.position.set(apX, elev0 + 0.05, -apY);apron.rotation.y = depYaw;}
     T.add(apron);
     const coachLane = new THREE.Mesh(new THREE.BoxGeometry(60, 0.09, 6.2), bayMat);
     const [clX, clY] = P(31, 6.4);
@@ -2697,7 +2708,7 @@ function buildWorld(w) {
     });
   });
   window._wallMats = wallMats;
-  const roofCapM = new THREE.MeshStandardMaterial({ color: 0x2c3540, roughness: 0.78 });
+  const roofCapM = AuraNairobiDetail.linearMaterial(new THREE.MeshStandardMaterial({ color: 0x55584e, roughness: 0.94 }));
   const foundationMat = new THREE.MeshStandardMaterial({ map: environmentTexture('stone01_c.jpg', true, 2, 1), color: 0xb3b0a5, roughness: 1 });
   const doorMat = new THREE.MeshStandardMaterial({ color: 0x353d42, roughness: 0.75, metalness: 0.12 });
   const beaconRedM = new THREE.MeshBasicMaterial({ color: 0xef4444 });
@@ -2708,7 +2719,7 @@ function buildWorld(w) {
   window._sourceFacadeStats={materials:0};
   const sourceFacade=source=>{
     if(!window.AuraNairobiDetail?.facadeMaterial)return wallMats[2];
-    const tones=['#b7afa0','#aaa89d','#c4b79e','#aaa397'];
+    const tones=['#a89a83','#96988a','#b3a488','#8b8f89','#9c8974','#92908a'];
     const seed=[...source.sourceId].reduce((n,c)=>(n*31+c.charCodeAt(0))>>>0,0);
     const base=facadeStyles.get(source.sourceId)||{style:'city',color:tones[seed%tones.length],lightFlavour:'amber'};
     const style={...base,storeyM:source.heightM/Math.max(1,source.floors||Math.round(source.heightM/3.2))};
@@ -5487,6 +5498,7 @@ function update(stateNow, pose, dt) {
   const ambientLabel=(ambientSettings.moving?'Drifting':'Motion paused')+' · '+(ambientLife?.stats.visible||0)+' birds'+(window._previewGraphics?.low?' · light mode':'');
   if($('ambientStatus').textContent!==ambientLabel)$('ambientStatus').textContent=ambientLabel;
   if(window._publicRealm)window.AuraNairobiDetail?.updatePublicRealm?.(_publicRealm,stateNow.weather?.wetness||0);
+  for(const group of window._artisticPavingGroups||[])window.AuraNairobiDetail?.updatePublicRealm?.(group,stateNow.weather?.wetness||0);
   if (window._puddleMat) window._puddleMat.opacity = Math.min(0.65, ((stateNow.weather && stateNow.weather.wetness) || 0) * 0.85);
   if (window._roadStdMats) {
     const wetness = (stateNow.weather && stateNow.weather.wetness) || 0;

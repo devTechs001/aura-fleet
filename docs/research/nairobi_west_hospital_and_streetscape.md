@@ -247,3 +247,161 @@ Re-run the optional browser suites against the live C++ server using
 `AURA_PLAYWRIGHT_MODULE` and `AURA_CHROMIUM_EXECUTABLE` for an available browser
 installation. The normal/low mode checks run against `/drive` and
 `/drive?graphics=low`; the study is `/streetscape-lab`.
+
+## 5. Construction batch 01 — source measurements and natural surface calibration
+
+This section supersedes the earlier statement that the isolated hospital work
+is only a facade swatch. The swatch still exists; a **source-plan candidate
+massing** and a **separate illustrative steel assembly** now exist too. Neither
+is a verified hospital reconstruction or an addition to the driving-world graph.
+
+### Reproducible geometry acquisition, not a one-off sketch
+
+`data/sources/nairobi_south_construction.json` pins two files from the same
+approved GitHub mirror/commit used by the existing landmark pipeline.
+`tools/build_nairobi_south_study.py` verifies SHA-256 before parsing, requires
+timestamped data, validates complete node/coordinate lists, closed simple rings,
+local bounds and bridge tags, and atomically publishes the isolated study JSON
+under ignored `data/generated/`. It does not edit any driving input.
+
+Run `tools/run_preview.sh` normally; after preparing the existing city sources,
+it now also builds the study. With retained inputs, use
+`tools/run_preview.sh --offline`. To regenerate just the measurements:
+
+```sh
+python3 tools/build_nairobi_south_study.py
+# Only when those pinned inputs are missing:
+python3 tools/build_nairobi_south_study.py --fetch
+```
+
+The standard-library batch tool computes polygon area/perimeter, each source
+edge length, a convex-hull/minimum-area enclosing rectangle and cumulative
+alignment station lengths. Coordinates use the repository's spherical local
+projection, **not a surveyed CRS**. Precision in JSON is reproducibility, not an
+accuracy claim; the UI deliberately rounds plan measurements to decimetres.
+No screenshot tracing, reference-photo rectification, Google imagery or claimed
+survey dimensions are involved.
+
+### Findings now available to construct
+
+| Source | Derived horizontal measurements | What remains unresolved |
+| --- | --- | --- |
+| way/896766177, October 25 2026 snapshot | 12-corner plan; enclosing rectangle approximately **75.0 × 18.1 m**; area **1,160.9 m²**; perimeter **186.1 m** | Source building is unnamed; **hospital identity NOT confirmed**; no measured height |
+| Expressway way/1053752439 | **56** original vertices, approximately **3,645.1 m** polyline length | Deck width, vertical profile, ramp breakpoints, piers and clearances absent |
+| Expressway way/1062953400 | **48** original vertices, approximately **3,171.2 m** polyline length | Same gaps; this is a different way, not an instruction to connect endpoints |
+
+The candidate building lies near the prior cancer-centre facility record. That
+is a search lead only: proximity does not identify a tower, hospital parcel or
+building ownership. Its source tags say `building=yes`, `building:levels=13` and
+`start_date=2020`; they do not say Nairobi West Hospital. The rendered candidate
+uses **13 × 3.2 = 41.6 m** as an explicitly artistic floor-height scenario. It
+is not the reported helipad height, a reconciliation of the 7/17-storey conflict,
+or a certified 13-storey hospital. Its exact source footprint is not replaced
+with a rectangle or a curved-corner guess. Glazing/ACP is an appearance hypothesis.
+No rooftop helipad, hospital entrance, signage, access ramp or safety clearance
+has been fabricated.
+
+Additional identity leads, **not imported geometry**:
+
+- OSM's indexed page identifies hospital amenity way/797393187, separate from
+  the unnamed building way: https://www.openstreetmap.org/way/797393187 . The
+  dynamically fetched page did not expose usable coordinates here. Its site
+  boundary must not be substituted for a building ring; no unpinned geometry
+  from this page was added.
+- An architect's indexed project page reports **13,000 SQM, 10-Floor Hospital**:
+  https://questarch.com/project/nairobi-west-hospital/ . Direct retrieval failed;
+  the indexed text also includes a seemingly unrelated apartment caption. Treat
+  this as an unresolved project/block identity lead, not a dimension source for
+  the candidate. Do not back-solve footprint dimensions by dividing its total
+  floor area, or combine it with the 13-level OSM building and helipad reports.
+
+### Construction view: `/south-construction`
+
+1. **Hospital-area candidate:** a true source-plan prism with original metre-based
+   facade modules, floor rhythm and a dimension panel. Source geometry remains
+   unchanged. The 41.6 m extrusion and all facade appearance are labelled.
+2. **Expressway horizontal view:** both complete supplied centrelines, source
+   vertices and measured station lengths, with a candidate footprint outline for
+   relative context. The drawing datum is flat; **no elevated decks** are created
+   from a `layer=1` tag. Vertex dots are not piers.
+3. **T-Mall steel overview and close-up:** original double-platform deck,
+   I-girders, crossmembers, caps, columns and ramp demonstration. **410 m overall,
+   260 m elevated and 150 m combined ramps** follow Centunion's reported scenario.
+   **8 m platform widths, 7 m deck level, 26 m pier pitch, an equal 75/75 m ramp
+   split, structural sections and barriers are artistic**, not as-built details,
+   certified road-restraint geometry or measured flyover dimensions. The other
+   reported 405.8 m total remains unresolved. This model is not the concrete
+   Expressway and is not placed over any mapped junction.
+
+Wireframe, dimension-line, orbit and day/night controls support review. Rendering
+is on demand, pixel count is capped, and switching models releases shared
+geometries/materials without cumulative allocations. The data route
+`/south-construction.json` retains source URLs, source geometry, node IDs, hashes,
+snapshot dates, ODbL attribution, field-level uncertainty and explicit
+`mapPlacement=false`, `navigationReady=false`, `collision=false`.
+
+### Why so much white, and what changed
+
+The vendored Three r128 numeric/CSS material colours were often used as **linear
+light** even though the authored hex swatches were **sRGB**. With sRGB output,
+PBR lighting and tone mapping, this made broad neutral surfaces too pale. The
+source datum was also an untextured plane, and the artistic terminal used pale,
+slightly metallic smooth paving.
+
+- Road profile colours now decode sRGB **once**, before storing the reversible
+  wet/dry base colour. Albedo textures stay sRGB; normal/roughness maps stay
+  linear. The road studio no longer performs its own extra conversion.
+- Source facades, named landmark material swatches, greens and architecture
+  studies use the same one-time colour convention. Shader-authored bands/glazing
+  have explicit colour conversion and restrained mineral/damp-base variation.
+  Glazing is no longer featureless pale wall or pitch-black empty panels.
+- The hospital hypothesis uses restrained continuous bands and vertical panel
+  strips rather than random pale rectangular patches. It is still a material
+  interpretation, not measured panel spacing.
+- The huge source datum is now a subdued mineral-grey, with bounded coarse
+  variation and derivative-filtered fine grain. It does **not** invent mapped
+  grass, red-earth parcels, drains, forest or new topography. Fine grain fades
+  at distance to avoid noisy repeating moiré.
+- The **already-artistic coach terminal** gets duller, nonmetallic block paving,
+  muted bay pads and correctly decoded blue/green shed materials. Wetness is
+  reversible here too. Raycasting the apparently white road identified another
+  cause: the synthetic terminal's broad raised apron was covering real source
+  asphalt. The apron is now a bounded, one-metre-tessellated visual surface,
+  conservatively clipped against source road exclusions. This removes decorative
+  triangles only—**never** source road triangles or lane widths. No new curb,
+  entrance or parcel claim is made. The terminal remains un-geolocated; its bay
+  locations, manufacturing garage and vehicle access/collision behavior are unchanged.
+- White coach paint, real pale facade elements, lane paint and light lenses
+  are **not globally darkened**. Exposure, geographic sun, sky/weather, bird
+  motion, vehicle materials and controls are unchanged. This is not a global
+  grey filter or a claim that every white surface is incorrect.
+
+Source-world invariants, normal/low graphics, physical dimension arithmetic,
+colour idempotence, wet/dry reversibility, actual GLSL, model-resource teardown
+and mobile layout have dedicated tests. Browser review explicitly waits for
+road texture images: world geometry can be ready before texture requests finish,
+so a first-frame screenshot is not accepted as the finished material review.
+Ignored before/after screenshots live under
+`data/generated/south-construction-review/`.
+
+### Next construction queue (not silently filled in)
+
+- [ ] Confirm which footprint(s) and tower blocks belong to the hospital; acquire
+      licensed, complete, pinned footprints/site context rather than a POI box.
+- [ ] Reconcile architect/helipad/source-floor reports by building block and date;
+      obtain measured roof/deck datum before adding a hospital helipad.
+- [ ] Acquire pinned, complete Gandhi Avenue approaches and Lang'ata/T-Mall
+      horizontal alignments with restrictions; no proximity joins.
+- [ ] Obtain real Expressway and T-Mall sections/vertical profiles/clearances and
+      actual supports; promote horizontal study lines only after review.
+- [ ] Continue source-surface/land-cover acquisition for visually bare gaps;
+      artistic colour does not certify paving, vegetation or land ownership.
+
+Batch 01 validation: **200 Python tests**, **26 JavaScript suites**, native full
+build and both CTest suites, UI typecheck/build, offline preview restoration,
+actual Chromium construction/material integration and the existing scene-retry
+suite passed. Final browser integration also checks that the artistic apron has
+actually been clipped, waits for textures plus subsequent render frames, and
+captures the exposed asphalt. Complete before/after `lanes`, `sourceBuildings`,
+`buildings`, `scenario` and `presentation` JSON are identical. Browser material
+sharing remains bounded at 27 source-facade materials with all 20 landmarks.

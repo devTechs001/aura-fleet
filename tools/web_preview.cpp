@@ -1593,6 +1593,15 @@ void handle(int fd, const std::string& req) {
     } else if (route == "/ambient-life.js") {
         payload = readFileOr("tools/ambient_life.js", "");
         type = "application/javascript";
+    } else if (route == "/south-construction") {
+        payload = readFileOr("tools/south_construction.html", "");
+        type = "text/html; charset=utf-8";
+    } else if (route == "/south-construction.js") {
+        payload = readFileOr("tools/south_construction.js", "");
+        type = "application/javascript";
+    } else if (route == "/south-construction.json") {
+        payload = readFileOr("data/generated/nairobi-south-construction.json", "{}");
+        type = "application/json";
     } else if (route == "/streetscape-lab") {
         payload = readFileOr("tools/streetscape_lab.html", "");
         type = "text/html; charset=utf-8";

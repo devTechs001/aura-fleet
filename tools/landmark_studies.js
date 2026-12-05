@@ -54,6 +54,7 @@
    for(let y=3.2;y<43;y+=3.2)box(12,.18,.35,-14,y,12.1);
    box(29,.7,17,6,36.35,0);box(12,.7,22,-14,42.65,1);
   }
+  group.traverse(o=>{for(const m of Array.isArray(o.material)?o.material:[o.material])if(m)N.linearMaterial(m);});
   return group;
  }
  const api={models,createStudy};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.AuraLandmarkStudies=api;

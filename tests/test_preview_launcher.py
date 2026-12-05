@@ -53,7 +53,7 @@ class PreviewLauncherTests(unittest.TestCase):
     def test_city_index_restoration_fetches_missing_mombasa(self):
         self.inputs()
         prepare_cities(self.root, env={}, run=self.runner, nairobi_prepared=True)
-        self.assertEqual(len(self.calls),2)
+        self.assertEqual(len(self.calls),3)
         self.assertIn('tools/acquire_mombasa_draft.py',self.calls[0])
         self.assertIn('--fetch',self.calls[0])
         self.assertIn('tools/build_city_network.py',self.calls[1])
@@ -65,7 +65,8 @@ class PreviewLauncherTests(unittest.TestCase):
         self.assertEqual(self.calls,[])
         (self.root/'data/raw/mombasa-mirror.json').write_text('{}')
         prepare_cities(self.root,offline=True,env={},run=self.runner,nairobi_prepared=True)
-        self.assertEqual(len(self.calls),2)
+        self.assertEqual(len(self.calls),3)
+        self.assertIn('tools/build_nairobi_south_study.py',self.calls[-1])
         self.assertNotIn('--fetch',self.calls[0])
 
     @patch('run_preview.shutil.which',side_effect=lambda x,**k:'/usr/bin/cmake' if x=='cmake' else None)
