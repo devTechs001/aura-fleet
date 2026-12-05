@@ -66,6 +66,9 @@ button, .step {
 .step.done .mk { color: var(--af-good); }
 .step.next { border-color: var(--af-accent-soft); }
 .step.next .mk { color: var(--af-accent); }
+/* Phase C: plant-rejected steps. */
+.step.rejected { border-color: #e26d5a; color: #f3b3a6; }
+.step.rejected .mk { color: #e26d5a; }
 
 /* Respect reduced motion: kill panel/step transitions. */
 @media (prefers-reduced-motion: reduce) {

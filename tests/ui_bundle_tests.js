@@ -63,6 +63,22 @@ assert.ok(drive.includes('!mat.userData.envTuned'),'world env cap skips tagged p
 assert.ok(drive.includes('mat.envMapIntensity = 0.18'),'city env cap applied after world build');
 assert.ok(drive.includes('toneMappingExposure = 1.04'),'exposure lowered from the blowing-out value');
 
+// Phase C slice 1: spec sheets + FSM wiring in the workshop.
+const yardPage=fs.readFileSync(path.join(root,'tools','engineer_yard.html'),'utf8');
+assert.ok(yardPage.includes('src="/line-fsm.js"'),'workshop loads the FSM module');
+assert.ok(yardPage.includes('<div id="stepSpecMount">'),'spec-sheet mount inside the inspector panel');
+assert.ok(yardPage.includes("fetch('/step-specs.json'"),'workshop fetches the spec data');
+assert.ok(yardPage.includes('specBridge.show(st.id)'),'step pick opens the spec sheet');
+assert.ok(yardPage.includes('window.AuraLineFSM.derivePhases('),'update() derives FSM phases');
+assert.ok(yardPage.includes('phase:phases?phases[i]:undefined'),'StepView carries the FSM phase');
+assert.ok(bundle.includes('mountStepSpec'),'bundle exports mountStepSpec');
+const css2=fs.readFileSync(path.join(root,'tools','ui','ui.css'),'utf8');
+assert.ok(css2.includes('.step.rejected'),'rejected-step styling present');
+const cpp2=fs.readFileSync(path.join(root,'tools','web_preview.cpp'),'utf8');
+assert.ok(cpp2.includes('"data/manufacturing/step_specs.json"'),'/step-specs.json route');
+const stepsSrc=fs.readFileSync(path.join(root,'tools','ui','src','steps.tsx'),'utf8');
+assert.ok(stepsSrc.includes('step.phase'),'StepList renders the FSM phase');
+
 // Yard plinths carry mesh counts (part data sheet), server serves the route,
 // and the boot rebuilds the bundle when npm is available.
 const yardSrc=fs.readFileSync(path.join(root,'tools','engineer_yard.js'),'utf8');

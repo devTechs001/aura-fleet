@@ -1643,6 +1643,12 @@ void handle(int fd, const std::string& req) {
     } else if (route == "/ui.css") {
         payload = readFileOr("tools/ui/ui.css", "");
         type = "text/css; charset=utf-8";
+    } else if (route == "/line-fsm.js") {
+        payload = readFileOr("tools/line_fsm.js", "");
+        type = "application/javascript";
+    } else if (route == "/step-specs.json") {
+        payload = readFileOr("data/manufacturing/step_specs.json", "{}");
+        type = "application/json";
     } else if (route == "/nairobi-streets") {
         payload = readFileOr("docs/NAIROBI_STREETS_AND_LIGHTING.md", "Street research missing");
         type = "text/plain; charset=utf-8";

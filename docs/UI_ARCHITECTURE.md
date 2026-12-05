@@ -12,7 +12,7 @@ extend the UI layer. It is the reference for Phase B work.
 |---|---|---|
 | **A — rendering** | ACES tone mapping, sRGB output, PMREM image-based lighting, PCFSoft player-following sun shadows, per-surface `envMapIntensity` | **Done** (PR #61) |
 | **B — UI architecture** | 1st cut: dependency-free `AuraUI` primitives (store / panel toggler / kit list) behind a stable seam. 2nd cut **B2a done**: npm/Vite/TS/Preact toolchain, first typed panel (Part Inspector) behind the seam, committed bundle + boot/CI integration. B2b (legacy panel migration) continues. | **In progress** |
-| **C — process depth** | Formal state machine for the production line (stations = states, QC gates = guards), per-joint torque specs, richer QC evidence | Planned |
+| **C — process depth** | **Slice 1 landed:** declarative LineFSM (per-step phases: passed/rejected/awaiting_garage/awaiting_evidence/ready/locked), 22-step torque/QC/tool spec sheets (`data/manufacturing/step_specs.json`) rendered by the typed StepSpec panel in the inspector, × markers on rejected steps. Next: FSM consuming real gate evidence per joint, rework loops. | **In progress** |
 | Backlog | `WebGPURenderer` (three.js r186+ line, auto WebGL2 fallback), glTF/KTX2 part pipeline, Rapier physics for hands-on part handling | Backlog |
 
 A full React-Three-Fiber port was **considered and rejected**: R3F wants a

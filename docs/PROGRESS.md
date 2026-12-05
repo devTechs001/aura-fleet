@@ -826,3 +826,30 @@ Fix:
 Tests: parts tagged envTuned asserted; drive-page env cap + exposure
 asserted; 21/21 node suites PASS. Client-only change — no C++ rebuild, cert
 hashes unchanged. Live: / serves the cap + new exposure; /state 200.
+
+### 2026-12-04 — Slice 17: phase C slice 1 (line FSM + per-step torque/QC spec sheets)
+
+User direction: continue to the next (phase C) and open the preview.
+
+- **tools/line_fsm.js** (new, /line-fsm.js, house dual-export): declarative
+  derivation of the per-step PHASE — passed / rejected / awaiting_garage /
+  awaiting_evidence / ready / locked — from the authoritative session state
+  (garage ready, evidence, next index, rejections). The run logic is NOT
+  duplicated; the FSM explains WHY a step is gated. Shared marker/class map
+  (✓ × ▶ ·).
+- **data/manufacturing/step_specs.json** (new, /step-specs.json): all 22
+  production steps carry torque rows (rail M20 450 Nm, wheel nuts M22
+  600 Nm star pattern, marriage mounts 210 Nm, hub nut 650 Nm + 30 deg…),
+  QC gates and tools, with the illustrative-values disclaimer baked in.
+- **StepSpec panel** (tools/ui/src/stepspec.tsx): typed data sheet in the
+  inspector panel; picking any production step opens its torque/QC/tool
+  sheet — the inspector's "QC evidence lands in Phase C" placeholder is now
+  real.
+- **StepList phases**: the typed StepList renders the FSM phase (× markers
+  on plant-rejected steps; .step.rejected token styling in ui.css).
+- Tests: tests/linefsm_tests.js (phase rules incl. done-beats-rejection,
+  markers, 22-sheet completeness); ui_bundle_tests wiring checks; 22/22
+  node suites PASS; bundle 18.3 kB, strict tsc clean; C++ rebuilt for the
+  two new routes — 275/0, ctest green, cert hash unchanged (06ff81fe).
+- Preview open and smoke-tested: /step-specs.json serves 22 sheets,
+  /line-fsm.js 200, workshop carries the FSM wiring, /state 200.

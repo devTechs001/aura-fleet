@@ -16,11 +16,11 @@ header{right:auto;gap:10px;align-items:flex-start}
 <div class="notice">FICTIONAL TRAINING SITE · Not a mapped Industrial Area parcel. No road link, repairs or career changes are applied to the live vehicle. Commission the modelled facilities first. Work orders and QC are simulations, not real-world certification.</div>
 <section class="panel" id="trainingPanel" hidden><div class="eyebrow">ENGINEER'S WORK ORDER / 001</div><h2>Training chassis preparation</h2><small>Choose a station to inspect its workspace.</small><div class="stations" id="stations"></div><b id="stationTitle"></b><p id="task"></p><button id="complete" disabled>Complete training step</button><p id="status" role="status" aria-live="polite">Loading yard…</p><button id="reset">Reset work order</button></section>
 <aside class="prod" id="productionPanel" aria-label="Production order" hidden><div class="eyebrow">PRODUCTION ORDER / AFC-001</div><h2>Mercedes-Benz Tourismo M/3</h2><small id="prodModel">6x2 tri-axle · OM 470 · 55 seats · one piece at a time</small><div class="eyebrow" style="margin-top:12px">PHASE 1 / GARAGE COMMISSIONING</div><p id="garageStatus" role="status" aria-live="polite"></p><button id="garageNext">Commission next facility</button><button id="garageReset">Reset garage</button><button id="inspectFrame">Inspect Mercedes frame study</button><small>Visual study only; member shapes and joints are unverified.</small><button id="inspectFloor">Inspect Mercedes floor datum study</button><small>Short sample only; floor shape and widths are unverified.</small><div class="facilities" id="prodStations"></div><div class="steps" id="prodSteps"></div><b id="prodStepTitle"></b><p id="prodStatus" role="status" aria-live="polite">Commission the garage before starting the order.</p><small id="stepEvidence"></small><button id="prodNext">Build next piece</button><button id="prodReset">Reset order</button><small id="plantData">Plant QC data: loading…</small><div class="eyebrow" style="margin-top:12px">SHOWROOM HALL / REAL PARTS</div><div class="facilities" id="showroomItems"></div><b id="showroomTitle"></b><p id="showroomCaption" style="font-size:12px;color:#c8d8d3;min-height:30px"></p><img id="showroomPhoto" alt="Part reference photo" style="display:none;width:100%;border-radius:8px;border:1px solid #3c5c63"></aside>
-<section class="panel" id="inspectorPanel" hidden><div class="eyebrow">PART INSPECTOR / DATA SHEET</div><div id="inspectorMount"></div></section>
+<section class="panel" id="inspectorPanel" hidden><div class="eyebrow">PART INSPECTOR / DATA SHEET</div><div id="inspectorMount"></div><div class="eyebrow" style="margin-top:14px">STEP SPEC / TORQUE + QC GATES</div><div id="stepSpecMount"></div></section>
 <nav class="panel-menu" aria-label="Workshop panels"><button id="showTraining" aria-controls="trainingPanel" aria-expanded="false">Training</button><button id="showProduction" aria-controls="productionPanel" aria-expanded="false">Production</button><button id="showInspector" aria-controls="inspectorPanel" aria-expanded="false">Part data</button></nav>
 <div class="tools"><button id="overview">Yard overview</button><button id="night" aria-pressed="false">Night shift</button><button id="rotate" aria-pressed="true">Auto orbit</button><div class="hint">Drag to orbit · scroll to zoom · tap a station marker or a work-order step</div></div>
 <div id="error" role="alert">The workshop could not load.<br><button onclick="location.reload()">Retry workshop</button><br><a href="/drive">Return to city</a></div>
-<script src="/three.js"></script><script src="/vehicle-parts.js"></script><script src="/engineer-yard.js"></script><script src="/ui.js"></script><script src="/ui-bundle.js"></script><script>
+<script src="/three.js"></script><script src="/vehicle-parts.js"></script><script src="/engineer-yard.js"></script><script src="/ui.js"></script><script src="/line-fsm.js"></script><script src="/ui-bundle.js"></script><script>
 'use strict';
 try{
  const scene=new THREE.Scene();scene.background=new THREE.Color(0x8fa9ac);scene.fog=new THREE.Fog(0x8fa9ac,95,210);
@@ -48,7 +48,12 @@ try{
   el('garageNext').disabled=!nextFacility;
   for(const f of yard.productionStations)facButtons.get(f.id).textContent=(garage.isReady(f.id)?'✓ ':'○ ')+f.title;
   const ni=prod.nextIndex(),report=prod.evidence();
-  if(stepList)stepList.setSteps(AuraEngineerYard.productionSteps.map((st,i)=>({id:st.id,title:st.title,station:st.station,done:prod.isDone(i),next:i===ni,gated:!prod.isDone(i)&&i!==ni})));
+  // Phase C: derive the per-step phases from the declarative FSM so the UI
+  // can show WHY a step is gated (× = rejected by the plant).
+  const rejectedIdx=(ni>=0&&report&&report.steps[ni]&&report.steps[ni].pass!==true)?ni:-1;
+  const evidenceOk=evidenceState==='loading'?null:(report?true:false);
+  const phases=window.AuraLineFSM?window.AuraLineFSM.derivePhases({count:AuraEngineerYard.productionSteps.length,garageReady:garage.ready(),evidenceOk:evidenceOk,nextIndex:ni,isDone:i=>prod.isDone(i),rejectedIndex:rejectedIdx}):null;
+  if(stepList)stepList.setSteps(AuraEngineerYard.productionSteps.map((st,i)=>({id:st.id,title:st.title,station:st.station,done:prod.isDone(i),next:i===ni,gated:!prod.isDone(i)&&i!==ni,phase:phases?phases[i]:undefined})));
   else{const stepEls=el('prodSteps').children;AuraEngineerYard.productionSteps.forEach((st,i)=>{
    const row=stepEls[i],done=prod.isDone(i);
    row.className='step'+(done?' done':i===ni?' next':' gated');
@@ -85,8 +90,17 @@ try{
  // runs the legacy gate logic. Without the bundle the inline loop is the
  // fallback, exactly as before.
  const stepIndex={};AuraEngineerYard.productionSteps.forEach((st,i)=>{stepIndex[st.id]=i;});
- function pickStep(st){const i=stepIndex[st.id];focusFacility(stationByStep[st.id]);message='';if(!prod.isDone(i)&&!prod.run(i))message='Gate closed: commission the garage and pass preceding steps with simulation evidence.';else if(prod.isDone(i))message=prod.evidence()?.steps[i].log||'';update();}
  const stepList=window.AuraUIPreact?window.AuraUIPreact.mountStepList(el('prodSteps'),pickStep):null;
+ // Phase C: per-step spec sheets (torque + QC gates + tools) into the
+ // inspector panel; picking a production step opens the sheet.
+ let specBridge=null;
+ if(window.AuraUIPreact&&el('stepSpecMount')){
+  fetch('/step-specs.json',{cache:'no-store'}).then(r=>r.ok?r.json():Promise.reject(r.status)).then(d=>{
+   const byId={};for(const s of d.steps)byId[s.id]=s;
+   specBridge=window.AuraUIPreact.mountStepSpec(el('stepSpecMount'),byId);
+  }).catch(()=>{/* spec sheet stays in placeholder state */});
+ }
+ function pickStep(st){const i=stepIndex[st.id];focusFacility(stationByStep[st.id]);message='';if(!prod.isDone(i)&&!prod.run(i))message='Gate closed: commission the garage and pass preceding steps with simulation evidence.';else if(prod.isDone(i))message=prod.evidence()?.steps[i].log||'';if(specBridge)specBridge.show(st.id);showPanel('inspectorPanel');update();}
  if(!stepList)for(const st of AuraEngineerYard.productionSteps){
   const row=document.createElement('div');row.className='step';row.setAttribute('role','button');row.tabIndex=0;
   row.innerHTML='<span class="mk"></span><span><b>'+st.title+'</b><small>'+st.station+'</small></span>';
