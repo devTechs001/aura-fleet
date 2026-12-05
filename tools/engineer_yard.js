@@ -137,6 +137,7 @@
   backWall.position.set(hx-7.3,1.9,hz0+hzSpan*1.5);group.add(backWall);
   const plinths=[];
   kit.forEach((item,i)=>{
+   let meshCount=null;
    const row=Math.floor(i/4);
    const pz=hz0+ (i%4)*hzSpan;
    const px=hx+(row-1)*5.2;
@@ -160,6 +161,8 @@
     // Lay long parts along z so they fit the 1.8 m plinth depth.
     if(item.id==='front_fascia'||item.id==='engine_om470'||item.id==='interior_lighting'||item.id==='passenger_screens')inner.rotation.y=Math.PI/2;
     spinner.add(inner);
+    meshCount=0;
+    built.traverse(o=>{if(o&&o.isMesh)meshCount++;});
    }catch(e){/* showroom is decorative; never break the yard */}
    group.add(spinner);
    // Reference-photo panel on the back wall facing the plinth.
@@ -185,7 +188,7 @@
     tag.position.set(px,2.35,pz);tag.scale.set(3.4,0.53,1);group.add(tag);
    }
    plinths.push({id:item.id,label:item.label,caption:item.caption,image:item.image,
-     position:[px,0.9,pz],panel,spinner});
+     meshCount:meshCount,position:[px,0.9,pz],panel,spinner});
   });
   return {group,plinths,items:kit};
  }

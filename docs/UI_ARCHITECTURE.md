@@ -11,7 +11,7 @@ extend the UI layer. It is the reference for Phase B work.
 | Phase | Lever | State |
 |---|---|---|
 | **A — rendering** | ACES tone mapping, sRGB output, PMREM image-based lighting, PCFSoft player-following sun shadows, per-surface `envMapIntensity` | **Done** (PR #61) |
-| **B — UI architecture** | 1st cut: dependency-free `AuraUI` primitives (store / panel toggler / kit list) extracted behind a stable seam. 2nd cut (B2): TypeScript + Preact panels behind the same seam, Vite toolchain. | **In progress** (this PR) |
+| **B — UI architecture** | 1st cut: dependency-free `AuraUI` primitives (store / panel toggler / kit list) behind a stable seam. 2nd cut **B2a done**: npm/Vite/TS/Preact toolchain, first typed panel (Part Inspector) behind the seam, committed bundle + boot/CI integration. B2b (legacy panel migration) continues. | **In progress** |
 | **C — process depth** | Formal state machine for the production line (stations = states, QC gates = guards), per-joint torque specs, richer QC evidence | Planned |
 | Backlog | `WebGPURenderer` (three.js r186+ line, auto WebGL2 fallback), glTF/KTX2 part pipeline, Rapier physics for hands-on part handling | Backlog |
 
@@ -79,18 +79,36 @@ CommonJS pattern, add a route branch next to the others, add a test, keep
 the file dependency-free (the offline constraint: no CDN, no external
 assets).
 
-## 6. Phase B2 — the planned second cut
+## 6. Phase B2 — the typed panel layer
 
-1. `npm` toolchain: `package.json`, Vite, TypeScript, Preact (registry is
-   reachable from the sandbox; `node_modules` stays out of Git).
-2. Panels migrate to typed Preact components that consume the **same
-   `AuraUI` store contract** — the seam from B1 is the migration boundary.
-3. The drive HUD (speed/pedals/gears/audio indicators) is the highest-value
-   first target; the workshop production panel follows.
-4. `run_preview.sh` gains a `vite build` step with a source-mode fallback so
-   the self-healing boot keeps working when `node_modules` is absent.
-5. CI: add `npm ci && npm run build` to the workflow before the existing
-   steps; the C++ routes gain a `/assets/` handler for built bundles.
+**B2a (landed):** the toolchain is live and the first typed panel ships.
+
+- `package.json` (preact, vite, typescript) + `package-lock.json` committed;
+  `node_modules/` stays out of Git. `npm run build` → Vite lib build (IIFE)
+  → `tools/ui/dist/ui-bundle.js`; `npm run typecheck` → `tsc --noEmit`
+  (strict, preact JSX).
+- The **built bundle is committed** (14.7 kB) so the C++ route
+  `/ui-bundle.js` works without npm — snapshot-restored sandboxes and
+  offline boots included. CI (`ci.yml`) runs `npm ci && npm run build &&
+  npx tsc --noEmit && git diff --exit-code tools/ui/dist`, which keeps the
+  committed bundle honest against its sources.
+- `tools/run_preview.py` rebuilds the bundle when sources are newer than
+  `dist` (running `npm ci` only if `node_modules/.bin/vite` is missing) and
+  falls back to the committed bundle if the rebuild fails — the self-healing
+  boot never breaks over the UI layer.
+- First component: **`tools/ui/src/inspector.tsx`** — the Part Inspector
+  panel (`window.AuraUIPreact.mountInspector/inspectPart`). Both workshop
+  kit lists (showroom plinths + brand showcase) push part specs (id, label,
+  caption, image URL, mesh count) into it; the yard plinth records now carry
+  `meshCount`. Strictly additive — without the bundle every legacy panel
+  works exactly as before.
+
+**B2b (next):** migrate the *legacy* panels onto typed components using the
+strangler pattern — legacy state stays authoritative and pushes props into
+components, then state moves into the store seam. The workshop production
+panel and the drive HUD (speed/pedals/gears/audio indicators) are the first
+targets. Phase C (FSM production line, torque/QC data) consumes the same
+inspector panel — its QC row is already a placeholder for gate evidence.
 
 ## 7. Conventions going forward
 

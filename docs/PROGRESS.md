@@ -711,3 +711,29 @@ changes.
   (A done, B in progress, C planned, backlog), current UI inventory,
   AuraUI API + conventions, testing pattern, routes, B2 plan (npm/Vite/TS/
   Preact behind the seam, HUD first target, run_preview + CI integration).
+
+### 2026-12-04 — Slice 12: UI phase B2a (npm/Vite/TS/Preact toolchain + Part Inspector)
+
+User direction: continue with the flow (the plan's phase B2).
+
+- **Toolchain**: package.json (preact + vite + typescript) with lockfile
+  committed; node_modules ignored. `npm run build` → Vite lib IIFE bundle →
+  tools/ui/dist/ui-bundle.js (14.7 kB, window.AuraUIPreact); `npm run
+  typecheck` → strict tsc. The bundle is COMMITTED so the server route works
+  without npm; CI builds it and `git diff --exit-code tools/ui/dist` keeps
+  it honest; run_preview.py rebuilds when sources are newer and falls back
+  to the committed bundle on failure (boot never breaks over the UI).
+- **First typed panel — Part Inspector** (tools/ui/src/inspector.tsx):
+  data-sheet panel for picked parts (label, source, caption, reference
+  photo, part ID, built-mesh count, manufacture/QC lines with a Phase C
+  placeholder). Additive only — workshop guards on window.AuraUIPreact, so
+  without the bundle every legacy panel is unchanged. Both kit lists feed
+  it; yard plinths now record meshCount.
+- **Server**: /ui-bundle.js route (C++ rebuilt: aura_tests 275/0, ctest
+  green, Scania cert hash unchanged 06ff81fe).
+- **Workshop**: inspector panel section + "Part data" menu button via the
+  B1 toggler (3 pairs now); stale "eight real parts" string fixed to ten.
+- **Tests**: tests/ui_bundle_tests.js (toolchain files, committed bundle
+  integrity, inspector wiring, route, boot fallback); 21/21 node suites
+  PASS; preview smoke: /workshop carries inspector markup, /ui-bundle.js
+  200.

@@ -32,3 +32,4 @@ data/generated/
 
 # Local tooling/package caches (including optional UI smoke-test dependencies)
 .cache/
+node_modules/
