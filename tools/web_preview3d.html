@@ -13,9 +13,17 @@
   #gl { position:fixed; inset:0; }
 
   [hidden] { display:none !important; }
-  #displayMenu { position:fixed; top:52px; left:12px; z-index:37; background:#102027f5; border:1px solid #547b82; border-radius:8px; padding:12px; min-width:200px; }
+  #displayMenu { position:fixed; top:52px; left:12px; z-index:37; background:#102027f5; border:1px solid #547b82; border-radius:8px; padding:12px; min-width:200px; max-width:calc(100vw - 24px); max-height:calc(100dvh - 76px); overflow:auto; animation:panelReveal .16s ease-out; }
   #displayMenu label { display:block; padding:5px 0; cursor:pointer; }
   #displayMenu a { color:#80dfc6; display:block; padding-top:8px; }
+  #displayMenu fieldset { border:0; border-top:1px solid #36535c; margin:10px 0 0; padding:10px 0 0; }
+  #displayMenu legend { padding:0 6px 0 0; color:#b4d6cc; font-size:10px; letter-spacing:.1em; }
+  #displayMenu select { display:block; margin-top:5px; width:100%; background:#132c37; color:#e1f3ee; border:1px solid #547b82; border-radius:5px; padding:7px; }
+  #displayMenu input { accent-color:#80dfc6; }
+  #displayMenu small { display:block; max-width:245px; line-height:1.5; color:#9ebbb7; }
+  #ambientStatus { color:#80dfc6; margin:7px 0; font-size:11px; }
+  @keyframes panelReveal { from { opacity:0; transform:translateY(-5px); } to { opacity:1; transform:translateY(0); } }
+  @media (prefers-reduced-motion:reduce) { #displayMenu { animation:none; } .pillBtn { transition:none; } }
   /* ---- Minimal Unobtrusive Driving HUD (does NOT block the screen!) ---- */
   #topLeftBar {
     position:fixed; top:12px; left:12px; z-index:36;
@@ -314,6 +322,18 @@
   <label><input id="showRouteStudy" type="checkbox"> City study</label>
   <label><input id="showMiniMap" type="checkbox" checked> Mini map</label>
   <label><input id="showTelemetry" type="checkbox" checked> Telemetry</label>
+  <fieldset><legend>SKY &amp; ACTIVITY</legend>
+    <label for="ambientCloud">Cloud form · visual study<select id="ambientCloud">
+      <option value="weather">Follow scenario weather</option><option value="clear">Clear sky</option>
+      <option value="cirrus">High wisps · cirrus</option><option value="cumulus">Soft cumulus</option>
+      <option value="stratocumulus">Broken cloud layers</option><option value="stratus">Low overcast</option>
+      <option value="nimbostratus">Storm layer</option>
+    </select></label>
+    <label><input id="ambientMotion" type="checkbox" checked> Cloud drift &amp; bird motion</label>
+    <label><input id="ambientBirds" type="checkbox" checked> Bird flocks</label>
+    <p id="ambientStatus">Preparing atmosphere…</p>
+    <small>Synthetic ambience, not observed weather or wildlife. Cloud study changes visuals only, not road physics. Reduced-motion preference is respected.</small>
+  </fieldset>
   <a href="/cities">Open city viewer ↗</a>
   <a href="/workshop">Open engineer garage ↗</a>
 </div>
@@ -555,6 +575,7 @@
 <script src="/solar-lighting.js"></script>
 <script src="/road-surface.js"></script>
 <script src="/terrain-nature.js"></script>
+<script src="/ambient-life.js"></script>
 <script src="/world-geometry.js"></script>
 <script src="/nairobi-detail.js"></script>
 <script src="/city-lighting.js"></script>
@@ -1042,6 +1063,9 @@ let sprungPitch = 0, sprungRoll = 0, sprungHeave = 0, wiperPhase = 0;
 let xrayMode = false, explodedMode = false, explodeLerp = 0;
 let starPts = null, boulevardLights = [];
 let cityLighting = null;
+let ambientLife=null;
+const ambientPreference=matchMedia('(prefers-reduced-motion: reduce)');
+const ambientSettings={moving:!ambientPreference.matches,birds:!ambientPreference.matches,cloud:'weather'};
 let natureSky = null, natureGrass = null, grassCandidates = [], grassAllow = null;
 const windTrees = [];
 let siteGeometry=null,siteTerrain=null,siteSample=null,treeLibrary=null;
@@ -1903,9 +1927,18 @@ function buildWorld(w) {
     grassAllow=AuraTerrainNature.exclusion(w);
     rebuildNatureGrass(null);
   }
-  natureSky = AuraTerrainNature.createSky(THREE); scene.add(natureSky.mesh);
+  natureSky = AuraTerrainNature.createSky(THREE,{low:window._previewGraphics?.low}); scene.add(natureSky.mesh);
+  try {
+    const spawn=w.scenario?.spawn;
+    const at=spawn?AuraWorldGeometry.lanePoint(w.lanes[spawn.lane],spawn.s):w.lanes[0]?.pts[0];
+    if(window.AuraAmbientLife?.create){
+      ambientLife=AuraAmbientLife.create(THREE,w,at?[at[0],at[3]||0,-at[1]]:[0,0,0],{count:window._previewGraphics?.low?12:24});
+      scene.add(ambientLife.mesh);window._ambientLife=ambientLife;
+      ambientLife.update({enabled:ambientSettings.birds,moving:ambientSettings.moving});
+    }
+  }catch(error){sceneWarning('Bird ambience unavailable',error);}
   window._naturePresentation = {sourceDraft, grassCount: natureGrass ? natureGrass.stats.instances : 0};
-  addEventListener('pagehide',()=>{if(natureGrass)natureGrass.dispose();if(natureSky)natureSky.dispose();},{once:true});
+  addEventListener('pagehide',()=>{if(natureGrass)natureGrass.dispose();if(natureSky)natureSky.dispose();if(ambientLife)ambientLife.dispose();},{once:true});
 
   // Scenario celestial presentation: sun, stylized moon, stars and rain. Sky clouds are 2D procedural shading, NOT volumetric.
   {
@@ -5295,7 +5328,11 @@ function update(stateNow, pose, dt) {
   }
   for (const m of vehParts.mirrors) {
     m.pivot.rotation.y = stateNow.rig.fold * 0.9 * m.side;
-    m.pivot.children[1].material.color.setHex(m.brk ? 0x1c1f24 : 0x222933);
+    // Brand-specific mirrors are a nested group, not the legacy arm/head pair.
+    // Their authored materials must survive animation; only recolour legacy heads.
+    const legacyHead=m.pivot.children[1];
+    if(legacyHead?.isMesh&&legacyHead.material?.color)
+      legacyHead.material.color.setHex(m.brk ? 0x1c1f24 : 0x222933);
   }
   for (const h of vehParts.holds) {
     const hOpen = stateNow.rig.hold0;
@@ -5431,13 +5468,20 @@ function update(stateNow, pose, dt) {
     tree.branches.forEach((b,i) => { b.rotation.z = Math.sin(animClock * 1.15 + tree.phase + i * 0.8) * (swayAmp * 0.7 + rainAmt * 0.014); });
   }
   if (natureSky) {
-    natureSky.update(camera,{dt,wind:(stateNow.weather || {}).wind || 0,
-      regime:(stateNow.weather || {}).cloud || 'cumulus',rain:rainAmt,dark:tod.dark || 0,
+    natureSky.update(camera,{dt,wind:Math.max(0.16,(stateNow.weather || {}).wind || 0),
+      regime:ambientSettings.cloud==='weather'?((stateNow.weather || {}).cloud || 'cumulus'):ambientSettings.cloud,rain:rainAmt,dark:tod.dark || 0,
+      moving:ambientSettings.moving&&!document.hidden,
       sunDirection:geoSun || [sunX,sunY,sunZ],skyColor:skyC});
     sunLight.intensity *= natureSky.state.transmission;
     if (sunOrb && natureSky.state.index===5) sunOrb.visible=false;
     if (starPts) starPts.material.opacity *= 1-natureSky.state.coverage;
   }
+  if(ambientLife)ambientLife.update({dt,dark:tod.dark||0,rain:rainAmt,
+    enabled:ambientSettings.birds,moving:ambientSettings.moving&&!document.hidden});
+  window._ambientPresentation={cloud:ambientSettings.cloud,cloudPhase:natureSky?.uniforms.phase.value||0,
+    moving:ambientSettings.moving,birds:ambientLife?.stats.visible||0,synthetic:true};
+  const ambientLabel=(ambientSettings.moving?'Drifting':'Motion paused')+' · '+(ambientLife?.stats.visible||0)+' birds'+(window._previewGraphics?.low?' · light mode':'');
+  if($('ambientStatus').textContent!==ambientLabel)$('ambientStatus').textContent=ambientLabel;
   if (window._puddleMat) window._puddleMat.opacity = Math.min(0.65, ((stateNow.weather && stateNow.weather.wetness) || 0) * 0.85);
   if (window._roadStdMats) {
     const wetness = (stateNow.weather && stateNow.weather.wetness) || 0;
@@ -6240,8 +6284,9 @@ function flushInputImmediate(dt) {
 addEventListener('keydown', (e) => {
   // Typing/filtering or keyboard-activating a menu control must not steer the
   // vehicle, toggle systems, or prevent normal focus navigation.
-  if ($('menuDrawer').classList.contains('open') && e.target instanceof Element &&
-      e.target.closest('#menuDrawer') && e.target.closest('input, select, textarea, button, [contenteditable="true"]')) return;
+  if (e.target instanceof Element &&
+      (($('menuDrawer').classList.contains('open') && e.target.closest('#menuDrawer')) || e.target.closest('#displayMenu')) &&
+      e.target.closest('input, select, textarea, button, [contenteditable="true"]')) return;
   if (e.code === 'Tab') {
     e.preventDefault();
     toggleDrawer();
@@ -6365,6 +6410,16 @@ addEventListener('wheel', (e) => {
 }, { passive: true });
 addEventListener('contextmenu', (e) => e.preventDefault());
 
+function syncAmbientControls(){
+  $('ambientMotion').checked=ambientSettings.moving;$('ambientBirds').checked=ambientSettings.birds;
+}
+syncAmbientControls();
+ambientPreference.addEventListener('change',event=>{
+  ambientSettings.moving=!event.matches;ambientSettings.birds=!event.matches;syncAmbientControls();
+});
+$('ambientMotion').addEventListener('change',()=>{ambientSettings.moving=$('ambientMotion').checked;});
+$('ambientBirds').addEventListener('change',()=>{ambientSettings.birds=$('ambientBirds').checked;});
+$('ambientCloud').addEventListener('change',()=>{ambientSettings.cloud=$('ambientCloud').value;});
 $('displayBtn').addEventListener('click',()=>{
   const open=$('displayMenu').hidden; $('displayMenu').hidden=!open;
   $('displayBtn').setAttribute('aria-expanded',String(open));
@@ -6549,7 +6604,8 @@ async function ensureSceneDependencies(){
   }
   const optional=[
     ['/nairobi-detail.js',()=>!!window.AuraNairobiDetail?.facadeMaterial&&!!window.AuraNairobiDetail?.setNight&&!!window.AuraNairobiDetail?.facadeKey],
-    ['/city-lighting.js',()=>!!window.AuraCityLighting?.create]
+    ['/city-lighting.js',()=>!!window.AuraCityLighting?.create],
+    ['/ambient-life.js',()=>!!window.AuraAmbientLife?.create]
   ];
   for(const [url,ready]of optional){
     // Nairobi detail captures the world-geometry helper at script evaluation time.
@@ -6584,6 +6640,7 @@ async function fetchSceneWorld(){
 function enableWorldShadows() {
   if (!scene || !renderer.shadowMap.enabled) return;
   scene.traverse(o => {
+    if(o.userData.type==='syntheticBirdFlocks'||o.userData.type==='proceduralSky')return;
     if (o.isMesh && o.geometry) {
       const mats = Array.isArray(o.material) ? o.material : [o.material];
       for (const mat of mats) {

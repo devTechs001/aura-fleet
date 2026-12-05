@@ -150,6 +150,7 @@ This work is already wired into the development preview, not just reference art:
 | `tools/terrain_nature.js` → `/terrain-nature.js` | Shared sampler, terrain geometry, masks, planting, grass LOD/wind, ground material and sky API |
 | `tools/web_preview3d.html` → `/drive` | Uses the module in `buildWorld`, `ensureTerrain`, `rebuildNatureGrass` and the existing render/weather update |
 | `tools/terrain_lab.html` → `/terrain-lab` | Synthetic rolling/flat/steep terrain; four grass profiles, six skies, wind/dryness/hour, source-neutral toggle, views and pause |
+| `tools/ambient_life.js` → `/ambient-life.js` | Original deterministic instanced bird silhouettes and fixed-world flight paths |
 | `tools/web_preview.cpp` | Exact asset routes and `AURA_START_VIEW=terrain-lab`; same-origin requests only |
 | `/terrain-nature-guide` | This development/research guide as local plain text |
 | `tests/terrain_nature_tests.js` | CPU tests using the actual vendored Three.js |
@@ -261,3 +262,137 @@ local species, measured weather or terrain accuracy.
 - GPU validation caught and resolved a reserved GLSL identifier in the ground
   shader, an undersized initial chunk budget, and excessive repeated rendering
   while paused. Final browser smoke passed after these corrections.
+
+
+## 6. Atmosphere & bird activity refinement
+
+The active task branch was fast-forwarded from `0a29de4` to the latest available
+`main` (`744d730`) before refinement. Existing coach/UI changes are retained.
+No source map coordinates, building footprints, lanes or route topology are
+edited by this work.
+
+### Clouds and movement
+
+The same single sky dome now shades softer cumulus tops, broad shaded bases,
+low-sun warmth and a directional silver-edge approximation. An independently
+advected, stretched upper wispy layer adds depth **in normal mode**. This remains
+angular 2D procedural shading: no volumetric ray marching, measured cloud
+altitudes, transparent cloud particles, extra full-screen passes or external
+images. Clear mode skips cloud noise; low-graphics mode skips the extra layer.
+The lower layer moves with the existing normalized wind, while the upper layer
+has a different artistic direction/rate. The game applies a **0.16 artistic
+minimum drift strength** even when scenario wind is calm, so the ambience does
+not appear broken; that is not a claim about actual wind. The studio still
+honours zero wind exactly. Motion can be paused with no phase change.
+
+**PANELS → SKY & ACTIVITY** exposes the six existing renderer cloud forms, an
+explicit default to follow scenario weather, cloud/bird motion and bird
+visibility. Overrides are labelled visual studies: they do not set rain,
+wetness, climate, road grip or any C++ physics state. Weather still affects rain
+colour, bird activity and night lighting. Changing a cloud form is immediate,
+not temporally morphed. Actual rain/storm control remains in the command menu.
+
+### Birds are synthetic ambience, not wildlife/map data
+
+`tools/ambient_life.js` generates three seeded, small flocks near the scenario
+spawn (or first lane for a non-scenario view). The default is **24 birds**, **12**
+with `?graphics=low`, and **18** in the terrain studio; the API rejects counts
+above 48. All instances share **one** 33-vertex silhouette geometry and one
+material: one extra draw call while visible, no shadow pass, textures, sprites,
+network requests, per-bird materials or per-frame scene-object creation. Birds bypass the terrestrial distance-fog material so they remain legible
+silhouettes against the sky; this is not physically based aerial scattering. Body,
+tapered tail and swept wings are original simple geometry. A vertex shader
+alternates stronger flapping and near-gliding intervals with per-instance phase.
+
+Flight positions and banking follow deterministic ellipses in **fixed world
+coordinates**, not a camera-facing HUD layer or a camera-following particle
+cloud. Conservative local roof bounding boxes raise the paths above known
+building envelopes, with a 20 m minimum margin before the 2.4 m altitude bob;
+synthetic building floor counts are converted to metres. These envelopes do not
+change geometry or create surveyed roof claims. Terrain maxima are used where a
+heightfield is supplied. Clearance is against available building/terrain data,
+not an unknown rooftop/bridge/utility survey. No perching, feeding, collisions,
+flock navigation/boids, population survey or species ecology is simulated. Birds
+are deliberately localized around the initial activity area, not spawned across
+all of Nairobi or teleported with the camera. Source-map views retain their
+terrain/grass gating; airborne ambience is labelled synthetic with
+`mapPlacement:false` and can be disabled independently.
+
+Activity smoothly fades with scenario darkness and heavy rain, disappearing at
+night or severe rain. This is an artistic visibility policy, **not measured bird
+behaviour**. The terrain studio uses its own explicitly synthetic hour/weather
+controls for the same effect, with a **Sky / birds** inspection view.
+
+### Accessibility, controls and resource safety
+
+- The main view follows `prefers-reduced-motion` initially and on preference
+  changes: cloud/bird movement and bird visibility default off when reduced
+  motion is requested. Users can explicitly turn them back on. These settings
+  are per view, not written into source data or persistent browser storage.
+- The studio starts paused with birds disabled for reduced motion; its existing
+  pause continues to freeze clouds, grass and bird animation while allowing
+  controls to redraw. The main ambience controls affect only the added
+  cloud/bird animation, not driving or existing passenger/traffic simulation.
+- Motion update stops for these effects while `document.hidden`; delta time is
+  bounded on resume. All bird GPU resources have idempotent disposal.
+- CSS handles the bounded, scrollable mobile panel, input styling and a short
+  opacity/transform entrance; reduced-motion CSS disables that transition.
+  Focused panel controls retain native Tab/Space/Enter behaviour instead of
+  triggering driving shortcuts or opening the command drawer.
+  **CSS does not render the 3D clouds or birds**: Three.js/WebGL does.
+- Existing high-DPI drawing-buffer caps, low-graphics retry and context-loss
+  handling remain in place. Birds and the sky are excluded from the generic
+  world shadow-enabling traversal.
+- The helper is optional and same-origin. Missing bird code produces the
+  existing optional-detail warning/retry path rather than blocking the city.
+
+### Integration bug found after pulling latest main
+
+The updated brand-specific coach mirrors contain a nested group, not the legacy
+arm/head pair. The animation still accessed `pivot.children[1].material`, throwing
+before the sky/environment part of each update. The main view now recolours only
+an actual legacy head mesh, preserving authored brand materials and continuing
+all environment updates. `preview_mirror_animation_tests.js` executes that exact
+inline loop against both structures.
+
+### Validation commands
+
+```sh
+node tests/ambient_life_tests.js
+node tests/preview_mirror_animation_tests.js
+node tests/terrain_nature_tests.js
+node tests/scene_boot_tests.js
+# Optional actual C++/Chromium integration; use installed Playwright/Chromium:
+AURA_PLAYWRIGHT_MODULE=/path/to/playwright \
+AURA_CHROMIUM_EXECUTABLE=/path/to/chromium \
+node tests/ambient_life_browser_smoke.cjs
+```
+
+CPU coverage checks deterministic bounded flight/clearance, finite geometry,
+source immutability, shared resource counts, shader hooks, zero-wind/paused
+phases, night/rain visibility and disposal. Browser coverage exercises the city
+and studio, all cloud forms, pause/resume, motion preference including reload,
+mobile controls, real shader compilation, low-mode budgets, and unchanged source
+lanes/buildings/routes. Browser screenshots and execution logs are local ignored
+outputs under `data/generated/ambient_review/`, not versioned datasets.
+
+### Recorded validation for this refinement (2026-12-04)
+
+- **194 Python tests** passed after the pull and refinement.
+- All **24 JavaScript CPU suites** passed; the final input-listener keyboard
+  assertions and optional bird-helper recovery assertion also passed.
+- Full native build succeeded; **2/2 CTest targets** passed.
+- `npm run typecheck` and `npm run build` passed; the committed UI bundle is
+  unchanged. New ambience controls remain in the existing inline preview shell.
+- Real Chromium `preview_graphics_browser_smoke.cjs` passed after the shader
+  changes: forced graphics loss/restoration, low-mode retry and 4K buffers.
+  Default scene retained **58 source-wall materials / 27 shared facade
+  materials**, **20 landmarks**, and a **1,382,400-pixel** retina drawing buffer.
+- Real Chromium `ambient_life_browser_smoke.cjs` passed against the C++ server:
+  six sky forms, drift/pause, bird toggle, night/storm suppression, unchanged
+  source lanes/buildings/scenario, mobile controls, reduced motion across reload,
+  and the shared normal-mode studio shader. Low-mode audit: **12 birds, one bird
+  draw, 27 shared facade materials, 740,000 drawing-buffer pixels**.
+- No page/GLSL errors or external asset requests were observed in the final
+  atmosphere suite. City/mobile controls and sky/bird captures were visually
+  reviewed. `git diff --check` is clean.
