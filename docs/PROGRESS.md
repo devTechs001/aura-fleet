@@ -653,3 +653,35 @@ the three brand sets completed the exterior/engineering trilogy.
 - Tests: seal/motor/diffuser/pod/screen counts, display-coach interior
   presence, kit length 10, yard plinth budget 10; 19/19 node suites PASS;
   C++ untouched (275/275, certs green — no sim or data changes).
+
+### 2026-12-04 — Slice 10: rendering realism pass (plan phase A)
+
+User discussion: which framework for UI + manufacturing realism. Decision
+recorded — realism comes from (1) rendering inside THREE (env-lit PBR,
+ACES, shadows), (2) UI modularization + TS/Preact panels next, (3) process
+depth (FSM line, torque/QC data), with WebGPU/glTF/Rapier later. R3F full
+port rejected (fights the builder pattern). Phase A executed this slice:
+
+- **Renderer** (`init3d`): ACES filmic tone mapping (exposure 1.12),
+  sRGB output (legacy `outputEncoding` with colorSpace fallback for the
+  vendored transition-era THREE), PCFSoftShadowMap enabled unless
+  `graphics=low`.
+- **Image-based lighting**: procedural sky/ground equirect canvas (warm sun
+  blob + cool fill — zero external assets, offline constraint kept) run
+  through `PMREMGenerator.fromEquirectangular` → `scene.environment`. All
+  PBR materials gain real reflections.
+- **Soft shadows**: sun gets a 2048² PCF frustum (±95 m, near 40 / far 420,
+  bias −0.0006, normalBias 0.025); `AuraSolarLighting.applySun` already
+  walks the target along the player, and the two stylized night branches
+  now do the same — shadows stay centred on the player at every hour.
+  `enableWorldShadows()` (one traverse after `buildWorld`) tags opaque
+  meshes cast+receive; transparent glass only receives so windows stay
+  bright.
+- **Materials** (`makeMaterials`): envMapIntensity per surface (chrome 0.9,
+  glass/darkGlass 1.0, paint 0.55 … tyre/rubber 0.05 matte); paint
+  roughness 0.34→0.30, chrome 0.14→0.10. All 24 keys unchanged — every
+  existing builder benefits with zero geometry edits.
+- Tests: material key count + builders verified under node; client scripts
+  `node --check` OK; 19/19 node suites PASS; C++ untouched (275/275, certs
+  green). Preview rebuilt and serving the new pipeline (ACES/PMREM/shadow
+  hooks live on / and /vehicle-parts.js).

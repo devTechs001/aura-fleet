@@ -58,7 +58,7 @@
   function makeMaterials(THREE, opts) {
     const o = opts || {};
     const paint = o.paint || 0xdfe3e8;
-    return {
+    const m = {
       paint: new THREE.MeshStandardMaterial({ color: paint, metalness: 0.34, roughness: 0.34 }),
       dark: new THREE.MeshStandardMaterial({ color: 0x14181f, metalness: 0.3, roughness: 0.62 }),
       darkGlass: new THREE.MeshStandardMaterial({ color: 0x0e1a26, metalness: 0.6, roughness: 0.16, transparent: true, opacity: 0.82 }),
@@ -84,6 +84,18 @@
       radiator: new THREE.MeshStandardMaterial({ color: 0x2b3440, metalness: 0.5, roughness: 0.6 }),
       fin: new THREE.MeshStandardMaterial({ color: 0x5d6875, metalness: 0.6, roughness: 0.5 })
     };
+    // Rendering realism pass (slice 10): tune the surfaces for image-based
+    // lighting from the scene PMREM environment — chrome/paint read as real
+    // reflective surfaces, rubber/tyres stay matte. Keys unchanged.
+    m.paint.roughness = 0.30;
+    m.chrome.roughness = 0.10;
+    const envSpec = { paint: 0.55, chrome: 0.9, alloy: 0.7, glass: 1.0, darkGlass: 1.0,
+      engineBlock: 0.4, engineAlu: 0.45, copper: 0.5, grilleDark: 0.45,
+      screen: 0.15, tyre: 0.05, rubber: 0.05 };
+    for (const k of Object.keys(m)) {
+      if (m[k] && m[k].isMaterial) m[k].envMapIntensity = envSpec[k] != null ? envSpec[k] : 0.3;
+    }
+    return m;
   }
 
   // -------------------------------------------------------------------------
