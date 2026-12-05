@@ -111,10 +111,16 @@ landed:** the production order's 22-step rows render through
 `StepView[]` snapshot (done/next/gated), picks flow back through `onPick`
 into the unchanged legacy gate logic, and `scrollToStep` replaces the raw
 `children[i].scrollIntoView`. Without the bundle the original inline loop
-still renders (explicit fallback, covered by test). The drive HUD
-(speed/pedals/gears/audio) is the next migration target. Phase C (FSM
-production line, torque/QC data) consumes the inspector panel — its QC row
-is already a placeholder for gate evidence.
+still renders (explicit fallback, covered by test). **Second migration landed (B2b part 2):** the drive HUD's telemetry pod —
+speed, gear, rpm, fuel, balance — renders through
+`AuraUIPreact.mountTelemetryPod` (`tools/ui/src/hud.tsx`). `updateHud()` in
+the drive page pushes an immutable snapshot each frame; the component
+re-renders only when a displayed value changes (60 Hz-safe). The pod's
+`#paxBar` and `#hudFlags` stay legacy, and the direct-write path remains as
+the explicit no-bundle fallback. Remaining HUD chrome (ignition, camera,
+mode, passenger state) migrates the same way next. Phase C (FSM production
+line, torque/QC data) consumes the inspector panel — its QC row is already
+a placeholder for gate evidence.
 
 ## 6b. Styling layer (slice 13)
 

@@ -328,17 +328,19 @@
 
 <!-- Compact Unobtrusive Driving Telemetry Pod -->
 <div id="hudPod" style="width:228px">
-  <div class="topRow">
-    <div><span class="kmh" id="spd">0</span> <span class="unit">KM/H</span></div>
-    <div class="gearBox" id="gear">D1</div>
-  </div>
-  <div id="rpmbar"><div id="rpmfill"></div></div>
-  <div id="hudMeta">
-    <span><span id="rpmTxt">600</span></span>
-    <span style="display:inline-flex;align-items:center;gap:4px">
-      <svg class="ico" style="width:12px;height:12px" viewBox="0 0 24 24"><path d="M3 22V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v17M3 22h12M15 9h2a2 2 0 0 1 2 2v5a2 2 0 0 0 4 0V8l-3-3"/><rect x="6" y="6" width="6" height="4"/></svg>
-      <span id="fuelPct">100%</span> · €<span id="money">0</span>
-    </span>
+  <div id="podMain">
+    <div class="topRow">
+      <div><span class="kmh" id="spd">0</span> <span class="unit">KM/H</span></div>
+      <div class="gearBox" id="gear">D1</div>
+    </div>
+    <div id="rpmbar"><div id="rpmfill"></div></div>
+    <div id="hudMeta">
+      <span><span id="rpmTxt">600</span></span>
+      <span style="display:inline-flex;align-items:center;gap:4px">
+        <svg class="ico" style="width:12px;height:12px" viewBox="0 0 24 24"><path d="M3 22V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v17M3 22h12M15 9h2a2 2 0 0 1 2 2v5a2 2 0 0 0 4 0V8l-3-3"/><rect x="6" y="6" width="6" height="4"/></svg>
+        <span id="fuelPct">100%</span> · €<span id="money">0</span>
+      </span>
+    </div>
   </div>
   <div id="paxBar">
     <span style="display:inline-flex;align-items:center;gap:4px">
@@ -558,6 +560,7 @@
 <script src="/city-lighting.js"></script>
 <script src="/tree-mesh.js"></script>
 <script src="/vehicle-parts.js"></script>
+<script src="/ui-bundle.js"></script>
 <script>window.THREE || document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"><\\/script>');</script>
 <div id="err" style="position:fixed;top:60px;left:50%;transform:translateX(-50%);
     color:#ff8a8a;font-size:12px;z-index:99;max-width:70vw"></div>
@@ -5994,13 +5997,27 @@ function updateHud() {
       : (gearNum === 0 || drv.mode === 0) ? 'N'
       : ((drv.mode === 2 ? 'M' : 'D') + gearNum);
 
-  $('spd').textContent = Math.round(d.speed);
-  $('gear').textContent = gearStr;
-  $('gear').style.color = engState === 0 ? '#94a3b8' : (gearStr === 'R' ? '#fb7185' : (gearStr === 'P' ? '#fbbf24' : '#7ddc8a'));
-  $('rpmfill').style.width = Math.min(100, (d.rpm / maxRpm) * 100) + '%';
-  $('rpmTxt').textContent = engState === 0 ? 'ENG OFF' : (engState === 1 ? 'CRANKING' : (Math.round(d.rpm) + ' rpm'));
-  $('fuelPct').textContent = Math.round((d.fuel !== undefined ? d.fuel : 0.8) * 100) + '%';
-  if (state.car) $('money').textContent = Math.round(state.car.bal).toLocaleString();
+  // Telemetry pod (B2b part 2): with the UI bundle, the typed TelemetryPod
+  // renders #podMain and this function pushes snapshots instead of writing
+  // the pod elements; paxBar/hudFlags and everything else stay legacy.
+  const hudBridge = window._hudTelemetry;
+  const rpmPctV = Math.min(100, (d.rpm / maxRpm) * 100);
+  const rpmTxtV = engState === 0 ? 'ENG OFF' : (engState === 1 ? 'CRANKING' : (Math.round(d.rpm) + ' rpm'));
+  const fuelV = Math.round((d.fuel !== undefined ? d.fuel : 0.8) * 100) + '%';
+  const moneyV = state.car ? Math.round(state.car.bal).toLocaleString() : '0';
+  if (hudBridge) {
+    hudBridge.setHud({ speed: Math.round(d.speed), gear: gearStr,
+      gearColor: engState === 0 ? '#94a3b8' : (gearStr === 'R' ? '#fb7185' : (gearStr === 'P' ? '#fbbf24' : '#7ddc8a')),
+      rpmPct: rpmPctV, rpmText: rpmTxtV, fuelPct: fuelV, money: moneyV });
+  } else {
+    $('spd').textContent = Math.round(d.speed);
+    $('gear').textContent = gearStr;
+    $('gear').style.color = engState === 0 ? '#94a3b8' : (gearStr === 'R' ? '#fb7185' : (gearStr === 'P' ? '#fbbf24' : '#7ddc8a'));
+    $('rpmfill').style.width = rpmPctV + '%';
+    $('rpmTxt').textContent = rpmTxtV;
+    $('fuelPct').textContent = fuelV;
+    if (state.car) $('money').textContent = moneyV;
+  }
 
   if ($('vehQuickBadge')) $('vehQuickBadge').textContent = `${r.title || state.vehicle} · ${r.engConfig || 'I6'} ${r.disp ? r.disp.toFixed(1) + 'L' : ''}`;
 
@@ -6474,6 +6491,12 @@ try {
 } catch (e) {
   window._graphicsFailure=String(e.message||e);
   console.error('init failed:', e);
+}
+// B2b part 2: mount the typed TelemetryPod over the pod's telemetry blocks
+// when the bundle is present; without it the static HTML stays (updateHud
+// keeps its legacy write path via the _hudTelemetry check).
+if (window.AuraUIPreact && $('podMain')) {
+  window._hudTelemetry = window.AuraUIPreact.mountTelemetryPod($('podMain'));
 }
 renderMechSubsystems();
 renderBlueprintGallery();
