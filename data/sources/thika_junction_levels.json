@@ -1,0 +1,541 @@
+{
+  "schemaVersion": 1,
+  "researchDate": "2026-12-04",
+  "mapPlacement": false,
+  "navigationReady": false,
+  "collision": false,
+  "currentExactReconstructionVerified": false,
+  "frame": {
+    "referenceLat": -1.3064,
+    "referenceLon": 36.8255,
+    "axes": "metres east/north; renderer x/up/-north"
+  },
+  "attribution": "\u00a9 OpenStreetMap contributors",
+  "dataLicense": "ODbL-1.0",
+  "acquisition": "Normalized selected fields transcribed from fetched OSM API responses; not byte-exact archives or an atomic snapshot. Node ID coordinates retained; no node edit times archived. Way edit times are not survey dates.",
+  "nodes": {
+    "30987838": [
+      -1.2180244,
+      36.8932766
+    ],
+    "6359917945": [
+      -1.2185684,
+      36.8926759
+    ],
+    "3283729086": [
+      -1.2189343,
+      36.8922653
+    ],
+    "6359917946": [
+      -1.2192549,
+      36.8919182
+    ],
+    "3283729085": [
+      -1.2196132,
+      36.8915214
+    ],
+    "30987830": [
+      -1.2206151,
+      36.8905826
+    ],
+    "268565049": [
+      -1.2212272,
+      36.8897848
+    ],
+    "6249532103": [
+      -1.2202155,
+      36.8907744
+    ],
+    "6359917947": [
+      -1.2200004,
+      36.89097
+    ],
+    "3283729087": [
+      -1.2195551,
+      36.8914535
+    ],
+    "6359917948": [
+      -1.219212,
+      36.8918163
+    ],
+    "3283729088": [
+      -1.2188857,
+      36.8921755
+    ],
+    "268565552": [
+      -1.2179458,
+      36.8931926
+    ],
+    "3289275206": [
+      -1.2196291,
+      36.8911615
+    ],
+    "3289275205": [
+      -1.219574,
+      36.8911564
+    ],
+    "3283729080": [
+      -1.2195189,
+      36.8911613
+    ],
+    "3283729071": [
+      -1.21943,
+      36.8911921
+    ],
+    "3283729079": [
+      -1.2193545,
+      36.8912483
+    ],
+    "4310352974": [
+      -1.2192996,
+      36.8913246
+    ],
+    "3285294268": [
+      -1.219271,
+      36.891414
+    ],
+    "3283729078": [
+      -1.2192668,
+      36.8914805
+    ],
+    "6168178223": [
+      -1.2192793,
+      36.891538
+    ],
+    "3283729077": [
+      -1.2192876,
+      36.8915763
+    ],
+    "3283729076": [
+      -1.2193376,
+      36.8916607
+    ],
+    "3283729075": [
+      -1.2194117,
+      36.891725
+    ],
+    "3289275203": [
+      -1.2194748,
+      36.89177
+    ],
+    "3283729070": [
+      -1.2195754,
+      36.8918082
+    ],
+    "5031308621": [
+      -1.2196491,
+      36.8918055
+    ],
+    "3283729068": [
+      -1.2197584,
+      36.8917559
+    ],
+    "3283729067": [
+      -1.2198167,
+      36.8917029
+    ],
+    "3283729084": [
+      -1.219861,
+      36.89165
+    ],
+    "3283729083": [
+      -1.2198905,
+      36.8915863
+    ],
+    "5031308020": [
+      -1.2199073,
+      36.8915162
+    ],
+    "3283729082": [
+      -1.2198839,
+      36.8913782
+    ],
+    "3283729074": [
+      -1.2198265,
+      36.8912893
+    ],
+    "3283729073": [
+      -1.2197728,
+      36.8912297
+    ],
+    "3289275204": [
+      -1.2197054,
+      36.8911862
+    ],
+    "2398720984": [
+      -1.2450058,
+      36.8672619
+    ],
+    "2398721014": [
+      -1.2446125,
+      36.8668417
+    ],
+    "2398720976": [
+      -1.2450626,
+      36.8672022
+    ],
+    "2398720980": [
+      -1.2446714,
+      36.8667802
+    ],
+    "9852709935": [
+      -1.2457558,
+      36.8685067
+    ],
+    "9852709934": [
+      -1.2458489,
+      36.868401
+    ],
+    "9852709933": [
+      -1.2456325,
+      36.8681958
+    ],
+    "9852709932": [
+      -1.2454613,
+      36.868187
+    ],
+    "9852709931": [
+      -1.2452109,
+      36.8682965
+    ],
+    "9852709930": [
+      -1.2452751,
+      36.8684148
+    ],
+    "9852709929": [
+      -1.2454789,
+      36.8683267
+    ],
+    "9852709928": [
+      -1.245567,
+      36.8683191
+    ],
+    "2543453996": [
+      -1.2189199,
+      36.892424
+    ],
+    "3283729089": [
+      -1.2192508,
+      36.8920472
+    ],
+    "5031308630": [
+      -1.219402,
+      36.8918882
+    ],
+    "5031308631": [
+      -1.2194357,
+      36.8918609
+    ],
+    "5031308628": [
+      -1.2199524,
+      36.8912971
+    ],
+    "5031308627": [
+      -1.2200746,
+      36.8911591
+    ],
+    "5031308626": [
+      -1.2202257,
+      36.8910237
+    ],
+    "3283729097": [
+      -1.2204488,
+      36.890823
+    ]
+  },
+  "roads": [
+    {
+      "sourceId": "way/321619713",
+      "version": 6,
+      "timestamp": "2023-02-17T22:05:50Z",
+      "sourceUrl": "https://www.openstreetmap.org/api/0.6/way/321619713/full.json",
+      "area": "roysambu",
+      "role": "upper",
+      "tags": {
+        "bridge": "yes",
+        "highway": "trunk",
+        "layer": "1",
+        "name": "Thika Road",
+        "oneway": "yes",
+        "ref": "A2",
+        "surface": "asphalt"
+      },
+      "nodes": [
+        30987838,
+        6359917945,
+        3283729086,
+        6359917946,
+        3283729085,
+        30987830
+      ]
+    },
+    {
+      "sourceId": "way/321619718",
+      "version": 8,
+      "timestamp": "2023-02-17T22:05:34Z",
+      "sourceUrl": "https://www.openstreetmap.org/api/0.6/way/321619718/full.json",
+      "area": "roysambu",
+      "role": "upper",
+      "tags": {
+        "bridge": "yes",
+        "highway": "trunk",
+        "layer": "1",
+        "name": "Thika Road",
+        "oneway": "yes",
+        "ref": "A2",
+        "surface": "asphalt",
+        "maxspeed": "50"
+      },
+      "nodes": [
+        268565049,
+        6249532103,
+        6359917947,
+        3283729087,
+        6359917948,
+        3283729088,
+        268565552
+      ]
+    },
+    {
+      "sourceId": "way/1107841614",
+      "version": 3,
+      "timestamp": "2023-04-18T11:01:09Z",
+      "sourceUrl": "https://www.openstreetmap.org/api/0.6/way/1107841614/full.json",
+      "area": "roysambu",
+      "role": "lower",
+      "tags": {
+        "highway": "secondary",
+        "junction": "roundabout",
+        "name": "Roysambu Roundabout",
+        "oneway": "yes"
+      },
+      "nodes": [
+        3289275206,
+        3289275205,
+        3283729080,
+        3283729071,
+        3283729079,
+        4310352974,
+        3285294268,
+        3283729078,
+        6168178223
+      ]
+    },
+    {
+      "sourceId": "way/1107852203",
+      "version": 2,
+      "timestamp": "2023-04-18T11:01:09Z",
+      "sourceUrl": "https://www.openstreetmap.org/api/0.6/way/1107852203/full.json",
+      "area": "roysambu",
+      "role": "lower",
+      "tags": {
+        "highway": "secondary",
+        "junction": "roundabout",
+        "name": "Roysambu Roundabout",
+        "oneway": "yes"
+      },
+      "nodes": [
+        6168178223,
+        3283729077,
+        3283729076,
+        3283729075,
+        3289275203,
+        3283729070
+      ]
+    },
+    {
+      "sourceId": "way/321619704",
+      "version": 15,
+      "timestamp": "2025-06-21T15:55:30Z",
+      "sourceUrl": "https://www.openstreetmap.org/api/0.6/way/321619704/full.json",
+      "area": "roysambu",
+      "role": "lower",
+      "tags": {
+        "highway": "secondary",
+        "junction": "roundabout",
+        "name": "Roysambu Roundabout",
+        "oneway": "yes"
+      },
+      "nodes": [
+        3283729070,
+        5031308621
+      ]
+    },
+    {
+      "sourceId": "way/1108002398",
+      "version": 2,
+      "timestamp": "2023-04-18T11:01:09Z",
+      "sourceUrl": "https://www.openstreetmap.org/api/0.6/way/1108002398/full.json",
+      "area": "roysambu",
+      "role": "lower",
+      "tags": {
+        "highway": "secondary",
+        "junction": "roundabout",
+        "name": "Roysambu Roundabout",
+        "oneway": "yes"
+      },
+      "nodes": [
+        5031308621,
+        3283729068,
+        3283729067,
+        3283729084,
+        3283729083,
+        5031308020,
+        3283729082
+      ]
+    },
+    {
+      "sourceId": "way/1107852204",
+      "version": 2,
+      "timestamp": "2023-04-18T11:01:09Z",
+      "sourceUrl": "https://www.openstreetmap.org/api/0.6/way/1107852204/full.json",
+      "area": "roysambu",
+      "role": "lower",
+      "tags": {
+        "highway": "secondary",
+        "junction": "roundabout",
+        "name": "Roysambu Roundabout",
+        "oneway": "yes"
+      },
+      "nodes": [
+        3283729082,
+        3283729074,
+        3283729073,
+        3289275204,
+        3289275206
+      ]
+    },
+    {
+      "sourceId": "way/231502117",
+      "version": 10,
+      "timestamp": "2024-07-29T06:47:11Z",
+      "sourceUrl": "https://www.openstreetmap.org/api/0.6/way/231502117/full.json",
+      "area": "allsops",
+      "role": "upper",
+      "tags": {
+        "bridge": "yes",
+        "highway": "primary",
+        "lanes": "2",
+        "layer": "1",
+        "name": "Outer Ring Road",
+        "oneway": "yes",
+        "surface": "asphalt"
+      },
+      "nodes": [
+        2398720984,
+        2398721014
+      ]
+    },
+    {
+      "sourceId": "way/231502134",
+      "version": 9,
+      "timestamp": "2024-06-26T18:22:26Z",
+      "sourceUrl": "https://www.openstreetmap.org/api/0.6/way/231502134/full.json",
+      "area": "allsops",
+      "role": "upper",
+      "tags": {
+        "bridge": "yes",
+        "highway": "primary",
+        "lanes": "2",
+        "layer": "1",
+        "name": "Outer Ring Road",
+        "oneway": "yes",
+        "surface": "asphalt"
+      },
+      "nodes": [
+        2398720976,
+        2398720980
+      ]
+    },
+    {
+      "sourceId": "way/321619707",
+      "version": 7,
+      "timestamp": "2023-02-17T22:06:05Z",
+      "sourceUrl": "https://www.openstreetmap.org/api/0.6/way/321619707/full.json",
+      "area": "roysambu",
+      "role": "lower-approach",
+      "tags": {
+        "highway": "trunk_link",
+        "name": "Thika Road",
+        "oneway": "yes",
+        "surface": "asphalt"
+      },
+      "nodes": [
+        2543453996,
+        3283729089,
+        5031308630,
+        5031308631,
+        3283729070
+      ]
+    },
+    {
+      "sourceId": "way/321619710",
+      "version": 7,
+      "timestamp": "2023-02-17T22:05:18Z",
+      "sourceUrl": "https://www.openstreetmap.org/api/0.6/way/321619710/full.json",
+      "area": "roysambu",
+      "role": "lower-approach",
+      "tags": {
+        "highway": "trunk_link",
+        "name": "Thika Road",
+        "oneway": "yes",
+        "surface": "asphalt"
+      },
+      "nodes": [
+        3283729082,
+        5031308628,
+        5031308627,
+        5031308626,
+        3283729097
+      ]
+    }
+  ],
+  "buildings": [
+    {
+      "sourceId": "way/1074137089",
+      "version": 1,
+      "timestamp": "2022-06-28T08:26:55Z",
+      "sourceUrl": "https://www.openstreetmap.org/api/0.6/way/1074137089/full.json",
+      "area": "allsops",
+      "tags": {
+        "building": "yes"
+      },
+      "nodes": [
+        9852709935,
+        9852709934,
+        9852709933,
+        9852709932,
+        9852709931,
+        9852709930,
+        9852709929,
+        9852709928,
+        9852709935
+      ]
+    }
+  ],
+  "estimates": {
+    "upperTopM": 7.2,
+    "lowerTopM": 0.2,
+    "deckThicknessM": 0.65,
+    "roysambuWidthM": 8.5,
+    "allsopsWidthM": 7,
+    "roundaboutWidthM": 6,
+    "parapetHeightM": 0.8,
+    "buildingHeightM": 6.4
+  },
+  "policy": "Mapped horizontal alignments / source bridge-layer tags; estimated metre heights, widths, parapets and paint. No surveyed clearances, foundation locations, turn permissions, driving joins or certified current reconstruction. Roysambu width is a bounded display estimate; no internal lane count/paint is assigned to these untagged pieces. Allsops existing tagged two-lane spans do not identify the later additional flyover. Footbridge diagram is unplaced and is not the actual walkway/stair plan.",
+  "nearbyBuildingIds": [
+    "way/1318774682",
+    "way/1318780935",
+    "way/1318784849"
+  ],
+  "footbridge": {
+    "id": "allsops-walkover-study",
+    "mapPlacement": false,
+    "status": "UNPLACED SCHEMATIC \u2014 documented Allsops pedestrian crossing; complete matched spans, steps and ramps not acquired. This generic steel-truss/steps explainer is NOT its measured layout, site location or accessibility design.",
+    "displayPoint": [
+      -35000,
+      -35000
+    ]
+  }
+}

@@ -1666,3 +1666,24 @@ infill around the Mombasa landmarks, complete Thika-side local streets, vertical
 interchange engineering and the next iconic landmark reconstructions remain
 incomplete. No vehicle, manufacturing system, global lighting or driving graph
 was changed.
+
+## 16. Batch 12 — JKIA / National Park / CBD / Thika references and weather
+
+The next construction and documentation ledger is now maintained separately in
+[`nairobi_landscape_and_weather.md`](nairobi_landscape_and_weather.md), covering
+source-backed park/runway/street geometry, five explicitly artistic area-reference
+models, unresolved Thika river/flyover geometry, a detached streetscape engineering
+kit and the shared stochastic weather presentation. Approved Sameer is unchanged.
+See that ledger for batch-12 source hashes, research, limitations and measured
+verification; the batch-11 results above are historical, not evidence for new work.
+
+
+## 17. Batch 14 — southern roads → roundabouts → Thika Highway
+
+Continued in the requested order with 40/17/115 additional independent source road
+pieces. Previous/Next phase controls, ten detailed views and source-road selection
+are live. City Hall receives a small artistic safe inset; Haile decoration remains
+withheld at the existing Expressway display envelope. Town views show retained
+approaches, not invented town construction. See the [ongoing source, implementation,
+uncertainty and validation ledger](south_roundabouts_thika.md). Approved Sameer and
+the driving world remain unchanged; flyover engineering is still unresolved.

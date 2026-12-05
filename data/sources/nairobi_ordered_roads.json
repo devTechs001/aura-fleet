@@ -1,0 +1,301 @@
+{
+  "schemaVersion": 1,
+  "researchedDate": "2026-12-04",
+  "policy": "Ordered visual construction pass: south, roundabouts, Thika Highway. Retain complete supplied road pieces separately, not inferred joins or vertical interchange profiles. Historical lossy mirror, widths/elevations/landscaping artistic. Existing approved buildings and source footprints are never moved. Source-node roundabout cycles certify only a closed line, not island boundaries, legal turns or a current junction survey.",
+  "sourceManifest": "kenya_major_roads_mirror.json",
+  "detailedSource": {
+    "filename": "0c43344187533c4d2df5b00164fede63d596ac0d.json",
+    "apiUrl": "https://api.github.com/repos/Denzy7/HKNA_VFR_Landmarks/contents/source/osm/cache/0c43344187533c4d2df5b00164fede63d596ac0d.json?ref=a4118f4ebb3ff061e011ab027be257d0e521316c",
+    "url": "https://github.com/Denzy7/HKNA_VFR_Landmarks/blob/a4118f4ebb3ff061e011ab027be257d0e521316c/source/osm/cache/0c43344187533c4d2df5b00164fede63d596ac0d.json",
+    "sha256": "8f582720769987dfc83a85758687c1415809d9737e32caf2bb012d9cb8dc6628",
+    "alignmentWayIds": [
+      1053752439,
+      1062953400
+    ]
+  },
+  "phases": [
+    {
+      "id": "southern-pass",
+      "name": "1 \u00b7 Southern corridor / Langata \u2192 Magadi / Southern Bypass",
+      "bounds": [
+        36.65,
+        36.94,
+        -1.43,
+        -1.3
+      ],
+      "wayIds": [
+        26842796,
+        87654402,
+        295905515,
+        295905516,
+        312906755,
+        336026407,
+        337517576,
+        345260060,
+        361360703,
+        655547452,
+        658273332,
+        658273333,
+        658273334,
+        678314942,
+        679968811,
+        679968812,
+        679968813,
+        901196124,
+        901196125,
+        901196126,
+        901196127,
+        987182373,
+        1063322695,
+        1117239318,
+        1117239319,
+        1117239320,
+        1117239321,
+        1119014746,
+        1119014747,
+        1120652254,
+        1120652255,
+        1120652962,
+        1153496873,
+        1153496874,
+        1302597994,
+        1378260725,
+        1378260726,
+        1378260727,
+        1378260728,
+        1532569383
+      ]
+    },
+    {
+      "id": "roundabout-pass",
+      "name": "2 \u00b7 Roundabouts / retained circulating pieces",
+      "bounds": [
+        36.82,
+        37.14,
+        -1.29,
+        -1.0
+      ],
+      "wayIds": [
+        24027540,
+        231493252,
+        332240216,
+        332240217,
+        332240219,
+        1090568039,
+        1106112786,
+        1106112787,
+        1107993202,
+        1110385742,
+        1110385743,
+        1112389282,
+        1112389283,
+        1153349814,
+        1153361121,
+        1153364130,
+        1153488286
+      ]
+    },
+    {
+      "id": "thika-highway-pass",
+      "name": "3 \u00b7 Thika Highway / Ruiru \u2192 Juja \u2192 Thika approaches",
+      "bounds": [
+        36.82,
+        37.14,
+        -1.29,
+        -1.0
+      ],
+      "wayIds": [
+        33174300,
+        97676906,
+        97676908,
+        97677237,
+        97684961,
+        97684962,
+        97694537,
+        97694540,
+        97694543,
+        97815362,
+        97815364,
+        97815365,
+        97815367,
+        97815369,
+        97816393,
+        97988621,
+        97988623,
+        169041727,
+        184369593,
+        184369594,
+        184369602,
+        184369603,
+        184369604,
+        184369605,
+        184369607,
+        184369608,
+        231491309,
+        231493242,
+        231493246,
+        231493250,
+        231493253,
+        231493764,
+        231498618,
+        231498620,
+        231498626,
+        231498629,
+        233060431,
+        233060433,
+        247463068,
+        247463073,
+        247463752,
+        247463758,
+        288107279,
+        288107280,
+        331282323,
+        363390233,
+        363390234,
+        363390237,
+        363390667,
+        363390668,
+        363390669,
+        363390670,
+        472115182,
+        472115183,
+        472115184,
+        472115185,
+        472115188,
+        472115189,
+        472115190,
+        472115191,
+        472115193,
+        472115196,
+        472115249,
+        658559800,
+        658559801,
+        658559802,
+        658559803,
+        658559804,
+        658559811,
+        658559812,
+        658559813,
+        658559814,
+        668882373,
+        668882374,
+        668882375,
+        668882376,
+        675000890,
+        675000891,
+        675000892,
+        675000893,
+        677824345,
+        679508074,
+        679508076,
+        703255547,
+        703255548,
+        703255549,
+        703255550,
+        1068652365,
+        1107851123,
+        1107994000,
+        1110392512,
+        1110392513,
+        1110392514,
+        1110392515,
+        1110392516,
+        1110392517,
+        1110392518,
+        1110392519,
+        1110392520,
+        1112389284,
+        1112389285,
+        1112389286,
+        1112389287,
+        1112389288,
+        1112389289,
+        1112495259,
+        1152269883,
+        1152269884,
+        1152269885,
+        1152269886,
+        1158803028,
+        1302587336,
+        1378583021,
+        1378583022,
+        1378583023
+      ]
+    }
+  ],
+  "roundabouts": [
+    {
+      "id": "round-city-hall",
+      "name": "City Hall Way \u00b7 closed source roundabout",
+      "wayIds": [
+        4741907
+      ]
+    },
+    {
+      "id": "round-haile",
+      "name": "Haile Selassie \u00b7 source-node closed cycle",
+      "wayIds": [
+        1115311194,
+        1302579122,
+        1302586859,
+        1302588073,
+        1302588074,
+        1302594570
+      ]
+    }
+  ],
+  "reviewRoundabouts": [
+    {
+      "id": "round-bunyala",
+      "sourceName": "Bunyala Roundabout",
+      "name": "Bunyala \u00b7 retained source pieces / island unverified"
+    },
+    {
+      "id": "round-nyayo",
+      "sourceName": "Nyayo Stadium Roundabout",
+      "name": "Nyayo \u00b7 retained source pieces / island unverified"
+    },
+    {
+      "id": "round-globe",
+      "sourceName": "Globe Roundabout",
+      "name": "Globe \u00b7 retained source pieces / island unverified"
+    },
+    {
+      "id": "round-ruiru",
+      "sourceName": "Ruiru Bypass Roundabout",
+      "name": "Ruiru Bypass \u00b7 retained source pieces / island unverified"
+    }
+  ],
+  "places": [
+    {
+      "id": "south-rongai-approach",
+      "sourceId": "node/44931662",
+      "name": "Ongata Rongai",
+      "phase": "southern-pass"
+    },
+    {
+      "id": "highway-ruiru",
+      "sourceId": "node/1847281563",
+      "name": "Ruiru",
+      "phase": "thika-highway-pass"
+    },
+    {
+      "id": "highway-juja",
+      "sourceId": "node/6346928877",
+      "name": "Juja",
+      "phase": "thika-highway-pass"
+    },
+    {
+      "id": "highway-thika",
+      "sourceId": "node/1141424596",
+      "name": "Thika",
+      "phase": "thika-highway-pass"
+    }
+  ],
+  "pending": [
+    "Actual island/kerb surveys, traffic controls and legal roundabout turns",
+    "Current Thika Highway vertical ramp, bridge and flyover profiles",
+    "Southern Bypass and Langata local street/access gaps",
+    "Town cameras are map references, not complete town reconstruction or a continuous drivable route"
+  ]
+}

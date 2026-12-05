@@ -96,11 +96,18 @@ def prepare_cities(root=ROOT, *, offline=False, env=None, run=subprocess.run,
     command([sys.executable,'tools/build_city_network.py'])
     # Separate source study; uses two already-verified landmark inputs, never the drive graph.
     command([sys.executable,'tools/build_nairobi_south_study.py'])
-    missing=not (root/'data/raw/major_roads/roads_major.geojson').exists()
+    missing=any(not (root/'data/raw/major_roads'/name).exists() for name in ('roads_major.geojson','protected_areas.geojson','settlements.geojson'))
     if missing and offline:raise ValueError('Pinned approach context missing in offline mode; run preview once online.')
     command([sys.executable,'tools/build_nairobi_approaches.py']+(['--fetch'] if missing else []))
     command([sys.executable,'tools/build_nairobi_corridor.py'])
     command([sys.executable,'tools/build_nairobi_cbd_stages.py'])
+    missing=not (root/'data/raw/nairobi-expansion/runways.csv').exists()
+    if missing and offline:raise ValueError('Pinned JKIA runway input missing in offline mode; run preview once online.')
+    command([sys.executable,'tools/build_nairobi_landscape.py']+(['--fetch'] if missing else []))
+    missing=not (root/'data/raw/thika/waterways.geojson').exists()
+    if missing and offline:raise ValueError('Pinned Thika waterway input missing in offline mode; run preview once online.')
+    command([sys.executable,'tools/build_thika_side.py']+(['--fetch'] if missing else []))
+    command([sys.executable,'tools/build_ordered_roads.py'])
 
 
 def main(argv=None):

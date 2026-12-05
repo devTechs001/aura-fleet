@@ -1592,12 +1592,53 @@ void handle(int fd, const std::string& req) {
     } else if (route == "/terrain-nature.js") {
         payload = readFileOr("tools/terrain_nature.js", "");
         type = "application/javascript";
+    } else if (route == "/natural-weather.js") {
+        payload = readFileOr("tools/natural_weather.js", "");
+        type = "application/javascript";
     } else if (route == "/ambient-life.js") {
         payload = readFileOr("tools/ambient_life.js", "");
         type = "application/javascript";
     } else if (route == "/south-corridor") {
         payload = readFileOr("tools/south_corridor.html", "");
         type = "text/html; charset=utf-8";
+    } else if (route == "/ordered-roads.js") {
+        payload = readFileOr("tools/ordered_roads.js", ""); type = "application/javascript";
+    } else if (route == "/ordered-roads.json") {
+        payload = readFileOr("data/generated/nairobi-ordered-roads.json", "{}"); type = "application/json";
+    } else if (route == "/ordered-roads-research") {
+        payload = readFileOr("docs/research/south_roundabouts_thika.md", "Research unavailable"); type = "text/plain; charset=utf-8";
+    } else if (route == "/thika-side.js") {
+        payload = readFileOr("tools/thika_side.js", ""); type = "application/javascript";
+    } else if (route == "/thika-side.json") {
+        payload = readFileOr("data/generated/nairobi-thika-side.json", "{}"); type = "application/json";
+    } else if (route == "/thika-junctions.js") {
+        payload = readFileOr("tools/thika_junctions.js", ""); type = "application/javascript";
+    } else if (route == "/thika-junctions.json") {
+        payload = readFileOr("data/sources/thika_junction_levels.json", "{}"); type = "application/json";
+    } else if (route == "/thika-junction-research") {
+        payload = readFileOr("docs/research/roysambu_allsops_levels.md", "Research unavailable"); type = "text/plain; charset=utf-8";
+    } else if (route == "/thika-concepts.js") {
+        payload = readFileOr("tools/thika_concepts.js", ""); type = "application/javascript";
+    } else if (route == "/thika-concepts.json") {
+        payload = readFileOr("data/sources/thika_concept_spaces.json", "{}"); type = "application/json";
+    } else if (route == "/thika-concept-research") {
+        payload = readFileOr("docs/research/thika_research_and_invention.md", "Research unavailable"); type = "text/plain; charset=utf-8";
+    } else if (route == "/thika-enhancement.js") {
+        payload = readFileOr("tools/thika_enhancement.js", ""); type = "application/javascript";
+    } else if (route == "/thika-enhancement.json") {
+        payload = readFileOr("data/sources/thika_enhancement_pilot.json", "{}"); type = "application/json";
+    } else if (route == "/thika-enhancement-research") {
+        payload = readFileOr("docs/research/thika_enhancement_pilot.md", "Research unavailable"); type = "text/plain; charset=utf-8";
+    } else if (route == "/thika-accuracy-research") {
+        payload = readFileOr("docs/research/thika_superhighway_exact_reconstruction.md", "Research unavailable"); type = "text/plain; charset=utf-8";
+    } else if (route == "/thika-research") {
+        payload = readFileOr("docs/research/thika_side_construction.md", "Research unavailable"); type = "text/plain; charset=utf-8";
+    } else if (route == "/corridor-landscape.js") {
+        payload = readFileOr("tools/corridor_landscape.js", ""); type = "application/javascript";
+    } else if (route == "/landscape-research") {
+        payload = readFileOr("docs/research/nairobi_landscape_and_weather.md", "Research unavailable"); type = "text/plain; charset=utf-8";
+    } else if (route == "/landscape-expansion.json") {
+        payload = readFileOr("data/generated/nairobi-landscape-expansion.json", "{}"); type = "application/json";
     } else if (route == "/corridor-neighborhoods.js") {
         payload = readFileOr("tools/corridor_neighborhoods.js", "");
         type = "application/javascript; charset=utf-8";

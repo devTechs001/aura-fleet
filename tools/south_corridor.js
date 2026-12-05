@@ -5,6 +5,12 @@
  const D=typeof module!=='undefined'&&module.exports?require('./corridor_district.js'):root.AuraCorridorDistrict;
  const B=typeof module!=='undefined'&&module.exports?require('./corridor_bulk.js'):root.AuraCorridorBulk;
  const H=typeof module!=='undefined'&&module.exports?require('./corridor_neighborhoods.js'):root.AuraCorridorNeighborhoods;
+ const J=typeof module!=='undefined'&&module.exports?require('./thika_junctions.js'):root.AuraThikaJunctions;
+ const C=typeof module!=='undefined'&&module.exports?require('./thika_concepts.js'):root.AuraThikaConcepts;
+ const E=typeof module!=='undefined'&&module.exports?require('./thika_enhancement.js'):root.AuraThikaEnhancement;
+ const O=typeof module!=='undefined'&&module.exports?require('./ordered_roads.js'):root.AuraOrderedRoads;
+ const K=typeof module!=='undefined'&&module.exports?require('./thika_side.js'):root.AuraThikaSide;
+ const L=typeof module!=='undefined'&&module.exports?require('./corridor_landscape.js'):root.AuraCorridorLandscape;
  const F=typeof module!=='undefined'&&module.exports?require('./corridor_frontage.js'):root.AuraCorridorFrontage;
  const P=typeof module!=='undefined'&&module.exports?require('./source_building_mesh.js'):root.AuraSourceBuildingMesh;
  function ribbon(points,width,offset=0){
@@ -27,12 +33,12 @@
    topM:elevated?8:.12,shoulderM:.5,edgePaintM:.10,sourceWidthM:null,sourceElevationM:null,
    status:'Game-scale construction defaults on retained map alignment; source width, grade, lane count and junction connectivity unknown'};
  }
- function create(T,data,{cbd=null}={}){
+ function create(T,data,{cbd=null,expansion=null,thika=null,ordered=null,pilot=null,concepts=null,junctions=null}={}){
   if(data?.schemaVersion!==1||data.mapPlacement!==false||data.navigationReady!==false||data.collision!==false||!data.stadium||!data.roads?.length||data.roads.length>80||!data.buildings?.length||data.buildings.length>128||data.anchors?.length!==3)throw Error('Invalid isolated corridor');
   if(cbd&&(cbd.schemaVersion!==1||JSON.stringify(cbd.frame)!==JSON.stringify(data.frame)||cbd.mapPlacement!==false||cbd.navigationReady!==false||cbd.collision!==false||cbd.roads?.length>200||(cbd.alignments?.length||0)>2||cbd.buildings?.length>160||cbd.stages?.length!==3||cbd.junctions?.length!==3))throw Error('Invalid CBD evidence');
   const group=new T.Group(),layers={},materials=new Set(),textures=new Set(),batches=new Map(),targets={},inventory={groundRoads:0,elevatedRoads:0,sourceBuildings:0,referenceLandmarks:3};
   group.userData={mapPlacement:false,collision:false,navigationReady:false,appearance:'source-plan-plus-explicit-artistic-dimensions'};
-  for(const key of ['ground','expressway','buildings','stadium','references','sameerDetails','district','districtMarkers','bulkRoads','bulkSurfaces','bulkBuildings','bulkReferences','bulkLabels','upperHillBuildings','upperHillRoads','thikaBuildings','thikaRoads','neighborhoodLabels','airtelSurfaces','airtelRoutes','labels','landscape','cbdRoads','cbdBuildings','markers']){layers[key]=new T.Group();layers[key].name=key;group.add(layers[key]);}
+  for(const key of ['junctionUpper','junctionLower','junctionBuildings','junctionLabels','junctionWalkover','thikaConcept','thikaConceptLabels','thikaPilot','thikaPilotLabels','thikaPilotConflicts','thikaPilotInspection','orderedSouth','orderedRoundaboutRoads','orderedHighway','orderedDecor','orderedLabels','thikaWater','thikaBanks','thikaWaterEvidence','thikaStudyLabels','kasaraniStadium','expansionRoads','parkBoundary','parkNature','jkiaRunway','expansionReferences','expansionLabels','streetscapeKit','ground','expressway','buildings','stadium','references','sameerDetails','district','districtMarkers','bulkRoads','bulkSurfaces','bulkBuildings','bulkReferences','bulkLabels','upperHillBuildings','upperHillRoads','thikaBuildings','thikaRoads','neighborhoodLabels','airtelSurfaces','airtelRoutes','labels','landscape','cbdRoads','cbdBuildings','markers']){layers[key]=new T.Group();layers[key].name=key;group.add(layers[key]);}
   const remember=m=>{materials.add(m);return m;},mat=(color,roughness=.85)=>remember(N.linearMaterial(new T.MeshStandardMaterial({color,roughness,metalness:roughness<.5?.18:0})));
   const concrete=remember(N.streetMaterial(T)),asphalt=mat('#282f2f'),paint=mat('#d9d3b5'),metal=mat('#56676a',.45),leaf=mat('#596f47'),bark=mat('#695d47'),red=mat('#a73435'),roof=mat('#777d72'),earth=mat('#8b8069');
   const facades=new Map();function facade(color,style='city',storeyM=3.2){const key=color+style+storeyM.toFixed(4);if(!facades.has(key))facades.set(key,remember(N.facadeMaterial(T,{color,style,storeyM})));return facades.get(key);}
@@ -229,6 +235,42 @@
      (group.userData.district?.audit||[]).concat(group.userData.bulk?.audit||[]).filter(a=>a.polygon).map(a=>({id:a.id,polygon:a.polygon,kind:'artistic-landmark-reference'})));
    const h=H.create(T,data.neighborhoods,{frame:data.frame,layers,roads:allRoads,keepOut,buildRoads,roadProfile,ribbon,roof,facade,tag});Object.assign(targets,h.targets);group.userData.neighborhoods=h;
    inventory.neighborhoodSourceBuildings=h.regions.reduce((n,r)=>n+r.sourceBuildings,0);inventory.neighborhoodConstructedBuildings=h.renderedBuildings.length;inventory.neighborhoodWithheldBuildings=h.audit.filter(a=>a.status==='withheld-display-conflict').length;inventory.neighborhoodConstructedRoads=neighborhoodRoads.length;
+  }
+  if(expansion){
+   const allRoads=renderRoads.concat(data.bulk?.approaches||[],data.airtelRoutes?.approaches||[],data.neighborhoods?.regions.flatMap(r=>r.approaches)||[]);
+   const keepOut=[...data.buildings,...(cbd?.buildings||[]),...(data.bulk?.buildings||[]),...(group.userData.neighborhoods?.renderedBuildings||[])].map(b=>({id:b.sourceId,polygon:b.footprint,kind:'source-building'}))
+    .concat([{id:'nyayo-stadium',polygon:data.stadium.footprint}],group.userData.sameerFrontage.assets.map(a=>({id:a.name,polygon:a.polygon})),(group.userData.district?.audit||[]).concat(group.userData.bulk?.audit||[]).filter(a=>a.polygon).map(a=>({id:a.id,polygon:a.polygon})));
+   const l=L.create(T,expansion,{frame:data.frame,layers,roads:allRoads,keepOut,buildRoads,roadProfile,ribbon,cube,tag,mat,facade,roof});Object.assign(targets,l.targets);group.userData.expansion=l;
+   inventory.expansionRoads=l.constructedRoads;inventory.expansionWithheldRoads=l.withheldRoads;inventory.expansionReferences=l.artisticReferences;inventory.parkTrees=l.treePositions.length;
+  }
+  if(thika){
+   const roads=renderRoads.concat(data.bulk?.approaches||[],data.airtelRoutes?.approaches||[],data.neighborhoods?.regions.flatMap(r=>r.approaches)||[]);
+   const keepOut=[...data.buildings,...(cbd?.buildings||[]),...(data.bulk?.buildings||[]),...(group.userData.neighborhoods?.renderedBuildings||[])].map(b=>({id:b.sourceId,polygon:b.footprint}))
+    .concat(group.userData.sameerFrontage.assets.map(a=>({id:a.name,polygon:a.polygon})),(group.userData.district?.audit||[]).concat(group.userData.bulk?.audit||[],group.userData.expansion?.audit||[]).filter(a=>a.polygon).map(a=>({id:a.id,polygon:a.polygon})));
+   const k=K.create(T,thika,{frame:data.frame,layers,roads,keepOut,ribbon,cube,tag,mat,remember});Object.assign(targets,k.targets);group.userData.thika=k;
+   inventory.thikaWaterFeatures=k.sourceFeatures;inventory.thikaCulvertFeatures=k.culvertFeatures;inventory.thikaWaterSegments=k.surfaceSegments;inventory.thikaWithheldSegments=k.withheldSegments;inventory.kasaraniConstructed=k.stadium.status==='constructed-source-outline-artistic-interior';
+  }
+  if(ordered){
+   const roads=renderRoads.concat(data.bulk?.approaches||[],data.airtelRoutes?.approaches||[],data.neighborhoods?.regions.flatMap(r=>r.approaches)||[],expansion?.cbdRoads||[],expansion?.airportRoads||[]);
+   const keepOut=[...data.buildings,...(cbd?.buildings||[]),...(data.bulk?.buildings||[]),...(group.userData.neighborhoods?.renderedBuildings||[])].map(b=>({id:b.sourceId,polygon:b.footprint}))
+    .concat([{id:'nyayo-stadium',polygon:data.stadium.footprint}],thika&&group.userData.thika?.stadium.status.startsWith('constructed')?[{id:thika.stadium.sourceId,polygon:thika.stadium.footprint}]:[],group.userData.sameerFrontage.assets.map(a=>({id:a.name,polygon:a.polygon})),(group.userData.district?.audit||[]).concat(group.userData.bulk?.audit||[],group.userData.expansion?.audit||[]).filter(a=>a.polygon).map(a=>({id:a.id,polygon:a.polygon})));
+   if(expansion){const e=ribbon(expansion.runway.points,expansion.runway.widthM+12);keepOut.push({id:'jkia-runway',polygon:[e[0],e[1],e[3],e[2]]});}
+   const o=O.create(T,ordered,{frame:data.frame,layers,roads,keepOut,buildRoads,roadProfile,ribbon,cube,tag,mat});Object.assign(targets,o.targets);group.userData.ordered=o;
+   inventory.orderedConstructedRoads=o.constructedRoads;inventory.orderedWithheldRoads=o.withheldRoads;inventory.orderedDecorations=o.decorationAudit.filter(a=>a.status==='constructed-artistic-inset').length;
+  }
+  if(pilot||concepts){
+   const roads=renderRoads.concat(data.bulk?.approaches||[],data.airtelRoutes?.approaches||[],data.neighborhoods?.regions.flatMap(r=>r.approaches)||[],expansion?.cbdRoads||[],expansion?.airportRoads||[],ordered?.phases.flatMap(p=>p.roads)||[]);
+   const keepOut=[...data.buildings,...(cbd?.buildings||[]),...(data.bulk?.buildings||[]),...(group.userData.neighborhoods?.renderedBuildings||[])].map(b=>({id:b.sourceId,polygon:b.footprint}))
+    .concat([{id:'nyayo-stadium',polygon:data.stadium.footprint}],thika?[{id:thika.stadium.sourceId,polygon:thika.stadium.footprint}]:[],group.userData.sameerFrontage.assets.map(a=>({id:a.name,polygon:a.polygon})),(group.userData.district?.audit||[]).concat(group.userData.bulk?.audit||[],group.userData.expansion?.audit||[]).filter(a=>a.polygon).map(a=>({id:a.id,polygon:a.polygon})),(group.userData.ordered?.decorationAudit||[]).filter(a=>a.status==='constructed-artistic-inset').map(a=>({id:a.id,polygon:a.polygon})));
+   if(pilot){const enhanced=E.create(T,pilot,{roads,sourceSha:data.neighborhoods?.roadSource.sha256,keepOut,layers,roadProfile,ribbon,mat,tag,remember});Object.assign(targets,enhanced.targets);group.userData.thikaPilot=enhanced;
+   inventory.thikaPilotPieces=enhanced.candidatePieces;inventory.thikaPilotPatches=enhanced.enhancedPatches;}
+   if(concepts){const conceptKeepOut=keepOut.slice();for(const water of thika?.waterways||[])for(const points of water.parts){const edges=ribbon(points,water.properties.waterway==='river'?7:4.6);for(let i=1;i<points.length;i++)conceptKeepOut.push({id:water.sourceId,polygon:[edges[i*2-2],edges[i*2-1],edges[i*2+1],edges[i*2]]});}
+   const invented=C.create(T,concepts,{roads,sourceSha:data.neighborhoods?.roadSource.sha256,keepOut:conceptKeepOut,layers,pilot:group.userData.thikaPilot,ribbon,roadProfile,cube,mat,tag});Object.assign(targets,invented.targets);group.userData.thikaConcepts=invented;inventory.thikaConceptSites=invented.constructedSites;}
+  }
+  if(junctions){
+   const roads=renderRoads.concat(data.bulk?.approaches||[],data.airtelRoutes?.approaches||[],data.neighborhoods?.regions.flatMap(r=>r.approaches)||[],expansion?.cbdRoads||[],expansion?.airportRoads||[],ordered?.phases.flatMap(p=>p.roads)||[]),nearbyBuildings=group.userData.neighborhoods?.renderedBuildings||[];
+   const keepOut=[...data.buildings,...(cbd?.buildings||[]),...(data.bulk?.buildings||[]),...nearbyBuildings].map(b=>({id:b.sourceId,polygon:b.footprint})).concat([{id:'nyayo-stadium',polygon:data.stadium.footprint}],thika?[{id:thika.stadium.sourceId,polygon:thika.stadium.footprint}]:[],group.userData.sameerFrontage.assets.map(a=>({id:a.name,polygon:a.polygon})),(group.userData.district?.audit||[]).concat(group.userData.bulk?.audit||[],group.userData.expansion?.audit||[]).filter(a=>a.polygon).map(a=>({id:a.id,polygon:a.polygon})));
+   const j=J.create(T,junctions,{frame:data.frame,group,layers,roads,keepOut,nearbyBuildings,ribbon,cube,tag,mat,facade,roof});Object.assign(targets,j.targets);group.userData.thikaJunctions=j;inventory.junctionUpperPieces=j.upperPieces;inventory.junctionLowerPieces=j.lowerPieces;
   }
   const dummy=new T.Object3D(),unit=new T.BoxGeometry(1,1,1);
   for(const batch of batches.values()){const mesh=new T.InstancedMesh(unit,batch.material,batch.items.length);batch.items.forEach((p,i)=>{dummy.position.set(p.x,p.y,p.z);dummy.rotation.set(0,p.angle,0);dummy.scale.set(p.w,p.h,p.d);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);});mesh.instanceMatrix.needsUpdate=true;mesh.frustumCulled=false;mesh.castShadow=mesh.receiveShadow=true;batch.parent.add(mesh);}

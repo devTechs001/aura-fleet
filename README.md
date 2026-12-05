@@ -499,3 +499,160 @@ python3 tools/audit_world_alignment.py data/worlds/kenya_training_loop.json
 ```
 
 [Research, diagnosed defects, geometry fixes, topology findings and limits](docs/research/grounded_world_geometry.md).
+
+### JKIA, National Park, CBD & natural weather — construction batch 12
+
+Open `/south-corridor` and use **New construction views**:
+
+- `?focus=jkia-runway` / `jkia-terminal` — source runway endpoints/database width;
+  terminal model is an **artistic area reference**, not acquired building plans.
+- `?focus=nairobi-park` / `park-edge` — full retained historical park boundary,
+  flat savanna and 240 artistic sparse tree references.
+- `?focus=civic-cbd`, `city-hall-cbd`, `river-road-cbd` — additional complete CBD
+  street pieces. **236 new road surfaces**, with **19 conflicting display widths
+  withheld** rather than moving existing buildings.
+- `gsu-candidate`, `neema-candidate`, `utalii-candidate`, `kca-candidate` — researched
+  candidate Thika-side institutions, explicitly artistic and awaiting confirmation.
+- `streetscape-kit` / `hump-kit` — **UNPLACED** decorated roundabout, true-size hump
+  examples and generic flyover/channel kit. These are not mapped Thika structures.
+
+Both `/south-corridor` and `/drive` have bounded gust-varying rain with drizzle,
+showers, heavy rain and storm intensity settings. Lightning is stochastic, opt-in
+and suppressed with reduced motion. `/drive` adds distance-delayed thunder through
+its existing gesture-started audio system; the construction study is silent.
+Motion pause/hidden-tab cancellation never changes driving rain, wetness or grip.
+
+`./tools/run_preview.sh` restores the pinned inputs, compiles the separate study
+and runs the preview; `--offline --prepare-only` verifies a previously restored
+checkout without downloads. No raw data, generated geometry or screenshots are
+committed. Current mapped river alignments, detailed Thika flyovers, full JKIA
+terminal/access plans and institution footprints remain incomplete.
+[Source ledger, implementation, uncertainty and verification](docs/research/nairobi_landscape_and_weather.md).
+
+### Thika-side construction — batch 13
+
+Batch 13 added the **Thika side** views. In `/south-corridor`, select
+**Thika corridor / river / stadium views**, or use `?focus=thika-overview`,
+`thika-gitathuru-water`, `thika-mathare-water`, `thika-ruiruaka-water`,
+`thika-karura-water` or `thika-kasarani`.
+
+This pass retains **17 dated, licensed waterway records** and Kasarani Stadium's
+outer outline. River widths/bank strips and the stadium interior remain artistic.
+Four culvert-tagged records are not exposed water; six display-conflicting strip
+segments are withheld. Four planar road/water intersections are audit cameras,
+not fabricated bridges. Candidate institution references remain provisional;
+current flyover profiles and building footprints are still needed. Sameer and the
+driving world are unchanged.
+[Thika source, construction and verification ledger](docs/research/thika_side_construction.md).
+
+
+### Southern roads → roundabouts → Thika Highway — batch 14
+
+The live construction root opens **Southern corridor**. Use **Next phase** to
+review roundabouts and then Thika Highway; Previous phase returns in reverse order.
+The phase selector, **172 road-piece** selector and ten roundabout/town-approach
+views are independent of the earlier park, JKIA, CBD, river and stadium studies.
+`/south-corridor` still opens the approved Sameer model; direct links include
+`/?focus=southern-pass`, `round-city-hall`, `round-haile`, `thika-highway-pass`,
+`highway-ruiru`, `highway-juja` and `highway-thika`.
+
+Added **40 southern**, **17 circulating roundabout** and **115 Thika Highway**
+source road pieces, without guessed connections. City Hall has a small explicitly
+artistic planted inset; Haile decoration is withheld at a known display conflict.
+Town cameras inspect retained approaches near exact town reference points—not
+complete town construction. Five new layers control surfaces, inset and labels.
+All road widths and grades remain visual defaults, not verified engineering or a
+continuous drivable route. Sameer and driving-world data remain unchanged.
+
+Validation: **274 Python tests**, **38 JavaScript test files**, **2/2 native CTest**,
+offline source recompilation, and Chromium batches **12/13/14** pass.
+[Ordered construction, source evidence, uncertainties and verification](docs/research/south_roundabouts_thika.md).
+
+
+### Thika Superhighway — exactness research
+
+The present Thika scenery is **not an exact as-existing reconstruction**. The
+[dated accuracy brief](docs/research/thika_superhighway_exact_reconstruction.md)
+compares the AfDB completion report, original ESIA and later corridor reporting.
+It records section-dependent lane counts, separate service/slip roads, revised
+Pangani/Muthaiga structures, later works, source conflicts and missing measurements.
+It does not render proposed infrastructure as already built.
+
+Run `python3 tools/audit_thika_reconstruction.py` for the SHA-verified, offline
+inventory: 142 selected named source pieces, with **no retained lane-width,
+lane-count, one-way or bridge/layer tags**. Its line-length sum is not corridor
+length or proof of connectivity. The audit changes no geometry; generated output
+remains ignored. The brief is also linked in the preview at `/thika-accuracy-research`.
+
+
+### Thika findings → enhancement pilot — batch 15
+
+Use **Open Thika lane pilot** in the live preview or
+`/?focus=thika-pilot-four` / `/?focus=thika-pilot-three`.
+Four existing Thika road pieces now receive reversible four-/three-lane profiles,
+estimated shoulders and dashed lane markings. **321** clear display patches are
+enhanced; **58** conflicting patches keep their baseline surfaces. Original source
+lines, existing assets, approved Sameer and driving-world data remain unchanged.
+
+Widths and road-role selections remain explicitly **estimated/provisional**.
+The other 138 named pieces are role-unresolved, not automatically service roads;
+no new service road or generic flyover is invented. Six pilot views, two layers
+and the multi-level junction work list expose what changed and what is pending.
+**281 Python tests, 39 JavaScript test files, 2/2 CTest and Chromium batches
+13/14/15 pass.** [Implementation choices and verification ledger](docs/research/thika_enhancement_pilot.md).
+
+
+### Thika continuation & patch inspector — batch 16
+
+Expanded the provisional lane pilot to **ten existing pieces across five sections**,
+adding KU-side, Ruiru southern and Juja southern approach views. Cumulative display
+results: **833 enhanced patches / 120 left unchanged at conflicts**. Widths and
+roles remain estimated; no service-road network or flyover profile is invented.
+
+Choose **Open Thika lane pilot → Next Thika section**, or use
+`/?focus=thika-pilot-ku`, `thika-pilot-ruiru` or `thika-pilot-juja`.
+The new **Patch clearance inspector** filters enhanced/unchanged patches, explains
+conflicts, supports Previous/Next/reset/direct links, and shows optional nonphysical
+cyan/orange evidence outlines. Source-piece stations are **not highway chainage**.
+Approved Sameer, source geometry and driving data remain unchanged.
+
+Validation: **281 Python tests, 39 JavaScript test files, 2/2 CTest and Chromium
+batches 14/15/16 PASS**. [Current implementation and progress ledger](docs/research/thika_enhancement_pilot.md#batch-16--continuation-completed).
+
+
+### Thika research & invented roadside spaces — batch 17
+
+Added two **explicitly fictional** design spaces: a mobility garden with a static
+bus display, and a shaded rest pocket. Both include authored pedestrian/cycle
+strips, seating, planting, solar canopies and visual night luminaires. Research
+informs themes only; these are **not as-built facilities or approved sites**.
+
+Open `/?focus=thika-concept-hub` or `/?focus=thika-concept-green`, or use the new
+**Batch 17 · fictional design laboratory** selector. Separate geometry/label
+switches keep fiction independent from source-backed construction. Whole-site
+known-envelope checks support fallback/withholding; they do not certify vacant
+land or safety. No road connectors or driving-world changes were introduced.
+Approved Sameer and the existing **833 enhanced / 120 withheld** pilot remain.
+
+Validation: **281 Python tests, 40 JavaScript test files, 2/2 CTest and Chromium
+batches 17/16/13 PASS**. [Research vs invention and completed validation ledger](docs/research/thika_research_and_invention.md).
+
+
+### Roysambu / Allsops road levels & surroundings — batch 18
+
+A new **researched, estimate-labelled level study** separates the two mapped
+Roysambu upper mainway pieces from five lower roundabout pieces and two acquired
+approach links. Allsops adds two bridge-tagged Outer Ring spans above the retained
+lower-road context, plus one unnamed source-plan building and inspection views
+for three existing nearby buildings. Heights/widths remain visual estimates;
+Roysambu has no inferred internal lane count. Four superseded flat road copies
+are reversibly suppressed while the study is on.
+
+Use **Batch 18 · researched level study**, or `/?focus=roysambu-levels` and
+`/?focus=allsops-levels`. The Allsops pedestrian crossing has only a separate
+**UNPLACED generic explainer**, not its actual acquired walkway/stair plan. The
+later additional Allsops road flyover and measured ramps/profiles remain pending.
+Source geometry, approved Sameer, pilot, fictional concepts and driving data remain.
+
+Validation: **281 Python tests, 41 JavaScript test files, 2/2 CTest and Chromium
+batches 18/17/16 PASS**. [Evidence, partial-reconstruction scope and construction ledger](docs/research/roysambu_allsops_levels.md).
