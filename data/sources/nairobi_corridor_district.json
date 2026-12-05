@@ -1,0 +1,72 @@
+{
+  "schemaVersion": 1,
+  "purpose": "Research-led reference scenery and area markers only; not source building plans, surveyed entrances, toll lane geometry or a driving graph.",
+  "references": [
+    {
+      "id": "nextgen",
+      "name": "NextGen Mall · reference model",
+      "kind": "mall",
+      "lat": -1.32389,
+      "lon": 36.84365,
+      "positionStatus": "Approximate OSM-derived building representative point, not acquired footprint; directory points differ by about 50 m",
+      "positionUrl": "https://mapcarta.com/W456321428",
+      "identityUrl": "https://nation.africa/kenya/counties/nairobi/nextgen-mall-developers-owners-entangled-in-row-69276",
+      "appearanceUrl": "https://www.kenyans.co.ke/news/66700-section-nextgen-mall-along-mombasa-road-put-auction",
+      "modelStatus": "Authored rounded glass frontage, cream columns and red horizontal bands; 88 by 60 m envelope and 27 m height are artistic; eight visible reference storeys, not a surveyed floor count"
+    },
+    {
+      "id": "lab-allied",
+      "name": "Laboratory & Allied · opposite Sameer",
+      "kind": "factory",
+      "relativePosition": {"lat": -1.3316, "lon": 36.86649, "offsetEastM": -150, "offsetNorthM": 0},
+      "positionStatus": "Coarse relative reference: approximately 150 m west of the published Libra House point; not independently geolocated building corners or entrance",
+      "positionUrl": "https://mapcarta.com/W663158980",
+      "identityUrl": "https://www.laballied.com/contact",
+      "appearanceUrl": "https://irp-cdn.multiscreensite.com/4601904f/files/uploaded/Labratory%20%26%20Allied%20-%20Corporation%20Profile.pdf",
+      "modelStatus": "Company profile describes a 70 by 53 m three-floor general-production block; reference height 11 m, architecture, orientation and plant equipment are artistic; no source footprint acquired"
+    },
+    {
+      "id": "im-panari",
+      "name": "I&M Bank · Panari Centre area",
+      "kind": "area-marker",
+      "lat": -1.32867,
+      "lon": 36.85591,
+      "positionStatus": "Published Panari hotel area point, not the exact bank unit, facade or doorway",
+      "positionUrl": "https://mapcarta.com/32809016",
+      "identityUrl": "https://www.imbankgroup.com/ke/atms-branches/branches/",
+      "modelStatus": "Area marker only. The official bank directory confirms Panari Centre; no standalone I&M building is invented opposite Sameer"
+    }
+  ],
+  "tollResearch": {
+    "url": "https://www.kenyans.co.ke/news/75502-nairobi-expressway-list-all-toll-stations-and-guide-entranceexit-points",
+    "date": "2022-05-11",
+    "status": "Historical guide identifies Southern Bypass entry areas at NextGen and Airtel; no exact booth positions, lane counts, ramp curves or current turn permissions established",
+    "assemblyStatus": "Detached four-lane illustrative toll assembly in a visibly UNPLACED construction bay; neither a mapped toll plaza nor an extension of the Expressway"
+  },
+  "sameerGate": {
+    "identityBasis": "User observation: main gate near GM / Isuzu side",
+    "status": "Authored opening on the GM-facing end of the existing reference compound; gatehouse and dimensions artistic. Not a surveyed entrance or a legal highway access link",
+    "clearOpeningM": 14
+  },
+  "pending": [
+    {
+      "id": "agl",
+      "name": "AGL · Africa Global Logistics",
+      "identityStatus": "User confirmed AGR means AGL; company identity verified",
+      "url": "https://www.aglgroup.com/en/transport-logistique-afrique/kenya",
+      "placementStatus": "Exact requested Mombasa Road site unresolved. Official page lists Airport North Road; do not move that office or the Syokimau SEZ beside Sameer",
+      "point": null,
+      "footprint": null
+    },
+    {
+      "id": "logistics-park",
+      "name": "Mombasa Road Logistics Park · possible match",
+      "identityStatus": "Named project and tenant address found; match to user's logistics site remains tentative",
+      "url": "https://www.signaturelandscapes.co.ke/project/12",
+      "corroborationUrl": "https://africasafaritrips.com/contact/",
+      "placementStatus": "No verified point or site footprint acquired. No guessed warehouses placed beside Sameer",
+      "point": null,
+      "footprint": null
+    }
+  ]
+}

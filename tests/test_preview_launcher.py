@@ -53,7 +53,9 @@ class PreviewLauncherTests(unittest.TestCase):
     def test_city_index_restoration_fetches_missing_mombasa(self):
         self.inputs()
         prepare_cities(self.root, env={}, run=self.runner, nairobi_prepared=True)
-        self.assertEqual(len(self.calls),3)
+        self.assertEqual(len(self.calls),6)
+        self.assertIn('tools/build_nairobi_approaches.py',self.calls[-3])
+        self.assertIn('--fetch',self.calls[-3])
         self.assertIn('tools/acquire_mombasa_draft.py',self.calls[0])
         self.assertIn('--fetch',self.calls[0])
         self.assertIn('tools/build_city_network.py',self.calls[1])
@@ -64,10 +66,19 @@ class PreviewLauncherTests(unittest.TestCase):
             prepare_cities(self.root,offline=True,env={},run=self.runner,nairobi_prepared=True)
         self.assertEqual(self.calls,[])
         (self.root/'data/raw/mombasa-mirror.json').write_text('{}')
+        (self.root/'data/raw/major_roads').mkdir();(self.root/'data/raw/major_roads/roads_major.geojson').write_text('{}')
         prepare_cities(self.root,offline=True,env={},run=self.runner,nairobi_prepared=True)
-        self.assertEqual(len(self.calls),3)
-        self.assertIn('tools/build_nairobi_south_study.py',self.calls[-1])
+        self.assertEqual(len(self.calls),6)
+        self.assertIn('tools/build_nairobi_south_study.py',self.calls[-4])
+        self.assertNotIn('--fetch',self.calls[-2])
+        self.assertIn('tools/build_nairobi_corridor.py',self.calls[-2])
         self.assertNotIn('--fetch',self.calls[0])
+
+    def test_city_offline_requires_approach_input(self):
+        self.inputs();(self.root/'data/raw/mombasa-mirror.json').write_text('{}')
+        with self.assertRaisesRegex(ValueError,'approach context'):
+            prepare_cities(self.root,offline=True,env={},run=self.runner,nairobi_prepared=True)
+        self.assertFalse(any('--fetch' in call for call in self.calls))
 
     @patch('run_preview.shutil.which',side_effect=lambda x,**k:'/usr/bin/cmake' if x=='cmake' else None)
     def test_explicit_world_does_not_fetch_nairobi(self,_):

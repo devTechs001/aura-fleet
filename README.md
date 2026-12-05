@@ -18,6 +18,62 @@ builds the server and starts it on `0.0.0.0:8080`. Use `--offline` to prohibit
 downloads or `--prepare-only` to stop after setup. Errors are no longer hidden.
 The input-loop/vehicle lamp regressions (`stateNow` / `lampB`) are fixed.
 
+**Construction batch 08:** Sameer's earlier office/showroom reference appearance
+is restored at the user's request; the photo-reviewed redesign is no longer active.
+Approved gate, frontage and road clearance are preserved.
+`/south-corridor?focus=airtel-routes` retains **12 separate pinned horizontal road
+traces**, individual inspection and an independent layer. Unnamed lines stay
+unnamed; Parkside internal roads and exact interchange connectivity remain
+unverified. No driving topology changed.
+[Appearance decision, route research and checks](docs/research/nairobi_west_hospital_and_streetscape.md#12-batch-08--sameer-appearance-and-airtel-route-research-2026-12-04).
+
+**Construction batch 07:** `/south-corridor` adds a rounded red/cream **NextGen**
+reference, coarse **Lab & Allied** mass opposite Sameer, **I&M / Panari Centre**
+area label, and a **GM-facing Sameer reference gate**. Airtel/NextGen toll-area
+cameras are distinct from a detached **UNPLACED toll assembly**—no guessed ramps.
+AGL and the possible Mombasa Road Logistics Park match are researched but remain
+unplaced pending reliable site locations. Source plans and driving roads unchanged.
+[Evidence, assumptions and unfinished coverage](docs/research/nairobi_west_hospital_and_streetscape.md#11-batch-07--nextgen-lab--allied-panari-bank-and-gm-side-gate-2026-12-04).
+
+**Construction batch 06:** `/south-corridor` now opens **Sameer**, with road-aligned
+reference blocks clear of the rendered highway, perimeter fencing, a footpath and
+stone-filled gabion drainage edges. Frontage dimensions are explicitly artistic,
+not a surveyed site. Adds 54 pinned source plans across western/southern corridor
+surroundings and 14 CBD plans (totals: **107 corridor + 137 CBD buildings**), with
+west/south cameras and an independent Sameer-detail layer. No driving links changed.
+[Research, clearance audit and limits](docs/research/nairobi_west_hospital_and_streetscape.md#10-batch-06--sameer-clearance-frontage-and-surrounding-infill-2026-12-04).
+
+**Construction batch 05:** the same `/south-corridor` preview now includes
+**all three roundabouts** (Haile Selassie, Bunyala and Nyayo), plus **BS,
+Commercial and Odeon** area cameras. It adds 153 detailed CBD street pieces,
+123 retained building plans and the two retained northern Expressway alignments.
+Odeon/Archives plans are source-bound; unknown heights and BS terminal geometry
+remain explicit. [Source precision, stage research and controls](docs/research/nairobi_west_hospital_and_streetscape.md#9-construction-batch-05--all-three-roundabouts-bs-commercial-and-odeon).
+
+**Construction batch 04:** open `/south-corridor` for ground-road surfaces below
+and beside an illustrative Expressway, Nyayo Stadium, 53 retained source building
+plans, and Airtel/Parkside–Sameer–GM/Isuzu reference scenery. Six area cameras,
+per-building inspection, evidence-layer controls and day/dusk/night are included.
+Use `AURA_START_VIEW=south-corridor tools/run_preview.sh` to open it at `/`.
+This is **visual scenery**, not new drivable links: widths/heights, stadium
+interior and landmark reference models remain explicitly artistic.
+[Research, source geometry and limitations](docs/research/nairobi_west_hospital_and_streetscape.md#8-construction-batch-04--roads-beneath-the-expressway-nyayo-and-the-sameer-corridor).
+
+**Construction batch 03:** `/south-construction` adds a separately labelled
+Bunyala–Nyayo–Mombasa corridor study: 26 pinned, simplified source features,
+per-feature metre-station inspection, independent evidence layers and an area
+overview. Detailed Expressway geometry stays separate. This is **horizontal
+context, not new drivable streets**; hospital entrances and T-Mall approaches
+remain unresolved. [Source precision, controls and coverage](docs/research/nairobi_west_hospital_and_streetscape.md#7-construction-batch-03--source-corridor-context-and-station-inspection).
+
+**Construction batch 02:** `/south-construction` now includes six additional
+pinned context-building footprints, per-building focus/dimensions, a source-plan
+floor-plate inspection, and four display stages for a detailed illustrative steel
+assembly. Explore bearings, abutments, joints and drainage, or separate layers
+with the reversible exploded view. The sample's 232 parts use 15 shared instance
+batches. These remain **isolated studies**, not surveyed hospital/flyover models
+or new drivable roads. [Evidence, controls and limits](docs/research/nairobi_west_hospital_and_streetscape.md#6-construction-batch-02--context-massing-and-inspectable-assemblies).
+
 **Construction batch 01:** `/south-construction` now measures and builds an
 isolated hospital-area **candidate** footprint (approximately 75.0 × 18.1 m),
 shows two retained Expressway centrelines at source scale, and provides a separate

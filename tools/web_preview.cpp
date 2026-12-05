@@ -1486,8 +1486,10 @@ void handle(int fd, const std::string& req) {
         const bool citiesStart = route == "/" && startView && std::string(startView) == "cities";
         const bool regionsStart = route == "/" && startView && std::string(startView) == "regions";
         const bool roadLabStart = route == "/" && startView && std::string(startView) == "road-lab";
+        const bool corridorStart = route == "/" && startView && std::string(startView) == "south-corridor";
         const bool terrainLabStart = route == "/" && startView && std::string(startView) == "terrain-lab";
         payload = workshopStart ? readFileOr("tools/engineer_yard.html", "Workshop unavailable") :
+            corridorStart ? readFileOr("tools/south_corridor.html", "Corridor scene missing") :
             terrainLabStart ? readFileOr("tools/terrain_lab.html", "Terrain studio missing") :
             roadLabStart ? readFileOr("tools/road_lab.html", "Road material studio missing") :
             regionsStart ? readFileOr("tools/regional_explorer.html", "Regional viewer missing") :
@@ -1593,12 +1595,33 @@ void handle(int fd, const std::string& req) {
     } else if (route == "/ambient-life.js") {
         payload = readFileOr("tools/ambient_life.js", "");
         type = "application/javascript";
+    } else if (route == "/south-corridor") {
+        payload = readFileOr("tools/south_corridor.html", "");
+        type = "text/html; charset=utf-8";
+    } else if (route == "/corridor-district.js") {
+        payload = readFileOr("tools/corridor_district.js", "");
+        type = "application/javascript";
+    } else if (route == "/corridor-frontage.js") {
+        payload = readFileOr("tools/corridor_frontage.js", "");
+        type = "application/javascript";
+    } else if (route == "/south-corridor.js") {
+        payload = readFileOr("tools/south_corridor.js", "");
+        type = "application/javascript";
+    } else if (route == "/cbd-stages.json") {
+        payload = readFileOr("data/generated/nairobi-cbd-stages.json", "{}");
+        type = "application/json";
+    } else if (route == "/south-corridor.json") {
+        payload = readFileOr("data/generated/nairobi-south-corridor.json", "{}");
+        type = "application/json";
     } else if (route == "/south-construction") {
         payload = readFileOr("tools/south_construction.html", "");
         type = "text/html; charset=utf-8";
     } else if (route == "/south-construction.js") {
         payload = readFileOr("tools/south_construction.js", "");
         type = "application/javascript";
+    } else if (route == "/south-approaches.json") {
+        payload = readFileOr("data/generated/nairobi-south-approaches.json", "{}");
+        type = "application/json";
     } else if (route == "/south-construction.json") {
         payload = readFileOr("data/generated/nairobi-south-construction.json", "{}");
         type = "application/json";

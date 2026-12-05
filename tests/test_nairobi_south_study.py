@@ -17,8 +17,8 @@ class SouthStudyTests(unittest.TestCase):
         return {'osm3s':{'timestamp_osm_base':'2026-10-25T00:00:00Z'},'elements':[
             {'type':'way','id':1,'nodes':[1,2,3,4,1],'geometry':g+[g[0]],'tags':{'building':'yes','building:levels':'13'}},
             {'type':'way','id':2,'nodes':[1,2,3],'geometry':g[:3],'tags':{'bridge':'yes','name':'Test bridge'}}]}
-    def compile(self,data):
-        raw=json.dumps(data).encode();spec={'filename':'fixture.json','sha256':hashlib.sha256(raw).hexdigest(),'url':'https://example.invalid/reference','buildingWayIds':[1],'alignmentWayIds':[2]}
+    def compile(self,data,context_ids=None):
+        raw=json.dumps(data).encode();spec={'filename':'fixture.json','sha256':hashlib.sha256(raw).hexdigest(),'url':'https://example.invalid/reference','buildingWayIds':[1],'alignmentWayIds':[2],'contextBuildingWayIds':context_ids or []}
         with tempfile.TemporaryDirectory() as tmp:
             Path(tmp,'fixture.json').write_bytes(raw)
             return compile_study({'files':[spec],'attribution':'fixture','dataLicense':'fixture','policy':'isolated'},tmp)
@@ -49,6 +49,27 @@ class SouthStudyTests(unittest.TestCase):
         d=self.fixture();d['elements'][0]['tags']['building:levels']='-1';fixtures.append(d)
         for data in fixtures:
             with self.assertRaises(ValueError):self.compile(data)
+    def test_context_keeps_names_geometry_and_inference_separate(self):
+        data=self.fixture();other=copy.deepcopy(data['elements'][0]);other['id']=3;other['tags']['name']='Fixture Court'
+        other['nodes']=[11,12,13,14,11]
+        for p in other['geometry'][:-1]:p['lon']+=.001
+        data['elements'].append(other);before=copy.deepcopy(data)
+        result=self.compile(data,[3]);self.assertEqual(data,before)
+        self.assertEqual(len(result['buildings']),1);self.assertEqual(len(result['contextBuildings']),1)
+        context=result['contextBuildings'][0];self.assertEqual(context['name'],'Fixture Court')
+        self.assertEqual(context['identityStatus'],'source-named-not-independently-verified')
+        self.assertEqual(context['sourceGeometry'],other['geometry']);self.assertEqual(context['nodeIds'],other['nodes'])
+        self.assertNotEqual(context['footprint'],result['buildings'][0]['footprint']);self.assertIn('not-measured',context['heightStatus'])
+        other['tags'].pop('name');self.assertEqual(self.compile(data,[3])['contextBuildings'][0]['identityStatus'],'unnamed-source-context')
+    def test_context_rejects_missing_duplicate_nonbuilding_or_elevated_rings(self):
+        data=self.fixture()
+        for ids in [[3],[1],list(range(10,36))]:
+            with self.assertRaises(ValueError):self.compile(data,ids)
+        other=copy.deepcopy(data['elements'][0]);other['id']=3;data['elements'].append(other)
+        other['tags']['building']='no'
+        with self.assertRaises(ValueError):self.compile(data,[3])
+        other['tags']['building']='yes';other['tags']['layer']='1'
+        with self.assertRaises(ValueError):self.compile(data,[3])
     def test_sha_mismatch_does_not_get_parsed(self):
         with tempfile.TemporaryDirectory() as tmp:
             Path(tmp,'fixture.json').write_text('not trusted JSON')
