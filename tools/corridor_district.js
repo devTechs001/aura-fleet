@@ -3,7 +3,7 @@
  'use strict';
  const F=typeof module!=='undefined'&&module.exports?require('./corridor_frontage.js'):root.AuraCorridorFrontage;
  const P=typeof module!=='undefined'&&module.exports?require('./source_building_mesh.js'):root.AuraSourceBuildingMesh;
- function place(anchor,roads,width,depth,keepOut=[]){
+ function place(anchor,roads,width,depth,keepOut=[],{allowLateralShift=false}={}){
   if(!Array.isArray(anchor)||anchor.length!==2||!anchor.every(Number.isFinite)||!Number.isFinite(width)||!Number.isFinite(depth)||width<1||depth<1||width>150||depth>150||!roads?.length||roads.length>400)throw Error('Invalid reference envelope');
   if(roads.reduce((sum,r)=>sum+(r.points?.length||0),0)>10000||!Array.isArray(keepOut)||keepOut.length>600||keepOut.some(poly=>!Array.isArray(poly)||poly.length<3||poly.length>512||poly.some(p=>p.length!==2||!p.every(Number.isFinite))))throw Error('Invalid bounded keep-out geometry');
   let nearest=null;const quads=[];
@@ -21,10 +21,11 @@
   let u=nearest.u;if(u[0]<0)u=u.map(v=>-v);let n=[-u[1],u[0]];if((anchor[0]-nearest.q[0])*n[0]+(anchor[1]-nearest.q[1])*n[1]<0)n=n.map(v=>-v);
   let centre=anchor.slice(),shift=0,polygon,clearance=0;
   const point=(x,y)=>[centre[0]+u[0]*x+n[0]*y,centre[1]+u[1]*x+n[1]*y];
-  for(;shift<=180;shift+=2){
-   centre=anchor.map((v,i)=>v+n[i]*shift);polygon=[point(-width/2,-depth/2),point(width/2,-depth/2),point(width/2,depth/2),point(-width/2,depth/2)];
+  const lateralOffsets=allowLateralShift?[0,...Array.from({length:9},(_,i)=>[(i+1)*20,-(i+1)*20]).flat()]:[0];
+  for(const lateral of lateralOffsets)for(shift=0;Math.hypot(shift,lateral)<=180;shift+=2){
+   centre=anchor.map((v,i)=>v+n[i]*shift+u[i]*lateral);polygon=[point(-width/2,-depth/2),point(width/2,-depth/2),point(width/2,depth/2),point(-width/2,depth/2)];
    clearance=Math.min(...quads.map(q=>F.polygonDistance(polygon,q)),...keepOut.map(q=>F.polygonDistance(polygon,q)));
-   if(clearance>=3)return {sourcePoint:anchor.slice(),centre,polygon,point,tangent:u,normal:n,angle:Math.atan2(u[1],u[0]),displayShiftM:shift,minimumClearanceM:clearance,roadGuideId:nearest.id,roadGuidePoint:nearest.q.slice()};
+   if(clearance>=3)return {sourcePoint:anchor.slice(),centre,polygon,point,tangent:u,normal:n,angle:Math.atan2(u[1],u[0]),displayShiftM:Math.hypot(shift,lateral),minimumClearanceM:clearance,roadGuideId:nearest.id,roadGuidePoint:nearest.q.slice()};
   }
   throw Error('No clear display space for reference envelope');
  }

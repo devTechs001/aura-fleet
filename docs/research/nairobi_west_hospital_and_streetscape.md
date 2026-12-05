@@ -1263,3 +1263,406 @@ unresolved as documented in section 11.
   `git diff --check` pass. No vehicle, manufacturing or global-lighting changes.
 - Visually reviewed Sameer day and Airtel trace overview screenshots; evidence
   and audit JSON are ignored under `data/generated/construction-batch08/`.
+
+## 13. Batch 09 — bulk Mombasa Road construction (2026-12-04)
+
+### Scope and bulk research decision
+
+The user requested bulk research **before** construction along Mombasa Road,
+followed by the southern, eastern and Thika Road parts of Nairobi. This pass
+extends the existing scene rather than replacing approved landmarks or calling
+unknown areas vacant. Sameer's preferred office/showroom model, gate, fence,
+footpath, gabions, drain and 2.8662392701820782 m modelled road clearance are
+unchanged. No vehicle, manufacturing, driving topology or global lighting changes.
+
+The bulk inventory checked the eight pinned landmark/cache files and the existing
+major-road mirror. The broad high-rise cache supplies only **four unused building
+plans** in the approved Imara/Cabanas extension bounds; the other inspected caches
+largely cover different areas. It would be misleading to fill the industrial
+strip with made-up warehouses labelled as source buildings. Instead this pass
+combines those four exact plans, a much larger road-trace selection, and six
+explicitly artistic landmark reference models researched together.
+
+### Landmark research register
+
+All published points are representative locations, not acquired building corners,
+entrance coordinates or parcel boundaries. Model orientation follows the nearest
+retained Mombasa Road guide for display, **not a surveyed real-world bearing**.
+Reference photographs informed motifs only; photos are not embedded or licensed
+for redistribution. Ignored working copies are in
+`data/raw/references/mombasa-bulk/`.
+
+| Reference | Identity / location evidence | Implemented reference motif and limits |
+|---|---|---|
+| Capital Centre | Owner <https://capitalcentre.co.ke/> confirms Mombasa Road; OSM-derived representative point <https://mapcarta.com/W95636755> at [-1.31641, 36.83468] | Low-rise retail wings and long gabled covered arcade informed by interior reference photos. Exterior envelope, bearing, heights and proportions are artistic, not an acquired mall plan. |
+| Eka Hotel | Owner <https://ekahotel.com/contact/> confirms Southern Bypass interchange; <https://www.expertafrica.com/kenya/nairobi/eka-hotel/google-map> publishes 1°19′28.3″S, 36°50′41.5″E | Two low-rise room wings, cream walls and framed entrance. Photograph <https://www.expedia.com/Nairobi-Hotels-Eka-Hotel-Nairobi.h5197520.Hotel-Information>. Four visual bands and all dimensions artistic. Historical room/floor descriptions are not treated as a current survey. |
+| Ole Sereni | Owner <https://ole-sereni.com/contact-us/>; representative point <https://mapcarta.com/32591554> at [-1.32709, 36.84562] | Original Ole Sereni, **not Emara**: stone-coloured wings, red-brown entrance frame, dark glazing, overhanging roofs. Photo reference <https://hotelolesereninairobi.all-hotels.com/>. Height, plan and band counts artistic. |
+| Panari Hotel / Centre | Owner <https://www.panarihotels.com/hotel-nairobi/contact-us/>; representative point <https://mapcarta.com/32809016> at [-1.32867, 36.85591] | Blue-glass tower, pale vertical core, podium glazing and horizontal bands. Reference <https://www.trip.com/hotels/nairobi-hotel-detail-754799/the-panari-hotel/>. Twelve visual bands are artistic; no exact I&M unit or surveyed hotel plan is asserted. Existing bank remains an area marker. |
+| The Boma Nairobi | Owner <https://www.theboma.co.ke/the-boma-nairobi/> confirms Red Cross Road / Bellevue; published point <https://www.coordinatesfinder.com/coordinates/58969-the-boma-nairobi> [-1.324356, 36.833639], broadly corroborated by <https://www.travelmyth.com/Nairobi/Hotels/The-Boma-Nairobi_tmid219542> | Blue-glass slab, pale shading bands, entrance canopy and glazed roof dome, based on owner exterior photo <https://www.theboma.co.ke/the-boma-nairobi/location.html>. This is **not Boma Inn**; all dimensions and room divisions artistic. |
+| Southfield Mall | Owner <https://www.southfieldmall.co.ke/about> confirms Airport North Road and describes a four-storey concept; OSM-derived representative point <https://mapcarta.com/W663223937> [-1.32881, 36.89063] | Tall columns, broad canopy, retail glazing and projecting terrace bands. Reference <https://www.tripadvisor.com/Attraction_Review-g294207-d16857552-Reviews-Southfield_Mall-Nairobi.html>. Owner page mixes proposed-design prose and differing area/parking figures; these are not promoted to as-built surveyed dimensions or a parking layout. |
+
+Two additional cameras/labels have **no invented model geometry**:
+
+- **Cabanas / Airport North approaches:** bus-stop area point
+  <https://mapcarta.com/N6208217427> [-1.33559, 36.89323]. It is not a mapped
+  interchange boundary or proof of a ramp connection.
+- **Imara Daima railway station area:** Kenya Railways confirms the station in
+  <https://krc.co.ke/nairobi-commuter-rail-service/>. Published OSM node-history
+  point <https://www.openstreetmap.org/node/242166302/history>
+  [-1.3283403, 36.8742201] supplies location context only. No tracks, platform,
+  service frequency, timetable or entrance is drawn from the prose.
+
+### Retained geometry and bounded pipeline
+
+`data/sources/nairobi_mombasa_bulk.json` is an explicit allowlist, not a runtime
+web search or automatic nearest-name assignment. `tools/build_mombasa_bulk.py`
+verifies both input hashes, unique bounded identities, classes, finite coordinates,
+complete source rings/nodes, ground-level buildings, source levels, reference
+URLs/status and bounded artistic envelopes. Existing base/Airtel road IDs and
+base building IDs cannot be reintroduced. The preview launcher automatically
+compiles the extension as part of `tools/build_nairobi_corridor.py`; it requires
+no new raw download beyond already pinned inputs.
+
+- **117 complete simplified road LineStrings** from the pinned
+  `gflexx/Angani-Labs-Geo-Data` mirror, commit
+  `81414c26b31af76fad4c96c917c9355c3beb0af5`, `roads_major.geojson`, SHA-256
+  `9fe8fb27ea85e289d713f0a9bab0e089a7da4be4e5b3f70fbf7c6e23754fa037`.
+  Every vertex, source name and independent feature identity is retained. Source
+  node IDs, road widths, access, grades and connectivity remain null/unknown.
+  The new selection includes source-named Mombasa Road, Nairobi Expressway,
+  Airport North Road, Outer Ring, Old Mombasa Road, ICD Road and further airport /
+  bypass context. Names are taken from source tags, not assigned from articles.
+- **42 of these pieces** (25 source-named Mombasa / Nairobi–Mombasa and 17
+  Expressway) also receive optional visual ribbons using the existing artistic
+  A8 convention: 9 m ground width / 8 m Expressway width / uniform 8 m deck
+  elevation. This is **not acquired grade separation or a current lane plan**.
+  Primary connectors stay widthless horizontal lines; no ramp geometry, joins or
+  legal turns are inferred. A slight depth-buffer offset prevents coplanar display
+  flicker without moving source vertices.
+- **Four complete building plans:** ways 1053938558, 1054658299, 1063520737 and
+  1319873095 from the pinned `960a9cbb0900242ffc2f69d803563e0312c721bb.json`
+  landmark source. SHA-256
+  `1bc2e818d0c4fcfcb1353c3b33317fedecab9f60aa1b2e0bf2cc7148b71735c9`.
+  Original rings, node IDs, tags and timestamps are retained. Heights remain
+  artistic 3.2 m per source-tagged level; unnamed buildings stay unnamed.
+- No geometry enters the driving graph: `mapPlacement`, `navigationReady` and
+  `collision` remain false; `connectionPolicy` is `none-no-inferred-joins`.
+- Source totals are **111 corridor + 137 CBD building plans** (248), with old
+  inventories kept separate for compatibility. The 117 new traces do not replace
+  the existing 62 base roads, 12 Airtel study traces or 153 CBD street pieces.
+  Six new artistic references do not inflate source-building counts.
+
+### Rendering, clearance and inspection
+
+`tools/corridor_bulk.js` provides six distinct reference compositions, shared
+instanced box parts, flat-shaded pitched roofs, a glazed Boma dome and selective
+local night-window panels. Winding accounts for either side of the road-aligned
+frame. Local night-window intensity follows the existing day/night slider;
+existing landmark materials and global illumination are not changed.
+
+The bounded placement audit reuses `corridor_district.place` against existing
+road ribbons, a **9 m display-only guard band** around new widthless connector
+traces, source-building plans, the Sameer compound and other reference envelopes.
+The connector guard band is a spacing aid, **not an asserted road width**. Every
+actual mesh/instance vertex is tested inside its audited envelope. All six
+published reference points need **zero display shift** with current prepared
+inputs. Minimum artistic-envelope clearances (not real-world setbacks):
+
+| Reference | Modelled keep-out clearance |
+|---|---:|
+| Capital Centre | 33.40 m |
+| Eka | 40.54 m |
+| Ole Sereni | 51.99 m |
+| Panari | 51.94 m |
+| The Boma | 472.48 m |
+| Southfield | 45.49 m |
+
+Large numbers reflect **sparse available source coverage**, not vacant property
+or absence of local roads/buildings. Missing geometry remains missing.
+
+Open `/south-corridor?focus=mombasa-bulk`, or use `capital-centre`, `eka`,
+`ole-sereni`, `panari`, `boma`, `southfield`, `cabanas`, `imara-station`. Three new
+selectors inspect landmarks/areas, all new road traces and all four building plans.
+Five independent layers separate traces, artistic A8 ribbons, source buildings,
+landmark models and labels. Reset works for individual traces and source buildings.
+Absent optional bulk data hides its controls without breaking the earlier scene.
+All GPU geometry/material resources use the scene's idempotent disposal path.
+
+### Validation and next bulk passes
+
+- **244 Python tests / all 33 JavaScript suites pass.** Eight new offline synthetic
+  compiler tests check source preservation, SHA failures, duplicate/existing IDs,
+  geometry, levels, bounds, evidence, classes and reference limits.
+- New JS fixtures exercise all six reference types without external data. Tests
+  additionally inspect prepared-data line buffers, A8-only ribbons, every actual
+  rendered vertex, both roof windings, source immutability, layer isolation,
+  optional fallback and complete idempotent geometry/material disposal.
+- Chromium batches **04–09 pass**. New coverage visits six models, two areas, all
+  117 trace selectors and four building cameras, checks reset, five independent
+  layers, preferred Sameer preservation, day/night, mobile width, stable GPU
+  allocations, missing-bulk fallback, zero external browser requests and exact
+  unchanged `/world` responses.
+- UI typecheck/build, **2/2 CTests**, offline preview preparation and
+  `git diff --check` pass. Screenshots were visually reviewed; the pitched-roof
+  winding and coplanar ribbon display artifacts were corrected during review.
+- Evidence stays ignored under `data/generated/construction-batch09/`.
+
+**Not a finished Mombasa Road district:** low-rise industrial/warehouse plans,
+local streets, compound access, detailed interchange elevations, precise toll
+ramps and legal turns are still incomplete. AGL and the tentative Logistics Park
+site remain unplaced. This batch does not manufacture that coverage.
+
+Next research/construction queue (planning topics, **not inferred road links**):
+
+1. Southern city — South C / Madaraka / Langata approaches; inventory the existing
+   southern cached footprints before requesting another bulk source.
+2. Eastern city — Imara / Embakasi / Outer Ring surroundings; use the retained
+   Airport North / ICD traces as context while acquiring actual local plans.
+3. Thika Road / northeastern city — separately inventory source geometry and
+   research the Pangani–Muthaiga–Kasarani–Roysambu landmark areas before building.
+   No straight-line link from this corridor, or implied completed city coverage.
+
+
+## 14. Batch 10 — construct roads from retained map alignments (2026-12-04)
+
+The user's clarification was to **construct roads with the data already at hand**,
+including researched map/satellite perspectives where available, rather than
+leave mapped roads as thin study lines pending surveyed widths. This update
+supersedes the **display-only restrictions** of sections 12–13, not their source
+precision or provenance limitations. No fresh satellite imagery was acquired in
+this pass; construction uses the existing pinned map alignments and prior research.
+
+### Built, not merely traced
+
+- **All 117 bulk road pieces** now have paved surfaces, shoulders and edge paint,
+  including Airport North/South, Outer Ring, Old Mombasa, ICD, Eastern Bypass and
+  unnamed source pieces. The earlier 42 A8/Expressway ribbons are upgraded to the
+  same treatment; **75 previously trace-only connector pieces** are now surfaced.
+- **All 12 Airtel/Southern Bypass pieces** are also constructed: six source-named
+  Bypass pieces and six unnamed primary-corridor pieces. Total: **129 constructed
+  pieces**, of which **87 were previously trace-only**. These are source pieces,
+  not a claim of 129 unique streets or completed local coverage.
+- Dark rough pavement has original procedural fine grain with distance filtering.
+  Shoulders and warm off-white edge paint are batched per extension, while asphalt
+  retains a mesh/source identity per piece. There is no centre-lane count inferred
+  from the paint. Disconnected pieces remain disconnected triangles, including
+  inside the combined shoulder and edge-paint buffers.
+- Constructed layers default **on**, coloured evidence-line overlays **off**.
+  Both can be toggled independently; selectors and reset remain available.
+
+### Explicit construction defaults, not source measurements
+
+| Display profile | Pavement width | Display top |
+| --- | ---: | ---: |
+| Source-named Mombasa / Nairobi–Mombasa or other trunk piece | 9 m | 0.12 m |
+| Primary / unnamed connector piece | 6 m | 0.12 m |
+| Source-named Southern Bypass piece | 7 m | 0.12 m |
+| Source-named Nairobi Expressway piece | 8 m | 8 m |
+
+Each side has an artistic **0.5 m shoulder** and **0.10 m edge stripe**, inset
+0.18 m from the pavement boundary. The Bypass profile overrides the general trunk
+profile. Ground heights are a flat presentation datum; Expressway height is the
+existing uniform artistic convention, **not researched flyover heights or a
+verified vertical alignment**. Crossings can therefore look like joins or at-grade
+crossings without establishing either. No missing ramps, road links, entrances,
+legal turns, terrain, lane counts or current access permissions were invented.
+
+The source coordinates, simplified vertex sequences, properties, IDs and unnamed
+identities remain intact. Source `widthM`, `elevationM` and `sourceNodeIds` remain
+null; authored dimensions live only in `displayAssumptions` / construction profiles.
+Manifests and compilers now explicitly permit this separated visual construction.
+Pinned input hashes and acquisition/replacement rules are unchanged. This is still
+an isolated visual scene (`mapPlacement`, `navigationReady`, `collision` false),
+not an addition to the playable driving graph.
+
+### Clearance and rendering checks
+
+The six bulk reference envelopes are checked against all constructed bulk and
+Airtel pavement/shoulders as well as the earlier roads, with a 9 m minimum display
+guard band. This exposed a conflict between the coarse Ole Sereni reference model
+and a newly surfaced Bypass piece. The authored reference model now has a clearly
+reported **163.23 m display adjustment**, clearing retained road envelopes by at
+least **3.70 m**. A bounded optional lateral search (180 m maximum displacement)
+allows this display placement; the published representative point stays intact.
+This is **not** the actual building location or surveyed setback. The other five
+bulk reference models keep their previous zero-shift placements.
+
+The approved Sameer office/showroom, flat roofs, gate, fence, footpath, gabions and
+drainage are unchanged. Regression geometry checks also verify every new pavement
+plus shoulder clears the approved Sameer assets by at least 2 m. Its original
+frontage clearance audit remains **2.866239 m**, with zero display shift.
+
+Visual review caught positive polygon depth bias hiding narrow road triangles
+beneath the datum on distant Airport North coordinates. Layered **negative** depth
+bias fixes disappearance and pavement/shoulder striping without altering alignments.
+A browser pixel regression now checks visible pavement, not just mesh counts:
+Airport North contributes **20,367 dark road pixels** versus **0** with constructed
+bulk surfaces off at the same camera (reference Chromium viewport).
+
+### Validation
+
+- **244 Python tests**, all **33 JavaScript suites**, native **2/2 CTests**, offline
+  preview preparation, and `git diff --check` pass.
+- Expanded synthetic/prepared JS construction checks cover every surface vertex,
+  width/top profile, upward normal, shoulder/stripe span, triangle isolation,
+  Sameer clearance, source immutability and complete idempotent GPU disposal.
+- Chromium batches **04–10** pass. Batch 10 checks 117 + 12 constructed counts,
+  defaults/toggles, five individual road cameras, visible-pavement pixels, adjusted
+  Ole Sereni clearance, preferred Sameer preservation, shader compilation,
+  day/night/mobile, stable geometry allocations, no browser errors or external
+  requests, and an unchanged driving world.
+- Screenshots and audit remain ignored under `data/generated/construction-batch10/`.
+
+Open `/south-corridor?focus=bulk-road:way/39519111` for Outer Ring or
+`/south-corridor?focus=bulk-road:way/24717220` for Airport North; choose
+`airtel-routes` for the constructed Bypass surroundings. This does not complete
+missing local streets, industrial footprints or interchange engineering; the next
+geographic queue remains southern city → eastern city → Thika Road.
+
+
+## 15. Batch 11 — surrounding source buildings and the Thika side (2026-12-04)
+
+The user requested faster construction of the buildings underlying/surrounding
+our existing landmarks, then a move to the Thika side of Nairobi. This pass reuses
+the available source inventory in bulk, rather than authoring hundreds of guessed
+building plots or waiting for surveys. The existing Mombasa-area selection already
+uses nearly all eligible nearby plans in this cache. It cannot support a truthful
+dense low-rise industrial district without a new footprint source. The useful
+remaining nearby supply is the Upper Hill backdrop, followed by northeastern
+Nairobi. **Thika side means Nairobi's northeastern approaches, not Thika town.**
+
+### Constructed inventory
+
+| Region | Retained source plans | Constructed buildings | Withheld plans | Constructed road pieces |
+| --- | ---: | ---: | ---: | ---: |
+| Upper Hill / southern skyline | 52 | 49 | 3 | 8 |
+| Thika-side / northeastern selection | 301 | 301 | 0 | 147 |
+| **Additional total** | **353** | **350** | **3** | **155** |
+
+- `data/sources/nairobi_neighborhoods.json` pins explicit way allowlists and six
+  source-footprint-anchored area views. `tools/build_nairobi_neighborhoods.py`
+  validates and compiles these into the optional `neighborhoods` corridor section.
+- The source-plan prisms preserve each complete footprint, source ID, nodes and
+  tags; no polygon rescaling, footprint relocation or fabricated infill is used.
+  The selection includes unnamed apartments as unnamed apartments, not invented
+  landmark identities. It is **high-rise-biased sparse coverage**, not a complete
+  ground-level neighborhood or a count of buildings inside hotel/mall compounds.
+- **12** plans have valid metre-valued source height tags, used with explicit
+  source-tagged/non-survey status. The other **341** use the existing artistic
+  3.2 m per source-tagged level convention. For example, the source `height` value
+  `10 floors` is not interpreted as ten metres. Original malformed tags remain
+  preserved as evidence. Floor-band spacing follows the chosen height/level count.
+- Walls use shared natural-tone, original procedural materials, with glass-style
+  treatment only for source-tagged glass buildings. These are construction masses,
+  not researched recreations of every named tower's detailed silhouette.
+- Additional roads retain complete simplified source pieces separately. They
+  include Thika, Murang'a, Kiambu, Outer Ring, Northern Bypass and other eastern
+  context pieces fully within the bounded selection. Pavement, shoulders and edge
+  paint use section 14's explicit artistic profiles. **No grade separation,
+  junction topology, local street, turn permission or straight-line connector is
+  inferred.** Gaps at the selection boundary remain gaps rather than clipped or
+  invented continuations. Some simplified crossings will look at-grade despite
+  missing vertical evidence.
+
+### Sources and bounded selection
+
+No additional raw map download or satellite acquisition was needed. The retained
+947-building cache and major-road mirror were inventoried first:
+
+1. Denzy7/HKNA_VFR_Landmarks, commit
+   `a4118f4ebb3ff061e011ab027be257d0e521316c`,
+   `source/osm/cache/960a9cbb0900242ffc2f69d803563e0312c721bb.json`, SHA-256
+   `1bc2e818d0c4fcfcb1353c3b33317fedecab9f60aa1b2e0bf2cc7148b71735c9`.
+   The input retains its dated Overpass snapshot metadata and OSM/ODbL attribution.
+2. gflexx/Angani-Labs-Geo-Data, commit
+   `81414c26b31af76fad4c96c917c9355c3beb0af5`, `roads_major.geojson`, SHA-256
+   `9fe8fb27ea85e289d713f0a9bab0e089a7da4be4e5b3f70fbf7c6e23754fa037`.
+   Original snapshot date remains unknown; simplified lines have no node topology
+   or measured widths/elevations.
+
+Complete source rings/lines must fit within the fixed validation envelopes:
+Upper Hill `(-1.32, -1.285, 36.80, 36.835)` and northeastern selection
+`(-1.29, -1.19, 36.83, 36.91)` (south, north, west, east). Previously selected
+southern, bulk and CBD building/road identities are excluded. Construction-tagged,
+elevated-layer, building-part, incomplete and invalid rings are not silently
+promoted to completed ground buildings. Raw and generated geometry remain ignored;
+only the small manifest, tools, tests and documentation are tracked.
+
+Area-name research is context, not a replacement for footprint evidence:
+
+- [ICPAK contact](https://www.icpak.com/contact-us/) was fetched and confirms
+  **CPA Center, Ruaraka, Thika Road**. The camera is anchored to retained
+  source-tagged ICPAK way `267398323`, not a newly guessed entrance.
+- [Mi Vida contact](https://mividahomes.com/contact-us/) was fetched and confirms
+  Garden City / Exit 7 context. The camera uses source-tagged Mi Vida way
+  `1076277078`; it does **not** claim the Garden City Mall footprint, sales-office
+  unit, internal drives or parking.
+- [Published Muthaiga Square map](https://mapcarta.com/W667221174) corroborates
+  named way `667221174` and Murang'a Road context. This is still a source-plan
+  mass rather than a researched multi-wing architectural recreation.
+- Safari Park's [official fact sheet](https://www.safaripark-hotel.com/assets/images/VM-93391716986937.pdf)
+  was found in research as future context; no hotel compound geometry is imported.
+  **Garden City Mall, TRM, Safari Park and Kasarani sports complex** remain the
+  next named-landmark research queue, not guessed models in this batch.
+
+### Conflict handling and preservation
+
+The renderer audits incoming source footprints against earlier source buildings,
+the stadium, approved Sameer assets, district/bulk reference envelopes and retained
+road display envelopes including shoulders. Bounding-box pruning avoids testing
+far-away pairs. A source plan within 0.35 m of a conflicting envelope is retained
+in the compiled data but **withheld from construction with an explicit reason**:
+
+- `way/700080907` and `way/700080910`: conflict with road display envelope
+  `way/680308725`.
+- `way/1559175440`: overlaps existing source plan `way/101987533`.
+
+All three have **zero display shift**, as do the 350 rendered new plans. The audit
+is available as `corridorStudy.neighborhoods.audit`; selection lists contain only
+constructed buildings, so an inspection camera never silently promises a hidden
+building mesh. Existing Sameer layout, gate/fence/path/gabions/drainage, its
+2.866239 m frontage clearance and zero shift, and all earlier bulk landmark
+placements remain unchanged. New road surfaces also clear those approved
+reference envelopes and Nyayo's retained outline in geometry regression tests.
+
+### Preview and validation
+
+Use **Surrounding buildings → Thika side** near the top of the preview sidebar:
+
+- `/south-corridor?focus=thika-side-residential-cluster` — dense retained apartment
+  cluster at the southern end of the northeastern selection; no estate identity
+  invented.
+- `?focus=thika-side-muthaiga`, `thika-side-ruaraka`, `thika-side-garden-city` —
+  source-anchored northeastern area views.
+- `?focus=upper-hill-skyline` or `upper-hill-hospital-backdrop` — southern skyline
+  backdrop, not additional hospital building plans.
+
+Six area views, 350 per-building inspections and 155 per-road inspections support
+camera reset. Five independent layers separate Upper Hill buildings/roads, Thika
+buildings/roads and neighborhood labels. Day/night, mobile, geometry view and the
+existing no-data fallback are preserved. No new remote browser assets are used.
+
+- **250 Python tests / all 34 JavaScript suites pass**. New offline source fixtures
+  exercise complete geometry, pin checks, exclusion/duplicate/bounded IDs, heights,
+  levels, ground-building restrictions, area-camera binding and source immutability.
+- New renderer tests inspect every rendered source-plan vertex and height,
+  explicit withheld conflicts with zero relocation, all 350 prepared building
+  meshes / 155 road pieces, protected-model clearances, unchanged earlier layouts,
+  layer isolation, optional fallback and complete idempotent GPU disposal.
+- Chromium batches **04–11 pass**. Batch 11 inspects every new building and road
+  selector, all six area views, reset, five layers, ICPAK day/night, mobile,
+  stable geometry allocation, absent optional data, no errors/external requests,
+  preferred Sameer preservation and unchanged `/world` responses. Parallel broad
+  regression/native runs exceeded their initial command window; completed audits
+  were checked and remaining cases rerun individually. No partial run is counted
+  as a pass without a completed result.
+- Native **2/2 CTests**, offline preview preparation and `git diff --check` pass.
+- Visually reviewed screenshots/audit stay ignored at
+  `data/generated/construction-batch11/`. No source imagery or real geometry is
+  embedded in test fixtures or added to Git.
+
+This is accelerated **source-backed construction massing**. Low-rise/industrial
+infill around the Mombasa landmarks, complete Thika-side local streets, vertical
+interchange engineering and the next iconic landmark reconstructions remain
+incomplete. No vehicle, manufacturing system, global lighting or driving graph
+was changed.

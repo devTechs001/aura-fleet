@@ -30,8 +30,10 @@ class AirtelRouteTests(unittest.TestCase):
         result = compile_airtel_routes(self.plan, self.prepare(), self.source)
         self.assertEqual(len(result['approaches']), 2)
         self.assertEqual(result['connectionPolicy'], 'none-no-inferred-joins')
-        self.assertEqual(result['rendering'], 'horizontal-traces-only')
+        self.assertEqual(result['rendering'], 'source-alignments-with-artistic-road-surfaces')
         self.assertIsNone(result['internalCompoundRoads'])
+        self.assertEqual(result['displayAssumptions']['primaryWidthM'], 6)
+        self.assertEqual(result['displayAssumptions']['southernBypassWidthM'], 7)
         for i, r in enumerate(result['approaches']):
             self.assertEqual(r['sourceGeometry'], self.features[i]['geometry']['coordinates'])
             for key in ['sourceNodeIds', 'widthM', 'elevationM', 'layer', 'access']:

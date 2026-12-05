@@ -10,6 +10,8 @@ from build_nairobi_approaches import compile_approaches
 from import_osm_world import LocalFrame, valid_footprint
 from build_corridor_district import compile_district
 from build_airtel_routes import compile_airtel_routes
+from build_mombasa_bulk import compile_bulk
+from build_nairobi_neighborhoods import compile_neighborhoods
 
 ROOT=Path(__file__).resolve().parents[1]
 PLAN=ROOT/'data/sources/nairobi_south_corridor.json'
@@ -65,9 +67,23 @@ def main():
     result=compile_corridor(plan,(ROOT/'data/raw/nairobi-landmarks'/plan['buildingSource']['filename']).read_bytes(),
                             (ROOT/'data/raw/major_roads/roads_major.geojson').read_bytes(),source)
     result['airtelRoutes']=compile_airtel_routes(json.loads((ROOT/'data/sources/nairobi_airtel_routes.json').read_text()),(ROOT/'data/raw/major_roads/roads_major.geojson').read_bytes(),source)
+    bulk_plan=json.loads((ROOT/'data/sources/nairobi_mombasa_bulk.json').read_text())
+    airtel_plan=json.loads((ROOT/'data/sources/nairobi_airtel_routes.json').read_text())
+    result['bulk']=compile_bulk(bulk_plan,(ROOT/'data/raw/nairobi-landmarks'/bulk_plan['buildingSource']['filename']).read_bytes(),
+                                (ROOT/'data/raw/major_roads/roads_major.geojson').read_bytes(),source,
+                                excluded_buildings=plan['buildingWayIds'],excluded_roads=plan['roadWayIds']+airtel_plan['wayIds'])
+    neighborhood_plan=json.loads((ROOT/'data/sources/nairobi_neighborhoods.json').read_text())
+    cbd_plan=json.loads((ROOT/'data/sources/nairobi_cbd_stages.json').read_text())
+    existing_buildings=plan['buildingWayIds']+bulk_plan['buildingWayIds']+cbd_plan['cbdBuildingWayIds']+[i for spec in cbd_plan['extraBuildingSources'] for i in spec['wayIds']]
+    existing_roads=plan['roadWayIds']+airtel_plan['wayIds']+bulk_plan['wayIds']+cbd_plan['roadWayIds']+cbd_plan['roadSource']['alignmentWayIds']
+    result['neighborhoods']=compile_neighborhoods(neighborhood_plan,(ROOT/'data/raw/nairobi-landmarks'/neighborhood_plan['buildingSource']['filename']).read_bytes(),
+                                                (ROOT/'data/raw/major_roads/roads_major.geojson').read_bytes(),source,
+                                                excluded_buildings=existing_buildings,excluded_roads=existing_roads)
     result['district']=compile_district(json.loads((ROOT/'data/sources/nairobi_corridor_district.json').read_text()))
     OUTPUT.parent.mkdir(parents=True,exist_ok=True);tmp=OUTPUT.with_suffix('.tmp');tmp.write_text(json.dumps(result,indent=2)+'\n');tmp.replace(OUTPUT)
     print('Visual corridor:',len(result['roads']),'separate source roads,',len(result['buildings']),'source buildings, Nyayo outline and 3 approximate reference anchors;',OUTPUT)
+    print('Neighborhood expansion:',[(r['id'],len(r['buildings']),len(r['approaches'])) for r in result['neighborhoods']['regions']])
+    print('Bulk extension:',len(result['bulk']['approaches']),'independent source traces,',len(result['bulk']['buildings']),'source plans and',len(result['bulk']['references']),'artistic landmark references')
 
 
 if __name__=='__main__':main()
