@@ -49,6 +49,28 @@ def prepare(root=ROOT, *, offline=False, jobs=4, env=None, run=subprocess.run):
         config+=['-G','Ninja','-DCMAKE_MAKE_PROGRAM='+shutil.which('ninja',path=env.get('PATH'))]
     command(config)
     command([cmake,'--build','build','--target','aura_web_preview','-j',jobs])
+    # UI bundle (phase B2): rebuild the Preact panels when the npm toolchain
+    # is available. The committed bundle keeps the /ui-bundle.js route working
+    # without node_modules (snapshot-restored sandboxes, offline boots).
+    pkg=root/'package.json'
+    if pkg.exists():
+        npm=shutil.which('npm',path=env.get('PATH'))
+        dist=root/'tools/ui/dist/ui-bundle.js'
+        src=root/'tools/ui/src'
+        if npm is None or offline:
+            if not dist.exists():
+                raise ValueError('UI bundle missing and npm unavailable; run npm ci && npm run build.')
+        else:
+            try:
+                if not (root/'node_modules/.bin/vite').exists():
+                    command([npm,'ci','--no-audit','--no-fund'])
+                newest=max(p.stat().st_mtime for p in src.rglob('*') if p.is_file())
+                if not dist.exists() or newest>dist.stat().st_mtime:
+                    command([npm,'run','build'])
+            except subprocess.CalledProcessError:
+                if not dist.exists():
+                    raise
+                print('[preview] UI bundle rebuild failed; serving the committed bundle.',flush=True)
     return env
 
 

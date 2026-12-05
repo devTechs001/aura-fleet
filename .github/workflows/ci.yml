@@ -11,6 +11,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: UI bundle (phase B2 — build + keep committed bundle honest)
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+          npx tsc --noEmit
+          git diff --exit-code tools/ui/dist
+
       - name: Configure
         run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 
