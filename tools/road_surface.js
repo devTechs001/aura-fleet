@@ -55,6 +55,8 @@
       normalMap:maps.normalMap || null, roughnessMap:maps.roughnessMap || null,
       normalScale:new THREE.Vector2(p.normal,p.normal), metalness:0, roughness:p.dry,
       envMap:environment, envMapIntensity:0.22});
+    // Profile swatches are display sRGB, not linear light. Convert exactly once.
+    mat.color.convertSRGBToLinear();mat.userData.colorEncoding='srgb-decoded';
     mat.defaultAttributeValues={roadEdge:[0]};
     mat.userData.roadProfile=profiles[key]?key:'unknown';
     mat.userData.roadBaseColor=mat.color.clone();

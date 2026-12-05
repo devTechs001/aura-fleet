@@ -18,6 +18,16 @@ builds the server and starts it on `0.0.0.0:8080`. Use `--offline` to prohibit
 downloads or `--prepare-only` to stop after setup. Errors are no longer hidden.
 The input-loop/vehicle lamp regressions (`stateNow` / `lampB`) are fixed.
 
+**Construction batch 01:** `/south-construction` now measures and builds an
+isolated hospital-area **candidate** footprint (approximately 75.0 × 18.1 m),
+shows two retained Expressway centrelines at source scale, and provides a separate
+illustrative T-Mall steel assembly. Hospital identity, unknown heights/clearances
+and artistic structural details stay explicit. Reusable batch measurements:
+`python3 tools/build_nairobi_south_study.py` (also run by the preview launcher).
+Natural surface calibration fixes sRGB/linear swatches, the source datum,
+facades, roads and artistic terminal paving—not vehicle paint or exposure.
+See [the construction evidence and next queue](docs/research/nairobi_west_hospital_and_streetscape.md#5-construction-batch-01--source-measurements-and-natural-surface-calibration).
+
 **Street realism & hospital research:** `/streetscape-lab` offers close-up
 views of the city's new leafy/branched trees, damped wind animation, rounded
 hedges, explicit chain-link sample, surface-aware paving and utility materials.

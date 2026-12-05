@@ -23,10 +23,10 @@ try{
  const hemi=new THREE.HemisphereLight(0xdbeaff,0x6a7254,.95),sun=new THREE.DirectionalLight(0xffedcf,1.5);sun.position.set(-10,16,12);scene.add(hemi,sun);
  const N=AuraNairobiDetail,materials=new Set(),geometries=new Set();
  function mesh(geo,mat,x,y,z){materials.add(mat);geometries.add(geo);const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);scene.add(m);return m;}
- const base=mesh(new THREE.PlaneGeometry(75,60),new THREE.MeshStandardMaterial({color:0x87907c,roughness:1}),0,-.04,0);base.rotation.x=-Math.PI/2;base.material.color.convertSRGBToLinear();
+ const base=mesh(new THREE.PlaneGeometry(75,60),N.datumMaterial(THREE),0,-.04,0);base.rotation.x=-Math.PI/2;
  const textureLoader=new THREE.TextureLoader(),roadMap=textureLoader.load('/environment/road01_c.jpg',()=>{dirty=true;}),roadNormal=textureLoader.load('/environment/road01_n.jpg',()=>{dirty=true;});roadMap.encoding=THREE.sRGBEncoding;
  for(const t of [roadMap,roadNormal]){t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(50,7.5);}
- const roadMat=AuraRoadSurface.createMaterial(THREE,'asphalt',{map:roadMap,normalMap:roadNormal}),road=mesh(new THREE.PlaneGeometry(40,6),roadMat,0,.003,0);road.rotation.x=-Math.PI/2;roadMat.userData.roadBaseColor.convertSRGBToLinear();
+ const roadMat=AuraRoadSurface.createMaterial(THREE,'asphalt',{map:roadMap,normalMap:roadNormal}),road=mesh(new THREE.PlaneGeometry(40,6),roadMat,0,.003,0);road.rotation.x=-Math.PI/2;
  const realm=N.createGround(THREE,{footways:[{sourceId:'synthetic/cabro',surface:'paving_stones',points:[[-20,4.4],[20,4.4]],widthM:2.4}]});scene.add(realm);
  const context=N.createStreetscape(THREE,{trees:[{sourceId:'synthetic/tree-1',position:[-5,6.9],heightM:7.2},{sourceId:'synthetic/tree-2',position:[6,7.1],heightM:5.6}],boundaries:[{sourceId:'synthetic/hedge',kind:'hedge',points:[[-15,8.8],[15,8.8]],heightM:1.1},{sourceId:'synthetic/mesh',kind:'fence',fenceType:'chain_link',points:[[-15,9.2],[15,9.2]],heightM:1.8}]});scene.add(context);
  const lamp=AuraCityLighting.create(THREE,[{position:[0,6.1],aim:[0,0],heightM:7,sourceId:null,positionStatus:'synthetic-study-only'}]);scene.add(lamp.group);
