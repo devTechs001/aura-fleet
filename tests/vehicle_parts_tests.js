@@ -23,6 +23,10 @@ function assertFinite(group,label,maxN){
 
 const mats=P.makeMaterials(THREE,{});
 assert.ok(Object.keys(mats).length>=18,'material kit');
+// Phase A fix: parts materials are tagged envTuned so the world-wide
+// environment cap (buildings blew out white) never touches them.
+assert.ok(mats.paint.userData.envTuned===true,'parts materials tagged envTuned');
+assert.ok(mats.tyre.userData.envTuned===true,'tyre tagged envTuned');
 // Parts polish (slice 13): the procedural canvas textures attach when a
 // document exists (browser parity via a minimal 2D-context stub) and
 // degrade silently to plain materials under node (no document).

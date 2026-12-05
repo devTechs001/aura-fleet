@@ -146,7 +146,10 @@
       engineBlock: 0.4, engineAlu: 0.45, copper: 0.5, grilleDark: 0.45,
       screen: 0.15, tyre: 0.05, rubber: 0.05 };
     for (const k of Object.keys(m)) {
-      if (m[k] && m[k].isMaterial) m[k].envMapIntensity = envSpec[k] != null ? envSpec[k] : 0.3;
+      if (m[k] && m[k].isMaterial) {
+        m[k].envMapIntensity = envSpec[k] != null ? envSpec[k] : 0.3;
+        m[k].userData.envTuned = true; // world-wide env cap skips these
+      }
     }
     return m;
   }

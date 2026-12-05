@@ -1349,7 +1349,7 @@ function init3d() {
   else if (THREE.SRGBColorSpace !== undefined) renderer.outputColorSpace = THREE.SRGBColorSpace;
   if (THREE.ACESFilmicToneMapping !== undefined) {
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.12;
+    renderer.toneMappingExposure = 1.04;
   }
   if (!lowGraphics && THREE.PCFSoftShadowMap !== undefined) {
     renderer.shadowMap.enabled = true;
@@ -6574,16 +6574,27 @@ async function fetchSceneWorld(){
   }
   throw last;
 }
-// One-pass shadow tagging after the world is assembled: opaque meshes cast
+// One-pass material pass after the world is assembled: opaque meshes cast
 // and receive (PCFSoft), transparent glass only receives so windows stay
-// bright. Skipped entirely on graphics=low (shadow map is off there anyway).
+// bright — and the PMREM environment is capped for city materials. The
+// environment adds a full sky of light to every standard material; the
+// building facades/roofs/roads were tuned for sun+hemi only and blew out
+// white under ACES. Parts materials are tagged envTuned in makeMaterials
+// and keep their per-surface values. Skipped on graphics=low.
 function enableWorldShadows() {
   if (!scene || !renderer.shadowMap.enabled) return;
   scene.traverse(o => {
     if (o.isMesh && o.geometry) {
-      const transparent = o.material && o.material.transparent;
-      o.receiveShadow = true;
-      if (!transparent) o.castShadow = true;
+      const mats = Array.isArray(o.material) ? o.material : [o.material];
+      for (const mat of mats) {
+        if (!mat || !mat.isMaterial) continue;
+        const transparent = mat.transparent;
+        o.receiveShadow = true;
+        if (!transparent) o.castShadow = true;
+        if (mat.isMeshStandardMaterial && !mat.userData.envTuned) {
+          mat.envMapIntensity = 0.18;
+        }
+      }
     }
   });
 }
