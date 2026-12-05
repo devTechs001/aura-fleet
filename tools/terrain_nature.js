@@ -197,40 +197,59 @@
     const coverage=[0,0.24,0.48,0.72,0.91,0.98][index];
     return {index,coverage,dark:d,rain:r,transmission:1-coverage*(index>=4?0.92:0.48)};
   }
-  function createSky(THREE) {
-    const uniforms={phase:{value:0},kind:{value:2},cover:{value:0.48},dark:{value:0},rain:{value:0},
+  function createSky(THREE,{low=false}={}) {
+    const uniforms={detail:{value:low?0:1},phase:{value:0},kind:{value:2},cover:{value:0.48},dark:{value:0},rain:{value:0},
       sun:{value:new THREE.Vector3(0.4,0.5,-0.7).normalize()},base:{value:new THREE.Color(0x6997c6)}};
     const material=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,depthTest:false,fog:false,uniforms,
       vertexShader:'varying vec3 direction;void main(){direction=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
-      fragmentShader:`varying vec3 direction;uniform float phase,kind,cover,dark,rain;uniform vec3 sun,base;
+      fragmentShader:`varying vec3 direction;uniform float phase,kind,cover,dark,rain,detail;uniform vec3 sun,base;
       float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
       float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1)),f.x),f.y);}
       float fbm(vec2 p){float v=0.0;float a=0.57;for(int i=0;i<4;i++){v+=a*noise(p);p=p*2.03+vec2(7.1,3.9);a*=0.46;}return v;}
       void main(){vec3 d=normalize(direction);float h=max(0.0,d.y);
-        vec3 horizon=mix(base*1.22,vec3(0.58,0.61,0.62)*(1.0-dark*0.93),0.45);
-        vec3 sky=mix(horizon,base*0.72,pow(h,0.45));
+        vec3 skyBase=base*base;
+        vec3 horizon=mix(skyBase*1.10,vec3(0.36,0.42,0.46)*(1.0-dark*0.93),0.25);
+        vec3 sky=mix(horizon,skyBase*0.55,pow(h,0.45));
         float facing=max(0.0,dot(normalize(d.xz+vec2(0.0001)),normalize(sun.xz+vec2(0.0001))));
         float golden=(1.0-smoothstep(0.0,0.40,abs(sun.y)))*(1.0-dark);
         sky+=vec3(0.25,0.10,0.025)*pow(facing,5.0)*pow(1.0-h,5.0)*golden;
-        vec2 p=d.xz/(0.24+h)*3.0+vec2(phase,phase*0.28);
-        float n=fbm(p),density=0.0;
+        // Two inexpensive, independently advected 2D layers. No ray marching,
+        // transparent cloud meshes, texture downloads or extra render passes.
+        vec2 p=d.xz/(0.24+h)*4.2+vec2(phase,phase*0.28);
+        float n=0.0,density=0.0;
         if(kind>0.5 && kind<1.5){n=fbm(p*vec2(0.35,4.0));density=smoothstep(0.50,0.78,n)*0.62;}
-        else if(kind>1.5 && kind<2.5){density=smoothstep(0.53,0.70,n);}
-        else if(kind>2.5 && kind<3.5){density=smoothstep(0.32,0.62,n);}
-        else if(kind>3.5){density=mix(0.78,1.0,smoothstep(0.2,0.75,n));}
-        density*=smoothstep(-0.02,0.12,d.y)*min(1.0,cover*2.6);
-        vec3 lit=mix(vec3(0.92,0.94,0.95),vec3(0.39,0.43,0.47),clamp(rain*0.7+step(4.5,kind)*0.5,0.0,1.0));
-        lit*=mix(0.73,1.03,n)*(1.0-dark*0.95);lit+=vec3(0.10,0.035,0.005)*golden*facing;
+        else if(kind>1.5){
+          n=fbm(p);
+          if(kind<2.5)density=smoothstep(0.48,0.64,n);
+          else if(kind<3.5)density=smoothstep(0.32,0.62,n);
+          else density=mix(0.78,1.0,smoothstep(0.2,0.75,n));
+        }
+        float upper=0.0;
+        if(detail>0.5 && kind>1.5 && kind<3.5){
+          vec2 high=d.xz/(0.35+h)*vec2(2.4,8.0)+vec2(-phase*0.38,phase*0.12)+vec2(11.0);
+          upper=smoothstep(0.57,0.77,fbm(high))*0.22;
+        }
+        float horizonFade=smoothstep(-0.02,0.16,d.y);
+        density*=horizonFade*min(1.0,cover*2.6);
+        // Broad shaded bases, soft bright tops and a sun-facing silver edge.
+        float edge=(1.0-smoothstep(0.12,0.45,density))*density;
+        float sunFacing=pow(max(0.0,dot(d,sun)),8.0);
+        vec3 underside=mix(vec3(0.24,0.32,0.44),vec3(0.27,0.31,0.37),rain);
+        vec3 top=mix(vec3(1.0,0.98,0.93),vec3(0.56,0.59,0.63),clamp(rain+step(4.5,kind)*0.5,0.0,1.0));
+        vec3 lit=mix(underside,top,smoothstep(0.4,0.66,n));
+        lit+=vec3(0.8,0.68,0.46)*edge*sunFacing*(1.0-rain);
+        lit*=1.0-dark*0.95;lit+=vec3(0.22,0.075,0.018)*golden*facing;
+        sky=mix(sky,vec3(0.84,0.88,0.94)*(1.0-dark*0.96),upper*horizonFade);
         gl_FragColor=vec4(mix(sky,lit,density),1.0);
         #include <tonemapping_fragment>
         #include <encodings_fragment>
       }`});
     const geometry=new THREE.SphereGeometry(1800,32,16),mesh=new THREE.Mesh(geometry,material);
-    mesh.renderOrder=-10000;mesh.frustumCulled=false;
+    mesh.userData.type='proceduralSky';mesh.renderOrder=-10000;mesh.frustumCulled=false;
     let phase=0,disposed=false;
-    return {mesh,uniforms,state:skyState(),update(camera,{dt=0,wind=0.2,regime='cumulus',rain=0,dark=0,sunDirection=null,skyColor=null}={}){
+    return {mesh,uniforms,state:skyState(),update(camera,{dt=0,wind=0.2,regime='cumulus',rain=0,dark=0,sunDirection=null,skyColor=null,moving=true}={}){
       if(disposed)return;
-      this.state=skyState({regime,rain,dark});phase=(phase+clamp(dt,0,0.1)*clamp(wind)*0.035)%10000;
+      this.state=skyState({regime,rain,dark});phase=(phase+(moving?clamp(dt,0,0.1):0)*clamp(wind)*0.055)%10000;
       uniforms.phase.value=phase;uniforms.kind.value=this.state.index;uniforms.cover.value=this.state.coverage;
       uniforms.rain.value=this.state.rain;uniforms.dark.value=this.state.dark;
       if(sunDirection && sunDirection.length===3 && sunDirection.every(Number.isFinite) && Math.hypot(...sunDirection)>0)uniforms.sun.value.fromArray(sunDirection).normalize();

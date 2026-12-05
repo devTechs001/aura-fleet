@@ -18,6 +18,14 @@ builds the server and starts it on `0.0.0.0:8080`. Use `--offline` to prohibit
 downloads or `--prepare-only` to stop after setup. Errors are no longer hidden.
 The input-loop/vehicle lamp regressions (`stateNow` / `lampB`) are fixed.
 
+**Atmosphere refinement:** open **PANELS → SKY & ACTIVITY** in `/drive` for
+six cloud looks, cloud-drift/bird-motion pause and synthetic bird flocks. Default
+cloud form follows scenario weather; study overrides do not change wet-road
+physics. The shared `/terrain-lab` also shows the layered sky and flapping/gliding
+birds. Reduced-motion preferences are respected; `/drive?graphics=low` uses a
+single cloud-density layer and 12 birds instead of 24. See the
+[implementation and limits](docs/research/terrain_grass_and_sky.md#6-atmosphere--bird-activity-refinement).
+
 The [new street-construction research pass](docs/research/nairobi_street_construction.md)
 adds source-positioned tree/boundary context, subtle asphalt edge treatment and
 **Street / junction study** views for five complete historical roundabout

@@ -5,7 +5,7 @@ const html=fs.readFileSync('tools/web_preview3d.html','utf8');
 const code=html.split('// SCENE_BOOT_BEGIN')[1].split('\n').slice(1).join('\n').split('async function startCityScene(){')[0];
 function harness({fail=0,missing=false}={}){
  const nodes=new Map(),get=id=>{if(!nodes.has(id))nodes.set(id,{style:{},hidden:false,textContent:''});return nodes.get(id);};
- const w={AuraRoadSurface:{createEnvironment(){}},AuraTerrainNature:{exclusion(){}},AuraWorldGeometry:{lanePoint(){}},AuraSourceBuildingMesh:{createPrism(){}},AuraNairobiDetail:{facadeMaterial(){},setNight(){},facadeKey(){}},AuraCityLighting:{create(){}}};
+ const w={AuraAmbientLife:{create(){}},AuraRoadSurface:{createEnvironment(){}},AuraTerrainNature:{exclusion(){}},AuraWorldGeometry:{lanePoint(){}},AuraSourceBuildingMesh:{createPrism(){}},AuraNairobiDetail:{facadeMaterial(){},setNight(){},facadeKey(){}},AuraCityLighting:{create(){}}};
  const paths={'/road-surface.js':'AuraRoadSurface','/world-geometry.js':'AuraWorldGeometry','/nairobi-detail.js':'AuraNairobiDetail'};
  let calls=0,loads=[];
  if(missing)delete w.AuraWorldGeometry;
@@ -18,6 +18,8 @@ function harness({fail=0,missing=false}={}){
 (async()=>{
  const good=harness();await good.run('ensureSceneDependencies()');assert.equal(good.loads.length,0);
  const retry=harness({fail:1,missing:true});await retry.run('ensureSceneDependencies()');assert.deepEqual(retry.loads,['/world-geometry.js','/nairobi-detail.js']);
+ const absentBirds=harness();delete absentBirds.w.AuraAmbientLife;absentBirds.globals.document.head.appendChild=s=>s.onerror();
+ await absentBirds.run('ensureSceneDependencies()');assert.match(absentBirds.run('worldLoad.warnings.join()'),/Some city detail could not load/);
  const world=await retry.run('fetchSceneWorld()');assert.ok(world.lanes.length);assert.equal(retry.calls,2);
  assert.match(retry.get('sceneLoadText').textContent,/Retrying city/);
  const broken=harness({missing:true});let scriptAttempts=0;

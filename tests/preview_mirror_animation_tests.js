@@ -1,0 +1,11 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),THREE=require('../tools/web/three.min.js');
+const html=fs.readFileSync('tools/web_preview3d.html','utf8');
+const code='for (const m of vehParts.mirrors) {'+html.split('for (const m of vehParts.mirrors) {')[1].split('  for (const h of vehParts.holds) {')[0];
+const nested=new THREE.Group(),legacy=new THREE.Group();nested.add(new THREE.Group());
+const head=new THREE.Mesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshBasicMaterial());legacy.add(new THREE.Group(),head);
+const mirrors=[{pivot:nested,side:1},{pivot:legacy,side:-1,brk:true}];
+vm.runInNewContext(code,{vehParts:{mirrors},stateNow:{rig:{fold:.5}}});
+assert.equal(nested.rotation.y,.45);assert.equal(legacy.rotation.y,-.45);assert.equal(head.material.color.getHex(),0x1c1f24);
+head.geometry.dispose();head.material.dispose();
+console.log('PASS: actual /drive mirror animation supports nested coach mirror groups without aborting the environment update; legacy heads still fold/recolour.');

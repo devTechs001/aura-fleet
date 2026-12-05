@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AuraFleet · Terrain & sky studio</title>
 <style>
-:root{font:14px system-ui,sans-serif;color:#e1e7d8;background:#14211f;color-scheme:dark}*{box-sizing:border-box}body{margin:0}header{height:70px;padding:0 30px;border-bottom:1px solid #455547;display:flex;align-items:center;justify-content:space-between}a{color:inherit}header a{text-decoration:none;letter-spacing:2px;font-weight:750}header span{font-size:10px;letter-spacing:2px;color:#a9b9a9}main{display:grid;grid-template-columns:minmax(0,1fr) 330px;min-height:calc(100vh - 70px)}#view{position:relative;min-height:690px;overflow:hidden}canvas{display:block}.title{position:absolute;left:30px;top:28px;pointer-events:none;text-shadow:0 1px 8px #18251d}h1{font:44px Georgia;margin:8px 0 12px;font-weight:400}.kicker{font-size:10px;letter-spacing:3px;color:#e6d4a0}.title p{font-size:12px;line-height:1.7;max-width:350px}.note{position:absolute;bottom:25px;left:28px;right:28px;padding:12px 16px;background:#13201cdb;border:1px solid #6b7a5b;font-size:11px;line-height:1.7;color:#d0dbc5}.note b{color:#e2c886}aside{background:#192923;padding:28px 24px}h2{font-size:10px;letter-spacing:2px;color:#bac8b2;margin:0 0 22px;font-weight:500}label{display:block;font-size:12px;margin:19px 0 8px}select{width:100%;background:#27392d;border:1px solid #51624b;border-radius:4px;color:#e0e8d7;padding:10px;font:12px system-ui}input[type=range]{width:100%;accent-color:#d1bd7e}output{float:right;color:#e3c989}button{font:11px system-ui;padding:9px 11px;color:inherit;border:1px solid #56664c;border-radius:4px;background:#2d4130;cursor:pointer}button[aria-pressed=true]{background:#d1bc7d;color:#1d2e22}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #e9d293;outline-offset:2px}.buttons{display:flex;gap:8px}.check{font-size:11px;line-height:1.6}.stats{margin-top:24px;padding-top:18px;border-top:1px solid #4c5b45;font-size:11px;line-height:2}.stats span{float:right;color:#dac68b}footer{font-size:11px;line-height:1.8;color:#aebca2;margin-top:20px}#error{color:#ffcfb6}#sourceNote{color:#eed7a7}@media(max-width:800px){header{padding:0 18px;height:60px}header span{letter-spacing:0;font-size:9px}main{grid-template-columns:1fr}#view{height:58vh;min-height:460px}.title{left:20px;top:20px}h1{font-size:31px}.title p{max-width:265px}.note{left:18px;right:18px;bottom:15px}aside{padding:24px}}
+:root{font:14px system-ui,sans-serif;color:#e1e7d8;background:#14211f;color-scheme:dark}*{box-sizing:border-box}body{margin:0}header{height:70px;padding:0 30px;border-bottom:1px solid #455547;display:flex;align-items:center;justify-content:space-between}a{color:inherit}header a{text-decoration:none;letter-spacing:2px;font-weight:750}header span{font-size:10px;letter-spacing:2px;color:#a9b9a9}main{display:grid;grid-template-columns:minmax(0,1fr) 330px;min-height:calc(100vh - 70px)}#view{position:relative;min-height:690px;overflow:hidden}canvas{display:block}.title{position:absolute;left:30px;top:28px;pointer-events:none;text-shadow:0 1px 8px #18251d}h1{font:44px Georgia;margin:8px 0 12px;font-weight:400}.kicker{font-size:10px;letter-spacing:3px;color:#e6d4a0}.title p{font-size:12px;line-height:1.7;max-width:350px}.note{position:absolute;bottom:25px;left:28px;right:28px;padding:12px 16px;background:#13201cdb;border:1px solid #6b7a5b;font-size:11px;line-height:1.7;color:#d0dbc5}.note b{color:#e2c886}aside{background:#192923;padding:28px 24px}h2{font-size:10px;letter-spacing:2px;color:#bac8b2;margin:0 0 22px;font-weight:500}label{display:block;font-size:12px;margin:19px 0 8px}select{width:100%;background:#27392d;border:1px solid #51624b;border-radius:4px;color:#e0e8d7;padding:10px;font:12px system-ui}input[type=range]{width:100%;accent-color:#d1bd7e}output{float:right;color:#e3c989}button{font:11px system-ui;padding:9px 11px;color:inherit;border:1px solid #56664c;border-radius:4px;background:#2d4130;cursor:pointer}button[aria-pressed=true]{background:#d1bc7d;color:#1d2e22}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #e9d293;outline-offset:2px}.buttons{display:flex;flex-wrap:wrap;gap:8px}.check{font-size:11px;line-height:1.6}.stats{margin-top:24px;padding-top:18px;border-top:1px solid #4c5b45;font-size:11px;line-height:2}.stats span{float:right;color:#dac68b}footer{font-size:11px;line-height:1.8;color:#aebca2;margin-top:20px}#error{color:#ffcfb6}#sourceNote{color:#eed7a7}@media(max-width:800px){header{padding:0 18px;height:60px}header span{letter-spacing:0;font-size:9px}main{grid-template-columns:1fr}#view{height:58vh;min-height:460px}.title{left:20px;top:20px}h1{font-size:31px}.title p{max-width:265px}.note{left:18px;right:18px;bottom:15px}aside{padding:24px}}
 </style></head><body><header><a href="/drive">AURAFLEET ↗</a><span>TERRAIN / VEGETATION / ATMOSPHERE</span></header>
 <main><section id="view" aria-label="Synthetic grass terrain and procedural sky study"><div class="title"><div class="kicker">ENVIRONMENT STUDIES / 02</div><h1>A landscape in layers.</h1><p>Short cover, tall tussocks, mixed growth.<br>One terrain surface. A sky that changes character.</p><p id="error" role="alert"></p></div><div class="note"><b>SYNTHETIC STUDY</b> &nbsp; No surveyed vegetation, DEM or observed weather is implied.<div id="sourceNote"></div></div></section>
 <aside><h2>TERRAIN & SKY STUDIO</h2>
@@ -11,12 +11,13 @@
 <label for="wind">Wind strength <output id="windValue">35%</output></label><input id="wind" type="range" min="0" max="100" value="35">
 <label for="dry">Dry vegetation mix <output id="dryValue">26%</output></label><input id="dry" type="range" min="0" max="100" value="26">
 <label for="hour">Scenario hour <output id="hourValue">10:00</output></label><input id="hour" type="range" min="0" max="23" value="10">
+<label class="check"><input type="checkbox" id="birds" checked> Synthetic bird flocks (no mapped wildlife)</label>
 <label class="check"><input type="checkbox" id="source"> Unverified source-map mode (no terrain/grass)</label>
-<label>Inspection view</label><div class="buttons"><button id="eye" type="button" aria-pressed="true">Ground eye</button><button id="overview" type="button" aria-pressed="false">Terrain</button><button id="pause" type="button" aria-pressed="false">Pause</button></div>
-<div class="stats">Grass instances <span id="count">—</span><br>Visible / total chunks <span id="chunks">—</span><br>Draw calls <span id="calls">—</span><br>Grass on road / stream <span>Excluded</span></div>
+<label>Inspection view</label><div class="buttons"><button id="eye" type="button" aria-pressed="true">Ground eye</button><button id="overview" type="button" aria-pressed="false">Terrain</button><button id="skyView" type="button" aria-pressed="false">Sky / birds</button><button id="pause" type="button" aria-pressed="false">Pause</button></div>
+<div class="stats">Grass instances <span id="count">—</span><br>Visible / total chunks <span id="chunks">—</span><br>Draw calls <span id="calls">—</span><br>Bird instances <span id="birdCount">—</span><br>Grass on road / stream <span>Excluded</span></div>
 <footer>Instanced curved blades, rooted wind, terrain-aware placement and distance LOD. Cloud layers are procedural sky shading—not volumetric weather.<br><br>Profiles describe structure, not identified grass species. Rain never instantly grows vegetation.<br><a href="/terrain-nature-guide">Research & direct integration guide ↗</a> · <a href="/road-lab">Road materials ↗</a></footer>
 </aside></main>
-<script src="/three.js"></script><script src="/terrain-nature.js"></script><script>
+<script src="/three.js"></script><script src="/terrain-nature.js"></script><script src="/ambient-life.js"></script><script>
 'use strict';
 const $=id=>document.getElementById(id),N=AuraTerrainNature,studio={ready:false};window.natureStudio=studio;
 try {
@@ -26,7 +27,10 @@ try {
  scene.fog=new THREE.Fog(0x9da891,60,170);
  const hemi=new THREE.HemisphereLight(0xc7d7eb,0x6f643f,0.95),sun=new THREE.DirectionalLight(0xffeed1,1.5);scene.add(hemi,sun,sun.target);
  const sky=N.createSky(THREE);scene.add(sky.mesh);
- let field=null,grass=null,terrain=null,road=null,time=0,last=performance.now(),paused=false;
+ const birds=window.AuraAmbientLife?.create(THREE,{},[0,0,-20],{count:18});if(birds)scene.add(birds.mesh);
+ const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ let field=null,grass=null,terrain=null,road=null,time=0,last=performance.now(),paused=reducedMotion;
+ $('pause').setAttribute('aria-pressed',String(paused));studio.paused=paused;$('birds').checked=!reducedMotion;
  const instanceBudget=innerWidth<800?3000:6000;
  const rand=N.random(2026),candidates=[];
  for(let i=0;i<16000;i++)candidates.push([-36+rand()*72,-24+rand()*96]);
@@ -60,13 +64,15 @@ try {
   studio.count=placements.length;studio.sourceDraft=source;studio.terrain=kind;studio.profile=$('grass').value;
   view(studio.view||'eye');
  }
- function view(key){studio.dirty=true;studio.view=key;for(const id of ['eye','overview'])$(id).setAttribute('aria-pressed',String(key===id));
+ function view(key){studio.dirty=true;studio.view=key;for(const id of ['eye','overview','skyView'])$(id).setAttribute('aria-pressed',String(key===id));
   const y=$('source').checked?0:N.terrainSampler(field)(7,-15).height;
-  if(key==='eye'){camera.position.set(7,y+1.7,15);camera.lookAt(5,y+1.2,-40);}else{camera.position.set(48,43,58);camera.lookAt(0,0,-15);}}
- for(const id of ['eye','overview'])$(id).onclick=()=>view(id);
+  camera.fov=key==='skyView'?42:56;camera.updateProjectionMatrix();
+  if(key==='skyView'){camera.position.set(7,y+5,15);camera.lookAt(-25,24,-100);}
+  else if(key==='eye'){camera.position.set(7,y+1.7,15);camera.lookAt(5,y+1.2,-40);}else{camera.position.set(48,43,58);camera.lookAt(0,0,-15);}}
+ for(const id of ['eye','overview','skyView'])$(id).onclick=()=>view(id);
  $('pause').onclick=()=>{studio.dirty=true;paused=!paused;$('pause').setAttribute('aria-pressed',String(paused));studio.paused=paused;};
  for(const id of ['grass','terrain','source'])$(id).addEventListener('change',()=>{if(id==='grass')$('dry').value=Math.round(N.profiles[$('grass').value].dry*100);rebuild();});
- for(const id of ['wind','dry','hour','cloud'])$(id).addEventListener('input',()=>{studio.dirty=true;});
+ for(const id of ['wind','dry','hour','cloud','birds'])$(id).addEventListener('input',()=>{studio.dirty=true;});
  function resize(){studio.dirty=true;const b=$('view').getBoundingClientRect();renderer.setSize(b.width,b.height);camera.aspect=b.width/b.height;camera.updateProjectionMatrix();}addEventListener('resize',resize);resize();rebuild();
  function frame(now){requestAnimationFrame(frame);if(paused && !studio.dirty){last=now;return;}studio.dirty=false;const dt=paused?0:Math.min(0.05,(now-last)/1000);last=now;time+=dt;
   const wind=Number($('wind').value)/100,dry=Number($('dry').value)/100,hour=Number($('hour').value),angle=(hour-6)*Math.PI/12;
@@ -75,12 +81,14 @@ try {
   sky.update(camera,{dt,wind,regime,dark,rain:regime==='nimbostratus'?0.85:0,sunDirection,skyColor:color});
   sun.position.set(sunDirection[0]*80,sunDirection[1]*80,sunDirection[2]*80);sun.intensity=Math.max(0,Math.sin(angle))*1.6*sky.state.transmission;
   hemi.intensity=0.15+0.8*(1-dark);scene.fog.color.copy(color);
+  if(birds)birds.update({dt,dark,rain:regime==='nimbostratus'?0.85:0,enabled:$('birds').checked,moving:!paused&&!document.hidden});
+  $('birdCount').textContent=birds?.stats.visible||0;studio.birds=birds?.stats.visible||0;
   grass.update(camera,time,wind,dry);terrain.material.userData.natureDry.value=dry;
   $('windValue').textContent=Math.round(wind*100)+'%';$('dryValue').textContent=Math.round(dry*100)+'%';$('hourValue').textContent=String(hour).padStart(2,'0')+':00';
   $('chunks').textContent=grass.stats.visibleChunks+' / '+grass.stats.chunks;
   renderer.render(scene,camera);$('calls').textContent=renderer.info.render.calls;
   studio.ready=true;studio.cloud=regime;studio.wind=wind;studio.dark=dark;studio.phase=sky.uniforms.phase.value;studio.time=time;studio.calls=renderer.info.render.calls;
  }requestAnimationFrame(frame);
- addEventListener('pagehide',()=>{grass.dispose();sky.dispose();terrain.geometry.dispose();terrain.material.dispose();if(road){road.geometry.dispose();road.material.dispose();}plain.geometry.dispose();plain.material.dispose();grassMap.dispose();renderer.dispose();},{once:true});
+ addEventListener('pagehide',()=>{grass.dispose();sky.dispose();if(birds)birds.dispose();terrain.geometry.dispose();terrain.material.dispose();if(road){road.geometry.dispose();road.material.dispose();}plain.geometry.dispose();plain.material.dispose();grassMap.dispose();renderer.dispose();},{once:true});
 } catch(error){$('error').textContent='Terrain study unavailable: '+error.message;studio.error=error.message;}
 </script></body></html>

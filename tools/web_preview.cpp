@@ -1590,6 +1590,9 @@ void handle(int fd, const std::string& req) {
     } else if (route == "/terrain-nature.js") {
         payload = readFileOr("tools/terrain_nature.js", "");
         type = "application/javascript";
+    } else if (route == "/ambient-life.js") {
+        payload = readFileOr("tools/ambient_life.js", "");
+        type = "application/javascript";
     } else if (route == "/terrain-nature-guide") {
         payload = readFileOr("docs/research/terrain_grass_and_sky.md", "");
         type = "text/plain; charset=utf-8";
