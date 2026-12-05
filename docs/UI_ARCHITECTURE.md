@@ -103,12 +103,18 @@ assets).
   `meshCount`. Strictly additive — without the bundle every legacy panel
   works exactly as before.
 
-**B2b (next):** migrate the *legacy* panels onto typed components using the
-strangler pattern — legacy state stays authoritative and pushes props into
-components, then state moves into the store seam. The workshop production
-panel and the drive HUD (speed/pedals/gears/audio indicators) are the first
-targets. Phase C (FSM production line, torque/QC data) consumes the same
-inspector panel — its QC row is already a placeholder for gate evidence.
+**B2b (in progress):** legacy panels migrate onto typed components with the
+strangler pattern — legacy state stays authoritative and pushes snapshots
+into components, then state moves into the store seam. **First migration
+landed:** the production order's 22-step rows render through
+`AuraUIPreact.mountStepList` (`tools/ui/src/steps.tsx`) — `update()` pushes a
+`StepView[]` snapshot (done/next/gated), picks flow back through `onPick`
+into the unchanged legacy gate logic, and `scrollToStep` replaces the raw
+`children[i].scrollIntoView`. Without the bundle the original inline loop
+still renders (explicit fallback, covered by test). The drive HUD
+(speed/pedals/gears/audio) is the next migration target. Phase C (FSM
+production line, torque/QC data) consumes the inspector panel — its QC row
+is already a placeholder for gate evidence.
 
 ## 6b. Styling layer (slice 13)
 

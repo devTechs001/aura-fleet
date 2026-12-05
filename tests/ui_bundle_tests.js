@@ -31,7 +31,8 @@ assert.ok(fs.existsSync(path.join(root,'tools','ui','src','inspector.tsx')),'ins
 assert.ok(fs.existsSync(path.join(root,'tools','ui','src','main.ts')),'bundle entry source');
 
 // Workshop wiring: panel section, menu button, toggler pair, bundle script,
-// and the inspectPart calls from both kit lists.
+// the inspectPart calls from both kit lists, and the B2b StepList migration
+// (typed component renders the rows, legacy loop is the fallback).
 const page=fs.readFileSync(path.join(root,'tools','engineer_yard.html'),'utf8');
 assert.ok(page.includes('<section class="panel" id="inspectorPanel" hidden>'),'inspector panel section');
 assert.ok(page.includes('id="showInspector"'),'panel-menu inspector button');
@@ -39,6 +40,10 @@ assert.ok(page.includes("['inspectorPanel','showInspector']"),'toggler pair for 
 assert.ok(page.includes('src="/ui-bundle.js"'),'bundle script tag');
 assert.ok(page.includes('mountInspector(el(\'inspectorMount\'))'),'inspector mounted');
 assert.ok((page.match(/inspectPart\(/g)||[]).length>=2,'both kit lists feed the inspector');
+assert.ok(page.includes('mountStepList(el(\'prodSteps\')'),'production steps render through the typed StepList');
+assert.ok(page.includes('stepList.setSteps('),'update() pushes step snapshots into the component');
+assert.ok(page.includes("if(!stepList)for(const st of"),'legacy inline loop retained as no-bundle fallback');
+assert.ok(bundle.includes('mountStepList'),'bundle exports mountStepList');
 
 // Yard plinths carry mesh counts (part data sheet), server serves the route,
 // and the boot rebuilds the bundle when npm is available.

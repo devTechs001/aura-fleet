@@ -764,3 +764,22 @@ around the canvas).
   link tag). 21/21 node suites PASS; C++ rebuilt for the /ui.css route —
   275/0, ctest green, cert hash unchanged (06ff81fe). Boot verified end-to-end
   incl. npm ci + bundle rebuild after snapshot restore.
+
+### 2026-12-04 — Slice 14: UI phase B2b first migration (typed StepList)
+
+User direction: continue the flow (B2b after B2a).
+
+- **tools/ui/src/steps.tsx** (new): typed `StepList` component —
+  `mountStepList(container, onPick)` returns `{setSteps, scrollToStep}`;
+  rows carry done/next/gated states with ✓/▶/· markers, keyboard-free
+  (native buttons), same `.step` CSS classes as the legacy rows.
+- **Workshop migration (strangler pattern)**: the 22 production-step rows
+  now render through the typed component; `update()` pushes StepView[]
+  snapshots; `pickStep` keeps the legacy gate logic (run/isDone/evidence/
+  focus) untouched; `chooseProd` scrolls via the bridge. The original
+  inline loop is retained as an explicit no-bundle fallback (test-covered).
+- Bundle rebuilt (15.6 kB) — mountStepList exported; strict tsc clean.
+- Tests: ui_bundle_tests grew StepList wiring checks (bridge call, snapshot
+  push, fallback loop, bundle export); 21/21 node suites PASS. No C++
+  changes (route unchanged); preview smoke: fresh bundle served, bridge +
+  fallback present on /workshop.
