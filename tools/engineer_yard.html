@@ -47,12 +47,13 @@ try{
   el('garageStatus').textContent=nextFacility?garage.count()+' / '+yard.productionStations.length+' facilities commissioned · Next: '+nextFacility.title+'.':'Garage commissioned · production unlocked when simulation evidence is available.';
   el('garageNext').disabled=!nextFacility;
   for(const f of yard.productionStations)facButtons.get(f.id).textContent=(garage.isReady(f.id)?'✓ ':'○ ')+f.title;
-  const stepEls=el('prodSteps').children,ni=prod.nextIndex(),report=prod.evidence();
-  AuraEngineerYard.productionSteps.forEach((st,i)=>{
-   const row=stepEls[i],done=prod.isDone(i),next=i===ni;
-   row.className='step'+(done?' done':next?' next':' gated');
-   row.querySelector('.mk').textContent=done?'✓':next?'▶':'·';
-  });
+  const ni=prod.nextIndex(),report=prod.evidence();
+  if(stepList)stepList.setSteps(AuraEngineerYard.productionSteps.map((st,i)=>({id:st.id,title:st.title,station:st.station,done:prod.isDone(i),next:i===ni,gated:!prod.isDone(i)&&i!==ni})));
+  else{const stepEls=el('prodSteps').children;AuraEngineerYard.productionSteps.forEach((st,i)=>{
+   const row=stepEls[i],done=prod.isDone(i);
+   row.className='step'+(done?' done':i===ni?' next':' gated');
+   row.querySelector('.mk').textContent=done?'✓':i===ni?'▶':'·';
+  });}
   el('prodNext').disabled=ni<0||!prod.available(ni);
   let status;
   if(!garage.ready())status='Gate closed: commission all garage facilities before manufacturing.';
@@ -66,7 +67,7 @@ try{
  }
  function choose(s){showPanel('trainingPanel');selected=s.id;desired.set(...s.position);distance=25;phi=0.95;auto=false;el('rotate').setAttribute('aria-pressed','false');el('stationTitle').textContent=s.title;el('task').textContent=s.task+(s.id!=='diagnostics'&&!session.isDone('diagnostics')?' Log inspection first.':'');update();}
  function focusFacility(f){desired.set(...f.position);distance=f.id==='marriage'?34:26;phi=0.95;auto=false;el('rotate').setAttribute('aria-pressed','false');el('prodStepTitle').textContent=f.title;}
- function chooseProd(s){showPanel('productionPanel');focusFacility(s);AuraEngineerYard.productionSteps.filter(st=>s.stepIds.includes(st.id)).forEach(st=>{const i=AuraEngineerYard.productionSteps.indexOf(st);const row=el('prodSteps').children[i];el('prodStepTitle').textContent=st.title;row.scrollIntoView({block:'nearest'});});}
+ function chooseProd(s){showPanel('productionPanel');focusFacility(s);AuraEngineerYard.productionSteps.filter(st=>s.stepIds.includes(st.id)).forEach(st=>{el('prodStepTitle').textContent=st.title;if(stepList)stepList.scrollToStep(st.id);else el('prodSteps').children[stepIndex[st.id]].scrollIntoView({block:'nearest'});});}
  for(const s of yard.stations){
   const b=document.createElement('button');buttons.set(s.id,b);b.onclick=()=>choose(s);el('stations').appendChild(b);
   const m=new THREE.Mesh(new THREE.SphereGeometry(0.42,16,12),new THREE.MeshBasicMaterial({color:0xe9c375}));m.position.set(...s.position);m.userData.station=s;scene.add(m);markers.push(m);
@@ -79,10 +80,17 @@ try{
   const c=document.createElement('canvas');c.width=512;c.height=80;const ctx=c.getContext('2d');ctx.fillStyle='#0d2b26';ctx.fillRect(0,0,512,80);ctx.font='600 27px system-ui';ctx.fillStyle='#bfe8d6';ctx.textAlign='center';ctx.fillText(f.title,256,48);
   const tag=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:true}));tag.material.toneMapped=false;tag.position.copy(m.position).add(new THREE.Vector3(0,1.6,0));tag.scale.set(10,1.55,1);scene.add(tag);
  }
- for(const st of AuraEngineerYard.productionSteps){
-  const i=AuraEngineerYard.productionSteps.indexOf(st),row=document.createElement('div');row.className='step';row.setAttribute('role','button');row.tabIndex=0;
+ // Production steps (B2b migration): typed Preact StepList renders the rows;
+ // legacy state stays authoritative — update() pushes snapshots, pickStep
+ // runs the legacy gate logic. Without the bundle the inline loop is the
+ // fallback, exactly as before.
+ const stepIndex={};AuraEngineerYard.productionSteps.forEach((st,i)=>{stepIndex[st.id]=i;});
+ function pickStep(st){const i=stepIndex[st.id];focusFacility(stationByStep[st.id]);message='';if(!prod.isDone(i)&&!prod.run(i))message='Gate closed: commission the garage and pass preceding steps with simulation evidence.';else if(prod.isDone(i))message=prod.evidence()?.steps[i].log||'';update();}
+ const stepList=window.AuraUIPreact?window.AuraUIPreact.mountStepList(el('prodSteps'),pickStep):null;
+ if(!stepList)for(const st of AuraEngineerYard.productionSteps){
+  const row=document.createElement('div');row.className='step';row.setAttribute('role','button');row.tabIndex=0;
   row.innerHTML='<span class="mk"></span><span><b>'+st.title+'</b><small>'+st.station+'</small></span>';
-  row.onclick=()=>{focusFacility(stationByStep[st.id]);message='';if(!prod.isDone(i)&&!prod.run(i))message='Gate closed: commission the garage and pass preceding steps with simulation evidence.';else if(prod.isDone(i))message=prod.evidence()?.steps[i].log||'';update();};
+  row.onclick=()=>pickStep(st);
   row.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();row.click();}};
   el('prodSteps').appendChild(row);
  }
