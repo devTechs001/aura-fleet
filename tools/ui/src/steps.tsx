@@ -12,22 +12,36 @@ export interface StepView {
   done: boolean;
   next: boolean;
   gated: boolean;
+  // Phase C: the LineFSM phase ('passed'|'rejected'|'awaiting_garage'|
+  // 'awaiting_evidence'|'ready'|'locked') when the host derives it.
+  phase?: string;
 }
 
 const rowStyle: h.JSX.CSSProperties = { cursor: 'pointer' };
 
+function rowClass(step: StepView): string {
+  if (step.phase) {
+    return 'step' + (step.phase === 'passed' ? ' done' : step.phase === 'rejected' ? ' rejected' : step.phase === 'ready' ? ' next' : ' gated');
+  }
+  return 'step' + (step.done ? ' done' : step.next ? ' next' : step.gated ? ' gated' : '');
+}
+
+function rowMarker(step: StepView): string {
+  if (step.phase) return step.phase === 'passed' ? '✓' : step.phase === 'rejected' ? '×' : step.phase === 'ready' ? '▶' : '·';
+  return step.done ? '✓' : step.next ? '▶' : '·';
+}
+
 function StepRow(props: { step: StepView; onPick: (s: StepView) => void; register: (id: string, el: HTMLButtonElement | null) => void }) {
   const { step, onPick, register } = props;
-  const cls = 'step' + (step.done ? ' done' : step.next ? ' next' : step.gated ? ' gated' : '');
   return (
     <button
-      class={cls}
+      class={rowClass(step)}
       data-step-id={step.id}
       style={rowStyle}
       ref={(el: HTMLButtonElement | null) => register(step.id, el)}
       onClick={() => onPick(step)}
     >
-      <span class="mk">{step.done ? '✓' : step.next ? '▶' : '·'}</span>
+      <span class="mk">{rowMarker(step)}</span>
       <span>
         <b>{step.title}</b>
         <small>{step.station}</small>
