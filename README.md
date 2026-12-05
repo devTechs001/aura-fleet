@@ -18,6 +18,31 @@ builds the server and starts it on `0.0.0.0:8080`. Use `--offline` to prohibit
 downloads or `--prepare-only` to stop after setup. Errors are no longer hidden.
 The input-loop/vehicle lamp regressions (`stateNow` / `lampB`) are fixed.
 
+**Construction batch 11 — surrounding buildings, then Thika side:**
+`/south-corridor?focus=thika-side-residential-cluster` adds **350 constructed
+source-plan buildings** (49 Upper Hill/southern skyline + 301 northeastern/Thika
+side) and **155 separate paved road pieces**. Six area cameras include Muthaiga,
+ICPAK/Ruaraka, Mi Vida/Garden City and a dense residential source cluster.
+Three conflicting source plans are explicitly withheld, not relocated. Existing
+Sameer and landmark reference models are unchanged. This high-rise-biased cache
+is **not complete low-rise coverage**, a mall/compound reconstruction or new
+playable driving topology. All construction layers and individual building/road
+inspection are available in **Surrounding buildings → Thika side**.
+[Sources, omissions and validation](docs/research/nairobi_west_hospital_and_streetscape.md#15-batch-11--surrounding-source-buildings-and-the-thika-side-2026-12-04).
+
+**Construction batches 09–10 — bulk Mombasa Road pass:** `/south-corridor` includes
+six researched **artistic references** (Capital Centre, Eka, Ole Sereni, Panari,
+The Boma and Southfield), four additional pinned Imara-area building plans and
+**117 additional mapped road pieces** toward Cabanas / Airport North / ICD.
+All 117 now have visible **pavement, shoulders and edge paint**, as do the 12
+Airtel / Southern Bypass pieces. Game-scale default widths are explicit, not
+source measurements. Constructed roads are on by default; optional evidence-line
+overlays are off. Select a road under **Bulk Mombasa Road construction** or open
+`?focus=mombasa-bulk`. Sameer's preferred model/frontage is unchanged. This is
+visual construction, not completed local-street coverage or new driving topology.
+Next bulk passes: southern city, eastern city, then Thika Road.
+[Road construction, assumptions and checks](docs/research/nairobi_west_hospital_and_streetscape.md#14-batch-10--construct-roads-from-retained-map-alignments-2026-12-04).
+
 **Construction batch 08:** Sameer's earlier office/showroom reference appearance
 is restored at the user's request; the photo-reviewed redesign is no longer active.
 Approved gate, frontage and road clearance are preserved.

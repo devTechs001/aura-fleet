@@ -1598,6 +1598,12 @@ void handle(int fd, const std::string& req) {
     } else if (route == "/south-corridor") {
         payload = readFileOr("tools/south_corridor.html", "");
         type = "text/html; charset=utf-8";
+    } else if (route == "/corridor-neighborhoods.js") {
+        payload = readFileOr("tools/corridor_neighborhoods.js", "");
+        type = "application/javascript; charset=utf-8";
+    } else if (route == "/corridor-bulk.js") {
+        payload = readFileOr("tools/corridor_bulk.js", "");
+        type = "application/javascript";
     } else if (route == "/corridor-district.js") {
         payload = readFileOr("tools/corridor_district.js", "");
         type = "application/javascript";

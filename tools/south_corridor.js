@@ -3,6 +3,8 @@
  'use strict';
  const N=typeof module!=='undefined'&&module.exports?require('./nairobi_detail.js'):root.AuraNairobiDetail;
  const D=typeof module!=='undefined'&&module.exports?require('./corridor_district.js'):root.AuraCorridorDistrict;
+ const B=typeof module!=='undefined'&&module.exports?require('./corridor_bulk.js'):root.AuraCorridorBulk;
+ const H=typeof module!=='undefined'&&module.exports?require('./corridor_neighborhoods.js'):root.AuraCorridorNeighborhoods;
  const F=typeof module!=='undefined'&&module.exports?require('./corridor_frontage.js'):root.AuraCorridorFrontage;
  const P=typeof module!=='undefined'&&module.exports?require('./source_building_mesh.js'):root.AuraSourceBuildingMesh;
  function ribbon(points,width,offset=0){
@@ -18,17 +20,52 @@
    for(const side of [-1,1]){const d=(offset+side*width/2)/den;out.push([p[0]+n[0]*d,p[1]+n[1]*d]);}
   }return out;
  }
+ // These are explicit game-construction defaults, never source width/grade tags.
+ function roadProfile(r){
+  const elevated=r.name==='Nairobi Expressway';
+  return {widthM:elevated?8:r.name==='Southern Bypass'?7:r.properties?.highway==='trunk'||['Mombasa Road','Nairobi - Mombasa Road'].includes(r.name)?9:6,
+   topM:elevated?8:.12,shoulderM:.5,edgePaintM:.10,sourceWidthM:null,sourceElevationM:null,
+   status:'Game-scale construction defaults on retained map alignment; source width, grade, lane count and junction connectivity unknown'};
+ }
  function create(T,data,{cbd=null}={}){
   if(data?.schemaVersion!==1||data.mapPlacement!==false||data.navigationReady!==false||data.collision!==false||!data.stadium||!data.roads?.length||data.roads.length>80||!data.buildings?.length||data.buildings.length>128||data.anchors?.length!==3)throw Error('Invalid isolated corridor');
   if(cbd&&(cbd.schemaVersion!==1||JSON.stringify(cbd.frame)!==JSON.stringify(data.frame)||cbd.mapPlacement!==false||cbd.navigationReady!==false||cbd.collision!==false||cbd.roads?.length>200||(cbd.alignments?.length||0)>2||cbd.buildings?.length>160||cbd.stages?.length!==3||cbd.junctions?.length!==3))throw Error('Invalid CBD evidence');
   const group=new T.Group(),layers={},materials=new Set(),textures=new Set(),batches=new Map(),targets={},inventory={groundRoads:0,elevatedRoads:0,sourceBuildings:0,referenceLandmarks:3};
   group.userData={mapPlacement:false,collision:false,navigationReady:false,appearance:'source-plan-plus-explicit-artistic-dimensions'};
-  for(const key of ['ground','expressway','buildings','stadium','references','sameerDetails','district','districtMarkers','airtelRoutes','labels','landscape','cbdRoads','cbdBuildings','markers']){layers[key]=new T.Group();layers[key].name=key;group.add(layers[key]);}
+  for(const key of ['ground','expressway','buildings','stadium','references','sameerDetails','district','districtMarkers','bulkRoads','bulkSurfaces','bulkBuildings','bulkReferences','bulkLabels','upperHillBuildings','upperHillRoads','thikaBuildings','thikaRoads','neighborhoodLabels','airtelSurfaces','airtelRoutes','labels','landscape','cbdRoads','cbdBuildings','markers']){layers[key]=new T.Group();layers[key].name=key;group.add(layers[key]);}
   const remember=m=>{materials.add(m);return m;},mat=(color,roughness=.85)=>remember(N.linearMaterial(new T.MeshStandardMaterial({color,roughness,metalness:roughness<.5?.18:0})));
   const concrete=remember(N.streetMaterial(T)),asphalt=mat('#282f2f'),paint=mat('#d9d3b5'),metal=mat('#56676a',.45),leaf=mat('#596f47'),bark=mat('#695d47'),red=mat('#a73435'),roof=mat('#777d72'),earth=mat('#8b8069');
-  const facades=new Map();function facade(color,style='city'){const key=color+style;if(!facades.has(key))facades.set(key,remember(N.facadeMaterial(T,{color,style,storeyM:3.2})));return facades.get(key);}
+  const facades=new Map();function facade(color,style='city',storeyM=3.2){const key=color+style+storeyM.toFixed(4);if(!facades.has(key))facades.set(key,remember(N.facadeMaterial(T,{color,style,storeyM})));return facades.get(key);}
   function cube(parent,w,h,d,x,y,z,material,angle=0){const key=parent.name+':'+material.uuid;let batch=batches.get(key);if(!batch){batch={parent,material,items:[]};batches.set(key,batch);}batch.items.push({w,h,d,x,y,z,angle});}
   function surface(parent,points,width,y,material,offset=0){const edges=ribbon(points,width,offset),v=[],index=[];for(const p of edges)v.push(p[0],y,-p[1]);for(let i=0;i<points.length-1;i++){const n=i*2;index.push(n,n+2,n+1,n+1,n+2,n+3);}const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(v,3));geo.setIndex(index);geo.computeVertexNormals();const mesh=new T.Mesh(geo,material);mesh.receiveShadow=true;parent.add(mesh);return mesh;}
+  let constructedMaterials=null;
+  function buildRoads(records,parent){
+   if(!Array.isArray(records)||records.length<1||records.length>160)throw Error('Invalid bounded road construction batch');
+   if(!constructedMaterials){
+    const asphalt=mat('#303937',.94),shoulder=mat('#726d5d',.96),edge=mat('#c7c2a5',.9);
+    // Layered negative depth bias avoids coplanar flicker without pushing long,
+    // narrow road triangles below the ground datum at distant map coordinates.
+    for(const [m,factor,units]of [[shoulder,-.5,-1],[asphalt,-1,-2],[edge,-2,-3]]){m.polygonOffset=true;m.polygonOffsetFactor=factor;m.polygonOffsetUnits=units;}
+    asphalt.extensions={derivatives:true};
+    asphalt.onBeforeCompile=shader=>{shader.vertexShader='varying vec3 vConstructedRoadP;\n'+shader.vertexShader;shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvConstructedRoadP=position;');shader.fragmentShader='varying vec3 vConstructedRoadP;\n'+shader.fragmentShader;shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+     float fade=1.0-smoothstep(0.025,0.15,max(fwidth(vConstructedRoadP.x),fwidth(vConstructedRoadP.z)));
+     float grain=fract(sin(dot(floor(vConstructedRoadP.xz*29.0),vec2(12.9898,78.233)))*43758.5453);
+     diffuseColor.rgb*=0.96+(grain-0.5)*0.12*fade;`);};asphalt.customProgramCacheKey=()=> 'source-road-construction-grain-v1';
+    constructedMaterials={asphalt,shoulder,edge};
+   }
+   const shoulder={vertices:[],indices:[],spans:[]},paint={vertices:[],indices:[],spans:[]},audit=[],seen=new Set();
+   function pack(buffer,points,width,y,offset,id){const edges=ribbon(points,width,offset),start=buffer.vertices.length/3;for(const p of edges)buffer.vertices.push(p[0],y,-p[1]);for(let i=0;i<points.length-1;i++){const n=start+i*2;buffer.indices.push(n,n+2,n+1,n+1,n+2,n+3);}buffer.spans.push({sourceId:id,firstVertex:start,vertexCount:edges.length});}
+   for(const r of records){
+    if(!r.sourceId||seen.has(r.sourceId)||!r.points||r.points.length<2||r.points.length>512)throw Error('Invalid unique construction road');seen.add(r.sourceId);
+    const p=roadProfile(r),mesh=surface(parent,r.points,p.widthM,p.topM,constructedMaterials.asphalt);
+    mesh.userData={sourceId:r.sourceId,kind:'constructed-pavement',geometryStatus:'retained-source-alignment; artistic road cross-section; not navigation topology',profile:p};
+    pack(shoulder,r.points,p.widthM+p.shoulderM*2,p.topM-.025,0,r.sourceId);
+    for(const side of [-1,1])pack(paint,r.points,p.edgePaintM,p.topM+.012,side*(p.widthM/2-.18),r.sourceId);
+    audit.push({sourceId:r.sourceId,...p});
+   }
+   for(const [kind,b,material]of [['shoulders',shoulder,constructedMaterials.shoulder],['edge-paint',paint,constructedMaterials.edge]]){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(b.vertices,3));g.setIndex(b.indices);g.computeVertexNormals();const m=new T.Mesh(g,material);m.receiveShadow=true;m.userData={kind,spans:b.spans,geometryStatus:'batched-artistic-detail; triangles stay within each source piece; no joins'};parent.add(m);}
+   return {count:audit.length,profiles:audit,connectionPolicy:'none-no-inferred-joins',status:'Constructed visual roads from retained map data. Widths, shoulders, edge paint and flat/default elevations are artistic; visual crossings do not establish junctions.'};
+  }
   function at(points,station){let left=station;for(let i=1;i<points.length;i++){const a=points[i-1],b=points[i],l=Math.hypot(b[0]-a[0],b[1]-a[1]);if(left<=l||i===points.length-1){const t=Math.min(1,left/l);return {x:a[0]+(b[0]-a[0])*t,n:a[1]+(b[1]-a[1])*t,angle:Math.atan2(b[1]-a[1],b[0]-a[0]),normal:[-(b[1]-a[1])/l,(b[0]-a[0])/l]};}left-=l;}}
   function tag(text,x,y,z,width=105,parent=layers.labels){
    if(typeof document==='undefined')return;const c=document.createElement('canvas');c.width=768;c.height=96;const ctx=c.getContext('2d');ctx.fillStyle='rgba(17,39,37,.91)';ctx.fillRect(0,0,768,96);ctx.fillStyle='#ddc390';ctx.fillRect(0,0,8,96);ctx.fillStyle='#f0ebd9';ctx.font='500 29px system-ui';ctx.textBaseline='middle';ctx.fillText(text,25,48,720);const texture=new T.CanvasTexture(c);texture.encoding=T.sRGBEncoding;textures.add(texture);const sprite=new T.Sprite(remember(new T.SpriteMaterial({map:texture,depthTest:false,toneMapped:false})));sprite.position.set(x,y,z);sprite.scale.set(width*.6,width*.6/8,1);sprite.renderOrder=8;parent.add(sprite);
@@ -158,25 +195,45 @@
   }
   targets.overview={point:[2400,1400],distance:5600,elevation:.8,name:'Nyayo → Parkside → Sameer / GM area',status:'Partial historical corridor source geometry plus clearly marked reference massing. Blank areas are unknown, not vacant land. No straight-line road joins have been added.',url:data.roadSource.url};
   if(data.district){
-   const district=D.create(T,{...data.district,airtelArea:data.anchors.find(a=>a.id==='airtel')},{roads:renderRoads.map(r=>({sourceId:r.sourceId,name:r.name,points:r.points,ribbon:ribbon(r.points,r.tags?.highway==='living_street'?6:r.name==='Nairobi Expressway'?assumptions.expresswayCarriagewayWidthM:assumptions.groundCarriagewayWidthM)})),keepOut:[...data.buildings,...(cbd?.buildings||[])].map(b=>b.footprint).concat(group.userData.sameerFrontage.assets.map(a=>a.polygon)),layers,cube,tag,mat,facade,roof});
+   const district=D.create(T,{...data.district,airtelArea:data.anchors.find(a=>a.id==='airtel')},{roads:renderRoads.map(r=>({sourceId:r.sourceId,name:r.name,points:r.points,ribbon:ribbon(r.points,r.tags?.highway==='living_street'?6:r.name==='Nairobi Expressway'?assumptions.expresswayCarriagewayWidthM:assumptions.groundCarriagewayWidthM)})),keepOut:[...data.buildings,...(cbd?.buildings||[])].map(b=>b.footprint).concat(group.userData.sameerFrontage.assets.map(a=>a.polygon)),layers,cube,tag:(text,x,y,z,w,parent)=>tag(text,x,text.startsWith('I&M')&&data.bulk?60:y,z,text.startsWith('I&M')&&data.bulk?100:w,parent),mat,facade,roof});
    Object.assign(targets,district.targets);group.userData.district=district;
   }
   if(data.airtelRoutes){
    const a=data.airtelRoutes;
-   if(a.schemaVersion!==1||a.mapPlacement!==false||a.navigationReady!==false||a.collision!==false||a.rendering!=='horizontal-traces-only'||a.connectionPolicy!=='none-no-inferred-joins'||JSON.stringify(a.frame)!==JSON.stringify(data.frame)||!a.approaches?.length||a.approaches.length>24)throw Error('Invalid Airtel trace study');
+   if(a.schemaVersion!==1||a.mapPlacement!==false||a.navigationReady!==false||a.collision!==false||a.rendering!=='source-alignments-with-artistic-road-surfaces'||a.connectionPolicy!=='none-no-inferred-joins'||JSON.stringify(a.frame)!==JSON.stringify(data.frame)||!a.approaches?.length||a.approaches.length>24)throw Error('Invalid Airtel trace study');
    const gold=remember(new T.LineBasicMaterial({color:'#e5b76e'})),blue=remember(new T.LineBasicMaterial({color:'#77bdc7'}));
    for(const r of a.approaches){
     if(!r.points?.length||r.points.length<2||r.points.length>512||r.points.some(p=>p.length!==2||!p.every(Number.isFinite)))throw Error('Invalid source trace');
     const geo=new T.BufferGeometry().setFromPoints(r.points.map(p=>new T.Vector3(p[0],.32,-p[1]))),line=new T.Line(geo,r.name==='Southern Bypass'?gold:blue);line.userData={sourceId:r.sourceId,geometryStatus:'retained-horizontal-centreline; no road width, elevation, lanes or joins asserted'};layers.airtelRoutes.add(line);
-    const middle=r.points[Math.floor(r.points.length/2)];targets['trace:'+r.sourceId]={point:[middle[0],-middle[1]],distance:Math.max(180,Math.min(4000,r.lengthM*.65)),elevation:1.3,name:r.name+' · '+r.sourceId,status:r.displayStatus+'. Original simplified line retained separately. Gold = source-named Southern Bypass; blue = unnamed source primary corridor. No name, turn, compound entrance or ramp connection is inferred.',url:a.source.url};
+    const profile=roadProfile(r);
+    const middle=r.points[Math.floor(r.points.length/2)];targets['trace:'+r.sourceId]={point:[middle[0],-middle[1]],distance:Math.max(180,Math.min(4000,r.lengthM*.65)),elevation:1.3,name:r.name+' · '+r.sourceId,status:r.displayStatus+'. Constructed pavement uses an artistic '+profile.widthM+' m width with 0.5 m shoulders and edge paint on the retained alignment. Grade is not measured; road crossings are not verified junctions. Optional gold/blue lines show the source evidence. No road name, compound entrance or ramp connection is inferred.',url:a.source.url};
    }
-   const p=data.anchors.find(a=>a.id==='airtel').point;targets['airtel-routes']={point:[p[0],-p[1]],distance:1150,elevation:1.25,name:'Airtel / Southern Bypass · source trace study',status:'Twelve retained simplified source traces: six source-named Southern Bypass pieces (gold) and six unnamed primary-corridor pieces (blue). These are horizontal lines only, not road surfaces or a routed network. Likoni / Enterprise / Hillocks / Maasai are researched context names, not assigned to unnamed lines. Internal Parkside roads and current turns remain unknown.',url:a.research.find(r=>r.id==='hillocks-maasai')?.url||a.source.url};
-   inventory.airtelSourceTraces=a.approaches.length;group.userData.airtelRoutes={connectionPolicy:a.connectionPolicy,rendering:a.rendering,source:a.source,missingCoverage:a.missingCoverage,research:a.research};
+   const p=data.anchors.find(a=>a.id==='airtel').point;targets['airtel-routes']={point:[p[0],-p[1]],distance:1150,elevation:1.25,name:'Airtel / Southern Bypass · constructed roads',status:'Twelve retained map alignments now have constructed road surfaces: six Southern Bypass pieces at an artistic 7 m width and six unnamed primary pieces at 6 m, plus shoulders and edge paint. Flat display datum is not a verified grade profile. Source lines can be overlaid separately. Likoni / Enterprise / Hillocks / Maasai names are not assigned to unnamed pieces. Internal Parkside roads and current turns remain unknown.',url:a.research.find(r=>r.id==='hillocks-maasai')?.url||a.source.url};
+   const construction=buildRoads(a.approaches,layers.airtelSurfaces);inventory.airtelConstructedRoads=construction.count;
+   inventory.airtelSourceTraces=a.approaches.length;group.userData.airtelRoutes={construction,connectionPolicy:a.connectionPolicy,rendering:a.rendering,source:a.source,missingCoverage:a.missingCoverage,research:a.research};
+  }
+  if(data.bulk){
+   if(JSON.stringify(data.bulk.frame)!==JSON.stringify(data.frame))throw Error('Bulk frame mismatch');
+   const bulkSurfaceRoads=data.bulk.approaches;
+   // Audit constructed pavement plus shoulders; retain the previous 9 m minimum display guard band.
+   const roadKeepOut=renderRoads.map(r=>({sourceId:r.sourceId,name:r.name,points:r.points,ribbon:ribbon(r.points,r.tags?.highway==='living_street'?6:r.name==='Nairobi Expressway'?assumptions.expresswayCarriagewayWidthM:assumptions.groundCarriagewayWidthM)})).concat(data.bulk.approaches.map(r=>({sourceId:r.sourceId,name:r.name,points:r.points,ribbon:ribbon(r.points,Math.max(9,roadProfile(r).widthM+roadProfile(r).shoulderM*2))}))).concat((data.airtelRoutes?.approaches||[]).map(r=>({sourceId:r.sourceId,name:r.name,points:r.points,ribbon:ribbon(r.points,Math.max(9,roadProfile(r).widthM+1))})));
+   const keepOut=[...data.buildings,...(cbd?.buildings||[]),...data.bulk.buildings].map(b=>b.footprint).concat(group.userData.sameerFrontage.assets.map(a=>a.polygon),(group.userData.district?.audit||[]).filter(a=>a.polygon).map(a=>a.polygon));
+   const bulk=B.create(T,data.bulk,{roads:roadKeepOut,keepOut,layers,cube,tag,mat,facade,roof,remember,buildRoads});Object.assign(targets,bulk.targets);group.userData.bulk=bulk;
+   inventory.bulkSourceBuildings=data.bulk.buildings.length;inventory.bulkSourceTraces=data.bulk.approaches.length;inventory.bulkArtisticReferences=data.bulk.references.length;inventory.bulkConstructedRoads=bulk.construction.count;inventory.bulkArtisticRoadRibbons=bulkSurfaceRoads.length;
+  }
+  if(data.neighborhoods){
+   const neighborhoodRoads=data.neighborhoods.regions.flatMap(r=>r.approaches);
+   const allRoads=renderRoads.map(r=>({...r,ribbon:ribbon(r.points,r.tags?.highway==='living_street'?6:r.name==='Nairobi Expressway'?assumptions.expresswayCarriagewayWidthM:assumptions.groundCarriagewayWidthM)})).concat(data.bulk?.approaches||[],data.airtelRoutes?.approaches||[],neighborhoodRoads);
+   const keepOut=[...data.buildings,...(cbd?.buildings||[]),...(data.bulk?.buildings||[])].map(b=>({id:b.sourceId,polygon:b.footprint,kind:'existing-source-building'}))
+    .concat([{id:'nyayo-stadium',polygon:data.stadium.footprint,kind:'stadium'}],group.userData.sameerFrontage.assets.map(a=>({id:a.name,polygon:a.polygon,kind:'approved-sameer'})),
+     (group.userData.district?.audit||[]).concat(group.userData.bulk?.audit||[]).filter(a=>a.polygon).map(a=>({id:a.id,polygon:a.polygon,kind:'artistic-landmark-reference'})));
+   const h=H.create(T,data.neighborhoods,{frame:data.frame,layers,roads:allRoads,keepOut,buildRoads,roadProfile,ribbon,roof,facade,tag});Object.assign(targets,h.targets);group.userData.neighborhoods=h;
+   inventory.neighborhoodSourceBuildings=h.regions.reduce((n,r)=>n+r.sourceBuildings,0);inventory.neighborhoodConstructedBuildings=h.renderedBuildings.length;inventory.neighborhoodWithheldBuildings=h.audit.filter(a=>a.status==='withheld-display-conflict').length;inventory.neighborhoodConstructedRoads=neighborhoodRoads.length;
   }
   const dummy=new T.Object3D(),unit=new T.BoxGeometry(1,1,1);
   for(const batch of batches.values()){const mesh=new T.InstancedMesh(unit,batch.material,batch.items.length);batch.items.forEach((p,i)=>{dummy.position.set(p.x,p.y,p.z);dummy.rotation.set(0,p.angle,0);dummy.scale.set(p.w,p.h,p.d);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);});mesh.instanceMatrix.needsUpdate=true;mesh.frustumCulled=false;mesh.castShadow=mesh.receiveShadow=true;batch.parent.add(mesh);}
   let disposed=false;group.userData.dispose=()=>{if(disposed)return;disposed=true;const geos=new Set([unit]);group.traverse(o=>{if(o.geometry)geos.add(o.geometry);});geos.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());textures.forEach(t=>t.dispose());group.removeFromParent();};
   group.userData.inventory=inventory;return {group,layers,targets,inventory};
  }
- const api={create,ribbon};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.AuraSouthCorridor=api;
+ const api={create,ribbon,roadProfile};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.AuraSouthCorridor=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

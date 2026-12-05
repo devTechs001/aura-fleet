@@ -1,4 +1,4 @@
-"""Pinned source-only Airtel-area horizontal trace study; never infer local joins."""
+"""Pinned Airtel-area alignments with explicitly artistic road construction; never infer local joins."""
 import copy
 from urllib.parse import urlparse
 from build_nairobi_approaches import compile_approaches
@@ -18,7 +18,10 @@ def compile_airtel_routes(plan, raw, source):
                                 bounds=(36.79, 36.88, -1.35, -1.30))
     # The mirror has no nodes/layers here: never promote the lines to an interchange.
     for r in result['approaches']:
-        r['displayStatus'] = 'horizontal-trace-only; grade, width and connectivity unknown'
-    result.update(research=copy.deepcopy(research), rendering='horizontal-traces-only',
-                  connectionPolicy='none-no-inferred-joins', internalCompoundRoads=None)
+        r['displayStatus'] = 'retained source alignment; constructed display cross-section is artistic; source grade, width and connectivity unknown'
+    result.update(research=copy.deepcopy(research), rendering='source-alignments-with-artistic-road-surfaces',
+                  connectionPolicy='none-no-inferred-joins', internalCompoundRoads=None,
+                  displayAssumptions={'primaryWidthM': 6, 'southernBypassWidthM': 7, 'groundTopM': .12,
+                                      'shoulderM': .5, 'edgePaintM': .10,
+                                      'status': 'Artistic cross-sections only; source width, grade, lanes and connectivity unknown'})
     return result
