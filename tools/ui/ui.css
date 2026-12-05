@@ -69,6 +69,11 @@ button, .step {
 /* Phase C: plant-rejected steps. */
 .step.rejected { border-color: #e26d5a; color: #f3b3a6; }
 .step.rejected .mk { color: #e26d5a; }
+/* Phase C slice 2: rework history rows in the spec sheet. */
+.reworkHist { margin-top: 9px; border-left: 2px solid #e26d5a; padding-left: 9px; }
+.attempt { font-size: 11.5px; color: var(--af-muted, #a6bebc); }
+.attempt.ok { color: var(--af-good, #9fd8bd); }
+.attempt.fail { color: #f3b3a6; }
 
 /* Respect reduced motion: kill panel/step transitions. */
 @media (prefers-reduced-motion: reduce) {

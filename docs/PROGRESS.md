@@ -853,3 +853,27 @@ User direction: continue to the next (phase C) and open the preview.
   two new routes — 275/0, ctest green, cert hash unchanged (06ff81fe).
 - Preview open and smoke-tested: /step-specs.json serves 22 sheets,
   /line-fsm.js 200, workshop carries the FSM wiring, /state 200.
+
+### 2026-12-04 — Slice 18: phase C slice 2 (rework loops + per-step evidence history)
+
+User direction: continue.
+
+- **Session history** (engineer_yard.js production session):
+  recordAttempt(i, ok, log) / history(i) / reworks() — every build attempt
+  per step recorded with incrementing attempt number, ok flag, plant log
+  and timestamp; reset() clears it. The deterministic gate logic is
+  untouched — history observes, never overrides.
+- **Rework loop** (workshop pickStep): when the plant rejected or did not
+  evaluate the CURRENT step (sequence blocks stay "Gate closed"), the pick
+  records the failed attempt, shows "Rework: correcting per spec sheet…"
+  and re-requests the plant evidence (/manufacturing.json). The step
+  unlocks only if the fresh gate report passes; otherwise the QC list on
+  the spec sheet is the work order. One piece at a time — gates stay gates.
+- **Rework history in the spec sheet** (stepspec.tsx): attempts render
+  under the torque/QC/tool sheet (#n — passed/rejected · log) with ok/fail
+  token styling (.attempt.ok/.attempt.fail, red-bordered .reworkHist).
+- Tests: session history suite in engineer_yard_tests (numbers, flags,
+  rework count, reset clearing); ui_bundle_tests rework wiring (guard on
+  nextIndex, plant re-request, history flow); 22/22 node suites PASS;
+  bundle 18.8 kB, strict tsc clean; C++ 275/0 (rebuilt, no route changes);
+  cert hash unchanged (06ff81fe). Preview live with all wiring served.

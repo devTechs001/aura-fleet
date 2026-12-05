@@ -70,6 +70,9 @@
  // missing, mismatched, or failed evidence rather than inventing a pass.
  function createProductionSession(garage){
   const done=new Set();let evidence=null;
+  // Phase C slice 2: rework history — every build attempt per step is
+  // recorded (ok flag + plant log) so the UI can show the loop.
+  const attempts=new Map();
   return {
    setEvidence(report){
     evidence=null;
@@ -92,6 +95,22 @@
     if(!this.available(i))return false;
     done.add(productionSteps[i].id);return true;
    },
+   recordAttempt(i,ok,log){
+    if(!Number.isInteger(i)||i<0||i>=productionSteps.length)return false;
+    const id=productionSteps[i].id;
+    const arr=attempts.get(id)||[];
+    arr.push({n:arr.length+1,ok:ok===true,log:log||'',at:Date.now()});
+    attempts.set(id,arr);return true;
+   },
+   history(i){
+    if(!Number.isInteger(i)||i<0||i>=productionSteps.length)return [];
+    return (attempts.get(productionSteps[i].id)||[]).slice();
+   },
+   reworks(){
+    let n=0;
+    for(const arr of attempts.values())n+=arr.filter(a=>!a.ok).length;
+    return n;
+   },
    isDoneId:id=>done.has(id),
    isDone:i=>Number.isInteger(i)&&i>=0&&i<productionSteps.length&&done.has(productionSteps[i].id),
    count:()=>done.size,
@@ -99,7 +118,7 @@
     for(let i=0;i<productionSteps.length;i++)if(!done.has(productionSteps[i].id))return i;
     return -1;
    },
-   reset:()=>done.clear()
+   reset(){done.clear();attempts.clear();}
   };
  }
  function createSession(){

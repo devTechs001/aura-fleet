@@ -39,6 +39,19 @@ assert.equal(p.setEvidence({...good(),vehicle:'scania_touring'}),false);
 assert.equal(p.setEvidence(good()),true);
 for(let i=0;i<22;i++){assert.equal(p.available(i),true);assert.equal(p.run(i),true);assert.equal(p.nextIndex(),i+1<22?i+1:-1);}
 assert.equal(p.count(),22);p.run(0);assert.equal(p.count(),22);
+// Phase C slice 2: rework history — attempts recorded per step, cleared on reset.
+assert.equal(p.recordAttempt(-1,true,'x'),false);
+p.recordAttempt(3,true,'completed — QC evidence held');
+p.recordAttempt(3,false,'gate not passed');
+p.recordAttempt(3,false,'gate not passed');
+assert.equal(p.history(3).length,3,'attempts recorded');
+assert.equal(p.history(3)[0].ok,true,'success attempt flagged ok');
+assert.equal(p.history(3)[1].ok,false,'rejected attempt flagged fail');
+assert.equal(p.history(3)[2].n,3,'attempt numbers increment');
+assert.ok(p.history(3)[2].at>0,'attempt timestamp recorded');
+assert.equal(p.reworks(),2,'rejected attempts counted');
+assert.deepEqual(p.history(4),[],'untouched step has no history');
+p.reset();assert.equal(p.history(3).length,0,'reset clears the rework history');
 p.reset();assert.equal(p.count(),0);assert.equal(p.nextIndex(),0);garage.reset();assert.equal(garage.ready(),false);assert.equal(p.run(0),false);
 // Every production step must map to a built facility.
 const yard=E.createYard(THREE);
