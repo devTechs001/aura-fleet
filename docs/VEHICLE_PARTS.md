@@ -163,6 +163,18 @@ BRAND SHOWCASE section (focus camera + caption + brand photo per pad).
   docs consistent), Scania at 13.7 m, Tourismo at 13.115 m; the chase camera
   pulls back (18.6 m, 7.8 m up, 54° fov) so the longer coaches read big.
 
+## Interior systems (slice 9): saloon subsystems as parts
+
+`buildDoorAssembly` — the plug door with its full hardware (leaf seal loop,
+guide rail, rocker + motor + gearbox drive, ECU, status light, emergency
+release); `buildInteriorLightingKit` — twin ceiling light lines with LED
+strips + diffusers, per-row reading lights, driver dome, step lamp;
+`buildPassengerScreens` — drop-down ceiling monitors with IR audio pods.
+The Parts showroom now shows **10 parts** (4×3 plinth grid), and the display
+coaches carry the lighting + screens inside the glass band so the saloon
+reads through the windows. Interior systems are shared across brands (real
+coaches use common suppliers); brand-distinct parts live in each brand's 9-item kit.
+
 ## Mercedes engineering set (slice 8): the trilogy complete
 
 The Tourismo joins with `buildMercedesChassis` (ladder frame on the **real

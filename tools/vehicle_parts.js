@@ -2057,6 +2057,156 @@
     return { group: g };
   }
 
+  // -------------------------------------------------------------------------
+  // INTERIOR SYSTEMS (slice 9 — parts manufacturing): the coach saloon
+  // subsystems as manufacturable parts — full plug-door hardware with its
+  // real drive mechanism, the interior lighting layout (ceiling lines,
+  // reading lights, driver dome, step lamp) and the drop-down passenger
+  // screens. Interior systems are shared across the three brands (common
+  // suppliers in the real industry); the brand sets above cover the
+  // brand-distinct exterior/engine/driving parts.
+  // -------------------------------------------------------------------------
+
+  function buildDoorAssembly(THREE, mats, dims) {
+    const o = dims || {};
+    const w = o.w || 1.3, h = o.h || 2.3;
+    const g = new THREE.Group();
+    // Surround frame: jambs + header + threshold, with frame seal flanges.
+    for (const s of [-1, 1]) {
+      const jamb = new THREE.Mesh(new THREE.BoxGeometry(0.12, h + 0.14, 0.14), mats.paint);
+      jamb.position.set(s * (w / 2 + 0.06), h / 2, 0);
+      g.add(jamb);
+      const jambSeal = new THREE.Mesh(new THREE.BoxGeometry(0.04, h, 0.05), mats.rubber);
+      jambSeal.position.set(s * (w / 2 - 0.01), h / 2, 0.075);
+      g.add(jambSeal);
+    }
+    const header = new THREE.Mesh(new THREE.BoxGeometry(w + 0.24, 0.14, 0.14), mats.paint);
+    header.position.set(0, h + 0.07, 0);
+    g.add(header);
+    const headerSeal = new THREE.Mesh(new THREE.BoxGeometry(w, 0.04, 0.05), mats.rubber);
+    headerSeal.position.set(0, h - 0.01, 0.075);
+    g.add(headerSeal);
+    // Plug leaf: lower panel, glazed upper, mid rail, inner grab bar.
+    const lower = new THREE.Mesh(new THREE.BoxGeometry(w, h * 0.46, 0.06), mats.paint);
+    lower.position.set(0, h * 0.24, 0);
+    g.add(lower);
+    const midRail = new THREE.Mesh(new THREE.BoxGeometry(w, 0.08, 0.07), mats.paint);
+    midRail.position.set(0, h * 0.47, 0);
+    g.add(midRail);
+    const upper = new THREE.Mesh(new THREE.BoxGeometry(w, h * 0.42, 0.055), mats.glass);
+    upper.position.set(0, h * 0.72, 0);
+    g.add(upper);
+    const grab = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, h * 0.34, 8), mats.chrome);
+    grab.position.set(-w * 0.30, h * 0.52, -0.075);
+    g.add(grab);
+    // Leaf seal loop: rubber strips around the leaf perimeter (plug seal).
+    for (const sz of [-1, 1]) {
+      const sideSeal = new THREE.Mesh(new THREE.BoxGeometry(0.05, h - 0.06, 0.045), mats.rubber);
+      sideSeal.position.set(sz * (w / 2 - 0.025), h / 2, 0.05);
+      g.add(sideSeal);
+    }
+    const topSeal = new THREE.Mesh(new THREE.BoxGeometry(w - 0.06, 0.05, 0.045), mats.rubber);
+    topSeal.position.set(0, h - 0.03, 0.05);
+    g.add(topSeal);
+    const botSeal = new THREE.Mesh(new THREE.BoxGeometry(w - 0.06, 0.05, 0.045), mats.rubber);
+    botSeal.position.set(0, 0.03, 0.05);
+    g.add(botSeal);
+    // Drive: top guide rail, rocker arm, electric motor + gearbox.
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(w + 0.3, 0.09, 0.12), mats.grilleDark);
+    rail.position.set(0, h + 0.20, 0);
+    g.add(rail);
+    const rocker = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.05, 0.05), mats.engineAlu);
+    rocker.position.set(w * 0.22, h + 0.13, 0);
+    rocker.rotation.z = 0.45;
+    g.add(rocker);
+    const motor = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.20, 14), mats.engineAlu);
+    motor.rotation.z = Math.PI / 2;
+    motor.position.set(w * 0.40, h + 0.22, 0);
+    g.add(motor);
+    const gearbox = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.13, 0.11), mats.engineBlock);
+    gearbox.position.set(w * 0.26, h + 0.22, 0);
+    g.add(gearbox);
+    // Door control unit + conduit down the jamb; status light + emergency
+    // release handle.
+    const ecu = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.26, 0.10), mats.dark);
+    ecu.position.set(w / 2 + 0.20, h + 0.02, 0);
+    g.add(ecu);
+    const conduit = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, h * 0.5, 8), mats.dark);
+    conduit.position.set(w / 2 + 0.20, h * 0.55, 0);
+    g.add(conduit);
+    const status = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.06, 0.05), mats.amber);
+    status.position.set(0, h + 0.16, 0.08);
+    g.add(status);
+    const emerg = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.20, 0.04), mats.amber);
+    emerg.position.set(w * 0.32, h * 0.62, -0.07);
+    g.add(emerg);
+    return { group: g };
+  }
+
+  function buildInteriorLightingKit(THREE, mats, dims) {
+    const L = (dims && dims.L) || 9.5;
+    const g = new THREE.Group();
+    // Two ceiling light lines along the aisle: channel rail + LED strip +
+    // translucent diffuser each side.
+    for (const s of [-1, 1]) {
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(L, 0.045, 0.055), mats.engineAlu);
+      rail.position.set(0, 0, s * 0.55);
+      g.add(rail);
+      const strip = new THREE.Mesh(new THREE.BoxGeometry(L * 0.96, 0.02, 0.036), mats.screen);
+      strip.position.set(0, -0.032, s * 0.55);
+      g.add(strip);
+      const diffuser = new THREE.Mesh(new THREE.BoxGeometry(L * 0.98, 0.025, 0.07), mats.glass);
+      diffuser.position.set(0, -0.055, s * 0.55);
+      g.add(diffuser);
+    }
+    // Reading lights per row, both sides: housing + angled lens.
+    const rows = Math.floor(L / 0.95);
+    for (let i = 0; i < rows; i++) {
+      const rx = -L * 0.42 + i * 0.95;
+      if (rx > L * 0.45) break;
+      for (const s of [-1, 1]) {
+        const pod = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.05, 0.07), mats.dark);
+        pod.position.set(rx, -0.05, s * 1.05);
+        g.add(pod);
+        const lens = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.018, 0.05), mats.screen);
+        lens.position.set(rx, -0.078, s * 1.03);
+        g.add(lens);
+      }
+    }
+    // Driver dome light + entrance step lamp.
+    const dome = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.03, 14), mats.screen);
+    dome.position.set(L * 0.44, -0.02, -0.75);
+    g.add(dome);
+    const step = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.03, 0.10), mats.screen);
+    step.position.set(L * 0.38, -0.02, 1.05);
+    g.add(step);
+    return { group: g };
+  }
+
+  function buildPassengerScreens(THREE, mats, dims) {
+    const L = (dims && dims.L) || 9.5;
+    const g = new THREE.Group();
+    // Drop-down ceiling monitors along the aisle: bracket stem, hinge,
+    // housing, tilted screen face, IR audio pod.
+    for (const fx of [-0.28, 0, 0.28]) {
+      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.22, 8), mats.dark);
+      stem.position.set(fx * L, 0.11, 0);
+      g.add(stem);
+      const housing = new THREE.Mesh(new THREE.BoxGeometry(0.40, 0.30, 0.055), mats.dark);
+      housing.position.set(fx * L, -0.15, 0);
+      g.add(housing);
+      const face = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.25, 0.02), mats.screen);
+      face.position.set(fx * L, -0.15, -0.04);
+      face.rotation.x = -0.28;
+      g.add(face);
+      const ir = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.05, 10), mats.dark);
+      ir.rotation.x = Math.PI / 2;
+      ir.position.set(fx * L + 0.16, -0.15, -0.05);
+      g.add(ir);
+    }
+    return { group: g };
+  }
+
   // Display-scale coach assembled from the BRAND's own pack builders — the
   // same functions the /drive bodies use; used by the yard brand showcase.
   function buildBrandDisplayCoach(THREE, mats, casing, dims) {
@@ -2111,6 +2261,14 @@
         g.add(w.group);
       }
     }
+    // Interior systems visible through the glass band: ceiling light lines
+    // + reading lights, and the drop-down passenger screens below them.
+    const lights = buildInteriorLightingKit(THREE, mats, { L: sideLen });
+    lights.group.position.set(sideCx, H - 0.55, 0);
+    g.add(lights.group);
+    const screens = buildPassengerScreens(THREE, mats, { L: sideLen });
+    screens.group.position.set(sideCx, H - 0.78, 0);
+    g.add(screens.group);
     return { group: g, pack };
   }
 
@@ -2177,8 +2335,8 @@
     const kit = [
       { id: 'front_fascia', label: 'Front fascia', caption: 'Raked one-piece windscreen, chrome-bar grille with star, swept LED headlamps', image: SHOWROOM_IMAGES.frontFascia,
         build: (m, d) => buildFrontNose(THREE, m, d).group },
-      { id: 'door_assembly', label: 'Plug door', caption: 'Glazed plug door with grab bar and rubber seal — opens on the E key', image: SHOWROOM_IMAGES.sideOpen,
-        build: (m) => buildPlugDoor(THREE, m, {}).pivot },
+      { id: 'door_assembly', label: 'Door assembly', caption: 'Plug door with full hardware — seal loop, guide rail, rocker drive, motor + gearbox, ECU, status light', image: SHOWROOM_IMAGES.sideOpen,
+        build: (m) => buildDoorAssembly(THREE, m, {}).group },
       { id: 'cockpit_deck', label: 'Driver deck', caption: 'Two-spoke wheel with star hub, digital cluster, angled centre display', image: SHOWROOM_IMAGES.cockpit,
         build: (m, d) => buildCockpit(THREE, m, d).group },
       { id: 'passenger_seat', label: 'Passenger seat', caption: 'Bolstered reclining seat, folding armrests, footrest — 55 per coach', image: SHOWROOM_IMAGES.saloon,
@@ -2190,7 +2348,11 @@
       { id: 'headlamp_module', label: 'Headlamp module', caption: 'Twin projectors + LED signature, aimed in the dark room (1.0% drop)', image: SHOWROOM_IMAGES.rearLamp,
         build: (m) => buildHeadlampModule(THREE, m) },
       { id: 'cooling_system', label: 'Cooling system', caption: 'Radiator cores + shroud — the dyno rejects the engine if cooling fails', image: SHOWROOM_IMAGES.engineBay,
-        build: (m) => buildRadiatorPack(THREE, m) }
+        build: (m) => buildRadiatorPack(THREE, m) },
+      { id: 'interior_lighting', label: 'Interior lighting kit', caption: 'Twin ceiling light lines (channel + LED + diffuser), per-row reading lights, driver dome, step lamp', image: SHOWROOM_IMAGES.saloon,
+        build: (m, d) => buildInteriorLightingKit(THREE, m, Object.assign({ L: 9.5 }, d || {})).group },
+      { id: 'passenger_screens', label: 'Passenger screens', caption: 'Drop-down ceiling monitors — bracket, housing, tilted face, IR audio pod', image: SHOWROOM_IMAGES.saloon,
+        build: (m, d) => buildPassengerScreens(THREE, m, Object.assign({ L: 9.5 }, d || {})).group }
     ];
     return Object.freeze(kit);
   }
@@ -2221,6 +2383,9 @@
     buildMercedesChassis,
     buildMercedesMirrors,
     buildMercedesWindscreen,
+    buildDoorAssembly,
+    buildInteriorLightingKit,
+    buildPassengerScreens,
     buildManChassis,
     buildManLampModule,
     buildManMirrors,

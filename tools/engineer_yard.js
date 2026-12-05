@@ -137,9 +137,9 @@
   backWall.position.set(hx-7.3,1.9,hz0+hzSpan*1.5);group.add(backWall);
   const plinths=[];
   kit.forEach((item,i)=>{
-   const row=i<4?0:1;
+   const row=Math.floor(i/4);
    const pz=hz0+ (i%4)*hzSpan;
-   const px=hx+(row===0?-2.6:2.6);
+   const px=hx+(row-1)*5.2;
    const plinth=new THREE.Mesh(new THREE.BoxGeometry(2.9,0.62,1.8),plinthMat);
    plinth.position.set(px,0.42,pz);group.add(plinth);
    const spinner=new THREE.Group();
@@ -152,12 +152,13 @@
     if(item.id==='front_fascia') built.position.x=-13.115/2;
     const inner=new THREE.Group();
     inner.add(built);
-    const scales={front_fascia:0.92,door_assembly:1.1,cockpit_deck:1.15,passenger_seat:1.35,
-      wheel_tyre:1.35,engine_om470:1.05,headlamp_module:1.7,cooling_system:1.5};
+    const scales={front_fascia:0.92,door_assembly:0.92,cockpit_deck:1.15,passenger_seat:1.35,
+      wheel_tyre:1.35,engine_om470:1.05,headlamp_module:1.7,cooling_system:1.5,
+      interior_lighting:0.17,passenger_screens:0.30};
     const sc=scales[item.id]||1.0;
     inner.scale.set(sc,sc,sc);
     // Lay long parts along z so they fit the 1.8 m plinth depth.
-    if(item.id==='front_fascia'||item.id==='engine_om470')inner.rotation.y=Math.PI/2;
+    if(item.id==='front_fascia'||item.id==='engine_om470'||item.id==='interior_lighting'||item.id==='passenger_screens')inner.rotation.y=Math.PI/2;
     spinner.add(inner);
    }catch(e){/* showroom is decorative; never break the yard */}
    group.add(spinner);

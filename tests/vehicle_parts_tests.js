@@ -137,9 +137,9 @@ assertFinite(P.buildEngineOM470(THREE,mats),'engine');
 assertFinite(P.buildRadiatorPack(THREE,mats),'cooling pack');
 assertFinite(P.buildHeadlampModule(THREE,mats),'headlamp module');
 
-// Showroom kit: 8 parts, each with a real reference photo that exists on disk.
+// Showroom kit: 10 parts, each with a real reference photo that exists on disk.
 const kit=P.showroomKit(THREE);
-assert.equal(kit.length,8);
+assert.equal(kit.length,10);
 const imgDir=path.join(__dirname,'..','assets','reference_blueprints','parts','mercedes_tourismo');
 for(const item of kit){
  assert.ok(item.id&&item.label&&item.caption,'kit item fields');
@@ -434,6 +434,47 @@ mbCk.group.traverse(o=>{if(o.geometry&&o.geometry.type==='CylinderGeometry'&&o.g
 assert.ok(mbStalks>=2,'MB column stalks + selector buttons');
 assert.equal(P.brandShowroomKit(null,'mercedes_tourismo').length,9,'MB kit: nose/cockpit/engine/wheel/underbody/chassis/lamps/mirrors/windscreen');
 assert.ok(P.brandPacks.mercedes_tourismo.chassis,'MB pack exposes chassis');
+
+// ---------------------------------------------------------------------------
+// Interior systems (slice 9): door assembly hardware, interior lighting
+// layout, passenger drop-down screens — manufacturable saloon subsystems.
+// ---------------------------------------------------------------------------
+const doorAsm=P.buildDoorAssembly(THREE,mats,{});
+assertFinite(doorAsm.group,'door assembly');
+let doorSeals=0,doorMotors=0;
+doorAsm.group.traverse(o=>{
+ if(o.geometry&&o.geometry.type==='CylinderGeometry'&&o.geometry.parameters?.radiusTop>0.08)doorMotors++;
+ if(o.material===mats.rubber)doorSeals++;
+});
+assert.ok(doorSeals>=6,'door seal loop + frame seals ('+doorSeals+')');
+assert.ok(doorMotors>=1,'electric door drive motor');
+const ilight=P.buildInteriorLightingKit(THREE,mats,{L:9.5});
+assertFinite(ilight.group,'interior lighting kit');
+let diffusers=0,pods=0;
+ilight.group.traverse(o=>{
+ if(o.geometry&&o.geometry.type==='BoxGeometry'&&o.material===mats.glass)diffusers++;
+ if(o.geometry&&o.geometry.type==='BoxGeometry'&&o.material===mats.screen)pods++;
+});
+assert.ok(diffusers>=2,'ceiling diffuser lines ('+diffusers+')');
+assert.ok(pods>=14,'reading lights + dome + step lamp ('+pods+')');
+const screens=P.buildPassengerScreens(THREE,mats,{L:9.5});
+assertFinite(screens.group,'passenger screens');
+let faces=0,irs=0;
+screens.group.traverse(o=>{
+ if(o.geometry&&o.geometry.type==='BoxGeometry'&&o.material===mats.screen)faces++;
+ if(o.geometry&&o.geometry.type==='CylinderGeometry'&&o.rotation.x!==0)irs++;
+});
+assert.equal(faces,3,'three drop-down screens');
+assert.ok(irs>=3,'IR audio pod per screen');
+// Display coach carries the interior systems inside the glass band.
+const dcInterior=P.buildBrandDisplayCoach(THREE,mats,'mercedes_tourismo',rDims);
+let dcDiffusers=0,dcScreens=0;
+dcInterior.group.traverse(o=>{
+ if(o.geometry&&o.geometry.type==='BoxGeometry'&&o.material===mats.glass)dcDiffusers++;
+ if(o.geometry&&o.geometry.type==='BoxGeometry'&&o.material===mats.screen)dcScreens++;
+});
+assert.ok(dcDiffusers>=2,'display coach ceiling diffusers visible through glass band');
+assert.ok(dcScreens>=3,'display coach passenger screens installed');
 
 // ---------------------------------------------------------------------------
 // Divided windscreens (slice 4): Scania + MAN two-piece screens with the
