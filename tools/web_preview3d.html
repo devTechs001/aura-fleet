@@ -286,6 +286,7 @@
     <a href="/cities" style="color:#80dfc6" onpointerdown="event.stopPropagation()" onclick="event.stopPropagation()">Mombasa &amp; Kenya city construction ↗</a><br>
     <a href="/atlas" style="color:#80dfc6" onpointerdown="event.stopPropagation()" onclick="event.stopPropagation()">Explore metro cities &amp; roads in 360° ↗</a><br>
     <a href="/survey" style="color:#80dfc6" onpointerdown="event.stopPropagation()" onclick="event.stopPropagation()">Open world engineering lab ↗</a><br>
+    <a href="/streetscape-lab" style="color:#80dfc6" onpointerdown="event.stopPropagation()" onclick="event.stopPropagation()">Street materials, trees &amp; utility studies ↗</a><br>
     <a href="/terrain-lab" style="color:#80dfc6" onpointerdown="event.stopPropagation()" onclick="event.stopPropagation()">Open terrain, grass &amp; sky studio ↗</a></p>
   <div class="keys">
     <kbd>Enter</kbd> Engine Start / Stop &nbsp; <kbd>W</kbd>/<kbd>S</kbd> Progressive Drive &amp; Brake &nbsp; <kbd>A</kbd>/<kbd>D</kbd> Steer<br>
@@ -334,6 +335,7 @@
     <p id="ambientStatus">Preparing atmosphere…</p>
     <small>Synthetic ambience, not observed weather or wildlife. Cloud study changes visuals only, not road physics. Reduced-motion preference is respected.</small>
   </fieldset>
+  <a href="/streetscape-lab">Street materials &amp; tree studio ↗</a>
   <a href="/cities">Open city viewer ↗</a>
   <a href="/workshop">Open engineer garage ↗</a>
 </div>
@@ -1604,14 +1606,15 @@ function buildWorld(w) {
       paving:environmentTexture('stone01_c.jpg',true),grass:environmentTexture('grass01_c.jpg',true)},
       // Remove paving triangles at road overlaps rather than asserting a crossing.
       AuraTerrainNature.exclusion({lanes:w.lanes.map(l=>({...l,w:Math.max(0.1,l.w-3.2)}))}));
-    scene.add(publicRealm);
+    scene.add(publicRealm);window._publicRealm=publicRealm;
     window._nairobiDetail={footways:w.presentation.footways.length,greens:w.presentation.greens.length,markedLanes:0,landmarks:[]};
     } catch(e) {sceneWarning('Public-realm detail unavailable',e);}
   }
   if(sourceDraft && w.presentation?.streetscape && window.AuraNairobiDetail?.createStreetscape){
     try{
-      const context=AuraNairobiDetail.createStreetscape(THREE,w.presentation.streetscape);scene.add(context);
+      const context=AuraNairobiDetail.createStreetscape(THREE,w.presentation.streetscape,{low:window._previewGraphics?.low});scene.add(context);
       window._streetContext=context;
+      addEventListener('pagehide',event=>{if(!event.persisted)context.userData.dispose?.();});
     }catch(e){sceneWarning('Mapped roadside context unavailable',e);}
   }
   const pavedSegments=new Set();
@@ -5145,6 +5148,7 @@ function update(stateNow, pose, dt) {
     }
   }
   if(treeLibrary)treeLibrary.update(animClock,(stateNow.weather||{}).wind||0);
+  if(window._streetContext)window.AuraNairobiDetail?.updateStreetscape?.(_streetContext,{dt,wind:(stateNow.weather||{}).wind||0,moving:ambientSettings.moving&&!document.hidden});
   if (natureGrass) natureGrass.update(camera, animClock, (stateNow.weather || {}).wind || 0, 0.26);
   const buildKey = [stateNow.class, stateNow.vehicle, stateNow.liv.i,
     rig.casing || '', stateNow.liv.cabin || rig.cabin || ''].join('|');
@@ -5482,6 +5486,7 @@ function update(stateNow, pose, dt) {
     moving:ambientSettings.moving,birds:ambientLife?.stats.visible||0,synthetic:true};
   const ambientLabel=(ambientSettings.moving?'Drifting':'Motion paused')+' · '+(ambientLife?.stats.visible||0)+' birds'+(window._previewGraphics?.low?' · light mode':'');
   if($('ambientStatus').textContent!==ambientLabel)$('ambientStatus').textContent=ambientLabel;
+  if(window._publicRealm)window.AuraNairobiDetail?.updatePublicRealm?.(_publicRealm,stateNow.weather?.wetness||0);
   if (window._puddleMat) window._puddleMat.opacity = Math.min(0.65, ((stateNow.weather && stateNow.weather.wetness) || 0) * 0.85);
   if (window._roadStdMats) {
     const wetness = (stateNow.weather && stateNow.weather.wetness) || 0;
@@ -6640,7 +6645,7 @@ async function fetchSceneWorld(){
 function enableWorldShadows() {
   if (!scene || !renderer.shadowMap.enabled) return;
   scene.traverse(o => {
-    if(o.userData.type==='syntheticBirdFlocks'||o.userData.type==='proceduralSky')return;
+    if(o.userData.type==='syntheticBirdFlocks'||o.userData.type==='proceduralSky'||(o.userData.type==='sourceContextInstances'&&o.userData.kind==='mesh'))return;
     if (o.isMesh && o.geometry) {
       const mats = Array.isArray(o.material) ? o.material : [o.material];
       for (const mat of mats) {

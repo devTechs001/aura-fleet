@@ -8,8 +8,9 @@
  function create(THREE,fixtures=[]){
   if(!Array.isArray(fixtures)||fixtures.length>2000)throw Error('Street fixture budget exceeded');
   const group=new THREE.Group();group.name='Nairobi street lighting study';
-  const metal=new THREE.MeshStandardMaterial({color:0x626c70,metalness:0.55,roughness:0.55});
-  const concrete=new THREE.MeshStandardMaterial({color:0x979789,roughness:0.95});
+  const N=typeof module!=='undefined'&&module.exports?require('./nairobi_detail.js'):root.AuraNairobiDetail;
+  const metal=N?.streetMaterial?N.streetMaterial(THREE,'metal'):new THREE.MeshStandardMaterial({color:0x626c70,metalness:0.55,roughness:0.55});
+  const concrete=N?.streetMaterial?N.streetMaterial(THREE,'concrete'):new THREE.MeshStandardMaterial({color:0x979789,roughness:0.95});
   const lens=new THREE.MeshStandardMaterial({color:0xe3e5d5,emissive:0xffe6bd,emissiveIntensity:0,roughness:0.4});
   const pool=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
    uniforms:{night:{value:0}},vertexShader:'varying vec2 vUv; void main(){vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',

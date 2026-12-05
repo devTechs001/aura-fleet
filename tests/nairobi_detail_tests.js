@@ -58,7 +58,7 @@ for(const profile of ['heritage-stone','heritage-gallery','civic-stone']){
 const context={trees:[{sourceId:'node/1',position:[5,10],heightM:5}],boundaries:[{sourceId:'way/2',points:[[20,20],[40,20]],heightM:1.3,kind:'fence'}]};
 const saved=JSON.stringify(context),cg=N.createStreetscape(THREE,context);assert.equal(cg.userData.collision,false);assert.deepEqual(cg.userData.treeSources,['node/1']);assert.equal(JSON.stringify(context),saved);
 const matrix=new THREE.Matrix4();cg.children.find(o=>o.userData.kind==='trunk').getMatrixAt(0,matrix);near(matrix.elements[12],5);near(matrix.elements[14],-10);
-assert.ok(cg.children.length<=5);assert.throws(()=>N.createStreetscape(THREE,{trees:Array(401).fill(context.trees[0])}));
+assert.ok(cg.children.length<=7);assert.throws(()=>N.createStreetscape(THREE,{trees:Array(401).fill(context.trees[0])}));
 const study=N.createStreetStudy(THREE,{id:'fixture-roundabout',sourceIds:['way/1'],points:[[0,0],[2,0],[1,2],[0,0]]});
 assert.equal(study.children[0].geometry.attributes.position.count,4);assert.equal(study.userData.type,'sourceStreetStudy');
 console.log('PASS: heritage/civic envelope invariance, mapped instanced context, exact source-tree coordinates, bounded draw calls, source-only study overlays.');

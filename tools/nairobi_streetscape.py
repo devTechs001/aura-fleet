@@ -59,7 +59,8 @@ def compile_streetscape(world, raw, frame):
             samples=[[a[k]+(b[k]-a[k])*j/max(1,math.ceil(length)) for k in (0,1)] for j in range(math.ceil(length)+1)]
             if not all(clear(p,0.2) for p in samples):continue
             boundaries.append({'sourceId':'way/'+ident,'points':[a,b],'kind':kind,'heightM':h,
-                               'heightStatus':status if h<3 else 'artistic-capped-at-3m','collision':False})
+                               'heightStatus':status if h<3 else 'artistic-capped-at-3m','collision':False,
+                               'fenceType':t.get('fence_type','unknown') if kind=='fence' else None})
             if len(boundaries)>=600:break
         if len(boundaries)>=600:break
     # Closed roundabout circuits: assemble ONLY degree-two exact-endpoint components.

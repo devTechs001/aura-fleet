@@ -27,7 +27,7 @@
   return JSON.stringify([kind,style.color||'#b1aaa0',pitch.toFixed(6),style.lightFlavour||'amber']);
  }
  function facadeMaterial(THREE,style={}){
-  const kind=style.style||'city',heritage=kind==='heritage',stone=kind==='stone',afya=kind==='afya',glass=['tower','times','coop','anniversary'].includes(kind),mall=kind==='mall',farmers=kind==='farmers';
+  const kind=style.style||'city',heritage=kind==='heritage',stone=kind==='stone',afya=kind==='afya',glass=['tower','times','coop','anniversary','hospital'].includes(kind),mall=kind==='mall',farmers=kind==='farmers';
   const storey=Number.isFinite(style.storeyM)?Math.max(2,Math.min(6,style.storeyM)):afya?3.2:heritage?4.8:3.4;
   const bay=afya?1.45:farmers?2.8:mall?2.3:kind==='coop'?1.25:heritage?3.4:glass?1.7:2.7;
   const mat=new THREE.MeshStandardMaterial({color:style.color||'#b1aaa0',roughness:glass?0.48:0.86,metalness:glass?0.2:0.025});
@@ -47,6 +47,9 @@
     ${stone?`float masonry=1.0-smoothstep(0.018,0.048,fract(vFacadeUV.y/0.38));
     float arch=step(pow((bay-0.5)/0.34,2.0),max(0.0,(0.92-course)*3.2));
     cityWindow*=arch; diffuseColor.rgb*=1.0-0.13*masonry;`:''}
+    ${kind==='hospital'?`// Reference-informed ACP/glazing swatch, not a hospital elevation survey.
+    float acp=step(0.67,fract(sin(dot(floor(vFacadeUV/vec2(1.1,0.65)),vec2(37.719,12.9898)))*43758.5453));
+    cityWindow*=1.0-acp;diffuseColor.rgb=mix(vec3(0.73,0.70,0.62),vec3(0.91,0.89,0.80),acp);`:''}
     ${kind==='core-louver'?`cityWindow=0.0; float louver=step(0.35,fract(vFacadeUV.x/0.22)); diffuseColor.rgb*=0.62+0.38*louver;`:''}
     ${afya?`// Mint piers and pale horizontal floor bands, dark green glazing.
     float band=1.0-smoothstep(0.15,0.19,course);
@@ -100,36 +103,43 @@
   }
   geo.setIndex(keep);
  }
- function pavingMaterial(THREE,map,color){
+ function pavingMaterial(THREE,map,color,{pattern='slab'}={}){
   const mat=new THREE.MeshStandardMaterial({map:map||null,color,roughness:0.96});
+  mat.color.convertSRGBToLinear();mat.userData.pavingPattern=pattern;mat.userData.baseColor=mat.color.clone();
   mat.onBeforeCompile=shader=>{
    shader.vertexShader='varying vec3 vPaving;\n'+shader.vertexShader;
    shader.vertexShader=shader.vertexShader.replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nvPaving=(modelMatrix*vec4(transformed,1.0)).xyz;');
    shader.fragmentShader='varying vec3 vPaving;\n'+shader.fragmentShader;
    shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
     // Fine original running-bond joints, strictly appearance-only. No invented kerbs/ramps.
-    float row=floor(vPaving.z/0.40);
-    vec2 tile=vec2(fract(vPaving.x/0.8+mod(row,2.0)*0.5),fract(vPaving.z/0.40));
+    float row=floor(vPaving.z/${pattern==='blocks'?'0.10':'0.40'});
+    vec2 tile=vec2(fract(vPaving.x/${pattern==='blocks'?'0.20':'0.80'}+mod(row,2.0)*0.5),fract(vPaving.z/${pattern==='blocks'?'0.10':'0.40'}));
     vec2 seam=smoothstep(vec2(0.015),vec2(0.045),tile)*(1.0-smoothstep(vec2(0.955),vec2(0.985),tile));
-    float joint=seam.x*seam.y;
-    float block=fract(sin(dot(vec2(floor(vPaving.x/0.8+mod(row,2.0)*0.5),row),vec2(12.9898,78.233)))*43758.5453);
+    float joint=${pattern==='neutral'?'1.0':'seam.x*seam.y'};
+    float block=fract(sin(dot(${pattern==='neutral'?'floor(vPaving.xz*45.0)':`vec2(floor(vPaving.x/${pattern==='blocks'?'0.20':'0.80'}+mod(row,2.0)*0.5),row)`},vec2(12.9898,78.233)))*43758.5453);
     diffuseColor.rgb*=mix(0.65,0.94+0.10*block,joint);`);
   };
-  mat.customProgramCacheKey=()=> 'nairobi-paving-running-bond-v1';return mat;
+  mat.customProgramCacheKey=()=> 'nairobi-paving-v2-'+pattern;return mat;
  }
  function createGround(THREE,presentation,maps={},allow=()=>true){
   const group=new THREE.Group();group.name='Source CBD public realm';
-  const paving=pavingMaterial(THREE,maps.paving,0xc4beb0);
-  const unknown=pavingMaterial(THREE,maps.paving,0xa6aaa4);
+  const paving=pavingMaterial(THREE,maps.paving,0xb6b0a3,{pattern:'blocks'});
+  const unknown=pavingMaterial(THREE,null,0xa6aaa4,{pattern:'neutral'});
+  const asphalt=pavingMaterial(THREE,null,0x6f746e,{pattern:'neutral'}),dirt=pavingMaterial(THREE,null,0x9d8970,{pattern:'neutral'});
+  group.userData.surfaceMaterials=[paving,unknown,asphalt,dirt];
   const grass=new THREE.MeshStandardMaterial({map:maps.grass||null,color:0x81976c,roughness:1});
   for(const p of presentation.greens||[]){const m=polygon(THREE,p.points,grass,-0.035);m.userData={type:'sourceGreen',sourceId:p.sourceId};group.add(m);}
   for(const p of presentation.footways||[]){
-   const material=p.surface==='unknown'?unknown:paving;
+   const material=p.surface==='paving_stones'?paving:p.surface==='asphalt'?asphalt:p.surface==='dirt'?dirt:unknown;
    const m=p.area?polygon(THREE,p.points,material,0.012):new THREE.Mesh(pathGeometry(THREE,p.points,p.widthM),material);
    trimRoadOverlap(THREE,m,allow);
    m.receiveShadow=true;m.userData={type:'sourceFootway',sourceId:p.sourceId,widthStatus:p.widthStatus};group.add(m);
   }
   return group;
+ }
+ function updatePublicRealm(group,wetness=0){
+  const w=Number.isFinite(wetness)?Math.max(0,Math.min(1,wetness)):0;
+  for(const mat of group?.userData.surfaceMaterials||[]){mat.roughness=0.96-w*0.24;mat.color.copy(mat.userData.baseColor).multiplyScalar(1-w*0.16);}
  }
  function kiccMaterial(THREE,c){
   const mat=new THREE.MeshStandardMaterial({color:0xb67c59,roughness:0.82,metalness:0.04});
@@ -259,44 +269,155 @@
   }else return null;
   group.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});return group;
  }
- function createStreetscape(THREE,context){
+ // Original small procedural textures; no downloaded imagery or per-tree maps.
+ function streetTexture(THREE,kind='bark'){
+  const size=64,data=new Uint8Array(size*size*4);
+  for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+   const i=(y*size+x)*4,grain=GHash(x,y),fibre=Math.sin(x*1.7+Math.sin(y*0.09)*0.6);
+   if(kind==='leaf'){
+    let cover=0,vein=0;
+    for(let row=0;row<3;row++)for(const side of [-1,1]){
+     const cx=32+side*13,cy=12+row*20,dx=(x-cx)/13,dy=(y-cy-side*(x-cx)*0.35)/7;
+     const edge=1-dx*dx-dy*dy;
+     if(edge>0){cover=255;vein=Math.max(vein,Math.abs(dy)<0.09?1:0);}
+    }
+    data[i]=61+grain*25+vein*24;data[i+1]=96+grain*35+vein*14;data[i+2]=36+grain*17;data[i+3]=cover;
+   }else{
+    const v=0.72+0.17*fibre+0.11*grain;data[i]=112*v;data[i+1]=93*v;data[i+2]=72*v;data[i+3]=255;
+   }
+  }
+  const t=new THREE.DataTexture(data,size,size,THREE.RGBAFormat);t.wrapS=t.wrapT=kind==='leaf'?THREE.ClampToEdgeWrapping:THREE.RepeatWrapping;
+  t.encoding=THREE.sRGBEncoding;t.generateMipmaps=true;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.needsUpdate=true;return t;
+ }
+ function GHash(x,y){return ((Math.imul(x+17,374761393)^Math.imul(y+31,668265263))>>>0)/4294967295;}
+ function streetMaterial(THREE,kind='concrete'){
+  const metal=kind==='metal',mat=new THREE.MeshStandardMaterial({color:metal?0x758082:kind==='hedge'?0x567145:0x9d9b8d,roughness:metal?0.62:0.94,metalness:metal?0.55:0});
+  mat.onBeforeCompile=shader=>{
+   shader.vertexShader='varying vec3 vStreetP;\n'+shader.vertexShader;
+   shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvStreetP=position;');
+   shader.fragmentShader='varying vec3 vStreetP;\n'+shader.fragmentShader;
+   shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+    float stipple=fract(sin(dot(floor(vStreetP*180.0),vec3(12.9898,78.233,37.719)))*43758.5453);
+    float streak=0.5+0.5*sin(vStreetP.x*39.0+sin(vStreetP.y*9.0)*0.4);
+    diffuseColor.rgb*=0.88+0.09*stipple+0.06*streak;`);
+  };
+  mat.color.convertSRGBToLinear();mat.customProgramCacheKey=()=> 'nairobi-street-grain-v1';return mat;
+ }
+ function crownGeometry(THREE,low=false){
+  const pos=[],uv=[],indices=[],colors=[],count=low?32:64;
+  for(let i=0;i<count;i++){
+   const y=1-2*(i+0.5)/count,r=Math.sqrt(1-y*y),a=i*2.399963;
+   const radial=0.22+GHash(i,7)*0.52;
+   const centre=new THREE.Vector3(Math.cos(a)*r*radial,y*0.72,Math.sin(a)*r*radial);
+   const u=new THREE.Vector3(Math.cos(a*1.7),Math.sin(a)*0.6,Math.sin(a*1.7)).normalize();
+   const v=new THREE.Vector3().crossVectors(u,new THREE.Vector3(Math.sin(a),0.9,Math.cos(a))).normalize(),start=pos.length/3;
+   const size=0.20+GHash(i,13)*0.10;
+   const tint=0.8+GHash(i,4)*0.2;
+   for(const [sx,sy] of [[-1,-1],[1,-1],[1,1],[-1,1]]){
+    const p=centre.clone().addScaledVector(u,sx*size).addScaledVector(v,sy*size);
+    if(p.length()>0.97)p.setLength(0.97);
+    pos.push(p.x,p.y,p.z);uv.push((sx+1)/2,(sy+1)/2);colors.push(tint,tint,tint);
+   }indices.push(start,start+1,start+2,start,start+2,start+3);
+  }
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));g.setIndex(indices);g.computeVertexNormals();return g;
+ }
+ function foliageMaterial(THREE,texture,wind){
+  const mat=new THREE.MeshStandardMaterial({map:texture,vertexColors:true,alphaTest:0.42,side:THREE.DoubleSide,roughness:0.93});
+  mat.onBeforeCompile=shader=>{
+   shader.uniforms.uStreetTime=wind.time;shader.uniforms.uStreetWind=wind.strength;
+   shader.vertexShader='uniform float uStreetTime,uStreetWind;\n'+shader.vertexShader;
+   shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+    float phase=position.z*8.0;
+    #ifdef USE_INSTANCING
+    phase+=instanceMatrix[3].x*0.17+instanceMatrix[3].z*0.11;
+    #endif
+    float rootWeight=pow(clamp((position.y+1.0)*0.5,0.0,1.0),2.0);
+    transformed.x+=sin(uStreetTime*1.7+phase)*uStreetWind*0.025*rootWeight;
+    transformed.z+=sin(uStreetTime*3.9+phase*1.3)*uStreetWind*0.012*rootWeight;`);
+  };
+  mat.customProgramCacheKey=()=> 'nairobi-source-leaf-flutter-v1';return mat;
+ }
+ function fenceMaterial(THREE){
+  const mat=new THREE.MeshStandardMaterial({color:0x77817d,metalness:0.55,roughness:0.66,side:THREE.DoubleSide});
+  mat.onBeforeCompile=shader=>{
+   shader.vertexShader='varying vec2 vFenceM;\n'+shader.vertexShader;
+   shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+    vFenceM=uv;
+    #ifdef USE_INSTANCING
+    vFenceM*=vec2(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz));
+    #endif`);
+   shader.fragmentShader='varying vec2 vFenceM;\n'+shader.fragmentShader;
+   shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+    vec2 diamond=abs(fract(vec2(vFenceM.x+vFenceM.y,vFenceM.x-vFenceM.y)*6.0)-0.5);
+    if(min(diamond.x,diamond.y)>0.055)discard;`);
+  };
+  mat.customProgramCacheKey=()=> 'nairobi-explicit-chain-link-v1';return mat;
+ }
+ function updateStreetscape(group,{dt=0,wind=0,moving=true}={}){
+  const u=group?.userData.wind;if(!u||!moving)return;
+  const step=Number.isFinite(dt)?Math.max(0,Math.min(0.1,dt)):0,target=Number.isFinite(wind)?Math.max(0,Math.min(1,wind)):0;
+  u.time.value+=step;u.strength.value+=(target-u.strength.value)*(1-Math.exp(-step*3));
+ }
+ function createStreetscape(THREE,context,{low=false}={}){
   const group=new THREE.Group();group.name='Source Nairobi street context';
-  group.userData={type:'sourceStreetscape',treeSources:[],boundarySources:[],collision:false};
+  const wind={time:{value:0},strength:{value:0}};
+  group.userData={type:'sourceStreetscape',treeSources:[],boundarySources:[],collision:false,wind,physics:'visual-damped-wind-not-structural-or-contact'};
   const trees=context.trees||[],boundaries=context.boundaries||[];
   if(trees.length>400||boundaries.length>600)throw Error('Street context budget exceeded');
-  const pieces={trunk:[],crown:[],wall:[],fence:[],hedge:[]};
+  const pieces={trunk:[],branch:[],crown:[],wall:[],fence:[],hedge:[],mesh:[]};
+  const axis=new THREE.Vector3(0,1,0),q=new THREE.Quaternion();
   for(const t of trees){
    const [x,n]=t.position,h=t.heightM;
    if(![x,n,h].every(Number.isFinite)||h<0.4||h>30)throw Error('Invalid source tree');
    const trunk=Math.max(0.4,h*0.55),radius=Math.max(0.35,Math.min(2.2,h*0.25));
    pieces.trunk.push({p:[x,trunk/2,-n],s:[0.15,trunk,0.15],angle:0});
-   pieces.crown.push({p:[x,h*0.72,-n],s:[radius,h*0.28,radius],angle:0});
+   pieces.crown.push({p:[x,h*0.72,-n],s:[radius,h*0.28,radius],angle:GHash(x,n)*6.28});
+   for(let i=0;i<5;i++){
+    const a=i*2.399963+GHash(x,n)*6.28,start=new THREE.Vector3(x,h*0.40,-n),end=new THREE.Vector3(x+Math.cos(a)*radius*0.64,h*(0.68+(i%2)*0.07),-n+Math.sin(a)*radius*0.64);
+    const d=end.clone().sub(start);q.setFromUnitVectors(axis,d.clone().normalize());
+    pieces.branch.push({p:start.add(end).multiplyScalar(0.5).toArray(),s:[0.045,d.length(),0.045],quaternion:q.clone()});
+   }
    group.userData.treeSources.push(t.sourceId);
   }
   for(const b of boundaries){
    const [a,c]=b.points,h=b.heightM,length=Math.hypot(c[0]-a[0],c[1]-a[1]);
-   if(![...a,...c,h].every(Number.isFinite)||h<=0||h>3||length>500)throw Error('Invalid source boundary');
+   if(![...a,...c,h].every(Number.isFinite)||h<=0||h>3||length<0.1||length>500)throw Error('Invalid source boundary');
    const angle=Math.atan2(c[1]-a[1],c[0]-a[0]);
-   const put=(u,y,w,height,d)=>pieces[b.kind].push({p:[a[0]+(c[0]-a[0])*u,y,-a[1]-(c[1]-a[1])*u],s:[w,height,d],angle});
+   const put=(kind,u,y,w,height,d)=>pieces[kind].push({p:[a[0]+(c[0]-a[0])*u,y,-a[1]-(c[1]-a[1])*u],s:[w,height,d],angle});
    if(b.kind==='fence'){
-    for(const y of [h*0.38,h*0.8])put(0.5,y,length,0.06,0.06);
+    for(const y of [h*0.38,h*0.8])put('fence',0.5,y,length,0.06,0.06);
     const count=Math.ceil(length/4);
-    for(let i=0;i<=count;i++)put(i/Math.max(1,count),h/2,0.07,h,0.07);
-   }else if(b.kind==='wall'||b.kind==='hedge')put(0.5,h/2,length,h,b.kind==='hedge'?0.42:0.18);
-   else throw Error('Unsupported source boundary');
+    for(let i=0;i<=count;i++)put('fence',i/Math.max(1,count),h/2,0.07,h,0.07);
+    // Do not silently turn an unspecified/metal/stone fence into chain-link.
+    if(b.fenceType==='chain_link')put('mesh',0.5,h/2,length,h,1);
+   }else if(b.kind==='wall')put('wall',0.5,h/2,length,h,0.18);
+   else if(b.kind==='hedge'){
+    const count=Math.min(96,Math.ceil(length/0.85));
+    const radius=length/count*(count===1?0.5:0.65);
+    for(let i=0;i<count;i++){
+     const centre=count===1?0.5:(radius+(length-2*radius)*i/(count-1))/length;
+     put('hedge',centre,h/2,radius,h*(0.47+0.03*GHash(i,length)),0.21);
+    }
+   }else throw Error('Unsupported source boundary');
    group.userData.boundarySources.push(b.sourceId);
   }
-  const colors={trunk:0x615246,crown:0x638267,wall:0x898d85,fence:0x5d7278,hedge:0x52745c};
+  if(Object.values(pieces).reduce((n,a)=>n+a.length,0)>24000)throw Error('Street instance budget exceeded');
+  const barkMap=streetTexture(THREE),leafMap=streetTexture(THREE,'leaf');
+  const bark=new THREE.MeshStandardMaterial({map:barkMap,bumpMap:barkMap,bumpScale:0.025,roughness:0.98});
+  const materials={trunk:bark,branch:bark,crown:foliageMaterial(THREE,leafMap,wind),wall:streetMaterial(THREE),fence:streetMaterial(THREE,'metal'),hedge:streetMaterial(THREE,'hedge'),mesh:fenceMaterial(THREE)};
+  materials.hedge.map=leafMap;materials.hedge.bumpMap=leafMap;materials.hedge.bumpScale=0.012;
+  materials.hedge.color.setHex(0xa0ac83).convertSRGBToLinear();
   const dummy=new THREE.Object3D();
-  for(const [kind,items] of Object.entries(pieces)){
+  for(const [kind,items]of Object.entries(pieces)){
    if(!items.length)continue;
-   const geometry=kind==='trunk'?new THREE.CylinderGeometry(1,1,1,7):kind==='crown'?new THREE.IcosahedronGeometry(1,1):new THREE.BoxGeometry(1,1,1);
-   const material=new THREE.MeshStandardMaterial({color:colors[kind],roughness:kind==='fence'?0.72:0.95});
-   const mesh=new THREE.InstancedMesh(geometry,material,items.length);
-   items.forEach((item,i)=>{dummy.position.set(...item.p);dummy.scale.set(...item.s);dummy.rotation.set(0,item.angle,0);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);});
-   mesh.instanceMatrix.needsUpdate=true;mesh.frustumCulled=false;mesh.receiveShadow=true;mesh.castShadow=kind==='crown'||kind==='trunk';
+   const geometry=kind==='trunk'||kind==='branch'?new THREE.CylinderGeometry(kind==='trunk'?0.8:0.35,1,1,7):kind==='crown'?crownGeometry(THREE,low):kind==='hedge'?new THREE.SphereGeometry(1,8,6):kind==='mesh'?new THREE.PlaneGeometry(1,1):new THREE.BoxGeometry(1,1,1);
+   const mesh=new THREE.InstancedMesh(geometry,materials[kind],items.length);
+   items.forEach((item,i)=>{dummy.position.set(...item.p);dummy.scale.set(...item.s);if(item.quaternion)dummy.quaternion.copy(item.quaternion);else dummy.rotation.set(0,item.angle,0);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);});
+   mesh.instanceMatrix.needsUpdate=true;mesh.frustumCulled=false;mesh.receiveShadow=kind!=='mesh';mesh.castShadow=kind==='crown'||kind==='trunk'||kind==='branch';
    mesh.userData={type:'sourceContextInstances',kind,appearance:'artistic-not-surveyed'};group.add(mesh);
   }
+  let disposed=false;
+  group.userData.dispose=()=>{if(disposed)return;disposed=true;group.traverse(o=>o.geometry?.dispose());new Set(Object.values(materials)).forEach(m=>m.dispose());barkMap.dispose();leafMap.dispose();group.removeFromParent();};
   return group;
  }
  function createStreetStudy(THREE,study){
@@ -324,6 +445,6 @@
   tag.position.set(c[0],source.heightM+4,-c[1]);tag.scale.set(30,5.16,1);
   tag.userData={type:'landmarkNameTag',sourceId:source.sourceId,artistic:true};return tag;
  }
- const api={facadeKey,createStreetscape,createStreetStudy,createNameTag,pavingMaterial,center,pathGeometry,roofGeometry,createGround,createLandmark,facadeMaterial,setNight};
+ const api={updatePublicRealm,streetTexture,streetMaterial,crownGeometry,updateStreetscape,facadeKey,createStreetscape,createStreetStudy,createNameTag,pavingMaterial,center,pathGeometry,roofGeometry,createGround,createLandmark,facadeMaterial,setNight};
  if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.AuraNairobiDetail=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

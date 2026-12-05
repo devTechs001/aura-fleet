@@ -18,6 +18,14 @@ builds the server and starts it on `0.0.0.0:8080`. Use `--offline` to prohibit
 downloads or `--prepare-only` to stop after setup. Errors are no longer hidden.
 The input-loop/vehicle lamp regressions (`stateNow` / `lampB`) are fixed.
 
+**Street realism & hospital research:** `/streetscape-lab` offers close-up
+views of the city's new leafy/branched trees, damped wind animation, rounded
+hedges, explicit chain-link sample, surface-aware paving and utility materials.
+The utility assembly and hospital-inspired facade swatch are **isolated synthetic
+studies**, not mapped hospital/utility geometry. `/drive` preserves the source
+road/building graph and all 20 existing landmarks. See
+[the Nairobi West Hospital / Expressway / T-Mall research and limits](docs/research/nairobi_west_hospital_and_streetscape.md).
+
 **Atmosphere refinement:** open **PANELS → SKY & ACTIVITY** in `/drive` for
 six cloud looks, cloud-drift/bird-motion pause and synthetic bird flocks. Default
 cloud form follows scenario weather; study overrides do not change wet-road
