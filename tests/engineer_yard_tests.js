@@ -64,9 +64,9 @@ for(const script of workshopHtml.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/scri
  if(script[1].trim())new (require('node:vm').Script)(script[1]);
 }
 
-// Showroom hall: 8 real-part plinths + reference-photo panels.
+// Showroom hall: 10 real-part plinths (4x3 grid) + reference-photo panels.
 assert.ok(yard.showroom,'showroom hall built');
-assert.equal(yard.showroom.plinths.length,8);
+assert.equal(yard.showroom.plinths.length,10);
 assert.ok(yard.showroom.plinths.every(p=>p.label&&p.caption&&p.image));
 assert.ok(yard.showroom.plinths.every(p=>p.spinner&&p.panel&&p.position.every(Number.isFinite)));
 const facilityIds=new Set(yard.productionStations.map(f=>f.id));
@@ -88,4 +88,4 @@ for(const pad of yard.brandShowcase.pads){
  assert.ok(pad.id&&pad.label&&pad.image,'brand pad fields');
  assert.ok(fs.existsSync(path.join(__dirname,'..','assets','reference_blueprints','parts',pad.id,pad.image)),'brand photo on disk: '+pad.id+'/'+pad.image);
 }
-console.log('PASS: training work order intact, 22-step production plan, strict gates, 10 facilities + 8-plinth parts showroom with photo panels, finite geometry, four bounded lamps, prop budget.');
+console.log('PASS: training work order intact, 22-step production plan, strict gates, 10 facilities + 10-plinth parts showroom with photo panels, finite geometry, four bounded lamps, prop budget.');

@@ -629,3 +629,27 @@ three-brand engineering programme.
   chrome bezels, mirror arms, single-pane screen, stalks, kit lengths);
   19/19 node suites PASS; C++ unchanged (275/275, certs green) — no sim or
   data changes this slice.
+
+### 2026-12-04 — Slice 9: interior systems (door hardware, lighting, screens)
+
+User direction: continue with the next parts — the saloon subsystems after
+the three brand sets completed the exterior/engineering trilogy.
+
+- **Door assembly** `buildDoorAssembly` (upgrades the showroom's simple
+  plug door into the full hardware): surround jambs + header with frame
+  seals, plug leaf (lower panel, glazed upper, mid rail, chrome grab bar),
+  **leaf seal loop** (4 rubber strips), top guide rail, **rocker arm +
+  electric motor + gearbox** drive, door ECU + conduit, amber status light,
+  emergency release handle.
+- **Interior lighting kit** `buildInteriorLightingKit`: twin ceiling light
+  lines (channel rail + LED strip + translucent diffuser), **per-row reading
+  lights** both sides (~10 rows × 2), driver dome, entrance step lamp.
+- **Passenger screens** `buildPassengerScreens`: three drop-down ceiling
+  monitors — bracket stem, housing, tilted face, IR audio pod each.
+- **Wiring**: the Parts showroom kit grows 8 → **10 items** (hall re-gridded
+  4×3 in engineer_yard.js, long parts rotated to fit plinth depth); the
+  display coaches now carry the lighting kit + screens **inside the glass
+  band** — interiors read through the windows.
+- Tests: seal/motor/diffuser/pod/screen counts, display-coach interior
+  presence, kit length 10, yard plinth budget 10; 19/19 node suites PASS;
+  C++ untouched (275/275, certs green — no sim or data changes).
