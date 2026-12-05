@@ -1341,6 +1341,17 @@ function init3d() {
   renderer = new THREE.WebGLRenderer({ antialias: !lowGraphics });
   renderer.setSize(innerWidth, innerHeight);
   renderer.setPixelRatio(previewPixelRatio(innerWidth,innerHeight,devicePixelRatio,lowGraphics));
+  // Rendering realism pass: filmic tone mapping + sRGB output + soft shadows.
+  if (THREE.sRGBEncoding !== undefined) renderer.outputEncoding = THREE.sRGBEncoding;
+  else if (THREE.SRGBColorSpace !== undefined) renderer.outputColorSpace = THREE.SRGBColorSpace;
+  if (THREE.ACESFilmicToneMapping !== undefined) {
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.12;
+  }
+  if (!lowGraphics && THREE.PCFSoftShadowMap !== undefined) {
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  }
   window._previewGraphics={low:lowGraphics,pixelRatio:renderer.getPixelRatio()};
   renderer.domElement.addEventListener('webglcontextlost',event=>{
     event.preventDefault();
@@ -1363,8 +1374,46 @@ function init3d() {
   scene.add(hemi);
   sunLight = new THREE.DirectionalLight(0xfff2dd, 1.05);
   sunLight.position.set(80, 120, 40);
+  // Sun shadow: the solar module already walks the light target along the
+  // player, so a generous PCF frustum keeps soft shadows centred on them.
+  if (!lowGraphics) {
+    sunLight.castShadow = true;
+    sunLight.shadow.mapSize.set(2048, 2048);
+    const sc = sunLight.shadow.camera;
+    sc.left = -95; sc.right = 95; sc.top = 95; sc.bottom = -95;
+    sc.near = 40; sc.far = 420;
+    sunLight.shadow.bias = -0.0006;
+    if (sunLight.shadow.normalBias !== undefined) sunLight.shadow.normalBias = 0.025;
+  }
   scene.add(sunLight);
   scene.add(sunLight.target);
+  // Image-based lighting: a procedural sky/ground equirect (no external
+  // assets — offline constraint) through PMREM gives every PBR material
+  // real reflections (chrome, glass, paint) at zero download cost.
+  if (THREE.PMREMGenerator !== undefined) {
+    try {
+      const ec = document.createElement('canvas'); ec.width = 256; ec.height = 128;
+      const ectx = ec.getContext('2d');
+      const grad = ectx.createLinearGradient(0, 0, 0, 128);
+      grad.addColorStop(0, '#cfe4ff'); grad.addColorStop(0.48, '#9fc6ff');
+      grad.addColorStop(0.55, '#dfe6e0'); grad.addColorStop(1, '#6f7a66');
+      ectx.fillStyle = grad; ectx.fillRect(0, 0, 256, 128);
+      const sunBlob = ectx.createRadialGradient(190, 36, 4, 190, 36, 34);
+      sunBlob.addColorStop(0, 'rgba(255,244,214,1)'); sunBlob.addColorStop(1, 'rgba(255,244,214,0)');
+      ectx.fillStyle = sunBlob; ectx.fillRect(140, 0, 110, 72);
+      const fillBlob = ectx.createRadialGradient(58, 62, 6, 58, 62, 42);
+      fillBlob.addColorStop(0, 'rgba(190,215,255,0.85)'); fillBlob.addColorStop(1, 'rgba(190,215,255,0)');
+      ectx.fillStyle = fillBlob; ectx.fillRect(8, 22, 108, 84);
+      const envTexIn = new THREE.CanvasTexture(ec);
+      if (THREE.sRGBEncoding !== undefined) envTexIn.encoding = THREE.sRGBEncoding;
+      else if (THREE.SRGBColorSpace !== undefined) envTexIn.colorSpace = THREE.SRGBColorSpace;
+      envTexIn.mapping = THREE.EquirectangularReflectionMapping;
+      const pmrem = new THREE.PMREMGenerator(renderer);
+      scene.environment = pmrem.fromEquirectangular(envTexIn).texture;
+      envTexIn.dispose();
+      pmrem.dispose();
+    } catch (e) { /* environment reflections are cosmetic; keep the plain lights */ }
+  }
   addEventListener('resize', () => {
     camera.aspect = innerWidth / innerHeight;
     camera.updateProjectionMatrix();
@@ -5344,14 +5393,14 @@ function update(stateNow, pose, dt) {
     sunLight.intensity = Math.max(0, geoSun[1]) * 1.35 * (1 - rainAmt * 0.45);
     sunLight.color.setRGB(tod.sun[0], tod.sun[1], tod.sun[2]);
   } else if (sunY > 12) {
-    sunLight.target.position.set(0, 0, 0);
+    sunLight.target.position.set(rx, 0, -ry);
     sunLight.target.updateMatrixWorld();
     sunLight.position.set(rx + sunX * 0.16, Math.max(14, sunY * 0.22), -ry + 45);
     sunLight.intensity = (0.22 + Math.max(0, tod.elev || 0) * 1.15) * (1 - rainAmt * 0.45);
     sunLight.color.setRGB(tod.sun[0], tod.sun[1], tod.sun[2]);
   } else {
     // Legacy stylized night light, not an astronomical lunar direction.
-    sunLight.target.position.set(0, 0, 0);
+    sunLight.target.position.set(rx, 0, -ry);
     sunLight.target.updateMatrixWorld();
     sunLight.position.set(rx - sunX * 0.14, 95, -ry - 40);
     sunLight.intensity = 0.22 * (1 - rainAmt * 0.35);
@@ -6502,6 +6551,19 @@ async function fetchSceneWorld(){
   }
   throw last;
 }
+// One-pass shadow tagging after the world is assembled: opaque meshes cast
+// and receive (PCFSoft), transparent glass only receives so windows stay
+// bright. Skipped entirely on graphics=low (shadow map is off there anyway).
+function enableWorldShadows() {
+  if (!scene || !renderer.shadowMap.enabled) return;
+  scene.traverse(o => {
+    if (o.isMesh && o.geometry) {
+      const transparent = o.material && o.material.transparent;
+      o.receiveShadow = true;
+      if (!transparent) o.castShadow = true;
+    }
+  });
+}
 async function startCityScene(){
  try{
   if(window._graphicsFailure){configureLowGraphicsRetry();throw new Error(window._graphicsFailure);}
@@ -6514,6 +6576,7 @@ async function startCityScene(){
     $('sourceCredit').textContent=(w.sourceAttribution || 'Local source draft')+(w.sourceAttribution?.includes('OpenStreetMap')?' · ODbL':'')+' · historical / unreviewed · provenance ↗';
   }
   buildWorld(w);
+  enableWorldShadows();
   if(w.scenario?.routes) {
     $('sceneIntro').firstChild.textContent=w.scenario.title+' — historical source draft. ';
     $('routeStudy').style.display='block';

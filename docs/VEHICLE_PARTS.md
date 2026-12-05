@@ -163,6 +163,17 @@ BRAND SHOWCASE section (focus camera + caption + brand photo per pad).
   docs consistent), Scania at 13.7 m, Tourismo at 13.115 m; the chase camera
   pulls back (18.6 m, 7.8 m up, 54° fov) so the longer coaches read big.
 
+## Rendering realism pass (slice 10): how the parts are lit
+
+Phase A of the agreed realism plan: ACES filmic tone mapping + sRGB output,
+a procedural PMREM sky environment (no external assets), PCFSoft sun shadows
+that follow the player via the existing solar module, and per-surface
+`envMapIntensity` in `makeMaterials` (chrome 0.9, glass 1.0, paint 0.55,
+tyres matte). Material keys are unchanged, so every part builder in this
+document renders with real reflections and soft shadows without any geometry
+edits. Phase B (UI modularization + TS/Preact panels) and phase C (FSM
+production line, torque/QC depth) follow.
+
 ## Interior systems (slice 9): saloon subsystems as parts
 
 `buildDoorAssembly` — the plug door with its full hardware (leaf seal loop,
