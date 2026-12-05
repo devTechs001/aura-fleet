@@ -68,7 +68,7 @@ const yardPage=fs.readFileSync(path.join(root,'tools','engineer_yard.html'),'utf
 assert.ok(yardPage.includes('src="/line-fsm.js"'),'workshop loads the FSM module');
 assert.ok(yardPage.includes('<div id="stepSpecMount">'),'spec-sheet mount inside the inspector panel');
 assert.ok(yardPage.includes("fetch('/step-specs.json'"),'workshop fetches the spec data');
-assert.ok(yardPage.includes('specBridge.show(st.id)'),'step pick opens the spec sheet');
+assert.ok(yardPage.includes('specBridge.show(st.id'),'step pick opens the spec sheet');
 assert.ok(yardPage.includes('window.AuraLineFSM.derivePhases('),'update() derives FSM phases');
 assert.ok(yardPage.includes('phase:phases?phases[i]:undefined'),'StepView carries the FSM phase');
 assert.ok(bundle.includes('mountStepSpec'),'bundle exports mountStepSpec');
@@ -78,6 +78,21 @@ const cpp2=fs.readFileSync(path.join(root,'tools','web_preview.cpp'),'utf8');
 assert.ok(cpp2.includes('"data/manufacturing/step_specs.json"'),'/step-specs.json route');
 const stepsSrc=fs.readFileSync(path.join(root,'tools','ui','src','steps.tsx'),'utf8');
 assert.ok(stepsSrc.includes('step.phase'),'StepList renders the FSM phase');
+
+// Phase C slice 2: rework loop wiring — failed attempts recorded, evidence
+// re-requested on rework, history rendered in the spec sheet.
+const yardPage2=fs.readFileSync(path.join(root,'tools','engineer_yard.html'),'utf8');
+assert.ok(yardPage2.includes('prod.recordAttempt(i,false,'),'failed gate attempts recorded');
+assert.ok(yardPage2.includes('prod.recordAttempt(i,true,'),'successful builds recorded');
+assert.ok(yardPage2.includes("fetch('/manufacturing.json?vehicle=mercedes_tourismo',{cache:'no-store'})"),'rework re-requests the plant evidence');
+assert.ok(yardPage2.includes('Rework: correcting per spec sheet'),'rework message points at the spec sheet');
+assert.ok(yardPage2.includes('specBridge.show(st.id,{attempts:prod.history(i)})'),'history flows into the spec sheet');
+assert.ok(yardPage2.includes('i===prod.nextIndex()&&gate'),'rework only on the current step (sequence stays first)');
+const specSrc=fs.readFileSync(path.join(root,'tools','ui','src','stepspec.tsx'),'utf8');
+assert.ok(specSrc.includes('Rework history'),'spec sheet renders the rework history');
+assert.ok(css2.includes('.attempt.fail'),'failed-attempt styling present');
+const yardSrc2=fs.readFileSync(path.join(root,'tools','engineer_yard.js'),'utf8');
+assert.ok(yardSrc2.includes('recordAttempt(i,ok,log)')&&yardSrc2.includes('reworks()'),'session tracks attempts');
 
 // Yard plinths carry mesh counts (part data sheet), server serves the route,
 // and the boot rebuilds the bundle when npm is available.

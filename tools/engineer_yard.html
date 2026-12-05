@@ -100,7 +100,34 @@ try{
    specBridge=window.AuraUIPreact.mountStepSpec(el('stepSpecMount'),byId);
   }).catch(()=>{/* spec sheet stays in placeholder state */});
  }
- function pickStep(st){const i=stepIndex[st.id];focusFacility(stationByStep[st.id]);message='';if(!prod.isDone(i)&&!prod.run(i))message='Gate closed: commission the garage and pass preceding steps with simulation evidence.';else if(prod.isDone(i))message=prod.evidence()?.steps[i].log||'';if(specBridge)specBridge.show(st.id);showPanel('inspectorPanel');update();}
+ function pickStep(st){
+  const i=stepIndex[st.id];
+  focusFacility(stationByStep[st.id]);
+  message='';
+  if(prod.isDone(i)){message=prod.evidence()?.steps[i].log||'';}
+  else if(prod.run(i)){prod.recordAttempt(i,true,'completed — QC evidence held');}
+  else{
+   const gate=prod.evidence()?prod.evidence().steps[i]:null;
+   if(i===prod.nextIndex()&&gate&&gate.pass!==true){
+    // Phase C slice 2: REWORK LOOP — the plant rejected / did not evaluate
+    // this step. Record the failed attempt, correct per the spec sheet, and
+    // re-request plant evidence; the step unlocks only if the fresh gate
+    // report passes. No skipping — one piece at a time, gates stay gates.
+    prod.recordAttempt(i,false,gate.log||'gate not passed');
+    message='Rework: correcting per spec sheet — re-requesting plant evidence…';
+    fetch('/manufacturing.json?vehicle=mercedes_tourismo',{cache:'no-store'}).then(r=>r.ok?r.json():Promise.reject(r.status)).then(d=>{
+     const ok=prod.setEvidence(d);
+     if(ok&&d.steps[i].pass===true)message='Rework accepted: '+st.title+' gate now passes — ready to build.';
+     else message='Rework failed — gate still not passed. Work the QC list on the spec sheet and re-run.';
+     update();
+    }).catch(()=>{message='Rework evidence unavailable (offline). The gate stays closed.';update();});
+   }
+   else message='Gate closed: commission the garage and pass preceding steps with simulation evidence.';
+  }
+  if(specBridge)specBridge.show(st.id,{attempts:prod.history(i)});
+  showPanel('inspectorPanel');
+  update();
+ }
  if(!stepList)for(const st of AuraEngineerYard.productionSteps){
   const row=document.createElement('div');row.className='step';row.setAttribute('role','button');row.tabIndex=0;
   row.innerHTML='<span class="mk"></span><span><b>'+st.title+'</b><small>'+st.station+'</small></span>';

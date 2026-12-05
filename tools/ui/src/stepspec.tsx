@@ -33,28 +33,48 @@ function SpecSheet(props: { spec: StepSpec }) {
   );
 }
 
+export interface AttemptRecord {
+  n: number;
+  ok: boolean;
+  log: string;
+}
+
 export function mountStepSpec(container: Element, specs: Record<string, StepSpec>) {
   const Host = () => {
-    const [cur, setCur] = useState<{ id: string; spec: StepSpec } | null>(null);
-    (container as any).__showStepSpec = (id: string) => {
+    const [cur, setCur] = useState<{ id: string; spec: StepSpec; attempts: AttemptRecord[] } | null>(null);
+    (container as any).__showStepSpec = (id: string, meta?: { attempts?: AttemptRecord[] }) => {
       const spec = specs[id];
-      if (spec) setCur({ id, spec });
+      if (spec) setCur({ id, spec, attempts: (meta && meta.attempts) || [] });
     };
     if (!cur) {
       return <p class="hint">Pick a production step — its torque, QC gate and tool sheet appears here.</p>;
     }
+    const fails = cur.attempts.filter(a => !a.ok).length;
     return (
       <>
         <small class="muted">step {cur.id}</small>
         <SpecSheet spec={cur.spec} />
+        {cur.attempts.length ? (
+          <div class="reworkHist">
+            <small class="muted">
+              Rework history — {cur.attempts.length} attempt{cur.attempts.length > 1 ? 's' : ''}
+              {fails ? `, ${fails} rejected` : ''}:
+            </small>
+            {cur.attempts.map(a => (
+              <div key={a.n} class={'attempt' + (a.ok ? ' ok' : ' fail')}>
+                #{a.n} — {a.ok ? 'passed' : 'rejected'}{a.log ? ` · ${a.log}` : ''}
+              </div>
+            ))}
+          </div>
+        ) : null}
       </>
     );
   };
   render(<Host />, container);
   return {
-    show: (id: string) => {
+    show: (id: string, meta?: { attempts?: AttemptRecord[] }) => {
       const fn = (container as any).__showStepSpec;
-      if (fn) fn(id);
+      if (fn) fn(id, meta);
     }
   };
 }
