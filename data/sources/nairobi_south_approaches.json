@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "sourceManifest": "kenya_major_roads_mirror.json",
+  "filename": "roads_major.geojson",
+  "sha256": "9fe8fb27ea85e289d713f0a9bab0e089a7da4be4e5b3f70fbf7c6e23754fa037",
+  "wayIds": [4962801,4962802,42121015,162144290,344477408,1112355311,1112367255,1112367256,1151071197,344476914,1115311194,1112367253,1112367254,1115305151,1117239307,883247564,883355361,883247565,883355362,1119019295,336070974,4723986,1068833697,1068833698,1068833699,1068833700],
+  "policy": "Isolated lossy horizontal corridor context only, never a street grid, current junction model, bridge deck, hospital access or driving graph. Preserve each complete supplied feature separately; no snapping, inferred endpoint joins or blending of source precision/dates.",
+  "missingCoverage": ["Gandhi Avenue hospital approaches", "Lang'ata Road / T-Mall alignments", "Hospital parcel identity and entrances", "Road widths, source node IDs and turn restrictions", "Vertical profiles, bridge layers, supports and clearances"]
+}

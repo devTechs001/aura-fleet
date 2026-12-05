@@ -96,6 +96,11 @@ def prepare_cities(root=ROOT, *, offline=False, env=None, run=subprocess.run,
     command([sys.executable,'tools/build_city_network.py'])
     # Separate source study; uses two already-verified landmark inputs, never the drive graph.
     command([sys.executable,'tools/build_nairobi_south_study.py'])
+    missing=not (root/'data/raw/major_roads/roads_major.geojson').exists()
+    if missing and offline:raise ValueError('Pinned approach context missing in offline mode; run preview once online.')
+    command([sys.executable,'tools/build_nairobi_approaches.py']+(['--fetch'] if missing else []))
+    command([sys.executable,'tools/build_nairobi_corridor.py'])
+    command([sys.executable,'tools/build_nairobi_cbd_stages.py'])
 
 
 def main(argv=None):

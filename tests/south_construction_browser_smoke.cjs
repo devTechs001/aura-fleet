@@ -23,7 +23,11 @@ const{chromium}=require(process.env.AURA_PLAYWRIGHT_MODULE||'playwright'),base=p
   await page.setViewportSize({width:390,height:844});await page.screenshot({path:out+'/mobile.png'});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   // Same studio/camera/daylight on the previous implementation and current one.
   const oldFiles={'/streetscape-lab':'tools/streetscape_lab.html','/nairobi-detail.js':'tools/nairobi_detail.js','/road-surface.js':'tools/road_surface.js','/city-lighting.js':'tools/city_lighting.js'};
-  for(const [path,file]of Object.entries(oldFiles))await page.route(base+path,r=>r.fulfill({contentType:file.endsWith('.html')?'text/html':'application/javascript',body:execFileSync('git',['show','5fade2aaaa1e5fa643bbf84ca091a7e09bc2d15d:'+file],{encoding:'utf8'})}));
+  // A fixed historical object may be absent in restored/shallow checkouts.
+  // Use the current baseline unless the caller explicitly supplies a comparison ref.
+  const comparisonRef=process.env.AURA_MATERIAL_BASE_REF||'HEAD',oldBodies={};
+  for(const [path,file]of Object.entries(oldFiles))oldBodies[path]=execFileSync('git',['show',comparisonRef+':'+file],{encoding:'utf8'});
+  for(const [path,file]of Object.entries(oldFiles))await page.route(base+path,r=>r.fulfill({contentType:file.endsWith('.html')?'text/html':'application/javascript',body:oldBodies[path]}));
   await page.setViewportSize({width:1280,height:800});await page.goto(base+'/streetscape-lab');await page.waitForFunction(()=>streetStudio.ready);await page.locator('#pause').click();await page.screenshot({path:out+'/materials-before.png'});
   for(const path of Object.keys(oldFiles))await page.unroute(base+path);
   await page.reload();await page.waitForFunction(()=>streetStudio.ready||streetStudio.error);assert.equal(await page.evaluate(()=>streetStudio.error),undefined);await page.locator('#pause').click();await page.screenshot({path:out+'/materials-after.png'});

@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "purpose": "Isolated horizontal source-trace study near Airtel/Parkside and the Southern Bypass. Not a lane network, surveyed interchange, current routing instruction or new connection to the driving graph.",
+  "filename": "roads_major.geojson",
+  "sha256": "9fe8fb27ea85e289d713f0a9bab0e089a7da4be4e5b3f70fbf7c6e23754fa037",
+  "wayIds": [336024448, 336070975, 361362054, 679519425, 679519426, 679968814, 958759248, 958759249, 958759250, 958759251, 1378260723, 1378260724],
+  "policy": "Retain complete original simplified LineStrings separately. Draw horizontal trace lines only: no asphalt width, lanes, grade, ramps, toll booths, internal compound road or inferred joins. Unnamed source features keep unnamed identities.",
+  "missingCoverage": [
+    "Detailed Likoni, Enterprise, Hillocks and Maasai Road plans and their current legal turns",
+    "Internal Parkside compound circulation, entrances and parking layout",
+    "Exact ramp/toll-booth geometry and pedestrian approach alignments",
+    "Elevation, terrain and grade separation of the added horizontal traces"
+  ],
+  "research": [
+    {
+      "id": "parkside-identity",
+      "url": "https://www.airtel.africa/our-offices-1",
+      "status": "Primary identity source: Airtel Networks Kenya is at Parkside Towers, Mombasa Road; no internal road geometry supplied"
+    },
+    {
+      "id": "likoni-enterprise",
+      "url": "https://www.kenyans.co.ke/news/124191-kenha-announces-24-hour-closure-mombasa-road-nairobi-expressway-section",
+      "date": "2026-06-11",
+      "streets": ["Likoni Road", "Enterprise Road", "Mombasa Road", "General Motors area"],
+      "status": "Historical footbridge-work diversion account. Confirms named corridor context, not a current route instruction and not geometry for drawing connecting lines"
+    },
+    {
+      "id": "hillocks-maasai",
+      "url": "https://www.standardmedia.co.ke/national/article/2001550704/kenha-to-close-sections-of-waiyaki-way-and-mombasa-road-for-footbridge-works",
+      "date": "2026-06-18",
+      "streets": ["Likoni Road", "Hillocks Road", "Maasai Road", "Southern Bypass Link Road", "Southern Bypass"],
+      "status": "Archived report of a June 2026 temporary traffic plan. Do not assign these names to unnamed source traces or infer current connectivity from the article"
+    },
+    {
+      "id": "toll-areas",
+      "url": "https://www.kenyans.co.ke/news/75502-nairobi-expressway-list-all-toll-stations-and-guide-entranceexit-points",
+      "date": "2022-05-11",
+      "streets": ["Southern Bypass", "Likoni Road"],
+      "status": "Historical entry/exit-area context near Airtel and NextGen; exact lanes, turns, toll plazas and ramp curves remain unavailable"
+    }
+  ]
+}

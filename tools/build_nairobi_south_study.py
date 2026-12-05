@@ -49,14 +49,15 @@ def measure_ring(points):
             'status':'approximate-source-projection-not-survey'}
 
 
-def source_geometry(e,closed=False):
+def source_geometry(e,closed=False,*,bounds=(-1.34,-1.25,36.78,36.86)):
+    south,north,west,east=bounds
     g=e.get('geometry',[]);refs=e.get('nodes',[])
     if len(g)!=len(refs) or len(g)<(4 if closed else 2):raise ValueError('Incomplete source geometry')
     if len(set(refs[:-1] if closed else refs))!=len(refs)-(1 if closed else 0):raise ValueError('Repeated source nodes')
     if closed and (refs[0]!=refs[-1] or g[0]!=g[-1]):raise ValueError('Unclosed source ring')
     for p in g:
         if not all(isinstance(p.get(k),(int,float)) and math.isfinite(p[k]) for k in ('lat','lon')):raise ValueError('Nonfinite source geometry')
-        if not (-1.34<p['lat']<-1.25 and 36.78<p['lon']<36.86):raise ValueError('Source outside approved study area')
+        if not (south<p['lat']<north and west<p['lon']<east):raise ValueError('Source outside approved study area')
     return g
 
 
@@ -65,15 +66,19 @@ def compile_study(plan,directory=RAW):
     result={'schemaVersion':1,'mapPlacement':False,'navigationReady':False,'collision':False,
             'frame':{'referenceLat':-1.3064,'referenceLon':36.8255,'axes':'metres east/north; renderer x/up/-north'},
             'attribution':plan['attribution'],'dataLicense':plan['dataLicense'],'policy':plan['policy'],
-            'buildings':[],'alignments':[],'sources':[]}
+            'buildings':[],'contextBuildings':[],'alignments':[],'sources':[]}
+    seen=set()
     for spec in plan['files']:
         data=verified((Path(directory)/spec['filename']).read_bytes(),spec)
-        ids=spec.get('buildingWayIds',[])+spec.get('alignmentWayIds',[])
+        ids=spec.get('buildingWayIds',[])+spec.get('contextBuildingWayIds',[])+spec.get('alignmentWayIds',[])
+        if len(spec.get('contextBuildingWayIds',[]))>24 or len(ids)>64 or seen.intersection(ids):raise ValueError('Duplicate or excessive study allowlist')
+        seen.update(ids)
         ways=[e for e in data['elements'] if e.get('type')=='way' and e['id'] in ids]
         if len(ways)!=len(ids) or len(set(ids))!=len(ids):raise ValueError('Missing/duplicate allowlisted ways')
         result['sources'].append({**copy.deepcopy(spec),'snapshotDate':data['osm3s']['timestamp_osm_base']})
         for ident in ids:
-            e=next(w for w in ways if w['id']==ident);building=ident in spec.get('buildingWayIds',[])
+            e=next(w for w in ways if w['id']==ident);context=ident in spec.get('contextBuildingWayIds',[])
+            building=context or ident in spec.get('buildingWayIds',[])
             g=source_geometry(e,building);pts=[list(frame.project(p['lat'],p['lon'])) for p in g]
             common={'sourceId':'way/'+str(ident),'nodeIds':e['nodes'][:], 'sourceGeometry':copy.deepcopy(g),
                     'tags':copy.deepcopy(e.get('tags',{})),'sourceUrl':spec['url'],'sha256':spec['sha256'],
@@ -81,11 +86,13 @@ def compile_study(plan,directory=RAW):
             if building:
                 ring=pts[:-1]
                 if not valid_footprint(ring):raise ValueError('Invalid simple building ring')
+                if e.get('tags',{}).get('building','no')=='no' or e['tags'].get('layer','0')!='0':raise ValueError('Not a ground-level source building')
                 levels=int(e['tags']['building:levels'])
                 if not 1<=levels<=60:raise ValueError('Invalid levels')
-                result['buildings'].append({**common,'footprint':ring,'dimensions':measure_ring(ring),
-                    'floors':levels,'heightM':levels*3.2,'heightStatus':'artistic-3.2m-per-source-level-not-measured',
-                    'identityStatus':'hospital-area-candidate-not-confirmed','name':'Gandhi Avenue area tower · identity unresolved'})
+                result['contextBuildings' if context else 'buildings'].append({**common,'footprint':ring,'dimensions':measure_ring(ring),
+                    'floors':levels,'heightM':round(levels*3.2,6),'heightStatus':'artistic-3.2m-per-source-level-not-measured',
+                    'identityStatus':('source-named-not-independently-verified' if e['tags'].get('name') else 'unnamed-source-context') if context else 'hospital-area-candidate-not-confirmed',
+                    'name':e['tags'].get('name','Unnamed source building · way/'+str(ident)) if context else 'Gandhi Avenue area tower · identity unresolved'})
             else:
                 if e['tags'].get('bridge')!='yes':raise ValueError('Alignment is not source bridge')
                 stations=[0.0]
@@ -105,7 +112,7 @@ def main():
     data=compile_study(json.loads(MANIFEST.read_text()))
     OUTPUT.parent.mkdir(parents=True,exist_ok=True);tmp=OUTPUT.with_suffix('.tmp');tmp.write_text(json.dumps(data,indent=2)+'\n');tmp.replace(OUTPUT)
     print('Isolated source construction study:',OUTPUT)
-    for b in data['buildings']:print(b['sourceId'],json.dumps(b['dimensions']))
+    for b in data['buildings']+data['contextBuildings']:print(b['sourceId'],json.dumps(b['dimensions']))
     for a in data['alignments']:print(a['sourceId'],'horizontal length',a['lengthM'],'m; deck/clearance unknown')
 
 
