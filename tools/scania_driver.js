@@ -28,7 +28,7 @@ function build(T,cockpit,wheelMount,handwheel){
  function geometry(data){const g=new T.BufferGeometry();for(const [name,key,size] of [['position','position',3],['normal','normal',3],['uv','uv',2]])g.setAttribute(name,new T.Float32BufferAttribute(data[key],size));g.setIndex(data.index);return g;}
  head.position.x=4.88;
  const faceSkin=skin.clone(),eyeMaterial=new T.MeshPhysicalMaterial({color:0xffffff,roughness:.26,clearcoat:.6,clearcoatRoughness:.12});
- const collar=new T.Mesh(new T.CylinderGeometry(.075,.095,.045,32,1,true),shirt);collar.name='fitted fabric neck collar';collar.position.set(4.85,1.995,-.72);collar.scale.z=1.08;group.add(collar);
+ const collar=new T.Mesh(new T.CylinderGeometry(.105,.120,.070,32,1,true),shirt);collar.name='fitted fabric neck collar';collar.position.set(4.835,2.008,-.72);collar.scale.z=.82;group.add(collar);
  const face=new T.Mesh(geometry(Human.head),faceSkin);face.name='MakeHuman anatomical head and neck';head.add(face);
  const eyes=new T.Mesh(geometry(Human.eyes),eyeMaterial);eyes.name='fitted anatomical eye pair';head.add(eyes);
  const resources=new Set(),maps={},assetState={loaded:0,total:4,errors:[]};let disposed=false,tone='warm';
