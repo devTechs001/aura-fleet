@@ -1446,6 +1446,40 @@
     return {group, aisle, platforms, aisleY, platformRise};
   }
 
+  // Detached wheel-arch panel concept, not a fitted or measured body section.
+  // Nominal unloaded tyre radius is arithmetic from 295/80 R22.5; the opening,
+  // panel extent, clearance, tyre pose and thickness are visual choices only.
+  function buildTourismoWheelArchStudy(THREE, mats) {
+    const tyreRadius = (22.5 * 0.0254) / 2 + 0.295 * 0.80;
+    const openingRadius = 0.65, bottom = 0.18, top = 1.42, halfWidth = 0.87;
+    const group = new THREE.Group();
+    group.name = 'Tourismo illustrative wheel arch sample';
+    group.userData = {type:'tourismoWheelArchStudy', visualOnly:true};
+    // A genuine open-bottom cutout, not a painted circle over a solid panel.
+    const outline = new THREE.Shape();
+    outline.moveTo(-halfWidth,bottom);
+    outline.lineTo(-openingRadius,bottom);
+    outline.lineTo(-openingRadius,tyreRadius);
+    outline.absarc(0,tyreRadius,openingRadius,Math.PI,0,true);
+    outline.lineTo(openingRadius,bottom);
+    outline.lineTo(halfWidth,bottom);
+    outline.lineTo(halfWidth,top);
+    outline.lineTo(-halfWidth,top);
+    outline.closePath();
+    const material=mats.paint.clone();
+    material.side=THREE.DoubleSide;
+    const panel=new THREE.Mesh(new THREE.ShapeGeometry(outline,32),material);
+    panel.position.z=0.24;
+    panel.userData={type:'tourismoWheelArchPanel',visualOnly:true};
+    group.add(panel);
+    const wheel=buildWheel(THREE,mats,{r:tyreRadius}).group;
+    wheel.rotation.y=-Math.PI/2;
+    wheel.position.y=tyreRadius;
+    wheel.userData={type:'tourismoWheelArchReferenceWheel',visualOnly:true};
+    group.add(wheel);
+    return {group,panel,wheel,tyreRadius,openingRadius};
+  }
+
   // Published M/3 axle positions in vehicle-centred coordinates (+x forward).
   // Overhang / wheelbase values: 2.890 m / 6.090 m / 1.350 m.
   function tourismoAxlePositions(L) {
@@ -2492,6 +2526,7 @@
     buildScaniaWindscreen,
     buildTourismoFrameStudy,
     buildTourismoFloorStudy,
+    buildTourismoWheelArchStudy,
     tourismoAxlePositions,
     buildBrandDisplayCoach,
     buildTourismoSideDetail,

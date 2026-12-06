@@ -414,6 +414,13 @@
    group.add(tourismoFloorStudy.group);
    box(42,0.665,-35,1.7,1.33,1.5,'steel','floorStudyDisplayStand');
   }
+  // Detached arch and reference wheel, not fitted to frame or drive body.
+  let tourismoWheelArchStudy=null;
+  if(typeof AuraVehicleParts!=='undefined' && AuraVehicleParts.buildTourismoWheelArchStudy){
+   tourismoWheelArchStudy=AuraVehicleParts.buildTourismoWheelArchStudy(THREE,AuraVehicleParts.makeMaterials(THREE,{clearcoat:true}));
+   tourismoWheelArchStudy.group.position.set(39,0,-36.5);
+   group.add(tourismoWheelArchStudy.group);
+  }
   box(36,2.6,-30,0.25,2.2,3,'blue','taktBoard');
   for(let i=0;i<3;i++)box(36,1.7+i*0.5,-29.98,1.6,0.3,0.04,'light','taktCell');
   // U-shaped body welding shop: four numbered fixture stations in a U.
@@ -509,7 +516,7 @@
   const brandShowcase = (typeof AuraVehicleParts !== 'undefined' && AuraVehicleParts)
     ? createBrandShowcase(THREE, AuraVehicleParts, materials) : null;
   if (brandShowcase) group.add(brandShowcase.group);
-  return {group,materials,lamps,stations,productionStations,showroom,brandShowcase,tourismoFrameStudy,tourismoFloorStudy};
+  return {group,materials,lamps,stations,productionStations,showroom,brandShowcase,tourismoFrameStudy,tourismoFloorStudy,tourismoWheelArchStudy};
  }
  const api={stations,createSession,createYard,productionSteps,productionStations,createGarageSession,createProductionSession};
  if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.AuraEngineerYard=api;

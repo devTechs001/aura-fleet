@@ -188,6 +188,23 @@ inspection and session counts when browser dependencies are available; it was
 not run in this environment. These are software checks, not a fit or safety
 validation.
 
+### Detached wheel-arch panel study
+
+`buildTourismoWheelArchStudy` makes a single open-bottom, curved panel sample
+beside a reference wheel, independently inspectable from **Production → Inspect
+Mercedes wheel-arch study**. The sample is detached from the frame and the
+vehicle: it does not alter the drive body, axle positions, physics, garage
+commissioning or production evidence. The existing [2018 brochure](https://www.buildersbuses.net/public/MB-NTO-2-EN-07_18.pdf)
+lists 295/80 R 22.5 tyres for M/3; the arithmetic **unloaded nominal** radius
+is 22.5 × 0.0254 / 2 + 0.295 × 0.80 = **0.52175 m**, not a measured rolling
+radius. The 0.650 m semicircular opening radius, vertical sides, panel envelope,
+reference-wheel positioning and paint are arbitrary visual study parameters.
+They do not establish wheel travel, steering clearance, tyre deformation,
+opening shape, inner liner, fixings or actual M/3 dimensions. Obtain licensed
+model-specific drawings and engineering review before fitting, fabrication,
+or structural or safety claims. The browser and unit tests check the open
+cutout and inspection behaviour only, not vehicle fit.
+
 ### Configuration conflicts to resolve before engineering the vehicle
 
 The 2018 German example states 24,000 kg maximum gross weight and 11,500 kg
@@ -278,9 +295,9 @@ part, dimensional/fit checks, and workshop + drive regression where relevant.
    front/middle/rear framework groups now exist in the workshop. Their shape,
    cross-sections, joints and openings remain approximations until source
    drawings or measurements are obtained; assembly remains outstanding.
-3. **Floor, door apertures and wheel arches (partial):** a separate aisle and
-   platform elevation sample is in the workshop. Front-step geometry, actual
-   floor plan, door apertures and wheel-arch profiles still require evidence.
+3. **Floor, door apertures and wheel arches (partial):** separate aisle/platform and wheel-arch samples are in the workshop. Front-step
+   geometry, actual floor plan, door apertures and wheel-arch profiles still
+   require evidence.
 4. **Front, side and rear outer panels:** use verified M/3 front/side/rear
    references, match openings and joins, then review contour in all views.
 5. **Suspension, wheels, brakes and steering:** distinguish front, driven and
