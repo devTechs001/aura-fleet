@@ -1,4 +1,4 @@
-# Scania-powered Irizar — development 05: rear, leather, lighting and curved mirrors
+# Scania-powered Irizar — development 06: modern comfort seats and driver deck
 
 ## Open it
 
@@ -77,7 +77,7 @@ Other original visible parts now include cage posts/roof bows, ribbed transmissi
 
 The right entry has four ascending steps, landing and rail; its door animates to bounded open/closed angles. The right skin/glazing and deck leave a real geometric opening. Cabin/headlights and entry respond to HTML controls and the three ray-picked dashboard switches. Engine geometry is below the passenger floor.
 
-Camera keys **1** exterior / **2** driver / **3** aisle / **4** rear / **5** mirrors / **6** leather detail / Escape exterior; drag to orbit outside or look inside. Scroll/pinch zooms outside. Focused inputs retain their normal keys. The cutaway explicitly removes shell/headliner only for inspection. It is not an automatic road camera mode.
+Camera keys **1** exterior / **2** driver / **3** aisle / **4** rear / **5** mirrors / **6** leather detail / **7** deck/dashboard / Escape exterior; drag to orbit outside or look inside. Scroll/pinch zooms outside. Focused inputs retain their normal keys. The cutaway explicitly removes shell/headliner only for inspection. It is not an automatic road camera mode.
 
 The selected large i8-class envelope is now **14.98 × 2.55 × 4.00 m**, with a Scania **500 hp / 368 kW / 2550 Nm DC13** and **12-speed Opticruise with retarder** reference specification. Axle coordinates, drivetrain placement and chassis mounting remain project packaging assumptions. The triple bench is an original requested module, not a falsely labelled OEM option. Further body curvature, entry sealing, mounting/routing, exact chassis selection, drivetrain/dynamics/audio and live door interlocks remain to be developed.
 
@@ -105,13 +105,27 @@ The coach inspector provides rear, mirror and leather close-up presets plus rear
 
 The order revision is **`irizar-factory-v3`**. Earlier 22-kit orders cannot be silently restored as a checked 25-kit build; they are rejected visibly. Mercedes saves and live vehicle behaviour remain unchanged.
 
+## Reference-led comfort, deck and dashboard revision (06)
+
+Research first: Irizar's 2026 i8 catalogue and 2024 cockpit/extra-padding announcement, plus Kiel's 2025 Avance X Luxury/Comfort brochure and product image. See the research note's development 06 section for URLs and which features are optional. This is an original procedural design, not a supplier seat or chassis-specific cockpit replica.
+
+- **Comfort modules:** genuinely curved soft pad volumes, waterfall cushion edges, centre inserts, lumbar/side bolsters, winged headrests and rear table/grab/pocket details. Retains 450 mm cushion width, 490 mm centres, dark grain leather, aisle-only double arms and rear triple end arms.
+- **Inspection adjustments:** doubles have 0–8° extra recline; all passenger headrests lift 0–70 mm. The rear triple back stays fixed for bulkhead clearance. Sliders are under **Seat comfort & dashboard tests** in the coach inspector. Factory **Manufactured seat sample** sliders are enabled only after making the selected double/triple batch. These are custom bounded visual mechanisms, not validated supplier adjustment ranges or comfort certification.
+- **Deck:** raised saloon, recessed lower driver footwell, anti-slip mat/ribs, transition safety edge, mounting channels, wood-effect runners and flush service covers. Entry stairs remain in the entry kit.
+- **Dashboard:** continuous lofted curved shell and hooded parked cluster, satin reveal, left multiplex pod, physical keys, centre HMI, swivel controller, vents, storage/fridge, wheel/retarder/selector/pedals and suspended driver seat. See **Deck / dash · 7**, or driver view **2**.
+- **HMI:** functioning Overview / Climate / Media / Status demo pages and Day / dim Night modes. Body-control keys still operate the entry/cabin/headlights. The cluster remains parked; no live diagnostics, route guidance, HVAC or media playback is claimed. Factory **Bench-test dashboard day / night** changes the manufactured reference cockpit, not fitted stock.
+
+The revised **deck, cockpit and two passenger module kits** remain part of the existing 25-kit production order. Revision **`irizar-factory-v4`** invalidates older geometry/QC evidence rather than silently approving changed parts. No Mercedes runtime or storage changes.
+
 ## Storage and isolation
 
-Scania progress uses only **`aura.scania.irizar.factory.v1`** with a vehicle/revision/schema identity and strict quantity/boolean/dependency validation. Invalid saved state is rejected visibly. The order can be exported as local JSON. Storage failures leave session progress available and display an export reminder. Reset affects only this Scania order. Revised geometry uses order revision **`irizar-factory-v3`**; older `v1`/`v2` geometry/QC evidence is rejected rather than silently reused. The finish preference uses only **`aura.scania.irizar.flavour.v1`**, independently of order state. Storage denial falls back to a session finish with a visible notice.
+Scania progress uses only **`aura.scania.irizar.factory.v1`** with a vehicle/revision/schema identity and strict quantity/boolean/dependency validation. Invalid saved state is rejected visibly. The order can be exported as local JSON. Storage failures leave session progress available and display an export reminder. Reset affects only this Scania order. Revised geometry uses order revision **`irizar-factory-v4`**; older `v1`/`v2`/`v3` geometry/QC evidence is rejected rather than silently reused. The finish preference uses only **`aura.scania.irizar.flavour.v1`**, independently of order state. Storage denial falls back to a session finish with a visible notice.
 
 Mercedes career, manufacturing evidence and saved lots remain untouched. Retired vehicles/world selectors remain excluded from the live fleet.
 
 ## Validation
+
+Development 06: **25 CI-targeted Node suites, 281 Python tests, both CTest targets and TypeScript passed**, and the preview rebuilt successfully. Chromium exercised the modern seat/cockpit pages, bounded comfort sliders, day/night HMI, physical cabin switch, deck camera, and factory sample tests before the full 25-kit workflow/shared yard. Geometry regressions check all adjustment extremes for aisle/skin/rack clearance, reclined-row separation and rear bulkhead clearance, plus lower/raised floor metadata and instance-isolated dashboard state. The initial browser checks exposed an input/fieldset assertion mismatch and a driver-view framing issue; the test now checks the disabled child input and the camera/control framing was corrected.
 
 Development 05: **25 CI-targeted Node suites, 281 Python tests, both CTest targets, TypeScript and both Chromium smokes passed**. Regressions cover all 25 kits, rear/cabin/mirror artifact visibility before and after manufacture/check/install, stale-order rejection, no-white grain-leather materials in every palette, rear circuit isolation/blinking, curved arms and convex glass. Browser checks exercise the post-manufacture rear-harness bench test without installing it, all 25 kit installations, rear brake/reverse/hazard/off controls, rear/mirror/leather close-ups, mobile camera navigation, persistence, shared yard and Mercedes isolation. An initial mobile-test attempt looked for a deliberately hidden assembly control while in the leather camera; the test now returns to Exterior first, and the full rerun passed.
 

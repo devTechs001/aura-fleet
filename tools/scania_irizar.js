@@ -2,9 +2,10 @@
 (function(root){
 'use strict';
 const Components=typeof module!=='undefined'&&module.exports?require('./scania_components'):root.AuraScaniaComponents;
+const Cockpit=typeof module!=='undefined'&&module.exports?require('./scania_cockpit'):root.AuraScaniaCockpit;
 const Profile=typeof module!=='undefined'&&module.exports?require('./scania_profile'):root.AuraScaniaProfile;
 const stretch=1.1233,bodyX=x=>x>4.5?x+.96:x< -5.5?x-.65:x*stretch+.18;
-const specification=Object.freeze({id:'scania_irizar',label:'Scania / Irizar i8-class · Grand Touring',revision:'irizar-study-v5',stage:'manufacturing-study',reference:'03_scania_irizar_6x2_stealth_touring_coach.jpg',length:14.98,width:2.55,height:4.0,wheelRadius:.5375,axles:Object.freeze({front:5.21,drive:-3.58,tag:-5.13}),driver:'left',dimensionsStatus:'15 m i8-class envelope; axle locations and 47-seat packaging remain project assumptions',engineStatus:'DC13 Euro 6 · 500 hp / 368 kW / 2550 Nm; exterior packaging proxy',profile:Profile.selected});
+const specification=Object.freeze({id:'scania_irizar',label:'Scania / Irizar i8-class · Grand Touring',revision:'irizar-study-v6',stage:'manufacturing-study',reference:'03_scania_irizar_6x2_stealth_touring_coach.jpg',length:14.98,width:2.55,height:4.0,wheelRadius:.5375,axles:Object.freeze({front:5.21,drive:-3.58,tag:-5.13}),driver:'left',dimensionsStatus:'15 m i8-class envelope; axle locations and 47-seat packaging remain project assumptions',engineStatus:'DC13 Euro 6 · 500 hp / 368 kW / 2550 Nm; exterior packaging proxy',profile:Profile.selected});
 function build(T,P,options={}){
  const s=specification,m=P.makeMaterials(T),group=new T.Group(),body=new T.Group(),chassis=new T.Group(),shell=new T.Group(),cabin=new T.Group(),wheels=[];
  group.name='Scania Irizar development';group.userData={...s};group.add(body,chassis);body.add(shell,cabin);shell.name='exterior shell';cabin.name='Irizar cabin study';
@@ -12,7 +13,7 @@ function build(T,P,options={}){
  function box(parent,name,size,pos,mat){if(parent===shell||parent===cabin){pos=[bodyX(pos[0]),pos[1],pos[2]];if(size[0]>2)size=[size[0]*stretch,size[1],size[2]];}const mesh=new T.Mesh(new T.BoxGeometry(...size),mat);mesh.name=name;mesh.position.set(...pos);parent.add(mesh);return mesh;}
  const frame=P.buildScaniaChassis(T,m,{L:s.length,W:s.width,wheelR:s.wheelRadius,frontX:s.axles.front,driveX:s.axles.drive,tagX:s.axles.tag});frame.group.name='Scania rolling chassis';frame.group.userData.partId='rolling_chassis';chassis.add(frame.group);
  const engine=P.buildDC13(T,m);engine.name='DC13 packaging proxy';engine.position.set(-6.30,.48,0);engine.scale.setScalar(.7);chassis.add(engine);
- box(cabin,'passenger deck',[10.98,.12,2.42],[-1.1,1.48,0],trim);
+ const deck=Cockpit.buildDeck(T);cabin.add(deck);
  // Side skin has real wheel openings, not a rectangular panel hiding tyres.
  function entrySideShape(){const p=new T.Shape();p.moveTo(lo,base);for(const x of Object.values(s.axles).sort((a,b)=>a-b)){const a=Math.asin((base-s.wheelRadius)/r),dx=Math.sqrt(r*r-(base-s.wheelRadius)**2);p.lineTo(x-dx,base);p.absarc(x,s.wheelRadius,r,Math.PI-a,a,true);}p.lineTo(5.90,base);p.lineTo(5.90,2.02);p.lineTo(lo,2.02);p.closePath();return p;}
  const shape=new T.Shape(),lo=-7.37,hi=6.64,base=.25,r=.67;shape.moveTo(lo,base);
@@ -45,53 +46,13 @@ function build(T,P,options={}){
  const ancillaries=Components.buildAncillaries(T);for(const id of ['transmission','cooling','exhaust'])ancillaries[id].position.x-=.65;ancillaries.wipers.position.x=.96;for(const id of ['body_cage','climate']){ancillaries[id].scale.x=stretch;ancillaries[id].position.x=.18;}for(const [id,g] of Object.entries(ancillaries))(id==='climate'||id==='body_cage'||id==='wipers'?body:chassis).add(g);
  // Cabin layout is provisional, not a certified seating capacity.
  const upholstery=Components.leatherMaterial(T),insert=new T.MeshStandardMaterial({color:0x253a3b,roughness:.86}),gold=new T.MeshStandardMaterial({color:0xc2a775,metalness:.55,roughness:.4}),warm=new T.MeshStandardMaterial({color:0xf5d9a4,emissive:0xffca80,emissiveIntensity:.7});
- function pad(parent,name,size,pos,mat){const [w,h,d]=size,r=Math.min(.035,w/5,h/5,d/5),shape=new T.Shape();shape.moveTo(-w/2+r,-h/2+r);shape.lineTo(w/2-r,-h/2+r);shape.lineTo(w/2-r,h/2-r);shape.lineTo(-w/2+r,h/2-r);shape.closePath();const geometry=new T.ExtrudeGeometry(shape,{depth:d-2*r,bevelEnabled:true,bevelSize:r,bevelThickness:r,bevelSegments:3,steps:1});geometry.translate(0,0,-d/2+r);const mesh=new T.Mesh(geometry,mat);mesh.name=name;mesh.position.set(...pos);parent.add(mesh);return mesh;}
- const seatTemplate=new T.Group();seatTemplate.name='Irizar passenger seat';
- box(seatTemplate,'pedestal',[.23,.24,.18],[-.04,.12,0],trim);
- pad(seatTemplate,'leather seat cushion',[.47,.13,.43],[0,.30,0],upholstery);
- const back=pad(seatTemplate,'reclined back',[.13,.65,.43],[-.21,.66,0],upholstery);back.rotation.z=.1;
- box(seatTemplate,'back insert',[.025,.42,.32],[-.13,.68,0],insert);
- pad(seatTemplate,'headrest',[.16,.19,.38],[-.24,1.03,0],upholstery);
- for(const side of [-1,1])pad(seatTemplate,'armrest',[.33,.06,.045],[0,.48,side*.245],trim);
  const seatPositions=[],seatModules=[];
  const templates={left:Components.buildSeatModule(T,2,{aisleSide:1}).group,right:Components.buildSeatModule(T,2,{aisleSide:-1}).group,3:Components.buildSeatModule(T,3).group};
  for(let row=0;row<11;row++)for(const side of [-1,1]){const module=templates[side<0?'left':'right'].clone(true);module.position.set(bodyX(3.55-row*.85),1.54,side*.71);module.userData.row=row;module.userData.side=side;cabin.add(module);seatModules.push(module);for(const seat of module.children.filter(o=>o.name.startsWith('upholstered position')))seatPositions.push(new T.Vector3(module.position.x,module.position.y,module.position.z+seat.position.z));}
  const rearBench=templates[3].clone(true);rearBench.position.set(-6.55,1.54,0);rearBench.userData.row=11;cabin.add(rearBench);seatModules.push(rearBench);for(const seat of rearBench.children.filter(o=>o.name.startsWith('upholstered position')))seatPositions.push(new T.Vector3(-6.55,1.54,seat.position.z));
- box(cabin,'aisle carpet',[10.8,.015,.46],[-1.05,1.55,0],insert);
  const finish=Components.buildCabinFinish(T,bodyX);cabin.add(finish.trim,finish.lights);
  const headliner=box(cabin,'closed headliner',[12.0,.06,2.36],[-.3,3.48,0],trim);
- // Lower driver floor, separate from the raised passenger floor and right entry.
- box(cabin,'lower driver floor',[1.94,.1,1.18],[5.22,.99,-.60],insert);
- const driverSeat=seatTemplate.clone(true);driverSeat.name='LHD driver seat';driverSeat.position.set(5.92,1.04,-.72);cabin.add(driverSeat);
- const cockpit=new T.Group();cockpit.name='Irizar driver deck';cockpit.position.x=.96;cabin.add(cockpit);
- box(cockpit,'dashboard',[.55,.23,2.1],[5.79,1.73,-.05],trim);
- box(cockpit,'instrument binnacle',[.21,.25,.62],[5.48,1.91,-.7],upholstery);
- const display=box(cockpit,'instrument display',[.012,.17,.46],[5.36,1.93,-.7],glass);
- if(typeof document!=='undefined'){
-  const face=document.createElement('canvas');face.width=512;face.height=256;const ctx=face.getContext('2d');
-  if(ctx){ctx.fillStyle='#07161d';ctx.fillRect(0,0,512,256);ctx.fillStyle='#d8f0e9';ctx.font='bold 28px sans-serif';ctx.fillText('SCANIA / IRIZAR',24,40);ctx.font='bold 76px monospace';ctx.fillText('0',40,135);ctx.font='22px sans-serif';ctx.fillText('km/h',112,130);ctx.fillStyle='#e9bb70';ctx.fillText('N  /  PARK',280,120);ctx.fillStyle='#89b5b7';ctx.font='20px sans-serif';ctx.fillText('IGNITION OFF',24,205);ctx.fillText('STUDY',390,235);const texture=new T.CanvasTexture(face);texture.encoding=T.sRGBEncoding;const panel=new T.Mesh(new T.PlaneGeometry(.46,.17),new T.MeshBasicMaterial({map:texture}));panel.name='parked instrument screen';panel.rotation.y=-Math.PI/2;panel.position.set(5.352,1.93,-.7);cockpit.add(panel);}
- }
- const consolePanel=box(cockpit,'Irizar wraparound MMI console',[.32,.52,.59],[5.48,1.62,.29],trim);consolePanel.rotation.y=-.22;
- box(cockpit,'centre screen',[.025,.26,.37],[5.30,1.78,.26],glass);
- const hmiKeys=['CAM','NAV','MEDIA','TEL','CLIMA'];for(let i=0;i<hmiKeys.length;i++){const key=box(cockpit,'MMI '+hmiKeys[i]+' quick key',[.03,.035,.055],[5.28,1.57,-.01+i*.105],gold);key.userData.label=hmiKeys[i];}
- const dial=new T.Mesh(new T.CylinderGeometry(.05,.05,.035,20),gold);dial.name='MMI swivel controller';dial.rotation.z=Math.PI/2;dial.position.set(5.29,1.46,.27);cockpit.add(dial);
- box(cockpit,'dashboard fridge lid',[.29,.06,.40],[5.62,1.48,.77],upholstery);
- box(cockpit,'retarder stalk',[.045,.035,.22],[5.22,1.75,-.45],trim);
- const selector=box(cockpit,'Opticruise D N R selector',[.05,.07,.15],[4.95,1.66,-.29],gold);selector.userData={forwardGears:12,transmission:'automated manual',mode:'parked inspection'};
-
- if(typeof document!=='undefined'){const face=document.createElement('canvas');face.width=512;face.height=320;const c=face.getContext('2d');if(c){c.fillStyle='#091b2b';c.fillRect(0,0,512,320);c.fillStyle='#b7deff';c.font='bold 33px sans-serif';c.fillText('IRIZAR  /  MMI',24,49);c.font='25px sans-serif';c.fillText('CAM    NAV    MEDIA',24,107);c.fillText('CLIMATE       21 °C',24,168);c.fillText('12-SPEED OPTICRUISE',24,230);c.fillStyle='#edcd92';c.fillText('N   •   RETARDER  0',24,288);const texture=new T.CanvasTexture(face);texture.encoding=T.sRGBEncoding;const panel=new T.Mesh(new T.PlaneGeometry(.37,.26),new T.MeshBasicMaterial({map:texture}));panel.name='Irizar MMI information screen';panel.rotation.y=-Math.PI/2;panel.position.set(5.284,1.78,.26);cockpit.add(panel);}}
- const wheelMount=new T.Group();wheelMount.position.set(5.28,1.83,-.72);wheelMount.rotation.z=-.32;cockpit.add(wheelMount);
- const column=new T.Mesh(new T.CylinderGeometry(.045,.055,.38,12),trim);column.rotation.z=Math.PI/2;column.position.x=.16;wheelMount.add(column);
- const handwheel=new T.Group();handwheel.name='four spoke handwheel';wheelMount.add(handwheel);
- const rim=new T.Mesh(new T.TorusGeometry(.235,.024,10,32),upholstery);rim.rotation.y=Math.PI/2;handwheel.add(rim);
- for(let i=0;i<4;i++){const spoke=box(handwheel,'wheel spoke',[.035,.19,.035],[0,0,0],trim);spoke.rotation.x=i*Math.PI/2;spoke.position.set(0,Math.cos(i*Math.PI/2)*.1,Math.sin(i*Math.PI/2)*.1);}
- box(handwheel,'wheel hub',[.065,.115,.115],[0,0,0],gold);
- const switchTargets=[];
- function control(name,z){const b=box(cockpit,name,[.04,.065,.075],[5.48,1.64,z],gold);b.userData.control=name;switchTargets.push(b);return b;}
- control('entryDoor',-.25);control('cabinLights',-.12);control('headlights',.01);
- box(cockpit,'selector pedestal',[.35,.40,.22],[4.95,1.28,-.29],trim);
- box(cockpit,'selector lever',[.045,.19,.045],[4.95,1.56,-.29],gold);
- for(const z of [-.85,-.63])box(cockpit,'driver pedal',[.13,.045,.10],[5.48,1.11,z],trim);
+ const cockpitAssembly=Cockpit.buildCockpit(T),cockpit=cockpitAssembly.group,{driverSeat,handwheel,switchTargets,hmiTargets}=cockpitAssembly;cabin.add(cockpit);
  // Four steps enter from the right, with an unobstructed opening in the side skin.
  const stairs=[];
  for(let i=0;i<4;i++){
@@ -113,16 +74,17 @@ function build(T,P,options={}){
  for(const [role,material] of [['paint',paint],['glass',glass],['dark',trim],['leather',upholstery],['insert',insert],['gold',gold]])material.userData.scaniaRole=role;
  let flavour='atlantic';function setFlavour(id){Profile.applyFlavour(group,id);flavour=id;return id;}
  setFlavour(options.flavour||Profile.readFlavour());
+ let comfort={recline:0,headrest:0};function setComfort(recline,headrest){const value=Components.setModuleComfort(seatModules[0],recline,headrest);comfort={recline:value.recline,headrest:value.headrest};for(const module of seatModules.slice(1))Components.setModuleComfort(module,comfort.recline,comfort.headrest);return {...comfort};}
  const state={view:'assembled',steering:0,doorOpen:false,doorAngle:0,cabinLights:true,headlights:true,rearMode:'running'};let lampTime=0;
  function setView(view){if(!['assembled','chassis','exploded','cabin'].includes(view))throw Error('Unknown Irizar view');state.view=view;body.visible=view!=='chassis';shell.visible=view!=='cabin';headliner.visible=view!=='cabin';body.position.y=view==='exploded'?2.6:0;}
  function setSteering(value){const n=Number.isFinite(value)?Math.max(-1,Math.min(1,value)):0;state.steering=n;handwheel.rotation.x=-n*Math.PI;for(const w of wheels)w.pivot.rotation.y=w.axle==='front'?n*.5:w.axle==='tag'?-n*.15:0;return n;}
  function setDoor(open){state.doorOpen=Boolean(open);return state.doorOpen;}
  function setLights(which,on){if(!['cabinLights','headlights'].includes(which))throw Error('Unknown light circuit');state[which]=Boolean(on);if(which==='cabinLights'){finish.materials.forEach(mat=>mat.emissiveIntensity=on?.7:0);cabinLamp.visible=Boolean(on);}else{fascia.headlampMaterial.emissiveIntensity=on?1.2:0;fascia.headlampMaterial.color.setHex(on?0xe1f7ff:0x45515a);}}
  function setRearMode(mode){state.rearMode=rearLighting.setMode(mode);return state.rearMode;}
- function interact(name){if(name==='entryDoor')return setDoor(!state.doorOpen);if(['cabinLights','headlights'].includes(name)){setLights(name,!state[name]);return state[name];}return false;}
+ function interact(name){if(name?.startsWith('hmi:'))return cockpitAssembly.setHmiPage(name.slice(4));if(name==='entryDoor')return setDoor(!state.doorOpen);if(['cabinLights','headlights'].includes(name)){setLights(name,!state[name]);return state[name];}return false;}
  function update(dt){const t=Number.isFinite(dt)?Math.max(0,Math.min(.1,dt)):0,target=state.doorOpen?1.18:0;state.doorAngle+=Math.max(-t*1.8,Math.min(t*1.8,target-state.doorAngle));door.rotation.y=state.doorAngle;lampTime+=t;rearLighting.tick(lampTime);}
  function dispose(){const geometries=new Set(),materials=new Set(),textures=new Set();group.traverse(o=>{if(o.geometry)geometries.add(o.geometry);if(o.material)for(const a of [].concat(o.material))materials.add(a);});geometries.forEach(g=>g.dispose());materials.forEach(m=>{for(const value of Object.values(m))if(value?.isTexture)textures.add(value);m.dispose();});textures.forEach(t=>t.dispose());}
- return {group,body,chassis,shell,cabin,wheels,cockpit,handwheel,driverSeat,seatPositions,seatModules,fascia,ancillaries,rearBody,rearLighting,mirrors,finish,stairs,door,switchTargets,setRearMode,setView,setSteering,setDoor,setLights,interact,update,setFlavour,getState:()=>({...state,flavour}),dispose};
+ return {group,body,chassis,shell,cabin,wheels,cockpit,handwheel,driverSeat,seatPositions,seatModules,deck,cockpitAssembly,hmiTargets,setComfort,setDashboardMode:cockpitAssembly.setDashboardMode,setHmiPage:cockpitAssembly.setHmiPage,fascia,ancillaries,rearBody,rearLighting,mirrors,finish,stairs,door,switchTargets,setRearMode,setView,setSteering,setDoor,setLights,interact,update,setFlavour,getState:()=>({...state,flavour,comfort:{...comfort},...cockpitAssembly.getState()}),dispose};
 }
 const api={specification,bodyX,build};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.AuraScaniaIrizar=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

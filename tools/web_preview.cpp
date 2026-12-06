@@ -1668,6 +1668,9 @@ void handle(int fd, const std::string& req) {
     } else if (route == "/scania-research") {
         payload = readFileOr("docs/research/scania_irizar_manufacturing_03.md", "Research unavailable");
         type = "text/plain; charset=utf-8";
+    } else if (route == "/scania-cockpit.js") {
+        payload = readFileOr("tools/scania_cockpit.js", "");
+        type = "application/javascript";
     } else if (route == "/scania-irizar.js") {
         payload = readFileOr("tools/scania_irizar.js", "");
         type = "application/javascript";

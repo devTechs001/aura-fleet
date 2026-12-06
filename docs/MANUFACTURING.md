@@ -272,3 +272,7 @@ The large-coach revision uses an i8-class 14.98 m envelope with selected 500 hp 
 ### Scania finishing kits (development 05)
 
 Current Scania order: **25 kits**, revision `irizar-factory-v3`. Manufacture the sculpted rear cap, rear LED harness and tailored interior trim independently before checking/installing them. The mirror kit now has curved swan-neck roof arms, larger aerodynamic housings and main/wide-angle convex glass. All seat palettes use dark grain leather, not white/ivory. A rear harness bench test becomes available after manufacture; it changes the reference sample only, not fitted stock. Rear-light and interior-control tests remain visual, not physical compliance checks.
+
+### Scania comfort/deck/cockpit revision (development 06)
+
+The existing double/triple upholstery, deck and cockpit kits now use reference-informed contoured seat volumes, bounded headrest/recline inspection, a recessed anti-slip driver deck and continuous curved dashboard with day/night HMI demo. Manufacture the batch before using the new seat-sample sliders or cockpit day/night bench test. These sample mechanisms do not install stock or change the fitted coach. Kit count stays 25; order revision is `irizar-factory-v4` so stale geometry/QC evidence is rejected.

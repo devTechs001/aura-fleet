@@ -9,18 +9,11 @@ function rounded(T,g,name,size,pos,mat){const [w,h,d]=size,r=Math.min(.035,w/5,h
 function buildSeatModule(T,count,options={}){if(count!==2&&count!==3)throw Error('Passenger module must contain two or three seats');const m=materials(T),group=new T.Group(),pitch=.49,width=count*pitch+.035;group.name=count===2?'Irizar double seat module':'Irizar triple seat module';group.userData={partId:count===2?'seat_double':'seat_triple',places:count,sharedFrame:true,aisleSide:options.aisleSide===1?1:-1,centreArmrests:false,seatPitch:pitch,design:'original custom module; no OEM approval asserted'};
  box(T,group,'shared transverse seat beam',[.16,.10,width-.12],[-.1,.20,0],m.alloy);
  for(const side of [-1,1]){box(T,group,'module pedestal',[.24,.20,.08],[-.10,.10,side*(width/2-.21)],m.dark);const foot=box(T,group,'mounting foot',[.36,.035,.16],[-.1,.025,side*(width/2-.21)],m.alloy);foot.userData.mountingStudy=true;for(const x of [-.22,.02])cylinder(T,group,'mounting bolt',.013,.025,[x,.05,side*(width/2-.21)],m.gold);}
- for(let i=0;i<count;i++){const z=(i-(count-1)/2)*pitch,seat=new T.Group();seat.name='upholstered position '+(i+1);seat.position.z=z;group.add(seat);
-  rounded(T,seat,'stitched seat cushion',[.48,.14,.45],[0,.33,0],m.leather);const back=rounded(T,seat,'reclining seatback',[.14,.65,.44],[-.22,.69,0],m.leather);back.rotation.z=.10;
-  rounded(T,seat,'textured back insert',[.035,.42,.32],[-.135,.69,0],m.insert);rounded(T,seat,'separate head restraint',[.16,.19,.38],[-.25,1.065,0],m.leather);
-  for(const side of [-1,1]){tube(T,seat,'contrast piping',[[-.10,.49,side*.17],[-.14,.78,side*.17],[-.15,.92,side*.17]],.003,m.gold);cylinder(T,seat,'recline pivot',.028,.025,[-.19,.34,side*.22],m.alloy);}
-  for(const y of [.56,.68,.80])for(const z of [-.075,.075])tube(T,seat,'diamond leather stitching',[[-.112,y,z-.055],[-.11,y+.06,z],[-.112,y,z+.055],[-.11,y-.06,z],[-.112,y,z-.055]],.0015,m.gold);
-  tube(T,seat,'shoulder belt',[[-.127,.94,.15],[-.08,.43,-.13],[.1,.40,-.15]],.012,m.dark);box(T,seat,'belt buckle',[.04,.05,.04],[.08,.43,-.16],m.gold);
-  box(T,seat,'folded seatback table',[.045,.23,.32],[-.32,.69,0],m.dark);box(T,seat,'table latch',[.055,.025,.05],[-.35,.81,0],m.gold);tube(T,seat,'footrest',[[-.23,.15,-.17],[-.32,.13,-.17],[-.32,.13,.17],[-.23,.15,.17]],.014,m.alloy);
- }
+ for(let i=0;i<count;i++){const seat=buildComfortSeat(T,m);seat.name='upholstered position '+(i+1);seat.position.z=(i-(count-1)/2)*pitch;group.add(seat);}
  const sides=count===2?[group.userData.aisleSide]:[-1,1];
  for(const side of sides){const pivot=new T.Group();pivot.name=count===2?'aisle armrest hinge':'rear end armrest hinge';pivot.userData={armrestPivot:true,side};pivot.position.set(-.15,.51,side*count*pitch/2);group.add(pivot);rounded(T,pivot,count===2?'aisle armrest':'rear end armrest',[.33,.065,.035],[.15,0,0],m.dark);}
  for(let i=0;i<count-1;i++)box(T,group,'dual USB charging socket',[.035,.04,.07],[.19,.34,(i-(count-2)/2)*pitch],m.dark);
- return {group,places:count,width};}
+ setModuleComfort(group,0,0);return {group,places:count,width};}
 function surface(T,w,h,fn,mat){const p=[],indices=[],cols=24,rows=12;for(let iy=0;iy<=rows;iy++)for(let iz=0;iz<=cols;iz++){const z=(iz/cols-.5)*w,y=iy/rows*h;p.push(fn(y,z),y,z);}for(let iy=0;iy<rows;iy++)for(let iz=0;iz<cols;iz++){const a=iy*(cols+1)+iz,b=a+cols+1;indices.push(a,b,a+1,a+1,b,b+1);}const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(p,3));geo.setIndex(indices);geo.computeVertexNormals();return new T.Mesh(geo,mat);}
 function buildFascia(T){const m=materials(T),group=new T.Group();group.name='Irizar sculpted V fascia';group.userData={partId:'fascia',design:'original Irizar-inspired V study; not a Mercedes front'};
  const skin=surface(T,2.43,1.16,(y,z)=>.16*(1-(z/1.23)**2)+.07*Math.sin(y*Math.PI),m.paint);skin.name='crowned front skin';group.add(skin);
@@ -75,5 +68,20 @@ function buildCabinFinish(T,x){const m=materials(T),trim=new T.Group(),lights=ne
  for(let i=0;i<6;i++){const pos=-6.1+i*2.0;rounded(T,trim,'ceiling coffer',[1.72,.045,.66],[pos,3.43,0],m.dark);for(const side of [-1,1])box(T,lights,'coffer accent',[1.54,.018,.018],[pos,3.397,side*.29],warm);}
  box(T,trim,'rear leather bulkhead',[.075,1.35,2.26],[-7.10,2.22,0],m.leather);box(T,trim,'rear walnut reveal',[.025,.075,2.16],[-7.05,2.93,0],wood);
  return {trim,lights,materials:[warm,task]};}
-const api={buildSeatModule,buildFascia,buildAncillaries,buildRoofCrown,buildSplitScreen,leatherMaterial,buildRearBody,buildRearLighting,buildCurvedMirrors,buildCabinFinish};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.AuraScaniaComponents=api;
+// Sculpted cushion volume: superellipsoid keeps broad support surfaces and genuinely curved edges.
+function softPad(T,g,name,size,pos,mat){const geo=new T.SphereGeometry(1,24,16),p=geo.attributes.position;for(let i=0;i<p.count;i++)for(let a=0;a<3;a++){const v=p.array[i*3+a];p.array[i*3+a]=Math.sign(v)*Math.pow(Math.abs(v),.52)*size[a]/2;}geo.computeVertexNormals();const mesh=new T.Mesh(geo,mat);mesh.name=name;mesh.position.set(...pos);g.add(mesh);return mesh;}
+function buildComfortSeat(T,m){const g=new T.Group();g.name='comfort seat position';g.userData={comfortRevision:6,cushionWidthM:.45};
+ const pan=new T.Group();pan.name='cushion carrier';g.add(pan);softPad(T,pan,'stitched seat cushion',[.51,.17,.45],[.015,.335,0],m.leather);softPad(T,pan,'pressure-relief cushion insert',[.40,.035,.295],[.015,.413,0],m.insert);softPad(T,pan,'waterfall thigh support',[.105,.13,.415],[.245,.335,0],m.leather);
+ const rest=new T.Group();rest.name='comfort back recline pivot';rest.position.set(-.19,.38,0);rest.rotation.z=.10;rest.userData.comfortPivot=true;g.add(rest);
+ softPad(T,rest,'reclining seatback',[.145,.66,.435],[-.025,.32,0],m.leather);softPad(T,rest,'textured back insert',[.06,.48,.30],[.048,.30,0],m.insert);softPad(T,rest,'lumbar support',[.10,.14,.305],[.078,.12,0],m.leather);
+ for(const side of [-1,1]){const bolster=softPad(T,rest,'sculpted side bolster',[.13,.49,.068],[.047,.30,side*.178],m.leather);bolster.rotation.x=side*.08;tube(T,rest,'contrast piping',[[.11,.08,side*.141],[.11,.30,side*.151],[.10,.51,side*.155]],.0025,m.gold);}
+ const head=new T.Group();head.name='height adjustable headrest';head.position.set(-.025,.72,0);head.userData.headrestGuide=true;rest.add(head);softPad(T,head,'separate head restraint',[.17,.235,.395],[0,0,0],m.leather);softPad(T,head,'headrest comfort insert',[.045,.17,.25],[.086,0,0],m.insert);for(const side of [-1,1]){const wing=softPad(T,head,'headrest side wing',[.115,.21,.067],[.08,-.005,side*.167],m.leather);wing.rotation.y=-side*.22;}
+ for(const y of [.23,.36,.49])tube(T,rest,'tailored horizontal stitching',[[.083,y,-.123],[.09,y-.012,0],[.083,y,.123]],.0015,m.gold);
+ tube(T,rest,'shoulder belt',[[.13,.72,.14],[.145,.30,-.03],[.16,.04,-.15]],.011,m.dark);box(T,g,'belt buckle',[.035,.05,.035],[.12,.445,-.17],m.gold);
+ rounded(T,rest,'folded seatback table',[.035,.24,.31],[-.114,.29,0],m.dark);box(T,rest,'table latch',[.04,.025,.05],[-.139,.415,0],m.alloy);tube(T,rest,'rear grab handle',[[-.12,.55,-.12],[-.16,.59,-.12],[-.16,.59,.12],[-.12,.55,.12]],.012,m.dark);
+ for(let i=0;i<6;i++)tube(T,rest,'magazine pocket weave',[[-.116,.04,-.14+i*.056],[-.145,.14,-.14+i*.056]],.003,m.dark);
+ for(const side of [-1,1])cylinder(T,g,'recline pivot',.028,.025,[-.19,.36,side*.22],m.alloy);tube(T,g,'footrest',[[-.23,.15,-.17],[-.32,.13,-.17],[-.32,.13,.17],[-.23,.15,.17]],.014,m.alloy);
+ return g;}
+function setModuleComfort(group,recline=0,headrest=0){const r=Number.isFinite(recline)?Math.max(0,Math.min(1,recline)):0,h=Number.isFinite(headrest)?Math.max(0,Math.min(1,headrest)):0,fixed=group.userData.places===3;group.traverse(o=>{if(o.userData.comfortPivot)o.rotation.z=.10+(fixed?0:r*8*Math.PI/180);if(o.userData.headrestGuide)o.position.y=.72+h*.07;});group.userData.comfort={recline:fixed?0:r,headrest:h,maxReclineDeg:fixed?0:8,headrestTravelM:.07};return {...group.userData.comfort};}
+const api={buildSeatModule,buildFascia,buildAncillaries,buildRoofCrown,buildSplitScreen,leatherMaterial,buildRearBody,buildRearLighting,buildCurvedMirrors,buildCabinFinish,softPad,buildComfortSeat,setModuleComfort};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.AuraScaniaComponents=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

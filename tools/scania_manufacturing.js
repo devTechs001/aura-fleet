@@ -12,10 +12,10 @@ const definitions=[
  ['exhaust','SCR / exhaust assembly','Powertrain cell',1,['engine'],'Canister and formed rear discharge pipe'],
  ['air_electrical','Air & multiplex harness','Systems bench',1,['rolling_chassis'],'Reservoirs, protected trunk routes and junction boxes'],
  ['body_cage','Irizar body cage','Body welding jig',1,['rolling_chassis'],'Original posts, roof bows and longitudinal rails'],
- ['deck','Raised floor / lower driver deck','Body welding jig',1,['body_cage'],'Separate cabin floor and lower LHD floor'],
+ ['deck','Raised floor / lower driver deck','Body welding jig',1,['body_cage'],'Raised saloon, recessed anti-slip LHD footwell, transition edge, service hatches and mounting channels'],
  ['luggage','Luggage compartments','Body shop',1,['deck'],'Underfloor dividers, bay floors and closures'],
- ['cockpit','LHD cockpit & driver seat','Cockpit cell',1,['deck','air_electrical'],'Four-spoke column, cluster, display, selector and controls'],
- ['seat_double','Double-seat module','Upholstery line',22,['deck'],'Shared beam / two pedestals, two cushions/backs, belts, tables, USB and one aisle rest; no centre rest'],
+ ['cockpit','LHD cockpit & driver seat','Cockpit cell',1,['deck','air_electrical'],'Continuous curved fascia, hooded parked cluster, day/night HMI, physical controls, vents, suspended driver seat and pedals'],
+ ['seat_double','Double-seat module','Upholstery line',22,['deck'],'450 mm contoured cushions, waterfall edges, lumbar/side bolsters, height-adjustable winged headrests and bounded recline on shared frame; aisle rest only'],
  ['seat_triple','Triple-seat rear bench','Upholstery line',1,['deck'],'Shared three-place frame for rear row; not a 3+2 aisle layout'],
  ['climate','Roof HVAC & air ducts','Systems bench',1,['body_cage','air_electrical'],'Front-half raised roof crown / HVAC, condenser slots and paired ducts'],
  ['interior_trim','Tailored leather cabin trim','Interior trim cell',1,['deck','body_cage'],'Dark grain-leather wall bolsters, walnut reveals, valances, curtains, air nozzles and coffer panels'],
@@ -37,8 +37,8 @@ function createArtifacts(T,P,S){const donor=S.build(T,P),groups=Object.fromEntri
  const artifacts={};for(const p of parts){const group=groups[p.id];group.name=p.label;group.userData.partId=p.id;const bounds=new T.Box3().setFromObject(group),size=bounds.getSize(new T.Vector3()),centre=bounds.getCenter(new T.Vector3());group.position.sub(centre);let meshes=0,finite=true;group.traverse(o=>{if(o.isMesh){meshes++;for(const value of o.geometry.attributes.position.array)if(!Number.isFinite(value))finite=false;}});artifacts[p.id]={group,size,report:Object.freeze({id:p.id,meshes,finite:finite&&Number.isFinite(size.length())&&size.length()>0,samplePlaces:p.id==='seat_double'?2:p.id==='seat_triple'?3:0})};}
  return {artifacts,donor,dispose:()=>donor.dispose()};}
 function createOrder(saved){let records=Object.fromEntries(parts.map(p=>[p.id,{made:0,checked:false,installed:false}])),lastError='';
- const snapshot=()=>({schema:1,vehicle:'scania_irizar',revision:'irizar-factory-v3',records:JSON.parse(JSON.stringify(records))});
- function restore(value){if(!value||value.schema!==1||value.vehicle!=='scania_irizar'||value.revision!=='irizar-factory-v3'||!value.records||Object.keys(value.records).length!==parts.length)return false;for(const p of parts){const r=value.records[p.id];if(!r||!Number.isInteger(r.made)||r.made<0||r.made>p.quantity||typeof r.checked!=='boolean'||typeof r.installed!=='boolean'||(r.checked&&r.made!==p.quantity)||(r.installed&&!r.checked))return false;}for(const p of parts)if(value.records[p.id].installed&&p.dependencies.some(id=>!value.records[id].installed))return false;records=JSON.parse(JSON.stringify(value.records));return true;}
+ const snapshot=()=>({schema:1,vehicle:'scania_irizar',revision:'irizar-factory-v4',records:JSON.parse(JSON.stringify(records))});
+ function restore(value){if(!value||value.schema!==1||value.vehicle!=='scania_irizar'||value.revision!=='irizar-factory-v4'||!value.records||Object.keys(value.records).length!==parts.length)return false;for(const p of parts){const r=value.records[p.id];if(!r||!Number.isInteger(r.made)||r.made<0||r.made>p.quantity||typeof r.checked!=='boolean'||typeof r.installed!=='boolean'||(r.checked&&r.made!==p.quantity)||(r.installed&&!r.checked))return false;}for(const p of parts)if(value.records[p.id].installed&&p.dependencies.some(id=>!value.records[id].installed))return false;records=JSON.parse(JSON.stringify(value.records));return true;}
  if(saved&&!restore(saved))lastError='Saved Scania order rejected: revision, kit count, quantities or dependencies do not match this 25-kit finishing build. A new local order was opened.';
  function reject(text){lastError=text;return false;}
  const api={snapshot,restore,error:()=>lastError,
