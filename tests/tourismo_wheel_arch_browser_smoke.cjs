@@ -14,7 +14,7 @@ const base=process.env.AURA_ENV_URL||'http://127.0.0.1:8080';
   const before=await page.evaluate(()=>({garage:_engineerYard.garage.count(),production:_engineerYard.prod.count(),radius:_engineerYard.yard.tourismoWheelArchStudy.tyreRadius}));
   assert.ok(Math.abs(before.radius-0.52175)<1e-9);
   await page.locator('#showProduction').click();
-  await page.locator('#inspectWheelArch').click();
+  await page.locator('[data-production-part="wheel_arch"]').click();
   assert.match(await page.locator('#prodStepTitle').textContent(),/wheel-arch study — visual only/i);
   assert.match(await page.locator('#stepEvidence').textContent(),/0\.52175 m.*illustrative.*not OEM/i);
   const after=await page.evaluate(()=>({garage:_engineerYard.garage.count(),production:_engineerYard.prod.count(),radius:_engineerYard.yard.tourismoWheelArchStudy.tyreRadius}));

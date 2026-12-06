@@ -10,6 +10,59 @@ engineering plan. The pipeline is implemented twice, from one plan: a
 deterministic C++ production line (the physics authority) and the browser
 work order (the interactive garage view). The browser checks the precomputed C++ results, after its own garage-commissioning checklist.
 
+## Continue building existing parts — refinement pass 01 (2026-12-06)
+
+The same Production list now exposes enhanced leather-look seats, dashboard
+and headlamp studies in their original garage locations. Source links accompany
+the three entries. No new lot-management feature or checklist step is added.
+[Research and exact modelling/validation scope](research/garage_parts_refinement_01.md).
+
+## Vehicle parts directly in Production (2026-12-06)
+
+Open **Production → Vehicle parts · production list**, or
+`/workshop?panel=production`. Nineteen entries follow the existing production
+sequence: frame, chassis, floor, fascia, windscreen, wheel arch, engine,
+gearbox, axles/suspension, brakes, wheels/tyres, wiring/pneumatics, interior
+lighting, screens, doors, seats, cockpit, cooling and headlamps. Each entry
+focuses its existing visual study without leaving Production or advancing the
+22-step checklist. Gearbox and harness entries explicitly identify simplified
+bench proxies. Missing geometry disables its inspection control rather than
+inventing a completed part. The preview landing page now opens this list;
+`?panel=bulk` still opens the separate optional planner and saved-lot workflow.
+
+The direct-list browser smoke checks all 19 targets, keyboard activation,
+mobile containment and unchanged production/garage/saved-lot state:
+`tests/production_parts_browser_smoke.cjs`. The part registry is covered by
+`node tests/engineer_yard_tests.js`; standalone floor/frame/arch browser checks
+now use the corresponding entries in the Production list.
+
+## Saved local manufacturing lots — batch 02 (2026-12-06)
+
+**Workshop → Bulk parts → Saved lot workflow ↓** now freezes a plan into a
+browser-saved simulation lot. Release it, record supplier-labelled receipts,
+stage fabrication, mark QC accepted/rejected and return held units through
+rework. Lot closure requires all lines accepted. Same-origin reloads restore
+the record; JSON export, explicit deletion, stale-tab blocking, corruption
+backup and save-failure handling are included.
+
+These are **user-recorded simulation actions**, not measured inspections,
+server stock or actual assembly. The separate 22-step C++ order, certificates,
+commissioning and fleet ownership remain unchanged. One active lot and one
+writer tab are supported. [Workflow and exact persistence limits](BULK_MANUFACTURING_LOTS.md).
+
+## Bulk parts planning increment (2026-12-06)
+
+**Workshop → Bulk parts** (`/workshop?panel=bulk`) adds source-specific
+Mercedes M/3, Scania UK 2024 and MAN three-axle C quantity profiles, 1–100-coach
+batches and downloadable partial BOMs. Published capacity is not an approved
+seat layout. Six detached generic brake modules, four seat samples, four wheel
+samples and one cooling pack can be inspected; brake-component separation is
+reversible. Counts, geometry and kits contain labelled assumptions.
+
+This increment **does not execute production or change the existing C++ report,
+commissioning, stock, driving seats or certificates**. The planner remains independent of the batch-02 local saved simulation
+workflow above; neither is real bulk manufacturing. [Research, source distinctions and limits](research/bulk_vehicle_parts_and_seating.md).
+
 ## Current prototype and commissioning (2026-12-04)
 
 The `/workshop` starts with all ten facilities *already modelled*. **Training** and **Production** open one panel at a time; close them with the same buttons to clear the view. **Back to driving simulator** opens `/drive`. Commission
@@ -168,3 +221,7 @@ bonded, seats, climate) → fluids, air pressure and first start.
   all pass.
 - All Node CPU suites pass (`tests/*.js`); the Playwright workshop smoke is
   extended for the production flow and runs where a browser is provisioned.
+
+### Supplied-sample refinement (pass 02)
+
+The existing Production models now incorporate sample-informed chassis systems, overhead racks/service lighting, cockpit controls, entry steps, hinged monitors and cooling details. See [evidence, scope and limits](research/garage_sample_refinement_02.md). These remain procedural visual studies; gearbox and harness bench proxies are not completed assemblies.

@@ -9,17 +9,80 @@ header{right:auto;gap:10px;align-items:flex-start}
 .panel-menu{position:fixed;left:24px;bottom:20px;display:flex;gap:8px;z-index:3}
 .panel-menu button[aria-expanded=true]{background:#28535d;border-color:#a2ddd1}
 @media(max-width:650px){header{right:auto;gap:6px}header>a{max-width:110px}.panel,.prod{left:12px;right:auto;bottom:65px;width:min(360px,calc(100vw - 24px));max-height:55vh}.panel-menu{left:12px;bottom:10px}}
+.bulk-panel{width:410px;max-height:calc(100vh - 355px)}.bulk-panel label{display:block;font-size:11px;color:#a6bebc;margin-top:10px}.bulk-panel select,.bulk-panel input{font:inherit;width:100%;padding:9px;margin:4px 0;border:1px solid #53777d;border-radius:6px;background:#142e36;color:#e6f0eb}.bulk-intro,.bulk-note,.bulk-panel details{font-size:12px}.bulk-intro{color:#b7cbc6}.bulk-note{color:#b6c8c2}.bulk-metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:14px}.bulk-metrics>div{padding:9px;background:#1d3b41;border:1px solid #35575b;border-radius:7px}.bulk-metrics strong{display:block;font-size:25px;color:#e8bd69}.bulk-metrics small{font-size:10px;display:block}.bulk-table-wrap{margin:14px 0;overflow:auto}.bulk-panel table{width:100%;border-collapse:collapse;font-size:12px}.bulk-panel caption{text-align:left;font-weight:700;margin-bottom:8px}.bulk-panel th,.bulk-panel td{text-align:left;border-bottom:1px solid #355159;padding:8px 4px;vertical-align:top}.bulk-panel td:not(:first-child){font-variant-numeric:tabular-nums;color:#e8bd69}.bulk-panel td details{font-size:10px;color:#a6bebc;margin-top:3px}.bulk-panel>details{margin-top:14px;border-top:1px solid #355159;padding-top:12px}.bulk-panel summary{cursor:pointer}.bulk-panel #bulkExport{width:100%;background:#bd9250;color:#11252a;font-weight:700}.bulk-panel #bulkError{color:#ffbd9d}.bulk-panel button:focus-visible,.bulk-panel select:focus-visible,.bulk-panel input:focus-visible,.bulk-panel summary:focus-visible{outline:2px solid #e8bd69;outline-offset:3px}@media(max-width:700px){.bulk-panel{width:calc(100vw - 24px);right:12px;max-height:55vh}.panel-menu{flex-wrap:wrap;max-width:calc(100vw - 24px)}}
+.lot-card{margin-top:20px;border-top:1px solid #53777d;padding-top:18px}.lot-card h3{margin:4px 0;font-size:18px}.lot-card #lotStatus{color:#e8bd69;font-size:12px;overflow-wrap:anywhere}.lot-card #lotError{color:#ffbd9d;font-size:12px}.lot-card #lotRelease,.lot-card #lotClose{margin:10px 0;width:100%}.lot-card #lotDelete{color:#ffbd9d}.lot-balances{min-width:570px}.lot-card #lotHistory{padding-left:20px;font-size:11px}.lot-card #lotReceipts{overflow-wrap:anywhere}
+#productionPartSources{display:block;margin-bottom:8px;font-size:11px}.parts-heading{font-size:16px;margin:16px 0 4px}.parts-help{font-size:12px;color:#b7cbc6}.production-parts{list-style:none;padding:0;max-height:32vh;overflow:auto;display:grid;gap:5px;margin:12px 0}.production-parts button{width:100%;text-align:left;padding:9px 10px}.production-parts strong{display:block;font-size:13px}.production-parts small{display:block;font-size:10px;margin-top:3px}.production-parts button:focus-visible{outline:2px solid #e8bd69;outline-offset:-3px}.study-shortcuts,.showroom-reference{margin:12px 0;font-size:12px}.study-shortcuts button{display:block;margin:6px 0}
 </style><link rel="stylesheet" href="/ui.css"></head><body>
 <div id="view" aria-label="Interactive fictional manufacturing workshop"></div>
 <header><div><div class="eyebrow">AURAFLEET / ENGINEERING</div><h1>Manufacturing yard</h1><small>Inspect · fabricate · manufacture · assemble · certify</small></div><a href="/drive">← Back to driving simulator</a></header>
 <div class="notice">FICTIONAL TRAINING SITE · Not a mapped Industrial Area parcel. No road link, repairs or career changes are applied to the live vehicle. Commission the modelled facilities first. Work orders and QC are simulations, not real-world certification.</div>
 <section class="panel" id="trainingPanel" hidden><div class="eyebrow">ENGINEER'S WORK ORDER / 001</div><h2>Training chassis preparation</h2><small>Choose a station to inspect its workspace.</small><div class="stations" id="stations"></div><b id="stationTitle"></b><p id="task"></p><button id="complete" disabled>Complete training step</button><p id="status" role="status" aria-live="polite">Loading yard…</p><button id="reset">Reset work order</button></section>
-<aside class="prod" id="productionPanel" aria-label="Production order" hidden><div class="eyebrow">PRODUCTION ORDER / AFC-001</div><h2>Mercedes-Benz Tourismo M/3</h2><small id="prodModel">6x2 tri-axle · OM 470 · 55 standard seats · up to 59 passengers (configuration dependent)</small><div class="eyebrow" style="margin-top:12px">PHASE 1 / GARAGE COMMISSIONING</div><p id="garageStatus" role="status" aria-live="polite"></p><button id="garageNext">Commission next facility</button><button id="garageReset">Reset garage</button><button id="inspectFrame">Inspect Mercedes frame study</button><small>Visual study only; member shapes and joints are unverified.</small><button id="inspectFloor">Inspect Mercedes floor datum study</button><small>Short sample only; floor shape and widths are unverified.</small><button id="inspectWheelArch">Inspect Mercedes wheel-arch study</button><small>Detached concept; opening and clearances are unverified.</small><div class="facilities" id="prodStations"></div><div class="steps" id="prodSteps"></div><b id="prodStepTitle"></b><p id="prodStatus" role="status" aria-live="polite">Commission the garage before starting the order.</p><small id="stepEvidence"></small><button id="prodNext">Build next piece</button><button id="prodReset">Reset order</button><small id="plantData">Plant QC data: loading…</small><div class="eyebrow" style="margin-top:12px">SHOWROOM HALL / PART STUDIES</div><div class="facilities" id="showroomItems"></div><b id="showroomTitle"></b><p id="showroomCaption" style="font-size:12px;color:#c8d8d3;min-height:30px"></p><img id="showroomPhoto" alt="Part reference photo" style="display:none;width:100%;border-radius:8px;border:1px solid #3c5c63"></aside>
+<aside class="prod" id="productionPanel" aria-label="Production order" hidden>
+ <div class="eyebrow">PRODUCTION ORDER / AFC-001</div><h2>Mercedes-Benz Tourismo M/3</h2>
+ <small id="prodModel">6x2 tri-axle · OM 470 · 55 standard seats · up to 59 passengers (configuration dependent)</small>
+ <h3 class="parts-heading">Vehicle parts · production list</h3>
+ <p class="parts-help">Inspect each part here, in production order. Visual studies and bench proxies do not advance the simulation checklist.</p>
+ <ol id="productionParts" class="production-parts" aria-label="Vehicle parts in production order"></ol>
+ <b id="productionPartTitle">Select a part to inspect</b><p id="productionPartDetail" class="parts-help" role="status" aria-live="polite"></p>
+ <small id="productionPartSources"></small><b id="showroomTitle"></b><p id="showroomCaption" style="font-size:12px;color:#c8d8d3;min-height:0"></p>
+ <img id="showroomPhoto" alt="Part reference photo" style="display:none;width:100%;border-radius:8px;border:1px solid #3c5c63">
+ <details class="study-shortcuts"><summary>Standalone study shortcuts</summary>
+  <button id="inspectFrame">Inspect Mercedes frame study</button><small>Visual study only; member shapes and joints are unverified.</small>
+  <button id="inspectFloor">Inspect Mercedes floor datum study</button><small>Short sample only; floor shape and widths are unverified.</small>
+  <button id="inspectWheelArch">Inspect Mercedes wheel-arch study</button><small>Detached concept; opening and clearances are unverified.</small>
+ </details>
+ <div class="eyebrow" style="margin-top:16px">GARAGE COMMISSIONING / CHECKLIST</div>
+ <p id="garageStatus" role="status" aria-live="polite"></p><button id="garageNext">Commission next facility</button><button id="garageReset">Reset garage</button>
+ <div class="facilities" id="prodStations"></div><div class="steps" id="prodSteps"></div>
+ <b id="prodStepTitle"></b><p id="prodStatus" role="status" aria-live="polite">Commission the garage before starting the order.</p>
+ <small id="stepEvidence"></small><button id="prodNext">Build next piece</button><button id="prodReset">Reset order</button><small id="plantData">Plant QC data: loading…</small>
+ <details class="showroom-reference"><summary>Reference showroom &amp; brand displays</summary><div class="facilities" id="showroomItems"></div></details>
+</aside>
+<aside class="prod bulk-panel" id="bulkPanel" aria-label="Bulk parts planner" hidden>
+ <div class="eyebrow">COMPONENT PLANNING / BATCH 01</div><h2>Bulk vehicle parts</h2>
+ <p class="bulk-intro">Research-led quantities. Inspect a detached part sample, then plan a fleet-sized lot.</p><button id="openLot">Saved lot workflow ↓</button>
+ <label for="bulkVehicle">Vehicle / source configuration</label><select id="bulkVehicle"></select>
+ <label for="bulkLayout">Passenger seating configuration</label><select id="bulkLayout"></select>
+ <label for="bulkQuantity">Coaches in batch · 1–100</label><input id="bulkQuantity" type="number" min="1" max="100" step="1" value="10">
+ <div class="bulk-metrics" aria-live="polite"><div><strong id="bulkSeatCount">—</strong><small>passenger seats / coach</small></div><div><strong id="bulkMax">—</strong><small>published maximum*</small></div><div><strong id="bulkTotal">—</strong><small>passenger seats / batch</small></div></div>
+ <p id="bulkNote" class="bulk-note"></p><p id="bulkError" role="alert"></p>
+ <div class="eyebrow">DETACHED 3D SAMPLE / NOT THE FULL LOT</div>
+ <div class="facilities" id="bulkFocus"><button data-part="brakes">Disc brake × 6</button><button data-part="seats">Seat sample × 4</button><button data-part="tyres">Tyre sample × 4</button><button data-part="cooling">Cooling pack × 1</button></div>
+ <button id="bulkExplode" aria-pressed="false">Separate brake components</button>
+ <p id="bulkStudyNote" class="bulk-note" aria-live="polite">Generic visual studies only. Shapes, materials, mounting and dimensions are not OEM-verified.</p>
+ <div class="bulk-table-wrap"><table><caption>Partial planning bill of materials</caption><thead><tr><th scope="col">Assembly</th><th scope="col">/ coach</th><th scope="col">Batch</th></tr></thead><tbody id="bulkRows"></tbody></table></div>
+ <p class="bulk-note">Counts include assumptions. Expand the basis for each line; this is not a procurement-ready BOM.</p>
+ <button id="bulkExport">Download batch plan · JSON</button>
+ <section class="lot-card" id="lotWorkflow" aria-label="Saved manufacturing lot simulation">
+ <div class="eyebrow">BATCH 02 / LOCAL WORKFLOW SIMULATION</div><h3>Saved manufacturing lot</h3>
+ <p class="bulk-note">A user-recorded simulation, not an automated factory or a real inspection. One lot is saved in this browser on this preview origin. No server, account or fleet ownership changes.</p>
+ <p id="lotStatus" role="status" aria-live="polite"></p><p id="lotError" role="alert"></p>
+ <button id="lotCreate">Create saved lot from plan</button>
+ <div id="lotBody" hidden>
+  <p id="lotSnapshot" class="bulk-note"></p>
+  <button id="lotRelease">Release draft to simulated production</button>
+  <div class="bulk-table-wrap"><table class="lot-balances"><caption>Frozen lot balances · assembly units per line</caption><thead><tr><th scope="col">Assembly</th><th scope="col">Need</th><th scope="col">Staged</th><th scope="col">QC queue</th><th scope="col">Accepted</th><th scope="col">Held</th></tr></thead><tbody id="lotBalances"></tbody></table></div>
+  <label for="lotLine">Assembly line to record</label><select id="lotLine"></select>
+  <label for="lotUnits">Assembly units for this action</label><input id="lotUnits" type="number" min="1" step="1" value="1">
+  <label for="lotBatch">Simulated supplier batch label · required for receipt</label><input id="lotBatch" type="text" maxlength="64" placeholder="e.g. TRAINING-BRAKE-001" autocomplete="off">
+  <p id="lotReceipts" class="bulk-note"></p>
+  <div class="facilities lot-actions"><button id="lotreceive">Stage receipt</button><button id="lotfabricate">Record fabrication → QC</button><button id="lotaccept">Record QC acceptance</button><button id="lotreject">Reject → hold</button><button id="lotrework">Record rework → QC</button></div>
+  <small>Receipts cannot exceed the line’s demand. Fabrication consumes staged units. Rejected units stay held until simulated rework returns them to the QC queue. These entries are declarations, not physical test evidence.</small>
+  <button id="lotClose">Close lot · all lines accepted</button>
+  <p class="bulk-note">Closing means only that every required assembly has been marked accepted in this local simulation. It does not build a coach or issue a vehicle certificate.</p>
+  <details><summary>Recent simulation actions</summary><ol id="lotHistory"></ol><p id="lotHistoryNote" class="bulk-note"></p></details>
+ </div>
+ <div class="facilities"><button id="lotExport" disabled>Export saved lot · JSON</button><button id="lotReload">Reload saved lot</button></div>
+ <button id="lotDelete">Delete local lot…</button>
+ <p class="bulk-note">Export before deleting, clearing browser data or changing preview host. Quota/access errors leave the previous saved state unchanged. Only one active writer tab is supported.</p>
+ </section>
+ <details><summary>Sources, seating limits &amp; unfinished work</summary><p id="bulkDisclaimer"></p><a id="bulkSource" target="_blank" rel="noopener noreferrer"></a><p>Family comparison only: Tourismo L up to 65; MAN L up to 61 on the cited current pages. Neither is the M/3 or three-axle C configured here. These are not Kenya-legal capacity approvals.</p><a href="/bulk-parts-research" target="_blank" rel="noopener">Read the research &amp; implementation notes ↗</a></details>
+</aside>
 <section class="panel" id="inspectorPanel" hidden><div class="eyebrow">PART INSPECTOR / DATA SHEET</div><div id="inspectorMount"></div><div class="eyebrow" style="margin-top:14px">STEP SPEC / TORQUE + QC GATES</div><div id="stepSpecMount"></div></section>
-<nav class="panel-menu" aria-label="Workshop panels"><button id="showTraining" aria-controls="trainingPanel" aria-expanded="false">Training</button><button id="showProduction" aria-controls="productionPanel" aria-expanded="false">Production</button><button id="showInspector" aria-controls="inspectorPanel" aria-expanded="false">Part data</button></nav>
+<nav class="panel-menu" aria-label="Workshop panels"><button id="showTraining" aria-controls="trainingPanel" aria-expanded="false">Training</button><button id="showProduction" aria-controls="productionPanel" aria-expanded="false">Production</button><button id="showBulk" aria-controls="bulkPanel" aria-expanded="false">Bulk parts</button><button id="showInspector" aria-controls="inspectorPanel" aria-expanded="false">Part data</button></nav>
 <div class="tools"><button id="overview">Yard overview</button><button id="night" aria-pressed="false">Night shift</button><button id="rotate" aria-pressed="true">Auto orbit</button><div class="hint">Drag to orbit · scroll to zoom · tap a station marker or a work-order step</div></div>
 <div id="error" role="alert">The workshop could not load.<br><button onclick="location.reload()">Retry workshop</button><br><a href="/drive">Return to city</a></div>
-<script src="/three.js"></script><script src="/vehicle-parts.js"></script><script src="/engineer-yard.js"></script><script src="/ui.js"></script><script src="/line-fsm.js"></script><script src="/ui-bundle.js"></script><script>
+<script src="/three.js"></script><script src="/vehicle-parts.js"></script><script src="/bulk-parts.js"></script><script src="/bulk-lots.js"></script><script src="/bulk-lots-ui.js"></script><script src="/engineer-yard.js"></script><script src="/ui.js"></script><script src="/line-fsm.js"></script><script src="/ui-bundle.js"></script><script>
 'use strict';
 try{
  const scene=new THREE.Scene();scene.background=new THREE.Color(0x8fa9ac);scene.fog=new THREE.Fog(0x8fa9ac,95,210);
@@ -32,7 +95,7 @@ try{
  let evidenceState='loading',message='';
  const buttons=new Map(),facButtons=new Map(),markers=[];
  const el=id=>document.getElementById(id);let selected=null,auto=true,dark=false,theta=0.7,phi=0.85,distance=105,target=new THREE.Vector3(38,2,0),desired=new THREE.Vector3(38,2,0),drag=null;
- const panels=AuraUI.createPanelToggler(document,[['trainingPanel','showTraining'],['productionPanel','showProduction'],['inspectorPanel','showInspector']]);
+ const panels=AuraUI.createPanelToggler(document,[['trainingPanel','showTraining'],['productionPanel','showProduction'],['inspectorPanel','showInspector'],['bulkPanel','showBulk']]);
  if(window.AuraUIPreact)window.AuraUIPreact.mountInspector(el('inspectorMount'));
  const showPanel=panels.show;
  el('showTraining').onclick=()=>showPanel(el('trainingPanel').hidden?'trainingPanel':null);
@@ -136,13 +199,30 @@ try{
  }
  el('complete').onclick=()=>{if(selected)session.complete(selected);update();};el('reset').onclick=()=>{session.reset();update();};
  // Showroom hall: focus a real part, show its caption + reference photo.
- AuraUI.renderKitList(document,el('showroomItems'),yard.showroom.plinths,p=>{
+ function inspectShowroomPart(p){
   desired.set(...p.position);distance=9;phi=1.0;auto=false;el('rotate').setAttribute('aria-pressed','false');
+  // Inspect refined parts at useful scale, with their turntable held still.
+  const closeUp=['passenger_seat','cockpit_deck','headlamp_module','tourismo_chassis_study','interior_lighting','passenger_screens','door_assembly','cooling_system'].includes(p.id);
+  for(const plinth of yard.showroom.plinths){
+   plinth.spinner.userData.inspectionPaused=plinth===p;
+   if(plinth.labelSprite)plinth.labelSprite.visible=!closeUp;
+   plinth.panel.visible=!closeUp;
+  }
+  if(closeUp){
+   p.spinner.rotation.y=0;
+   const bounds=new THREE.Box3().setFromObject(p.spinner),size=bounds.getSize(new THREE.Vector3());
+   bounds.getCenter(desired);target.copy(desired);
+   distance=Math.max(2.2,Math.max(size.y,size.z,size.x)*1.9);phi=1.20;theta=0.35;
+   if(['cooling_system','passenger_screens'].includes(p.id))theta=Math.PI+0.35; // fan side / monitor face, not the opaque backs
+   if(p.id==='interior_lighting'){phi=1.72;theta=0.35;} // suspended sample, service-unit underside
+  }
+
   el('showroomTitle').textContent=p.label;el('showroomCaption').textContent=p.caption;
   const ph=el('showroomPhoto');ph.style.display='block';ph.src='/blueprints/parts/mercedes_tourismo/'+p.image;
   if(window.AuraUIPreact)window.AuraUIPreact.inspectPart({id:p.id,label:p.label,caption:p.caption,
    imageUrl:'/blueprints/parts/mercedes_tourismo/'+p.image,meshCount:p.meshCount,source:'Parts showroom — real parts hall'});
- });
+ }
+ AuraUI.renderKitList(document,el('showroomItems'),yard.showroom.plinths,inspectShowroomPart);
  el('garageNext').onclick=()=>{const f=garage.next();if(f){garage.commission(f.id);focusFacility(f);}message='';update();};
  el('inspectFrame').hidden=!yard.tourismoFrameStudy;
  el('inspectFrame').onclick=()=>{
@@ -168,6 +248,89 @@ try{
   el('prodStepTitle').textContent='Mercedes M/3 wheel-arch study — visual only';
   el('stepEvidence').textContent='295/80 R22.5 nominal tyre radius 0.52175 m; arch shape, clearance and panel size are illustrative, not OEM or verified fit.';
  };
+ // Pure, session-local bulk planner. Does not call production mutation APIs.
+ const bulk=window.AuraBulkParts;
+ let bulkPlan=null,bulkExploded=false,lotsUI=null;
+ for(const [id,p] of Object.entries(bulk.profiles))el('bulkVehicle').add(new Option(p.name,id));
+ function setBulkLayouts(){
+  el('bulkLayout').replaceChildren();
+  for(const l of bulk.profiles[el('bulkVehicle').value].layouts)el('bulkLayout').add(new Option(l.label,l.id));
+ }
+ function updateBulk(){
+  try{
+   bulkPlan=bulk.plan(el('bulkVehicle').value,el('bulkLayout').value,Number(el('bulkQuantity').value));
+   el('bulkError').textContent='';el('bulkExport').disabled=false;
+   el('bulkSeatCount').textContent=bulkPlan.passengerSeatsPerVehicle;
+   el('bulkMax').textContent=bulkPlan.publishedMaximum;
+   el('bulkTotal').textContent=bulkPlan.passengerSeatsTotal.toLocaleString();
+   el('bulkNote').textContent='* '+bulkPlan.note+' Tyres: '+bulkPlan.tyre+'.';
+   el('bulkDisclaimer').textContent=bulkPlan.disclaimer;
+   el('bulkSource').textContent=bulkPlan.source.label+' ↗';el('bulkSource').href=bulkPlan.source.url;
+   const rows=bulkPlan.parts.map(p=>{
+    const tr=document.createElement('tr'),td=document.createElement('td');td.textContent=p.label;
+    const d=document.createElement('details'),summary=document.createElement('summary'),basis=document.createElement('span');summary.textContent='Quantity basis';basis.textContent=p.basis;d.append(summary,basis);td.append(d);tr.append(td);
+    for(const v of [p.perVehicle,p.total]){const cell=document.createElement('td');cell.textContent=v.toLocaleString();tr.append(cell);}return tr;
+   });el('bulkRows').replaceChildren(...rows);
+   if(yard.bulkPartsStudy)yard.bulkPartsStudy.setTyreRadius(bulk.profiles[bulkPlan.vehicleId].radius);
+  }catch(e){bulkPlan=null;el('bulkError').textContent=e.message;el('bulkExport').disabled=true;el('bulkRows').replaceChildren();for(const id of ['bulkSeatCount','bulkMax','bulkTotal'])el(id).textContent='—';}
+  if(lotsUI)lotsUI.updateCreateState();
+ }
+ const studyNotes={brakes:'Generic disc-brake study: annular friction faces, ventilation gap, bell, bolt circle, pads and caliper. No measured OEM dimensions or approved fit.',seats:'Four generic seat assemblies on display, not a cabin layout. Selected counts do not establish seat pitch, exit clearance, wheelchair access or belt anchorage compliance.',tyres:'Four sample wheels, not the full lot. Tyre radius is arithmetic and unloaded; wheel style and width are illustrative. MAN tyre size is unverified; its sample is generic.',cooling:'One conceptual cooling pack with fins and shroud. Core size, thermal capacity, plumbing and mounting are unverified.'};
+ function focusBulk(part){
+  if(!yard.bulkPartsStudy)return;
+  desired.copy(yard.bulkPartsStudy.group.position).add(new THREE.Vector3(...yard.bulkPartsStudy.targets[part]));
+  target.copy(desired);distance=part==='brakes'?5:7;phi=1.05;theta=-Math.PI/3;auto=false;el('rotate').setAttribute('aria-pressed','false');
+  for(const b of el('bulkFocus').querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.part===part));
+  el('bulkStudyNote').textContent=studyNotes[part];
+ }
+ el('showBulk').onclick=()=>{const opening=el('bulkPanel').hidden;showPanel(opening?'bulkPanel':null);if(opening)focusBulk('brakes');};
+ el('bulkVehicle').onchange=()=>{setBulkLayouts();updateBulk();};
+ el('bulkLayout').onchange=updateBulk;el('bulkQuantity').oninput=updateBulk;
+ for(const b of el('bulkFocus').querySelectorAll('button'))b.onclick=()=>focusBulk(b.dataset.part);
+ el('bulkExplode').onclick=()=>{bulkExploded=!bulkExploded;if(yard.bulkPartsStudy)yard.bulkPartsStudy.setExploded(bulkExploded);el('bulkExplode').setAttribute('aria-pressed',String(bulkExploded));el('bulkExplode').textContent=bulkExploded?'Reassemble brake sample':'Separate brake components';focusBulk('brakes');};
+ el('bulkExport').onclick=()=>{
+  if(!bulkPlan)return;
+  const url=URL.createObjectURL(new Blob([JSON.stringify(bulkPlan,null,2)],{type:'application/json'}));
+  const a=document.createElement('a');a.href=url;a.download='aurafleet-'+bulkPlan.vehicleId+'-'+bulkPlan.quantity+'-coach-plan.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+ };
+ setBulkLayouts();updateBulk();
+ lotsUI=window.AuraBulkLotsUI.mount({getPlan:()=>bulkPlan});
+ el('openLot').onclick=()=>el('lotWorkflow').scrollIntoView({block:'start'});
+ // Inspection lives directly in Production; it never invokes prod.run().
+ for(const part of AuraEngineerYard.productionParts){
+  const step=AuraEngineerYard.productionSteps.find(s=>s.id===part.stepId);
+  const plinth=part.plinthId?yard.showroom.plinths.find(p=>p.id===part.plinthId&&p.meshCount>0):null;
+  const row=document.createElement('li'),button=document.createElement('button'),label=document.createElement('strong'),meta=document.createElement('small');
+  button.type='button';button.dataset.productionPart=part.id;button.setAttribute('aria-pressed','false');
+  label.textContent=part.label;meta.textContent=step.title+' · '+(part.proxy?'Bench proxy':'Visual study');button.append(label,meta);
+  button.setAttribute('aria-label','Inspect '+part.label);
+  button.disabled=part.plinthId?!plinth:part.bulkTarget?!yard.bulkPartsStudy:part.control?el(part.control).hidden:false;
+  button.onclick=()=>{
+   el('showroomPhoto').style.display='none';el('showroomTitle').textContent='';el('showroomCaption').textContent='';
+   if(plinth)inspectShowroomPart(plinth);
+   else if(part.control)el(part.control).click();
+   else if(part.bulkTarget)focusBulk(part.bulkTarget);
+   else focusFacility(yard.productionStations.find(s=>s.id===part.facility));
+   target.copy(desired);auto=false;el('rotate').setAttribute('aria-pressed','false');showPanel('productionPanel');
+   el('productionPartTitle').textContent=part.label+' — '+(part.proxy?'bench proxy':'visual study');
+   el('productionPartDetail').textContent=part.note+' Inspection only; production progress is unchanged.';
+   el('productionPartSources').replaceChildren();
+   if(part.sourceUrl){const source=document.createElement('a');source.href=part.sourceUrl;source.textContent=part.sourceLabel+' ↗';source.target='_blank';source.rel='noopener noreferrer';el('productionPartSources').append(source);}
+
+   for(const ref of part.sampleSources||[]){
+    const source=document.createElement('a');source.href=ref.url;source.textContent=ref.label+' ↗';source.target='_blank';source.rel='noopener noreferrer';
+    if(el('productionPartSources').childElementCount)el('productionPartSources').append(document.createElement('br'));
+    el('productionPartSources').append(source);
+   }
+
+   // Keep claims here specific to the study, not the older showroom captions.
+   if(plinth)el('showroomCaption').textContent='Reference photo for context only; not a scan or exact drawing of this part.';
+   for(const b of el('productionParts').querySelectorAll('button'))b.setAttribute('aria-pressed',String(b===button));
+   (el('productionPartSources').childElementCount?el('productionPartSources'):el('productionPartDetail')).scrollIntoView({block:'nearest'});
+  };
+  row.append(button);el('productionParts').append(row);
+ }
+
  el('garageReset').onclick=()=>{garage.reset();prod.reset();message='';el('stepEvidence').textContent='';update();};
  el('prodNext').onclick=()=>{const ni=prod.nextIndex();if(ni<0)return;if(prod.run(ni)){focusFacility(stationByStep[AuraEngineerYard.productionSteps[ni].id]);el('stepEvidence').textContent=prod.evidence().steps[ni].log||'';message='';}update();};
  el('prodReset').onclick=()=>{prod.reset();message='';el('stepEvidence').textContent='';update();};
@@ -175,7 +338,7 @@ try{
  // its reference photo + brand caption; plus the inspection pit with tools.
  if(yard.brandShowcase&&yard.brandShowcase.pads.length){
   const sh=document.createElement('div');sh.className='eyebrow';sh.style.marginTop='12px';sh.textContent='BRAND SHOWCASE / MANUFACTURED COACHES';
-  el('showroomPhoto').parentNode.insertBefore(sh,el('showroomTitle'));
+  el('showroomItems').before(sh);
   for(const p of yard.brandShowcase.pads){
    AuraUI.renderKitList(document,el('showroomItems'),[p],p=>{
     desired.set(p.position[0],1.8,p.position[1]+11);distance=17;phi=1.02;auto=false;el('rotate').setAttribute('aria-pressed','false');
@@ -187,16 +350,16 @@ try{
    });
   }
  }
- el('overview').onclick=()=>{desired.set(38,2,0);distance=105;phi=0.95;selected=null;el('stationTitle').textContent='Workshop overview';el('task').textContent='Training bay, production wing (chassis line, U-shaped body shop, paint booth, dyno cell, marriage bay, acceptance centre), the showroom hall with twelve part studies — and the brand showcase: the three manufactured coaches (Mercedes, Scania, MAN) full-size beside an inspection pit with real tools.';update();};
+ el('overview').onclick=()=>{for(const p of yard.showroom.plinths){p.spinner.userData.inspectionPaused=false;p.panel.visible=true;if(p.labelSprite)p.labelSprite.visible=true;}desired.set(38,2,0);distance=105;phi=0.95;selected=null;el('stationTitle').textContent='Workshop overview';el('task').textContent='Training bay, production wing (chassis line, U-shaped body shop, paint booth, dyno cell, marriage bay, acceptance centre), the showroom hall with twelve part studies — and the brand showcase: the three manufactured coaches (Mercedes, Scania, MAN) full-size beside an inspection pit with real tools.';update();};
  el('rotate').onclick=()=>{auto=!auto;el('rotate').setAttribute('aria-pressed',String(auto));};
  el('night').onclick=()=>{dark=!dark;el('night').setAttribute('aria-pressed',String(dark));scene.background.set(dark?0x0a1924:0x8fa9ac);scene.fog.color.copy(scene.background);sky.intensity=dark?0.25:1;sun.intensity=dark?0.08:1.5;yard.lamps.forEach(l=>l.intensity=dark?2.8:0.8);yard.materials.light.emissiveIntensity=dark?2:0.8;yard.materials.targetGlow.emissiveIntensity=dark?3.4:1.6;};
  const canvas=renderer.domElement;canvas.style.touchAction='none';
  canvas.onpointerdown=e=>{drag={x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY};canvas.setPointerCapture(e.pointerId);};
- canvas.onpointermove=e=>{if(!drag)return;theta-=(e.clientX-drag.x)*0.007;phi=Math.max(0.18,Math.min(1.38,phi+(e.clientY-drag.y)*0.006));drag.x=e.clientX;drag.y=e.clientY;auto=false;el('rotate').setAttribute('aria-pressed','false');};
+ canvas.onpointermove=e=>{if(!drag)return;theta-=(e.clientX-drag.x)*0.007;phi=Math.max(0.18,Math.min(1.80,phi+(e.clientY-drag.y)*0.006));drag.x=e.clientX;drag.y=e.clientY;auto=false;el('rotate').setAttribute('aria-pressed','false');};
  canvas.onpointerup=e=>{if(drag&&Math.hypot(e.clientX-drag.startX,e.clientY-drag.startY)<5){const rect=canvas.getBoundingClientRect(),ray=new THREE.Raycaster();ray.setFromCamera(new THREE.Vector2((e.clientX-rect.left)/rect.width*2-1,-(e.clientY-rect.top)/rect.height*2+1),camera);const hit=ray.intersectObjects(markers)[0];if(hit)hit.object.userData.station?choose(hit.object.userData.station):chooseProd(hit.object.userData.facility);}drag=null;};canvas.onpointercancel=()=>{drag=null;};
- canvas.addEventListener('wheel',e=>{e.preventDefault();distance=Math.max(13,Math.min(180,distance*Math.exp(e.deltaY*0.001)));},{passive:false});
+ canvas.addEventListener('wheel',e=>{e.preventDefault();distance=Math.max(3,Math.min(180,distance*Math.exp(e.deltaY*0.001)));},{passive:false});
  function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);}addEventListener('resize',resize);resize();
- let last=performance.now();function frame(now){const dt=Math.min((now-last)/1000,0.05);last=now;if(auto)theta+=dt*0.07;for(const p of yard.showroom.plinths)p.spinner.rotation.y+=dt*0.3;target.lerp(desired,1-Math.exp(-dt*4));camera.position.set(target.x+Math.cos(theta)*Math.sin(phi)*distance,target.y+Math.cos(phi)*distance,target.z+Math.sin(theta)*Math.sin(phi)*distance);camera.lookAt(target);renderer.render(scene,camera);requestAnimationFrame(frame);}requestAnimationFrame(frame);
+ let last=performance.now();function frame(now){const dt=Math.min((now-last)/1000,0.05);last=now;if(auto)theta+=dt*0.07;for(const p of yard.showroom.plinths)if(!p.spinner.userData.inspectionPaused)p.spinner.rotation.y+=dt*0.3;target.lerp(desired,1-Math.exp(-dt*4));camera.position.set(target.x+Math.cos(theta)*Math.sin(phi)*distance,target.y+Math.cos(phi)*distance,target.z+Math.sin(theta)*Math.sin(phi)*distance);camera.lookAt(target);renderer.render(scene,camera);requestAnimationFrame(frame);}requestAnimationFrame(frame);
  // Live plant QC evidence from the deterministic C++ production line.
  fetch('/manufacturing.json?vehicle=mercedes_tourismo').then(r=>r.ok?r.json():Promise.reject(r.status)).then(d=>{
   evidenceState='loaded';
@@ -204,6 +367,10 @@ try{
   el('plantData').textContent='Read-only simulation preview: '+(d.certified?'all model gates passed':'one or more model gates did not pass')+'. This is not real-world certification; some checks use proxies or assumed values.';
   update();
  }).catch(()=>{evidenceState='error';el('plantData').textContent='QC preview offline.';update();});
- el('overview').click();update();window._engineerYard={scene,yard,session,garage,prod,camera,renderer};
+ el('overview').click();update();
+ const startPanel=new URLSearchParams(location.search).get('panel');
+ if(startPanel==='bulk'){showPanel('bulkPanel');focusBulk('brakes');}
+ else if(location.pathname==='/'||startPanel==='production')showPanel('productionPanel');
+ window._engineerYard={scene,yard,session,garage,prod,camera,renderer};
 }catch(e){console.error(e);document.getElementById('error').style.display='block';document.getElementById('status').textContent='Workshop unavailable. Retry or return to Nairobi.';}
 </script></body></html>

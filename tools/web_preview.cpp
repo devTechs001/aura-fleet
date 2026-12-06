@@ -1725,6 +1725,18 @@ void handle(int fd, const std::string& req) {
         }
         payload = manufacturingJson(vehicleId);
         type = "application/json";
+    } else if (route == "/bulk-parts.js") {
+        payload = readFileOr("tools/bulk_parts.js", "");
+        type = "application/javascript";
+    } else if (route == "/bulk-lots.js") {
+        payload = readFileOr("tools/bulk_lots.js", "");
+        type = "application/javascript";
+    } else if (route == "/bulk-lots-ui.js") {
+        payload = readFileOr("tools/bulk_lots_ui.js", "");
+        type = "application/javascript";
+    } else if (route == "/bulk-parts-research") {
+        payload = readFileOr("docs/research/bulk_vehicle_parts_and_seating.md", "Research unavailable");
+        type = "text/plain; charset=utf-8";
     } else if (route == "/engineer-yard.js") {
         payload = readFileOr("tools/engineer_yard.js", "");
         type = "application/javascript";
@@ -1740,6 +1752,12 @@ void handle(int fd, const std::string& req) {
     } else if (route == "/line-fsm.js") {
         payload = readFileOr("tools/line_fsm.js", "");
         type = "application/javascript";
+    } else if (route == "/reference-specs.json") {
+        payload = readFileOr("data/manufacturing/reference_specs.json", "{}");
+        type = "application/json";
+    } else if (route == "/parts-reference-notes") {
+        payload = readFileOr("docs/research/garage_sample_refinement_02.md", "Reference notes missing");
+        type = "text/plain; charset=utf-8";
     } else if (route == "/step-specs.json") {
         payload = readFileOr("data/manufacturing/step_specs.json", "{}");
         type = "application/json";

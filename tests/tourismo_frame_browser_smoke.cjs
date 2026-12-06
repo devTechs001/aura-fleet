@@ -20,7 +20,7 @@ const base=process.env.AURA_ENV_URL||'http://127.0.0.1:8080';
   });
   assert.deepEqual(details,{visualOnly:true,sections:['rear','centre','front'],floor:1.37,position:[42,0,-26],floors:7,before:0});
   await page.locator('#showProduction').click();
-  await page.locator('#inspectFrame').click();
+  await page.locator('[data-production-part="frame"]').click();
   assert.match(await page.locator('#prodStepTitle').textContent(),/frame study — visual only/i);
   assert.match(await page.locator('#stepEvidence').textContent(),/illustrative, not OEM/);
   assert.equal(await page.evaluate(()=>_engineerYard.prod.count()),0,'inspection does not advance simulated production');

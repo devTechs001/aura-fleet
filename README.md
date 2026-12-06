@@ -12,6 +12,43 @@
 
 ## Nairobi roads, architecture and manufacturing study
 
+### Existing-part refinement — leather, dashboard, headlights (2026-12-06)
+
+In the **same Production/garage**, inspect the enhanced leather-look passenger
+seat, dashboard and headlamp module. Rounded upholstery and stitching, a
+hooded instrument panel and detailed lamp lenses/reflectors/fins replace the
+simpler studies. Close-ups pause the turntable; no extra workflow is required.
+[Research, source links, exact scope and validation](docs/research/garage_parts_refinement_01.md).
+
+### Vehicle parts in the Production list (2026-12-06)
+
+The workshop preview now opens **Production → Vehicle parts**. Inspect 19
+parts directly in production order without switching to Bulk parts or advancing
+the checklist. Detailed studies and simplified bench proxies are distinguished.
+Direct entry: **`/workshop?panel=production`**.
+[Controls and limits](docs/MANUFACTURING.md#vehicle-parts-directly-in-production-2026-12-06).
+
+### Saved manufacturing lots — local workflow batch 02 (2026-12-06)
+
+Open **`/workshop?panel=bulk` → Saved lot workflow ↓** to freeze a plan, release
+it, record simulated supplier receipts, fabrication and QC, hold/rework rejects,
+and close only when every line is accepted. The lot survives a same-origin
+browser reload and exports JSON; storage failures and stale tabs block writes.
+This is **local user-recorded simulation**, not physical QC, real inventory,
+vehicle assembly or certification. [Workflow, persistence limits and checks](docs/BULK_MANUFACTURING_LOTS.md).
+
+### Bulk vehicle parts — research & planning batch 01 (2026-12-06)
+
+Open **`/workshop?panel=bulk`** for a bulk-parts planning sheet (1–100 coaches),
+source-specific seating choices, per-coach/batch assembly quantities and a JSON
+export. Inspect a new six-unit generic disc-brake study with reversible component
+separation, plus seat, tyre and cooling samples. Published maxima stay separate
+from approved layouts and the existing C++ production order. The planner is
+independent of the new saved local workflow above. [Sources, maximum seating, assumptions,
+verification and preview instructions](docs/research/bulk_vehicle_parts_and_seating.md).
+
+
+
 **Preview restore/fix:** run `tools/run_preview.sh` after a sandbox restart. It
 restores missing pinned Nairobi and Mombasa inputs, verifies/regenerates the worlds and city-viewer index, incrementally
 builds the server and starts it on `0.0.0.0:8080`. Use `--offline` to prohibit
@@ -682,3 +719,7 @@ Approved Sameer, weather, the earlier **833 enhanced / 120 withheld** pilot and
 driving topology are unchanged. **281 Python tests, 42 JavaScript test files,
 2/2 CTest, UI typecheck/build and Chromium batches 19/18 PASS.**
 [Research, estimates, omissions and validation](docs/research/kasarani_mwiki_construction.md).
+
+### Supplied-sample refinement (pass 02)
+
+The existing Production models now incorporate sample-informed chassis systems, overhead racks/service lighting, cockpit controls, entry steps, hinged monitors and cooling details. See [evidence, scope and limits](docs/research/garage_sample_refinement_02.md). These remain procedural visual studies; gearbox and harness bench proxies are not completed assemblies.
