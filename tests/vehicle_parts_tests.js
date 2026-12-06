@@ -103,13 +103,26 @@ for(let i=0;i<bp.count;i++)if(bp.getX(i)>0.10)frontX.push(bp.getX(i));
 assert.ok(Math.max(...frontX)-Math.min(...frontX)>0.02,'bumper has a shallow rounded crown');
 assert.notEqual(nose.windscreen.material,mats.glass,'independent cockpit opacity');
 assert.equal(nose.windscreen.material.side,THREE.DoubleSide,'visible from cockpit');
-const screenPos=nose.windscreen.geometry.attributes.position;
-const bottom=6,top=5*13+6;
-assert.ok(screenPos.getY(top)>dims.H-0.2,'screen reaches the roof');
-assert.ok(screenPos.getX(top)<screenPos.getX(bottom),'screen top rakes rearward');
-assert.ok(screenPos.getX(6)>screenPos.getX(0),'screen has a curved front');
-assert.ok(nose.windscreen.geometry.attributes.normal.getX(6)>0.9,'outward-facing glass');
-assert.ok(nose.group.children.some(o=>o.userData.type==='tourismoScreenSeal'));
+const [left,right]=nose.windscreens;
+assert.equal(nose.windscreen,left,'existing drive opacity handle');
+assert.equal(left.material,right.material,'both panes follow cockpit tint together');
+assert.deepEqual(nose.windscreens.map(p=>p.userData.role),['left','right']);
+const leftPos=left.geometry.attributes.position, rightPos=right.geometry.attributes.position;
+const bottom=12,top=6*13+12;
+assert.ok(leftPos.getY(top)>dims.H-0.2 && rightPos.getY(top)>dims.H-0.2,'both panes reach the roof');
+assert.ok(leftPos.getX(top)<leftPos.getX(bottom),'screen top rakes rearward');
+assert.ok(leftPos.getX(12)>leftPos.getX(0),'screen has a curved front');
+assert.ok(left.geometry.attributes.normal.getX(6)>0.9,'outward-facing glass');
+for(let row=0;row<=6;row++) {
+ const i=row*13;
+ assert.ok(leftPos.getZ(i+12)<0 && rightPos.getZ(i)>0,'vertical gap separates left and right at every height');
+ assert.ok(Math.abs(leftPos.getZ(i+12)+rightPos.getZ(i))<1e-6,'gap is centered');
+ assert.ok(Math.abs(leftPos.getY(i+12)-rightPos.getY(i))<1e-6,'panes align along divider');
+}
+let screenSeals=0,dividers=[];nose.group.traverse(o=>{if(o.userData.type==='tourismoScreenSeal')screenSeals++;if(o.userData.type==='tourismoScreenDivider')dividers.push(o);});
+assert.ok(screenSeals>0);assert.equal(dividers.length,6,'vertical divider segments');
+assert.ok(dividers.every(d=>Math.abs(d.position.z)<1e-9),'divider follows vertical centreline');
+assert.ok(dividers.at(-1).position.y-dividers[0].position.y>1,'divider extends up the screen');
 
 // Grille and headlamp surfaces must sit in front of the painted fascia;
 // otherwise they disappear behind the mid-panel when seen from the front.
@@ -164,9 +177,9 @@ assertFinite(P.buildEngineOM470(THREE,mats),'engine');
 assertFinite(P.buildRadiatorPack(THREE,mats),'cooling pack');
 assertFinite(P.buildHeadlampModule(THREE,mats),'headlamp module');
 
-// Showroom kit: 11 parts, each with a real reference photo that exists on disk.
+// Showroom kit: 12 parts, each with a real reference photo that exists on disk.
 const kit=P.showroomKit(THREE);
-assert.equal(kit.length,11);
+assert.equal(kit.length,12);
 const imgDir=path.join(__dirname,'..','assets','reference_blueprints','parts','mercedes_tourismo');
 for(const item of kit){
  assert.ok(item.id&&item.label&&item.caption,'kit item fields');
@@ -462,12 +475,20 @@ assert.ok(bezels>=2,'MB chrome bezel rings');
 const mbMir=P.buildMercedesMirrors(THREE,mats,{W:2.55});
 assertFinite(mbMir.group,'mercedes mirrors');
 assert.ok(mbMir.group.children.length>=12,'MB low-mount arms: stem/blade/main/wide/LED per side');
-// Single-piece screen: exactly ONE glass pane, no division beam.
-const mbWs=P.buildMercedesWindscreen(THREE,mats,{W:2.55,H:3.8});
+// The standalone visual part uses the same curved split panes as the nose.
+const mbWs=P.buildMercedesWindscreen(THREE,mats,dims);
 assertFinite(mbWs.group,'mercedes windscreen module');
-let panes=0;
-mbWs.group.traverse(o=>{if(o.material===mats.glass)panes++;});
-assert.equal(panes,1,'MB single-piece windscreen (one pane)');
+assert.equal(mbWs.panes.length,2);
+assert.equal(mbWs.group.userData.visualOnly,true);
+for(let p=0;p<2;p++) {
+ const a=nose.windscreens[p].geometry.attributes.position,b=mbWs.panes[p].geometry.attributes.position;
+ assert.equal(a.count,b.count);
+ for(let i=0;i<a.count;i++) {
+  assert.ok(Math.abs(a.getX(i)-dims.L/2-b.getX(i))<1e-6);
+  assert.ok(Math.abs(a.getY(i)-b.getY(i))<1e-6);
+  assert.ok(Math.abs(a.getZ(i)-b.getZ(i))<1e-6);
+ }
+}
 const mbCk=P.buildCockpit(THREE,mats,{W:2.55});
 let mbStalks=0;
 mbCk.group.traverse(o=>{if(o.geometry&&o.geometry.type==='CylinderGeometry'&&o.geometry.parameters?.height<0.22&&o.geometry.parameters?.height>0.05)mbStalks++;});

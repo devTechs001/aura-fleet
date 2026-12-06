@@ -170,15 +170,16 @@
     // The front assembly is built in whole-vehicle coordinates; centre it
     // on its plinth before rotating it, rather than displaying it 6.6 m away.
     if(item.id==='front_fascia') built.position.x=-13.115/2;
+    if(item.id==='tourismo_split_screen_study') built.position.y+=1.25;
     const inner=new THREE.Group();
     inner.add(built);
     const scales={front_fascia:0.92,door_assembly:0.92,cockpit_deck:1.15,passenger_seat:1.35,
       wheel_tyre:1.35,engine_om470:1.05,headlamp_module:1.7,cooling_system:1.5,
-      interior_lighting:0.17,passenger_screens:0.30,tourismo_chassis_study:0.17};
+      interior_lighting:0.17,passenger_screens:0.30,tourismo_chassis_study:0.17,tourismo_split_screen_study:0.85};
     const sc=scales[item.id]||1.0;
     inner.scale.set(sc,sc,sc);
     // Lay long parts along z so they fit the 1.8 m plinth depth.
-    if(item.id==='front_fascia'||item.id==='engine_om470'||item.id==='interior_lighting'||item.id==='passenger_screens')inner.rotation.y=Math.PI/2;
+    if(item.id==='front_fascia'||item.id==='tourismo_split_screen_study'||item.id==='engine_om470'||item.id==='interior_lighting'||item.id==='passenger_screens')inner.rotation.y=Math.PI/2;
     spinner.add(inner);
     meshCount=0;
     built.traverse(o=>{if(o&&o.isMesh)meshCount++;});
