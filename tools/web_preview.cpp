@@ -1426,8 +1426,10 @@ void handle(int fd, const std::string& req) {
         const bool corridorStart = route == "/" && startView && std::string(startView) == "south-corridor";
         const bool terrainLabStart = route == "/" && startView && std::string(startView) == "terrain-lab";
         const bool scaniaStart = route == "/" && startView && std::string(startView) == "scania";
+        const bool manFactoryStart = route == "/" && startView && std::string(startView) == "man";
+        const bool manCoachStart = route == "/" && startView && std::string(startView) == "man-coach";
         const bool scaniaCoachStart = route == "/" && startView && std::string(startView) == "scania-coach";
-        payload = scaniaCoachStart ? readFileOr("tools/scania_irizar.html", "Scania coach inspection unavailable") :
+        payload = manFactoryStart ? readFileOr("tools/man_manufacturing.html", "MAN construction arena unavailable") : manCoachStart ? readFileOr("tools/man_coach.html", "MAN study unavailable") : scaniaCoachStart ? readFileOr("tools/scania_irizar.html", "Scania coach inspection unavailable") :
             scaniaStart ? readFileOr("tools/scania_manufacturing.html", "Scania workshop unavailable") :
             workshopStart ? readFileOr("tools/engineer_yard.html", "Workshop unavailable") :
             corridorStart ? readFileOr("tools/south_corridor.html", "Corridor scene missing") :
@@ -1655,6 +1657,21 @@ void handle(int fd, const std::string& req) {
     } else if (route == "/scania" || route == "/scania-manufacturing") {
         payload = readFileOr("tools/scania_manufacturing.html", "Scania works unavailable");
         type = "text/html; charset=utf-8";
+    } else if (route == "/man" || route == "/man/" || route == "/man-construction" || route == "/man-manufacturing") {
+        payload = readFileOr("tools/man_manufacturing.html", "MAN construction arena unavailable");
+        type = "text/html; charset=utf-8";
+    } else if (route == "/man-manufacturing.js" || route == "/man-factory-ui.js" || route == "/man-bench.js") {
+        payload = readFileOr(route == "/man-manufacturing.js" ? "tools/man_manufacturing.js" : route == "/man-bench.js" ? "tools/man_bench.js" : "tools/man_factory_ui.js", "");
+        type = "application/javascript";
+    } else if (route == "/man-research" || route == "/man-bench-research") {
+        payload = readFileOr(route == "/man-bench-research" ? "docs/research/man_bench_16.md" : "docs/research/man_construction_15.md", "MAN construction research unavailable");
+        type = "text/plain; charset=utf-8";
+    } else if (route == "/man-coach" || route == "/man-coach/") {
+        payload = readFileOr("tools/man_coach.html", "MAN study unavailable");
+        type = "text/html; charset=utf-8";
+    } else if (route == "/man-coach.js" || route == "/man-profile.js" || route == "/man-cabin.js") {
+        payload = readFileOr(route == "/man-coach.js" ? "tools/man_coach.js" : route == "/man-cabin.js" ? "tools/man_cabin.js" : "tools/man_profile.js", "");
+        type = "application/javascript";
     } else if (route == "/scania-coach") {
         payload = readFileOr("tools/scania_irizar.html", "Scania workshop unavailable");
         type = "text/html; charset=utf-8";
@@ -1680,6 +1697,9 @@ void handle(int fd, const std::string& req) {
                route == "/driver-assets/head-light.jpg" || route == "/driver-assets/eyes-brown.jpg") {
         payload = readFileOr("assets/characters/driver/" + route.substr(15), "");
         type = "image/jpeg";
+    } else if (route == "/driver-life.js") {
+        payload = readFileOr("tools/driver_life.js", "");
+        type = "application/javascript";
     } else if (route == "/scania-driver.js") {
         payload = readFileOr("tools/scania_driver.js", "");
         type = "application/javascript";

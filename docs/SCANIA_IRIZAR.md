@@ -219,3 +219,28 @@ AURA_ENV_URL=http://127.0.0.1:8080 node tests/scania_irizar_browser_smoke.cjs
 ```
 
 Optional `AURA_PLAYWRIGHT_MODULE` and `AURA_CHROMIUM_EXECUTABLE` select local installations. Generated validation images/logs remain under ignored `.cache/`; no downloaded third-party images or browser binaries are committed.
+
+
+## Driver life and MAN handoff — revision 13
+
+The inspector driver now has deterministic breathing, eyelid blinks, small head/posture movement, three character styles and explicit greeting/mirror/instrument/entry reactions. Opening the door also requests an entry glance. Use **Pause driver motion** or **Reduced driver motion**; OS reduced-motion changes are respected. Animation does not sense people, move the hands off the wheel, change vehicle steering or replace the existing IK/first-person visibility rules.
+
+The **MAN research studio** link opens `/man-coach`: an independent 12.101 m, two-axle Lion’s Coach packaging study. It is not an Irizar rebadge, manufactured stock, completed MAN factory or road-ready vehicle. Both source-backed values and remaining assumptions are documented in [revision 13 research](research/driver_life_man_13.md). Scania remains 26 manufacture-first kits / 47 project places; no save revision change is required.
+
+## Neighbouring MAN construction arena — revision 15
+
+MAN now has its own `/man` visual production line and a separate plot in
+`/workshop?site=man`. Its **20 kits / 41 project places** and MAN-only save key do
+not alter this Scania line’s **26 kits / 47 places**, dependencies or save
+revision. Existing reserved plots are retained. See [MAN scope and factory
+research](research/man_construction_15.md); neither line grants real road release.
+
+## Requested finish details — development 17
+
+The Scania/Irizar study now includes a visible rear exhaust outlet, original
+stylized crowned-bird shield with separate Scania/Irizar wordmarks/name badges,
+a ceiling-mounted static passenger TV, and spindle covers for the existing parked
+wipers. These belong to existing exhaust/fascia/rear-body/trim/wiper kits; no new
+stock or save format is introduced. See [scope and assumptions](research/coach_details_17.md).
+The logo is a simplified original study, not an official vector asset, and the
+TV does not play video. MAN development continues independently in the same revision.

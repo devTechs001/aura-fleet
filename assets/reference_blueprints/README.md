@@ -85,3 +85,12 @@ rather than duplicated: `close-up-of-car-dashboard-modern-instrument-automobile-
 → [06 · car instrument cluster](06_car_dual_ring_blue_mfd_cluster.jpg), and
 `crane-control-panel-in-the-driver-s-cab-of-a-car-crane-photo.jpeg`
 → [07 · crane operator controls](07_crane_ecos_eks5_cab_and_industrial_yard.jpg).
+
+## MAN coach sample application — development 14
+
+The independent `/man-coach` study uses general visual cues from **09, 10, 12,
+32 and 34**, alongside MAN primary-source feature descriptions. None is treated
+as a measured MAN drawing or copied into upholstery textures. **15 is a TGX
+truck UV layout and is excluded from coach dimensional/body evidence.** See
+[research, sample-by-sample decisions and rights/accuracy limits](../../docs/research/man_samples_14.md).
+Original files and the rights warnings above remain unchanged.
