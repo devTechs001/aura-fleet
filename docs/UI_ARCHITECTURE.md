@@ -121,7 +121,10 @@ components — `updateHud()` pushes immutable snapshots each frame with
 change detection; clicks call the page's original handlers; panel-side
 controls, `#paxBar`, `#hudFlags` and `#vehQuickBadge` stay legacy, and the
 direct-write + listener paths remain as the explicit no-bundle fallbacks.
-Remaining: passenger-state strip, command-menu drawer. Phase C (FSM production
+Third migration landed: the passenger strip (`pax.tsx`) renders its
+count + state inside `#paxBar` — the container's legacy door-toggle click
+works via bubbling, visibility/state logic stays in `updateHud()`.
+Remaining legacy chrome: command-menu drawer + hudFlags. Phase C (FSM production
 line, torque/QC data) consumes the inspector panel — its QC row is already
 a placeholder for gate evidence.
 

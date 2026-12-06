@@ -903,3 +903,22 @@ User direction: pull changes, continue.
   added: target, boot mount, callback identity, guarded fallback, badge
   placement); C++ 275/0 (no route changes); preview live — new bundle
   served, Thika routes 200, state 200.
+
+### 2026-12-04 — Slice 20: B2b remainder complete (typed PaxStrip)
+
+User direction: continue, open preview.
+
+- **tools/ui/src/pax.tsx** (new): typed PaxStrip — passenger count +
+  state text mounted INSIDE #paxBar. The container stays legacy: its
+  click listener (door toggle, Q/E side-aware) keeps working via
+  bubbling, and updateHud keeps the visibility + boarding/alighting/
+  doors-prompt logic, pushing a PaxSnapshot {countText, stateText}
+  through the bridge (change-detected). Static HTML remains the
+  no-bundle fallback (else-branch preserved verbatim).
+- Bundle 21.4 kB, strict tsc clean; wiring checks added (mount target,
+  bridge push, doors prompt preserved, bubbling listener retained);
+  23/23 node suites PASS (Thika suites green after the boot regenerated
+  data/generated on this branch); C++ 275/0; cert hash unchanged
+  (06ff81fe). Preview open: /, /ui-bundle.js (21,424 b), /state 200.
+- B2b migration status: TelemetryPod + HudActions + PaxStrip done;
+  remaining legacy chrome: command-menu drawer + hudFlags (queued).
