@@ -1,4 +1,4 @@
-# Scania-powered Irizar — development 04: large i8-class coach
+# Scania-powered Irizar — development 05: rear, leather, lighting and curved mirrors
 
 ## Open it
 
@@ -12,7 +12,7 @@ The user selected a Scania-powered Irizar coach, not the Touring/Higer body or a
 
 ## Adjacent, brand-separated campus
 
-The Scania plot is centred at `[64,0,-106]`, next to the existing Mercedes coach production apron, connected by a short fictional service/pedestrian strip. It has its own blue structural palette, sign, boundary, body jig, coating/paint cell, gantry, assembly lane and **22 parts/kit benches**. The shared yard and dedicated Scania view use the same site/parts builders. In the dedicated view, the neighbouring Mercedes site is represented by a simplified envelope; the Mercedes link opens the actual full yard.
+The Scania plot is centred at `[64,0,-106]`, next to the existing Mercedes coach production apron, connected by a short fictional service/pedestrian strip. It has its own blue structural palette, sign, boundary, body jig, coating/paint cell, gantry, assembly lane and **25 parts/kit benches**. The shared yard and dedicated Scania view use the same site/parts builders. In the dedicated view, the neighbouring Mercedes site is represented by a simplified envelope; the Mercedes link opens the actual full yard.
 
 Separate plots are reserved for **Mercedes cars/trucks** and **other brands**. They are clearly marked reserved, with no fabricated claim of implemented vehicles or re-enabled legacy truck/car models.
 
@@ -44,9 +44,12 @@ The order covers:
 | Double-seat module | 22 |
 | Triple-seat rear bench | 1 |
 | HVAC and ducts | 1 |
-| Cabin trim/lighting package | 1 |
+| Cabin ambient/reading lighting package | 1 |
 | Roof/headliner | 1 |
-| Body skins/rear closure | 1 |
+| Body side skins | 1 |
+| Sculpted rear cap / engine hatch / bumper | 1 |
+| Rear LED lighting / protected loom | 1 |
+| Tailored leather cabin trim | 1 |
 | Custom split screen/saloon glazing | 1 |
 | Irizar V fascia | 1 |
 | Mirror pair | 1 |
@@ -74,7 +77,7 @@ Other original visible parts now include cage posts/roof bows, ribbed transmissi
 
 The right entry has four ascending steps, landing and rail; its door animates to bounded open/closed angles. The right skin/glazing and deck leave a real geometric opening. Cabin/headlights and entry respond to HTML controls and the three ray-picked dashboard switches. Engine geometry is below the passenger floor.
 
-Camera keys **1** exterior / **2** driver / **3** aisle / Escape exterior; drag to orbit outside or look inside. Scroll/pinch zooms outside. Focused inputs retain their normal keys. The cutaway explicitly removes shell/headliner only for inspection. It is not an automatic road camera mode.
+Camera keys **1** exterior / **2** driver / **3** aisle / **4** rear / **5** mirrors / **6** leather detail / Escape exterior; drag to orbit outside or look inside. Scroll/pinch zooms outside. Focused inputs retain their normal keys. The cutaway explicitly removes shell/headliner only for inspection. It is not an automatic road camera mode.
 
 The selected large i8-class envelope is now **14.98 × 2.55 × 4.00 m**, with a Scania **500 hp / 368 kW / 2550 Nm DC13** and **12-speed Opticruise with retarder** reference specification. Axle coordinates, drivetrain placement and chassis mounting remain project packaging assumptions. The triple bench is an original requested module, not a falsely labelled OEM option. Further body curvature, entry sealing, mounting/routing, exact chassis selection, drivetrain/dynamics/audio and live door interlocks remain to be developed.
 
@@ -84,17 +87,33 @@ The selected large i8-class envelope is now **14.98 × 2.55 × 4.00 m**, with a 
 - Approximately **955 mm row pitch**, retaining 22 doubles plus the rear triple. This is a custom long-pitch 47-place study, not the i8's maximum capacity.
 - Raised front-half condenser crown, rising rear window shoulder, rear V trim, original front V fascia, black glazing and a custom two-piece vertically divided front screen. **OEM split-screen fitment has not been established.**
 - `315/80 R22.5` reference geometry: 1075 mm unloaded diameter, 315 mm casing width, 22.5-inch rim diameter and 360 mm modelled drive-dual centres (above the reference's 351 mm minimum). Loaded-radius geometry/deflection and wheel-width approval are not implemented; no inflation pressure is prescribed.
-- Three linked exterior/interior finishes: **Atlantic Pearl / ivory–navy**, **Burgundy Graphite / charcoal–plum**, and **Glacier Cobalt / blue-grey–cobalt**. Choose a finish in the factory catalogue or coach inspector; the factory samples, installed assembly and subsequent shared-yard load use it. Mercedes materials are not modified.
+- Three linked exterior/interior finishes: **Atlantic Pearl / saddle–graphite leather**, **Burgundy Graphite / charcoal–plum leather**, and **Glacier Cobalt / navy–cobalt leather**. Choose a finish in the factory catalogue or coach inspector; the factory samples, installed assembly and subsequent shared-yard load use it. Mercedes materials are not modified.
 - Double modules have **one armrest facing the aisle**, with no arm at the adjoining-seat centre or window edge. The custom rear triple has two end rests, none between places. Irizar lists a central armrest as optional, not universally absent.
 - No exact kerb/GVW or greater mass than Mercedes is asserted. This is a larger/heavier-looking visual design, not a validated Scania dynamics change. Published power/torque anchors are recorded in `tools/scania_profile.js`; its optional interpolation helper is illustrative, not an OEM dyno map. Internal gearbox ratios/code remain unselected.
 
+## Parts-first finishing revision (05)
+
+The production line now has **25 kits**. Three new, independently manufactured/checked/installed kits are `rear_body`, `rear_lighting` and `interior_trim`. The revised mirror pair and double/triple upholstery are manufactured through their existing kits. The full design inspector is a reference preview; it does not populate factory stock or bypass installation dependencies.
+
+- **Rear body kit:** crowned cap, V sculpture, vented engine-service hatch, latches, shaped bumper, plate recess and reflectors. Rear glazing remains a separate glazing item.
+- **Rear LED harness kit:** paired red C-tail signatures, brake segments, upper stop strip, amber indicators, white reverse lamps, top clearance/plate lamps and protected loom. Factory **Bench-test rear lamps** is enabled after manufacture and changes only the reference harness. It does not install anything or count as a physical electrical certification.
+- **Leather:** every palette now uses dark brown, charcoal or navy leather-look upholstery, including driver trim; no white/ivory leather option. A deterministic fine-grain bump texture, lower leather roughness, contrast piping and diamond stitches replace flat pale seat finishes. Grouped frame dimensions, aisle-only double armrests and rear triple end rests are unchanged.
+- **Interior:** upholstered wall bolsters, walnut reveals, stitched rack valances, pleated curtains, individual air nozzles, reading lenses and ceiling coffers. Warm ceiling/coffer/aisle strips and reading lenses follow the cabin-light switch.
+- **Mirrors:** a manufactured pair of larger aerodynamic housings on curved roof-mounted swan-neck arms, with mounting feet, painted spines and separate main/wide-angle convex glass. Glass is static geometry/material, **not a live reflected camera feed**. The projections are custom packaging, not an approved vehicle-width envelope.
+
+The coach inspector provides rear, mirror and leather close-up presets plus rear lamp tests: running, brake, reverse, hazards and off. These tests are inspection states, not live driving telemetry. Hazards blink on the rear circuit only. Turning cabin lights off does not alter rear lamps, and changing exterior paint never recolours red/amber/white safety lenses.
+
+The order revision is **`irizar-factory-v3`**. Earlier 22-kit orders cannot be silently restored as a checked 25-kit build; they are rejected visibly. Mercedes saves and live vehicle behaviour remain unchanged.
+
 ## Storage and isolation
 
-Scania progress uses only **`aura.scania.irizar.factory.v1`** with a vehicle/revision/schema identity and strict quantity/boolean/dependency validation. Invalid saved state is rejected visibly. The order can be exported as local JSON. Storage failures leave session progress available and display an export reminder. Reset affects only this Scania order. Revised geometry uses order revision **`irizar-factory-v2`**; older `v1` geometry/QC evidence is rejected rather than silently reused. The finish preference uses only **`aura.scania.irizar.flavour.v1`**, independently of order state. Storage denial falls back to a session finish with a visible notice.
+Scania progress uses only **`aura.scania.irizar.factory.v1`** with a vehicle/revision/schema identity and strict quantity/boolean/dependency validation. Invalid saved state is rejected visibly. The order can be exported as local JSON. Storage failures leave session progress available and display an export reminder. Reset affects only this Scania order. Revised geometry uses order revision **`irizar-factory-v3`**; older `v1`/`v2` geometry/QC evidence is rejected rather than silently reused. The finish preference uses only **`aura.scania.irizar.flavour.v1`**, independently of order state. Storage denial falls back to a session finish with a visible notice.
 
 Mercedes career, manufacturing evidence and saved lots remain untouched. Retired vehicles/world selectors remain excluded from the live fleet.
 
 ## Validation
+
+Development 05: **25 CI-targeted Node suites, 281 Python tests, both CTest targets, TypeScript and both Chromium smokes passed**. Regressions cover all 25 kits, rear/cabin/mirror artifact visibility before and after manufacture/check/install, stale-order rejection, no-white grain-leather materials in every palette, rear circuit isolation/blinking, curved arms and convex glass. Browser checks exercise the post-manufacture rear-harness bench test without installing it, all 25 kit installations, rear brake/reverse/hazard/off controls, rear/mirror/leather close-ups, mobile camera navigation, persistence, shared yard and Mercedes isolation. An initial mobile-test attempt looked for a deliberately hidden assembly control while in the leather camera; the test now returns to Exterior first, and the full rerun passed.
 
 Development 04: **all 25 CI-targeted Node suites**, **281 Python tests**, both CTest targets, the rebuilt C++ preview and TypeScript check passed. Both Chromium smokes passed again, including all 22 factory kits, actual shared yard, revised geometry, ray-picked switches, mobile layout, three finishes, reload persistence and Mercedes isolation. New Node checks measure the 14.98 m shell / roof height, unchanged module size, increased row pitch, armrest bank orientation, drive-dual spacing, power/torque anchors, palette instance isolation and required cockpit/body features. This is not the complete generated-world Node test set.
 

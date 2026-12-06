@@ -18,12 +18,15 @@ const definitions=[
  ['seat_double','Double-seat module','Upholstery line',22,['deck'],'Shared beam / two pedestals, two cushions/backs, belts, tables, USB and one aisle rest; no centre rest'],
  ['seat_triple','Triple-seat rear bench','Upholstery line',1,['deck'],'Shared three-place frame for rear row; not a 3+2 aisle layout'],
  ['climate','Roof HVAC & air ducts','Systems bench',1,['body_cage','air_electrical'],'Front-half raised roof crown / HVAC, condenser slots and paired ducts'],
- ['lighting','Cabin trim & lighting','Trim line',1,['air_electrical','deck'],'Racks, curtains, reading pods and ceiling / aisle strips'],
+ ['interior_trim','Tailored leather cabin trim','Interior trim cell',1,['deck','body_cage'],'Dark grain-leather wall bolsters, walnut reveals, valances, curtains, air nozzles and coffer panels'],
+ ['lighting','Cabin ambient & reading lights','Trim line',1,['air_electrical','deck'],'Warm ceiling/coffer/aisle strips and individual reading lenses; switchable cabin circuit'],
  ['roof','Roof / headliner','Body shop',1,['body_cage','climate'],'Outer roof and internal ceiling closure'],
- ['body_shell','Body skins & rear closure','Body shop / paint booth',1,['body_cage','luggage'],'Arched skirts, rear panels and louvres; protective coating / three Scania-only exterior/interior palettes'],
- ['glazing','Split screen & saloon glazing','Glazing jig',1,['body_shell'],'Custom vertical split front screen (not verified OEM), dark side/rear panes and front quarter glass'],
+ ['body_shell','Body side skins','Body shop / paint booth',1,['body_cage','luggage'],'Arched skirts and side returns; protective coating / three Scania-only exterior/interior palettes'],
+ ['rear_body','Sculpted rear cap & engine hatch','Rear body cell',1,['body_shell','cooling','exhaust'],'Crowned rear skin, V sculpture, engine ventilation hatch, bumper, plate recess and reflectors'],
+ ['rear_lighting','Rear LED lighting & loom','Lamp / electrical cell',1,['rear_body','air_electrical'],'C-signature tails, stop segments, high stop, amber indicators, reverse/clearance/plate lamps and protected loom; bench test before fitting'],
+ ['glazing','Split screen & saloon glazing','Glazing jig',1,['body_shell','rear_body'],'Custom vertical split front screen (not verified OEM), dark side/rear panes and front quarter glass'],
  ['fascia','Sculpted Irizar V fascia','Fascia cell',1,['body_shell'],'Crowned skin, V sweep, eight projectors, DRL tubes, intake and tow covers'],
- ['mirrors','Mirror pair','Fascia cell',1,['body_shell'],'High-mounted arms and mirror housings'],
+ ['mirrors','Large curved mirror pair','Fascia cell',1,['body_shell'],'Roof mounting feet, swept swan-neck arms, aerodynamic shells and separate main/wide-angle convex glass; static reflection study'],
  ['wipers','Pantograph wiper pair','Glazing jig',1,['glazing'],'Two formed arm/blade studies'],
  ['entry','Entry door, stairs & landing','Entry cell',1,['deck','body_shell'],'Four steps, rail, landing and outward opening front door']
 ];
@@ -34,9 +37,9 @@ function createArtifacts(T,P,S){const donor=S.build(T,P),groups=Object.fromEntri
  const artifacts={};for(const p of parts){const group=groups[p.id];group.name=p.label;group.userData.partId=p.id;const bounds=new T.Box3().setFromObject(group),size=bounds.getSize(new T.Vector3()),centre=bounds.getCenter(new T.Vector3());group.position.sub(centre);let meshes=0,finite=true;group.traverse(o=>{if(o.isMesh){meshes++;for(const value of o.geometry.attributes.position.array)if(!Number.isFinite(value))finite=false;}});artifacts[p.id]={group,size,report:Object.freeze({id:p.id,meshes,finite:finite&&Number.isFinite(size.length())&&size.length()>0,samplePlaces:p.id==='seat_double'?2:p.id==='seat_triple'?3:0})};}
  return {artifacts,donor,dispose:()=>donor.dispose()};}
 function createOrder(saved){let records=Object.fromEntries(parts.map(p=>[p.id,{made:0,checked:false,installed:false}])),lastError='';
- const snapshot=()=>({schema:1,vehicle:'scania_irizar',revision:'irizar-factory-v2',records:JSON.parse(JSON.stringify(records))});
- function restore(value){if(!value||value.schema!==1||value.vehicle!=='scania_irizar'||value.revision!=='irizar-factory-v2'||!value.records||Object.keys(value.records).length!==parts.length)return false;for(const p of parts){const r=value.records[p.id];if(!r||!Number.isInteger(r.made)||r.made<0||r.made>p.quantity||typeof r.checked!=='boolean'||typeof r.installed!=='boolean'||(r.checked&&r.made!==p.quantity)||(r.installed&&!r.checked))return false;}for(const p of parts)if(value.records[p.id].installed&&p.dependencies.some(id=>!value.records[id].installed))return false;records=JSON.parse(JSON.stringify(value.records));return true;}
- if(saved&&!restore(saved))lastError='Saved Scania order rejected: identity, quantities or dependencies do not match. A new local order was opened.';
+ const snapshot=()=>({schema:1,vehicle:'scania_irizar',revision:'irizar-factory-v3',records:JSON.parse(JSON.stringify(records))});
+ function restore(value){if(!value||value.schema!==1||value.vehicle!=='scania_irizar'||value.revision!=='irizar-factory-v3'||!value.records||Object.keys(value.records).length!==parts.length)return false;for(const p of parts){const r=value.records[p.id];if(!r||!Number.isInteger(r.made)||r.made<0||r.made>p.quantity||typeof r.checked!=='boolean'||typeof r.installed!=='boolean'||(r.checked&&r.made!==p.quantity)||(r.installed&&!r.checked))return false;}for(const p of parts)if(value.records[p.id].installed&&p.dependencies.some(id=>!value.records[id].installed))return false;records=JSON.parse(JSON.stringify(value.records));return true;}
+ if(saved&&!restore(saved))lastError='Saved Scania order rejected: revision, kit count, quantities or dependencies do not match this 25-kit finishing build. A new local order was opened.';
  function reject(text){lastError=text;return false;}
  const api={snapshot,restore,error:()=>lastError,
   manufacture(id){const p=byId.get(id);if(!p)return reject('Unknown Scania part');const r=records[id];if(r.made===p.quantity)return reject('Required batch already manufactured');r.made=p.quantity;lastError='';return true;},
@@ -63,7 +66,7 @@ function buildSite(T,P,S){const group=new T.Group();group.name='Scania / Irizar 
  for(const x of [-28,-21,-14]){box('body cage fixture upright',[.09,3.2,.09],[x,2.1,-10],steel);box('fixture roof gauge',[.09,.09,3],[x,3.7,-8.5],steel);}
  label('BODY CAGE / WELD + PROTECT',[-21,4.8,-9],14);
  box('paint booth floor',[16,.08,7],[24,.08,-10],dark);for(const side of [-1,1])box('paint booth side',[16,4.5,.10],[24,2.3,-10+side*3.5],steel);box('paint booth filter wall',[.14,4.5,7],[16,2.3,-10],steel);box('paint booth rear canopy',[3,.12,7],[17.5,4.6,-10],steel);for(let i=0;i<5;i++)box('paint booth filter',[.06,.62,5.4],[16.1,.6+i*.8,-10],floor);label('COATING / PAINT',[24,5.3,-10],12);
- const slots=[];for(const z of [-23,23])for(const x of [-29,-17,-5,7,19,31])slots.push([x,z]);for(const x of [-37,37])for(const z of [-15,-7,1,9,17])slots.push([x,z]);
+ const slots=[];for(const z of [-23,23])for(const x of [-32,-21.5,-11,-.5,10,20.5,31])slots.push([x,z]);for(const x of [-37,37])for(const z of [-17,-10,-3,4,11,18])slots.push([x,z]);
  parts.forEach((part,i)=>{const [x,z]=slots[i],base=box('bench / '+part.label,[5.4,.62,4.5],[x,.31,z],dark);base.material=dark.clone();base.userData.partId=part.id;pickTargets.push(base);const display=new T.Group(),artifact=kit.artifacts[part.id],fit=4/Math.max(artifact.size.x,artifact.size.y,artifact.size.z);display.position.set(x,.7+artifact.size.y*fit/2,z);display.scale.setScalar(fit);display.add(artifact.group);display.userData.partId=part.id;group.add(display);const tag=label(part.label,[x,3.2,z],6);benches.push({id:part.id,base,display,position:[x,0,z],scale:fit,label:tag});});
  // Walkway reaches the south edge of the existing Mercedes plot (z=-61).
  box('inter-site service road',[6,.06,16],[0,.015,41],dark);for(let i=0;i<5;i++)box('pedestrian crossing',[4.5,.015,.5],[0,.06,35+i*1.4],yellow);label('MERCEDES COACH WORKS → / SHARED CAMPUS',[0,2,46],17);
