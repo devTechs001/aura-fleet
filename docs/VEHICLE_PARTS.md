@@ -12,6 +12,25 @@ A [marketplace asset review](research/coach_asset_marketplace_review.md) tracks
 model fit, usage restrictions and the gates for replacing the procedural coach.
 No marketplace asset is integrated yet.
 
+## Tourismo M/3 chassis and finish refinement
+
+The workshop showroom now includes an independently inspectable **M/3
+chassis study**. Its front, drive and trailing stations follow the published
+longitudinal datums; separate front and tag wheel-end groups replace the prior
+mislabelled two-axle rigid-front study. The support rails, suspension links,
+brakes, lateral spacing and materials are generic visual placeholders, not an
+OEM integral chassis or functional mechanism. It is not installed on the
+vehicle and does not simulate tag steering. The accompanying production photo
+is context, not a photograph of this chassis.
+
+Mercedes parts use a restrained procedural clearcoat in the showroom and on the
+drive model's painted surfaces; reflections depend on scene lighting and the
+existing synthetic environment. CSS refines the existing Preact/legacy
+workshop controls and preserves keyboard focus and reduced motion. The
+[research dossier](research/tourismo_m3_layout_and_build.md) distinguishes
+55 standard seats from the published maximum passenger capacity of 59; the
+seat configuration and physics were not changed without a verified layout.
+
 ## Tourismo floor datum sample, third piece (2026-12-04)
 
 A separate short aisle-and-platform sample is available via **Production →

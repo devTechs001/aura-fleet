@@ -203,6 +203,41 @@ width, not a verified wheel track. Treat this and other unsourced mass, inertia,
 tyre and control parameters as simulation assumptions pending vehicle-specific
 data; do not derive engineering sign-off from them.
 
+### M/3 seating and exterior finish review
+
+The [current Mercedes facts table](https://www.mercedes-benz-bus.com/gb/en/models/tourismo-rhd/facts-tourismo-rhd.pdf)
+separately lists **1/55 standard seating** and **59 maximum passenger capacity**
+for the M/3. The [2018 brochure](https://www.buildersbuses.net/public/MB-NTO-2-EN-07_18.pdf)
+also lists 1/55 as standard. Passenger capacity is not a verified 59-seat floor
+plan: neither source specifies the seat count, pitch, door, toilet or luggage
+arrangement for that maximum configuration. Retain the existing 55-seat game
+configuration until that layout and local requirements are confirmed. The
+procedural saloon is not yet a verified 55-seat plan either. The larger 13.935 m
+Tourismo L is a different model, not a reason to stretch the M/3.
+
+[2017 M/3 launch reporting](https://www.busandcoachbuyer.com/tourismo-shows-versatility/)
+describes a more curved front, under-front panelling, shaped mirror arms and a
+rear break-away edge. [Contemporary launch coverage](https://www.keybuses.com/article/daimler-unveils-new-look-tourismo)
+describes a body-colour front mask with optional chrome, while the current
+[manufacturer page](https://www.mercedes-benz-bus.com/gb/en/models/tourismo-rhd.html)
+describes aerodynamic surfaces and swage lines. Photographs are visual cues,
+not dimensioned profiles. RGB colours, clearcoat and procedural reflections in
+the prototype are art-direction choices, not factory paint codes or measured
+optical properties; the sky environment is a synthetic reflection, not a live
+reflection of nearby vehicles or buildings. Headlight outlines, joins,
+curvature and panel gaps still require comparison against licensed orthographic
+M/3 views or measurements.
+
+The separately inspectable M/3 chassis study in the showroom now marks front,
+drive and trailing stations using the published longitudinal datums, with
+separate illustrative wheel-end groups for front/tag and a driven-axle marker.
+The current facts sheet lists an independent front and actively steered,
+independently suspended trailing axle, but our links, air-spring locations,
+track width, brakes and ladder-style support geometry remain placeholders. The
+rear tag does not steer and the chassis study is not fitted to the drivable
+coach. No physical fabrication, suspension kinematics, structural integrity,
+swept path or vehicle handling is validated.
+
 ## 5. Factory workflow: reference, not a claim of real manufacturing
 
 The 2015 Hoşdere visit reports substructure segments and front/rear frames

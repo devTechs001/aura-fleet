@@ -79,3 +79,29 @@ button, .step {
 @media (prefers-reduced-motion: reduce) {
   button, .step { transition: none; }
 }
+
+/* Parts/work-order polish: quiet contrast and readable touch targets. */
+.prod #inspectFrame, .prod #inspectFloor {
+  width: 100%;
+  margin-top: 8px;
+  text-align: left;
+  border-radius: 9px;
+  background: linear-gradient(135deg, #24434a, #162d34);
+}
+.prod #inspectFrame + small, .prod #inspectFloor + small {
+  display: block;
+  margin: 4px 2px 8px;
+  line-height: 1.4;
+  color: var(--af-muted);
+}
+#prodModel { display: block; line-height: 1.5; color: #c3d7d1; }
+#showroomItems button {
+  min-height: 44px;
+  border-radius: 9px;
+  background: linear-gradient(145deg, #203e45, #142d35);
+}
+#showroomItems button:hover { border-color: var(--af-focus); background: #28535d; }
+.inspector img { object-fit: contain; max-height: 240px; background: #101f25; }
+@media (prefers-reduced-motion: reduce) {
+  #showroomItems button, .prod #inspectFrame, .prod #inspectFloor { transition: none; }
+}

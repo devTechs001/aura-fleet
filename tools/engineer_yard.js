@@ -165,7 +165,7 @@
    const spinner=new THREE.Group();
    spinner.position.set(px,0.73,pz);
    try{
-    const mats=partsCatalogue.makeMaterials(THREE,{});
+    const mats=partsCatalogue.makeMaterials(THREE,{clearcoat:true});
     const built=item.build(mats,{L:13.115,W:2.55,H:3.68});
     // The front assembly is built in whole-vehicle coordinates; centre it
     // on its plinth before rotating it, rather than displaying it 6.6 m away.
@@ -174,7 +174,7 @@
     inner.add(built);
     const scales={front_fascia:0.92,door_assembly:0.92,cockpit_deck:1.15,passenger_seat:1.35,
       wheel_tyre:1.35,engine_om470:1.05,headlamp_module:1.7,cooling_system:1.5,
-      interior_lighting:0.17,passenger_screens:0.30};
+      interior_lighting:0.17,passenger_screens:0.30,tourismo_chassis_study:0.17};
     const sc=scales[item.id]||1.0;
     inner.scale.set(sc,sc,sc);
     // Lay long parts along z so they fit the 1.8 m plinth depth.
@@ -236,7 +236,7 @@
    const pad=new THREE.Mesh(new THREE.BoxGeometry(14.4,0.18,5.2),padMat);
    pad.position.set(px,0.02,bz);group.add(pad);
    try{
-    const mats=partsCatalogue.makeMaterials(THREE,{});
+    const mats=partsCatalogue.makeMaterials(THREE,{clearcoat:casing==='mercedes_tourismo'});
     const dims={mercedes_tourismo:{L:13.115,W:2.55,H:3.68},scania_touring:{L:13.7,W:2.55,H:3.8},man_lions_coach:{L:13.901,W:2.55,H:3.87}};
     const coach=partsCatalogue.buildBrandDisplayCoach(THREE,mats,casing,dims[casing]);
     coach.group.position.set(px,0.11,bz);
