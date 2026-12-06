@@ -2,12 +2,12 @@
 // SimLoopBridge on a fixed-timestep sim thread (60 Hz, wall-clock) and
 // serves the Three.js game client:
 //   GET  /        -> tools/web_preview3d.html (3D game)
-//   GET  /2d      -> tools/web_preview.html (top-down fallback)
+//   GET  /2d      -> current 3D client (legacy renderer retired)
 //   GET  /world   -> static world JSON
 //   GET  /state   -> latest snapshot (steer/wheel/doors/brake telemetry)
 //   POST /input   -> {th,br,st} manual drive (autopilot resumes after 4 s)
 //   POST /action  -> {"name":...} cockpit/body/rig/one-shot actions
-//   POST /vehicle -> {"name":"truck"|"coach"|"midibus"|"tractor"}
+//   POST /vehicle -> {"name":"mercedes_tourismo"} (current garage fleet only)
 // Autopilot: pure-pursuit lane following with zone stops.
 #include <arpa/inet.h>
 #include <netinet/in.h>
@@ -242,16 +242,15 @@ struct GameServer {
     bool sourceDraft{false};
     std::string sourceAttribution;
     std::string html3d;
-    std::string html2d;
     std::string threeJs;
     std::string vehicleName{"mercedes_tourismo"};
     double manualTh{0.0}, manualBr{0.0}, manualSt{0.0};
     double brakeHoldTime{0.0};
     bool autopilotEnabled{true};
-    bool smartReverseLatch{false};
     double lastTh{0.0}, lastBr{0.0}, lastSt{0.0};
     // Engine Start/Stop Ignition: 0=OFF, 1=CRANKING, 2=RUNNING, 3=STOPPING
     int engineState{2};
+    bool coachDriverOpening{false}, coachPassengerOpening{false};
     double ignTimer{0.0};
     double flareTimer{0.0};
     double synthRpm{600.0};
@@ -279,32 +278,14 @@ struct GameServer {
         double price;
     };
 
+    // Only manufactured/current garage assemblies belong in the live fleet.
     static constexpr CatalogueItem kRoster[] = {
         {"mercedes_tourismo", "vehicles/mercedes_tourismo.json", 38500.0},
-        {"volvo_9900",        "vehicles/volvo_9900.json",        42500.0},
-        {"man_lions_coach",   "vehicles/man_lions_coach.json",   41000.0},
-        {"marcopolo_dd",      "vehicles/marcopolo_dd.json",      54000.0},
-        {"scania_touring",    "vehicles/scania_touring.json",    40500.0},
-        {"yutong_zk6122",     "vehicles/yutong_zk6122.json",     31500.0},
-        {"speed_coach",       "vehicles/speed_coach.json",       44000.0},
-        {"city_bus",          "vehicles/city_bus.json",          24000.0},
-        {"isuzu_mv123",       "vehicles/isuzu_mv123.json",       26500.0},
-        {"isuzu_frr_shuttle", "vehicles/isuzu_frr_shuttle.json", 21500.0},
-        {"midibus",           "vehicles/journey_midibus.json",   18500.0},
-        {"coach",             "vehicles/coach.json",             36000.0},
-        {"actros",            "vehicles/actros_mp4.json",        39000.0},
-        {"scania",            "vehicles/scania_r730.json",       45000.0},
-        {"man",               "vehicles/man_tgx.json",           33000.0},
-        {"daf",               "vehicles/daf_xf.json",            32000.0},
-        {"renault",           "vehicles/renault_t.json",         29000.0},
-        {"tractor",           "vehicles/sleeper_tractor.json",   27000.0},
-        {"truck",             "vehicles/rigid_truck.json",       28000.0},
-        {"retro",             "vehicles/retro_classic.json",     34000.0},
-        {"crane",             "vehicles/crane_utility.json",     52000.0},
-        {"cruiser",           "vehicles/luxury_cruiser.json",    31000.0},
-        {"mercedes_amg",      "vehicles/mercedes_amg_gt.json",   48000.0},
-        {"isuzu_mux",         "vehicles/isuzu_mux.json",         23500.0},
     };
+    static bool currentVehicle(const std::string& name) {
+        for (const auto& it : kRoster) if (name == it.slug) return true;
+        return false;
+    }
 
     // Fleet catalogue (Phase 8 + Phase 9.4 casings/flavours): base price.
     static double vehiclePrice(const std::string& n) {
@@ -318,7 +299,7 @@ struct GameServer {
         for (const auto& it : kRoster) {
             if (name == it.slug) return it.path;
         }
-        return "vehicles/rigid_truck.json";
+        return nullptr;
     }
 
     std::string catalogueJson() {
@@ -364,33 +345,32 @@ struct GameServer {
     }
 
     void loadVehicle(const std::string& name) {
+        if (!currentVehicle(name)) return;
         std::string err;
         const char* selectedWorld = std::getenv("AURA_WORLD");
         std::string worldPath = "generated/nairobi_cbd_source_draft.json";
-        if (selectedWorld) {
-            const std::string w = selectedWorld;
-            if (w == "nairobi") worldPath = "generated/nairobi_cbd_source_draft.json";
-            else if (w == "legacy") worldPath = "worlds/four_biome_loop.json";
-            else if (w == "kenya_cities" || w == "kenya")
-                worldPath = "worlds/kenya_cities.json";
-            else if (!w.empty() && w.find('/') == std::string::npos)
-                worldPath = "worlds/" + w + ".json";
+        if (selectedWorld && *selectedWorld && std::string(selectedWorld) != "nairobi") {
+            std::fprintf(stderr,"Retired world selection: use Nairobi or AURA_WORLD_FILE with a current source-city build.\n");
+            std::exit(EXIT_FAILURE);
         }
-        // Operator-selected local compiler output; never supplied by a browser.
         const char* file = std::getenv("AURA_WORLD_FILE");
         const bool sourceFileSelected = file && *file;
         if (sourceFileSelected) worldPath = file;
-        // Unreviewed source drafts default to no AI traffic. The operator can
-        // explicitly override the count for controlled engineering tests.
         const bool nairobi = worldPath == "generated/nairobi_cbd_source_draft.json";
-        int trafficCount = (sourceFileSelected || nairobi) ? 0 : 14;
+        // Old agents use unrelated car/truck physics and footprints. Do not
+        // reintroduce them through an environment override or stale config.
+        const int trafficCount = 0;
         if (const char* count = std::getenv("AURA_TRAFFIC_COUNT")) {
-            char* end=nullptr;
-            const long parsed=std::strtol(count,&end,10);
-            if (!end || end==count || *end || parsed<0 || parsed>32) {
-                std::fprintf(stderr,"AURA_TRAFFIC_COUNT must be an integer 0..32\n"); return;
+            if (std::string(count) != "0") {
+                std::fprintf(stderr,"Legacy traffic is retired; AURA_TRAFFIC_COUNT must be 0.\n");
+                std::exit(EXIT_FAILURE);
             }
-            trafficCount=static_cast<int>(parsed);
+        }
+        const auto currentSource=nlohmann::json::parse(readFileOr(rt::paths::resolveData(worldPath).string(),"{}"),nullptr,false);
+        if (!currentSource.is_object() || !currentSource.contains("geo") || !currentSource["geo"].is_object() ||
+            !currentSource["geo"].contains("source") || !currentSource["geo"]["source"].is_object()) {
+            std::fprintf(stderr,"Current city requires a georeferenced source-city build, not a legacy environment.\n");
+            std::exit(EXIT_FAILURE);
         }
         if (!bridge.loadWorld(
                 rt::paths::resolveData(worldPath),
@@ -412,11 +392,12 @@ struct GameServer {
         if (sourceDraft) autopilotEnabled=false;
         vehicleName = name;
         bridge.setCockpitTargets(-1.0, -1.0, -1.0, -1.0, -1, false, false,
-                                 true); // release the parking brake
+                                 false); // retain the applied parking brake at spawn
+        bridge.setGearMode(0); // explicit N at spawn, no implicit direction
         ap.laneCacheFor = -999;
-        smartReverseLatch = false;
         manualTh = manualBr = manualSt = 0.0;
         brakeHoldTime = 0.0;
+        coachDriverOpening = coachPassengerOpening = false;
         engineState = 2; // RUNNING
         ignTimer = 0.0;
         flareTimer = 0.0;
@@ -440,12 +421,9 @@ struct GameServer {
     }
 
     void load() {
-        // Starter-unlock a rich selection of buses/trucks/cars alongside Career
+        // Seed only the current manufactured garage vehicle.
         bridge.careerCredit(65000.0, "Fleet seed capital");
         (void)bridge.careerBuyVehicle("mercedes_tourismo", 0.0);
-        (void)bridge.careerBuyVehicle("volvo_9900", 0.0);
-        (void)bridge.careerBuyVehicle("marcopolo_dd", 0.0);
-        (void)bridge.careerBuyVehicle("isuzu_frr_shuttle", 0.0);
         loadVehicle(vehicleName);
         wc.zoneMid.clear();
         for (int z = 0; z < bridge.zoneCount(); ++z) {
@@ -529,7 +507,7 @@ struct GameServer {
             }
         }
         bool holdAutopilotForBoarding = false;
-        const bool boardingLeft = bridge.leftHandTraffic();
+        const bool boardingLeft = false; // fixed right-side passenger entry on current LHD coach
         const auto boardingDoor = [&]() {
             return boardingLeft ? bridge.cockpit().doorLeft : bridge.cockpit().doorRight;
         };
@@ -607,57 +585,14 @@ struct GameServer {
         // --- 3. Progressive Analog Controls / Autopilot ---
         double th = 0.0, brk = 0.0, steer = 0.0;
         if (!autopilotEnabled) {
-            const double u = bridge.playerSpeed();
-            const int gm = bridge.gearMode();
-            // Progressive dual-stage service brake: gentle chauffeur tip-in on
-            // short taps, building smoothly to full pneumatic pressure on hold.
-            if (manualBr > 0.05) {
-                brakeHoldTime = std::min(1.4, brakeHoldTime + dt);
-            } else {
-                brakeHoldTime = std::max(0.0, brakeHoldTime - 3.5 * dt);
-            }
-            const double shapedTh =
-                manualTh > 0.001 ? std::pow(manualTh, 1.25) : 0.0;
-            const double progressiveBr =
-                manualBr *
-                std::clamp(0.38 + 0.62 * (brakeHoldTime / 0.55), 0.38, 1.0);
-            // Smooth cubic-blended steering for steady highway center feel
-            const double uRatio = std::clamp(std::fabs(u) / 28.0, 0.0, 1.0);
-            const double shapedSt =
-                (0.68 * manualSt + 0.32 * manualSt * manualSt * manualSt) *
-                (1.0 - 0.28 * uRatio);
-            th = shapedTh;
-            brk = progressiveBr;
-            steer = shapedSt;
-            // Smart Reverse in Auto Drive / Reverse:
-            if (gm == 1 || smartReverseLatch) {
-                if (!smartReverseLatch) {
-                    if (manualBr > 0.25 && manualTh < 0.05 && u < 0.28 &&
-                        brakeHoldTime > 0.35) {
-                        smartReverseLatch = true;
-                        bridge.setGearMode(-1);
-                    }
-                }
-                if (smartReverseLatch) {
-                    if (manualTh > 0.15) {
-                        if (u < -0.35) {
-                            th = 0.0;
-                            brk = shapedTh;
-                        } else {
-                            smartReverseLatch = false;
-                            bridge.setGearMode(1);
-                            th = shapedTh;
-                            brk = 0.0;
-                        }
-                    } else if (manualBr > 0.05) {
-                        th = std::pow(manualBr, 1.2);
-                        brk = 0.0;
-                    } else {
-                        th = 0.0;
-                        brk = 0.0;
-                    }
-                }
-            }
+            // A single authoritative actuator in the bridge owns response.
+            // Browser and server transmit demand, not cascaded pedal ramps.
+            th = std::clamp(manualTh, 0.0, 1.0);
+            brk = std::clamp(manualBr, 0.0, 1.0);
+            steer = std::clamp(manualSt, -1.0, 1.0);
+            // Brake is always brake. Reverse is an explicit selector action;
+            // holding S at a stop must never turn braking into reverse throttle.
+            if (brk > 0.08) th = 0.0;
         } else {
             if (engineState == 0) {
                 engineState = 1;
@@ -1062,6 +997,7 @@ struct GameServer {
           << ",\"slipR\":" << bridge.playerSlipRatio(1)
           << ",\"wheelR\":" << bridge.playerWheelRadiusM()
           << ",\"wb\":" << bridge.playerWheelbaseM()
+          << ",\"cgFront\":" << bridge.playerCgToFrontAxleM()
           << ",\"hcg\":" << bridge.playerCgHeightM()
           << ",\"jolt\":" << bridge.potholeJolt()
           << ",\"elevation\":" << bridge.playerElevation()
@@ -1098,8 +1034,9 @@ struct GameServer {
           << bridge.bayCondition(1) << "," << bridge.bayCondition(2) << ","
           << bridge.bayCondition(3) << "," << bridge.bayCondition(4) << ","
           << bridge.bayCondition(5) << "]"
-          << "},\"input\":{\"th\":" << lastTh << ",\"br\":" << lastBr
-          << ",\"st\":" << lastSt << "},\"doors\":{\"dl\":" << c.doorLeft
+          << "},\"demand\":{\"th\":" << lastTh << ",\"br\":" << lastBr << ",\"st\":" << lastSt
+          << "},\"input\":{\"th\":" << bridge.smoothedThrottle() << ",\"br\":" << bridge.smoothedBrake()
+          << ",\"st\":" << bridge.smoothedSteer() << "},\"doors\":{\"dl\":" << c.doorLeft
           << ",\"dr\":" << c.doorRight << ",\"wl\":" << c.windowLeft
           << ",\"wr\":" << c.windowRight << "},\"class\":\""
           << jsonEscape(bridge.playerClass()) << "\",\"liv\":{\"i\":"
@@ -1581,7 +1518,7 @@ void handle(int fd, const std::string& req) {
         payload = readFileOr("docs/WORLD_PIPELINE.md", "Pipeline guide missing");
         type = "text/plain; charset=utf-8";
     } else if (route.rfind("/2d", 0) == 0) {
-        payload = g.html2d;
+        payload = readFileOr("tools/web_preview3d.html", g.html3d);
         type = "text/html; charset=utf-8";
     } else if (route == "/terrain-lab" || route == "/terrain-lab/") {
         payload = readFileOr("tools/terrain_lab.html", "");
@@ -1737,6 +1674,15 @@ void handle(int fd, const std::string& req) {
     } else if (route == "/bulk-parts-research") {
         payload = readFileOr("docs/research/bulk_vehicle_parts_and_seating.md", "Research unavailable");
         type = "text/plain; charset=utf-8";
+    } else if (route == "/coach-drive.js") {
+        payload = readFileOr("tools/coach_drive.js", "");
+        type = "application/javascript";
+    } else if (route == "/coach-systems.js") {
+        payload = readFileOr("tools/coach_systems.js", "");
+        type = "application/javascript";
+    } else if (route == "/coach-media.js") {
+        payload = readFileOr("tools/coach_media.js", "");
+        type = "application/javascript";
     } else if (route == "/engineer-yard.js") {
         payload = readFileOr("tools/engineer_yard.js", "");
         type = "application/javascript";
@@ -1775,9 +1721,6 @@ void handle(int fd, const std::string& req) {
         type = "text/plain; charset=utf-8";
     } else if (route == "/source-building-mesh.js") {
         payload = readFileOr("tools/source_building_mesh.js", "");
-        type = "application/javascript";
-    } else if (route.rfind("/dsp-worklet.js", 0) == 0) {
-        payload = readFileOr("tools/dsp_worklet.js", "");
         type = "application/javascript";
     } else if (route.rfind("/three.js", 0) == 0) {
         payload = g.threeJs;
@@ -1835,6 +1778,9 @@ void handle(int fd, const std::string& req) {
         jNum("th", g.manualTh);
         jNum("br", g.manualBr);
         jNum("st", g.manualSt);
+        g.manualTh = std::isfinite(g.manualTh) ? std::clamp(g.manualTh, 0.0, 1.0) : 0.0;
+        g.manualBr = std::isfinite(g.manualBr) ? std::clamp(g.manualBr, 0.0, 1.0) : 0.0;
+        g.manualSt = std::isfinite(g.manualSt) ? std::clamp(g.manualSt, -1.0, 1.0) : 0.0;
         g.autopilotEnabled = false;
         payload = "{\"ok\":true}";
     } else if (route.rfind("/vehicle", 0) == 0) {
@@ -1842,7 +1788,9 @@ void handle(int fd, const std::string& req) {
         const std::string name = jStr("name");
         if (!name.empty()) {
             std::lock_guard<std::mutex> lock(g.mtx);
-            if (!preview && !g.bridge.careerOwnsVehicle(name)) {
+            if (!GameServer::currentVehicle(name)) {
+                payload = "{\"ok\":false,\"err\":\"retired or unknown vehicle; select a current garage assembly\"}";
+            } else if (!preview && !g.bridge.careerOwnsVehicle(name)) {
                 payload = "{\"ok\":false,\"err\":\"not owned\"}";
             } else {
                 g.loadVehicle(name);
@@ -1919,10 +1867,36 @@ void handle(int fd, const std::string& req) {
         }
         payload = buf;
     } else if (route.rfind("/action", 0) == 0) {
-        const std::string name = jStr("name");
+        std::string name = jStr("name");
         {
             std::lock_guard<std::mutex> lock(g.mtx);
             SimLoopBridge& br = g.bridge;
+            // The Nairobi coach uses a single kerbside middle entry and an
+            // independent driver door. Latch targets, not only animated door
+            // fractions, inhibit gear/park release immediately on the request.
+            if (g.vehicleName == "mercedes_tourismo") {
+                const bool left = false; // current LHD driver door is always the left door
+                const auto& c = br.cockpit();
+                const bool driverOpen = g.coachDriverOpening || (left ? c.doorRight : c.doorLeft) > 0.01;
+                const bool entryOpen = g.coachPassengerOpening || (left ? c.doorLeft : c.doorRight) > 0.01;
+                auto deny = [&]() { name.clear(); payload = "{\"ok\":false,\"err\":\"Stop, select N and apply park for driver access; close both doors before driving\"}"; };
+                if ((name == "handbrake" && c.handbrake) || name == "gear_d" || name == "gear_r" || name == "gear_up" || name == "gear_down" || name == "autopilot") {
+                    if (driverOpen || entryOpen) deny();
+                }
+                if (name == "door_l" || name == "door_r") {
+                    const bool driver = (name == "door_r") == left;
+                    bool& target = driver ? g.coachDriverOpening : g.coachPassengerOpening;
+                    const bool opening = !target;
+                    if (opening && (std::fabs(br.playerSpeed()) > 0.10 ||
+                        (driver ? (!c.handbrake || br.gearMode() != 0) : (!c.handbrake && g.manualBr < 0.25)))) deny();
+                    else {
+                        target = opening;
+                        const double value = opening ? 1.0 : 0.0;
+                        br.setCockpitTargets(name == "door_l" ? value : -1, name == "door_r" ? value : -1, -1, -1, -1, false, false, false);
+                        name.clear();
+                    }
+                }
+            }
             if (name == "handbrake")
                 br.setCockpitTargets(-1, -1, -1, -1, -1, false, false, true);
             if (name == "lights")
@@ -1964,8 +1938,7 @@ void handle(int fd, const std::string& req) {
             if (name == "autopilot") {
                 g.autopilotEnabled = !g.autopilotEnabled;
                 if (g.autopilotEnabled) {
-                    g.smartReverseLatch = false;
-                    br.setGearMode(1);
+                        br.setGearMode(1);
                     if (br.cockpit().handbrake)
                         br.setCockpitTargets(-1, -1, -1, -1, -1, false, false,
                                              true);
@@ -1973,28 +1946,28 @@ void handle(int fd, const std::string& req) {
                     g.manualTh = g.manualBr = g.manualSt = 0.0;
                 }
             }
+            if ((name == "gear_r" && br.playerSpeed() > 0.10) ||
+                (name == "gear_d" && br.playerSpeed() < -0.10)) {
+                name.clear();payload="{\"ok\":false,\"err\":\"Stop before changing travel direction\"}";
+            }
             if (name == "gear_r") {
                 g.autopilotEnabled = false;
-                g.smartReverseLatch = false;
                 br.setGearMode(-1);
             }
             if (name == "gear_n") {
                 g.autopilotEnabled = false;
-                g.smartReverseLatch = false;
                 br.setGearMode(0);
             }
             if (name == "gear_d") {
-                g.smartReverseLatch = false;
+                g.autopilotEnabled = false;
                 br.setGearMode(1);
             }
             if (name == "gear_up") {
                 g.autopilotEnabled = false;
-                g.smartReverseLatch = false;
                 br.shiftManualGear(1);
             }
             if (name == "gear_down") {
                 g.autopilotEnabled = false;
-                g.smartReverseLatch = false;
                 br.shiftManualGear(-1);
             }
             if (name == "retarder") {
@@ -2028,15 +2001,10 @@ void handle(int fd, const std::string& req) {
                 }
             }
             if (name == "horn_style") {
-                double idx = -99.0;
-                if (jNum("i", idx)) {
-                    g.hornStyleOverride = std::clamp(static_cast<int>(idx), -1, 5);
-                } else {
-                    g.hornStyleOverride = (g.hornStyleOverride + 2) % 7 - 1;
-                }
+                g.hornStyleOverride = -1; // only the current garage horn exists
             }
         }
-        payload = "{\"ok\":true}";
+        if (payload.empty()) payload = "{\"ok\":true}";
     } else if (route.rfind("/env", 0) == 0) {
         std::lock_guard<std::mutex> lock(g.mtx);
         const std::string climate = jStr("climate");
@@ -2104,9 +2072,7 @@ int main() {
     g.html3d = readFileOr("tools/web_preview3d.html",
                           "<html><body>tools/web_preview3d.html missing"
                           "</body></html>");
-    g.html2d = readFileOr("tools/web_preview.html",
-                          "<html><body>tools/web_preview.html missing"
-                          "</body></html>");
+
     g.threeJs = readFileOr("tools/web/three.min.js", "");
     if (g.threeJs.empty())
         std::fprintf(stderr, "WARNING: tools/web/three.min.js missing\n");

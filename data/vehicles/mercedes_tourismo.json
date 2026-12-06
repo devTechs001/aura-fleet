@@ -1,7 +1,7 @@
 {
-  "name": "Mercedes-Benz Tourismo 16 RHD",
+  "name": "AURA Obsidian · left-hand-drive coach",
   "class": "coach",
-  "description": "Mercedes-Benz Tourismo M/3 16 RHD 6x2 high-deck coach: rear longitudinal OM 470 LA 10.7L Inline-6 (335 kW @1600 / 2200 Nm @1100 rpm), GO 250-8 PowerShift 8-speed, integral spaceframe, ECAS air suspension, ZF independent front axle; 13.115 x 2.55 x 3.68 m, wheelbase 6.09 m front-drive + 1.35 m tag, turning circle 21.43 m, GVW 24,750 kg (front 7.5 / drive 12.6 / tag 5.75 t), 55 seats, 295/80 R 22.5.",
+  "description": "Custom left-hand-drive garage coach: 55 passengers plus driver, eight tyres with dual drive wheels, independent left driver access and right middle passenger entry. Tourismo-based 13.115 x 2.55 x 3.68 m geometry, OM470 10.7 L I6 and GO 250-8-derived powertrain. The driver installation is fixed across garage and city, independent of road traffic side.",
   "audio": {
     "cylinders": 6,
     "turbo": true,
@@ -145,20 +145,20 @@
   },
   "body": {
     "paint": {
-      "name": "Tourismo Diamond Silver",
+      "name": "AURA Obsidian",
       "rgb": [
-        226,
-        232,
-        240
+        52,
+        59,
+        67
       ],
       "metallic": 0.45,
-      "roughness": 0.28
+      "roughness": 0.18
     },
     "rig": {
       "casing": "mercedes_tourismo",
       "axleLayout": "6x2",
-      "cabinFlavour": "continental_teal",
-      "dashFlavour": "coach_glass_cockpit",
+      "cabinFlavour": "obsidian_cognac",
+      "dashFlavour": "assembled_coach_live",
       "shell": {
         "length": 13.115,
         "width": 2.55,
@@ -377,90 +377,36 @@
       ],
       "chassisType": "integral_spaceframe",
       "suspensionType": "full_air_ecass",
-      "hornStyle": "mercedes_dual_disc",
-      "engineVoice": "om470_i6",
-      "brakeVoice": "knorr_ebs_aquatarder"
+      "hornStyle": "coach_dual_air",
+      "engineVoice": "garage_om470",
+      "brakeVoice": "garage_air_disc"
     },
     "liveries": [
       {
-        "name": "Diamond Silver",
+        "name": "AURA Obsidian",
         "rgb": [
-          228,
-          234,
-          242
+          52,
+          59,
+          67
         ],
         "accent": [
-          16,
-          112,
-          168
+          186,
+          148,
+          92
         ],
         "pattern": "solid",
-        "cabinFlavour": "continental_teal",
-        "plate": "S-MB 1600",
-        "company": "",
-        "priceEur": 0
-      },
-      {
-        "name": "Alpine Sapphire",
-        "rgb": [
-          20,
-          74,
-          148
-        ],
-        "accent": [
-          235,
-          240,
-          248
-        ],
-        "pattern": "v_spear",
-        "cabinFlavour": "executive_blue",
-        "plate": "M-TR 4700",
-        "company": "EUROLINE STAR",
-        "priceEur": 1400
-      },
-      {
-        "name": "Bordeaux Night",
-        "rgb": [
-          128,
-          22,
-          42
-        ],
-        "accent": [
-          218,
-          182,
-          98
-        ],
-        "pattern": "crimson_night",
-        "cabinFlavour": "crimson_lounge",
-        "plate": "B-VIP 900",
-        "company": "GRAND CONTINENTAL",
-        "priceEur": 2200
-      },
-      {
-        "name": "Viper Green Study",
-        "rgb": [
-          120,
-          153,
-          32
-        ],
-        "accent": [
-          30,
-          34,
-          35
-        ],
-        "pattern": "solid",
-        "cabinFlavour": "continental_teal",
-        "plate": "S-MB 1600",
-        "company": "",
+        "cabinFlavour": "obsidian_cognac",
+        "plate": "AURA 055",
+        "company": "AURA OBSIDIAN",
         "priceEur": 0
       }
     ]
   },
   "controls": {
-    "throttleRateUp": 2.2,
-    "throttleRateDown": 4.0,
-    "brakeRateUp": 3.6,
-    "brakeRateDown": 5.5,
+    "throttleRateUp": 8.0,
+    "throttleRateDown": 16.0,
+    "brakeRateUp": 12.0,
+    "brakeRateDown": 20.0,
     "brakeLightOn": 0.08,
     "hardBrake": 0.5
   }

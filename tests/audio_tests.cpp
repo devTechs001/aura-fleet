@@ -157,3 +157,36 @@ AURA_TEST(flavour_parses_from_vehicle_json) {
     EXPECT_TRUE(def.params.audio.turbo);
     EXPECT_NEAR(def.params.audio.exhaustNote, 0.9, 1e-9);
 }
+
+
+AURA_TEST(engine_audio_load_is_gear_invariant_and_not_overrun) {
+    const auto p = sim::defaultRigidTruck();
+    auto st = sim::makeVehicleState(p);
+    double peak = 0.0;
+    for (const auto& knot : p.drivetrain.torqueCurve) peak = std::max(peak, knot.second);
+    for (int gear : {1, 3, 6}) {
+        st.drivetrain.gear = gear;
+        st.drivetrain.wheelTorque = 0.35 * peak * p.drivetrain.gearRatios[gear - 1] * p.drivetrain.finalDrive * p.drivetrain.efficiency;
+        EXPECT_NEAR(world::computeAudioMix(st, {}, p).engine.load, 0.35, 1e-8);
+        st.drivetrain.wheelTorque = -st.drivetrain.wheelTorque;
+        EXPECT_NEAR(world::computeAudioMix(st, {}, p).engine.load, 0.0, 1e-9);
+    }
+    st.drivetrain.gear = -1;
+    st.drivetrain.wheelTorque = -0.4 * peak * p.drivetrain.reverseRatio * p.drivetrain.finalDrive * p.drivetrain.efficiency;
+    EXPECT_NEAR(world::computeAudioMix(st, {}, p).engine.load, 0.4, 1e-8);
+    st.u = 10.0;st.omega[1] = 20.0;st.drivetrain.gear = 0;
+    EXPECT_NEAR(world::computeAudioMix(st, {}, p).engine.load, 0.0, 1e-9);
+    EXPECT_NEAR(world::computeAudioMix(st, {}, p).gearWhineGain, 0.0, 1e-9);
+    st.drivetrain.gear = 2;st.drivetrain.shifting = true;
+    EXPECT_NEAR(world::computeAudioMix(st, {}, p).gearWhineGain, 0.0, 1e-9);
+}
+
+AURA_TEST(reverse_audio_only_squeals_while_slowing_and_has_wind) {
+    const auto p = sim::defaultRigidTruck();auto st = sim::makeVehicleState(p);
+    world::CockpitState cockpit;cockpit.windowLeft = 1.0;
+    st.u = -12.0;st.ax = -4.0;
+    EXPECT_NEAR(world::computeAudioMix(st, cockpit, p).brakeGain, 0.0, 1e-9);
+    st.ax = 4.0;
+    EXPECT_TRUE(world::computeAudioMix(st, cockpit, p).brakeGain > 0.0);
+    EXPECT_TRUE(world::computeAudioMix(st, cockpit, p).windGain > 0.0);
+}

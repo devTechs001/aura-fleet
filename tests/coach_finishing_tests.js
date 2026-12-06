@@ -23,7 +23,7 @@ for(const id of ['screens','cabinLights']){tap(id);assert.equal(e.getState()[id]
 const climate=id=>types.touchResponsiveKey.find(o=>o.userData.control===id);
 e.interact(climate('temperatureUp'));assert.equal(e.getState().temperature,23);e.interact(climate('temperatureDown'));assert.equal(e.getState().temperature,22);e.interact(climate('fanSpeed'));assert.equal(e.getState().fanSpeed,3);e.interact(climate('stepLights'));assert.equal(e.getState().stepLights,false);
 const under=f.records.get('underbody').live;e.set('bellyOpen',true);e.update(1/60);assert.equal(under.guards.visible,false);e.set('bellyOpen',false);e.update(1/60);assert.equal(under.guards.visible,true);
-e.set('headlights',true);e.set('serviceBrake',true);e.set('gear','R');e.update(1/60);const rear=f.records.get('rear_lamps').live;
+e.set('headlights',true);e.set('serviceBrake',true);e.set('engine',true);e.set('doors',false);run(2);e.set('gear','R');e.update(1/60);const rear=f.records.get('rear_lamps').live;
 assert.ok(rear.tails.every(m=>m.material.emissiveIntensity>1));assert.ok(rear.brakes.every(m=>m.material.emissiveIntensity===3));assert.ok(rear.reverse.every(m=>m.material.emissiveIntensity===2.5));
 e.set('wipers',true);run(0.35);const [a,b]=e.wipe.mechanisms;assert.ok(a.arms[0].rotation.x>0&&b.arms[0].rotation.x<0,'mirrored inward sweeps');assert.ok(a.root.position.z+a.carrier.position.z<0&&b.root.position.z+b.carrier.position.z>0,'blades never cross the centre mullion');
 assert.ok(e.handles.pulleys.every(p=>e.engine.getObjectById(p.id)),'replacement engine pulleys rebound');

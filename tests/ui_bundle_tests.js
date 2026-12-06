@@ -78,7 +78,7 @@ assert.ok(drive.includes('paxBridge.setPax('),'passenger content pushed as typed
 assert.ok(drive.includes('window._hudPax = window.AuraUIPreact.mountHudPassenger'),'passenger bridge registered at boot');
 assert.ok(drive.includes("$('paxBar').addEventListener('click'"),'paxBar click (door action) stays legacy via bubbling');
 assert.ok(drive.includes("else if (paxBarEl) {\n    const isBus = state.class"),'legacy direct-write path retained as fallback');
-assert.ok(drive.includes("paxState = `STOPPED — [${state.trafficSide === 'left' ? 'Q' : 'E'}] DOORS`"),'doors-prompt state preserved in the typed path');
+assert.ok(drive.includes("paxState = `STOPPED — [E] DOORS`"),'doors-prompt state preserved in the typed path');
 assert.ok(fs.existsSync(path.join(root,'tools','ui','src','pax.tsx')),'pax TSX source');
 assert.ok(bundle.includes('mountHudPassenger'),'bundle exports mountHudPassenger');
 // Phase A exposure fix: city materials get a capped envMapIntensity (0.18)

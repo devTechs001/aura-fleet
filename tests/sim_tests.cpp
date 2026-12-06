@@ -389,3 +389,24 @@ AURA_TEST(coach_preset_is_drivable) {
     EXPECT_TRUE(r.st.thermal[0].blown == false);
     EXPECT_TRUE(r.st.thermal[1].blown == false);
 }
+
+
+AURA_TEST(neutral_free_rev_is_bounded_time_independent_and_has_no_torque_path) {
+    sim::DrivetrainParams p;
+    double reference = 0.0;
+    for (const double dt : {1.0/30.0, 1.0/60.0, 1.0/240.0}) {
+        sim::DrivetrainState st;st.gear=0;st.rpm=p.idleRpm;st.shifting=true;
+        for (int i=0;i<static_cast<int>(2.0/dt);++i) {
+            sim::stepDrivetrain(p,st,40.0,40.0,0.8,0.0,false,dt);
+            EXPECT_TRUE(st.rpm>=p.idleRpm && st.rpm<=p.maxRpm);
+            EXPECT_NEAR(st.wheelTorque,0.0,1e-12);
+        }
+        EXPECT_TRUE(st.rpm>p.idleRpm+900.0);
+        EXPECT_FALSE(st.shifting);
+        if (reference==0.0) reference=st.rpm;
+        EXPECT_NEAR(st.rpm,reference,1e-6);
+        for (int i=0;i<static_cast<int>(5.0/dt);++i)
+            sim::stepDrivetrain(p,st,0.0,0.0,0.0,0.0,false,dt);
+        EXPECT_NEAR(st.rpm,p.idleRpm,0.03);
+    }
+}

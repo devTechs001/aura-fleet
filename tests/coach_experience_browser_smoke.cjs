@@ -19,13 +19,16 @@ const base=process.env.AURA_ENV_URL||'http://127.0.0.1:8080';
   await page.locator('[data-coach-control="wipers"]').check();const phase=await page.evaluate(()=>_engineerYard.experience.parts.nose.wipers[0].rotation.x);await page.waitForFunction(phase=>_engineerYard.experience.parts.nose.wipers[0].rotation.x!==phase,phase,{timeout:30000});
   await page.locator('[data-coach-control="headlights"]').check();await page.locator('[data-coach-control="hazards"]').check();await page.locator('[data-coach-control="engine"]').check();
   await page.locator('[data-coach-view="driver"]').click();assert.equal(await page.evaluate(()=>_engineerYard.camera.fov),62);assert.equal(await page.evaluate(()=>_engineerYard.experience.driverSeat.visible),false);await snap('driver');
-  await page.locator('#coachSteering').fill('70');await page.locator('#coachSteering').dispatchEvent('input');await page.waitForFunction(()=>_engineerYard.experience.cockpit.wheel.rotation.x>0.7);
+  await page.locator('#coachSteering').fill('70');await page.locator('#coachSteering').dispatchEvent('input');await page.waitForFunction(()=>_engineerYard.experience.cockpit.spin.rotation.z>0.7);
   // Rich deck controls share state across touch pads, physical switches and 3D hits.
   await page.locator('[data-coach-view="deck"]').click();
   await page.locator('[data-coach-control="drawers"]').check();
+  await page.locator('[data-coach-control="doors"]').uncheck();
+  await page.locator('[data-coach-control="serviceBrake"]').check();
   await page.locator('[data-coach-control="parkingBrake"]').uncheck();
   await page.locator('#coachGear').selectOption('R');
-  await page.waitForFunction(()=>_engineerYard.experience.driverDeck.drawers.every(o=>o.position.x>0.39),null,{timeout:30000});
+  assert.equal(await page.locator('#coachGear').inputValue(),'R',await page.evaluate(()=>JSON.stringify(_engineerYard.experience.getState())+' / '+_engineerYard.experience.getControlMessage()));
+  await page.waitForFunction(()=>_engineerYard.experience.driverDeck.drawers.every(o=>o.position.x>0.39)&&_engineerYard.experience.gearbox.userData.selectedGear==='R',null,{timeout:30000});
   assert.equal(await page.evaluate(()=>_engineerYard.experience.gearbox.userData.selectedGear),'R');
   await snap('deck');
   await page.locator('#coachControlMode').selectOption('physical');assert.equal(await page.locator('#coachTouchpad').isVisible(),false);

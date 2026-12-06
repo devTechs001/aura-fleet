@@ -128,6 +128,7 @@ public:
     double playerLateralVel() const { return player_.v; }
     double playerMassKg() const { return playerParams_.mass; }
     double playerCgHeightM() const { return playerParams_.hcg; }
+    double playerCgToFrontAxleM() const { return playerParams_.a; }
     double playerWheelRadiusM() const { return playerParams_.wheelRadius; }
     double playerWheelbaseM() const { return playerParams_.a + playerParams_.b; }
     double potholeJolt() const { return potholeJolt_; }

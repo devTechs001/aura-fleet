@@ -33,6 +33,16 @@ jobs:
           node tests/coach_continuity_tests.js
           node tests/coach_exterior_fit_tests.js
           node tests/coach_driver_lounge_tests.js
+          node tests/coach_driver_systems_tests.js
+          node tests/coach_driver_door_tests.js
+          node tests/coach_showcase_tests.js
+          node tests/coach_city_tests.js
+          node tests/current_fleet_tests.js
+          node tests/coach_handling_tests.js
+          node tests/coach_cabin_controls_tests.js
+          node tests/coach_motion_tests.js
+          node tests/drive_worklet_tests.js
+          node tests/preview_input_tests.js
 
       - name: Configure
         run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release

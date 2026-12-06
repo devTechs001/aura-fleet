@@ -222,7 +222,7 @@ AURA_TEST(all_14_vehicle_casings_cabins_and_dashboards_load_cleanly) {
     };
     static const Expected kAll[] = {
         {"vehicles/coach.json", "coach", "touring_coach", "6x2", "continental_teal", "coach_glass_cockpit", "rear", 53},
-        {"vehicles/mercedes_tourismo.json", "coach", "mercedes_tourismo", "6x2", "continental_teal", "coach_glass_cockpit", "rear", 55},
+        {"vehicles/mercedes_tourismo.json", "coach", "mercedes_tourismo", "6x2", "obsidian_cognac", "assembled_coach_live", "rear", 55},
         {"vehicles/scania_touring.json", "coach", "scania_touring", "6x2", "executive_blue", "coach_glass_cockpit", "rear", 59},
         {"vehicles/speed_coach.json", "coach", "stealth_coach", "6x2", "vip_onyx", "coach_glass_cockpit", "rear", 48},
         {"vehicles/city_bus.json", "bus", "city_transit", "4x2", "urban_transit", "coach_glass_cockpit", "rear", 39},
@@ -298,4 +298,112 @@ AURA_TEST(bridge_forward_and_reverse_wheel_roll_and_gear_modes) {
     EXPECT_TRUE(br.dashboard().gear == -1);
     EXPECT_TRUE(br.playerSpeed() < -1.0);
     EXPECT_TRUE(br.playerRollOmega() < -2.0);
+}
+
+
+AURA_TEST(bridge_neutral_free_rev_with_park_holds_and_door_interlocks) {
+    engine::SimLoopBridge br;
+    std::string err;
+    EXPECT_TRUE(br.loadWorld(
+        rt::paths::resolveData("worlds/four_biome_loop.json"),
+        rt::paths::resolveData("vehicles/mercedes_tourismo.json"), 0, true, err));
+    br.setGearMode(0);
+    br.setPlayerInputsRaw(0.8, 0.0, 0.0);
+    for (int f=0;f<180;++f) br.stepFrame(1.0/60.0);
+    EXPECT_TRUE(br.dashboard().handbrakeOn);
+    EXPECT_TRUE(br.playerTrueRpm()>1500.0);
+    EXPECT_TRUE(br.playerTrueRpm()<=br.playerMaxRpm());
+    EXPECT_NEAR(br.playerWheelTorque(),0.0,1e-9);
+    EXPECT_NEAR(br.playerSpeed(),0.0,0.01);
+    br.setCockpitTargets(1, -1, -1, -1, -1, false, false, false);
+    for (int f=0;f<240;++f) br.stepFrame(1.0/60.0);
+    EXPECT_NEAR(br.playerTrueRpm(),br.playerIdleRpm(),2.0);
+    EXPECT_NEAR(br.playerSpeed(),0.0,0.01);
+}
+
+
+AURA_TEST(bridge_current_coach_brakes_stop_in_both_travel_directions) {
+    for (const int mode : {1, -1}) {
+        engine::SimLoopBridge br;
+        std::string err;
+        EXPECT_TRUE(br.loadWorld(
+            rt::paths::resolveData("worlds/four_biome_loop.json"),
+            rt::paths::resolveData("vehicles/mercedes_tourismo.json"), 0, true, err));
+        br.setGearMode(0);
+        br.stepFrame(1.0/60.0);
+        br.setCockpitTargets(-1, -1, -1, -1, -1, false, false, true);
+        br.setGearMode(mode); // includes N -> R with no D detour
+        br.setPlayerInputsRaw(0.7, 0.0, 0.0);
+        for (int f=0;f<180;++f) br.stepFrame(1.0/60.0);
+        EXPECT_TRUE(br.playerSpeed()*mode>1.0);
+        br.setPlayerInputsRaw(0.0,1.0,0.0);
+        for (int f=0;f<480;++f) br.stepFrame(1.0/60.0);
+        EXPECT_TRUE(br.gearMode()==mode);
+        EXPECT_NEAR(br.playerSpeed(),0.0,0.02);
+        EXPECT_NEAR(br.playerRollOmega(),0.0,0.05);
+        // Continuing to hold brake cannot launch the coach in either direction.
+        for (int f=0;f<120;++f) br.stepFrame(1.0/60.0);
+        EXPECT_NEAR(br.playerSpeed(),0.0,0.02);
+    }
+}
+
+AURA_TEST(current_coach_parked_steering_cannot_spin_or_translate_body) {
+    rt::VehicleDef def;std::string err;
+    EXPECT_TRUE(rt::loadVehicleDef(rt::paths::resolveData("vehicles/mercedes_tourismo.json"),def,err));
+    for(const double demand : {-360.0,360.0}){
+        auto s=sim::makeVehicleState(def.params);s.drivetrain.gear=0;
+        sim::VehicleInputs in;in.steer=demand;
+        for(int i=0;i<5000;++i)sim::stepVehicle(def.params,s,in,.001);
+        EXPECT_NEAR(s.x,0.0,1e-10);EXPECT_NEAR(s.y,0.0,1e-10);
+        EXPECT_NEAR(s.yaw,0.0,1e-10);EXPECT_NEAR(s.r,0.0,1e-10);
+        EXPECT_NEAR(std::fabs(s.steerAngle),def.params.maxSteerAngle,1e-9);
+    }
+}
+
+AURA_TEST(current_coach_contact_frame_turns_reverse_in_opposite_yaw_direction) {
+    rt::VehicleDef def;std::string err;
+    EXPECT_TRUE(rt::loadVehicleDef(rt::paths::resolveData("vehicles/mercedes_tourismo.json"),def,err));
+    for(const double direction : {-1.0,1.0}){
+        auto s=sim::makeVehicleState(def.params);s.drivetrain.gear=0;s.u=direction*3.0;
+        s.omega[0]=s.omega[1]=s.u/def.params.wheelRadius;
+        sim::VehicleInputs in;in.steer=.45;
+        for(int i=0;i<500;++i)sim::stepVehicle(def.params,s,in,.001);
+        EXPECT_TRUE(s.r*direction>.005);
+        EXPECT_TRUE(s.u*direction>2.0);
+        EXPECT_TRUE(std::fabs(s.yaw)<.2);
+    }
+}
+
+AURA_TEST(current_coach_acceleration_coast_and_brake_have_physical_bounds) {
+    rt::VehicleDef def;std::string err;
+    EXPECT_TRUE(rt::loadVehicleDef(rt::paths::resolveData("vehicles/mercedes_tourismo.json"),def,err));
+    for(const bool reverse : {false,true}){
+        auto s=sim::makeVehicleState(def.params);sim::VehicleInputs in;in.reverse=reverse;in.throttle=.55;
+        double maxAccel=0;
+        for(int i=0;i<6000;++i){sim::stepVehicle(def.params,s,in,.001);maxAccel=std::max(maxAccel,std::fabs(s.ax));}
+        const double launch=std::fabs(s.u);
+        EXPECT_TRUE(launch>2.0&&launch<20.0);EXPECT_TRUE(maxAccel<6.0);
+        in.throttle=0;
+        for(int i=0;i<1000;++i)sim::stepVehicle(def.params,s,in,.001);
+        EXPECT_TRUE(std::fabs(s.u)<launch);
+        in.brake=1;
+        for(int i=0;i<8000;++i)sim::stepVehicle(def.params,s,in,.001);
+        EXPECT_NEAR(s.u,0.0,.02);EXPECT_NEAR(s.omega[0],0.0,.05);EXPECT_NEAR(s.omega[1],0.0,.05);
+        for(int i=0;i<2000;++i)sim::stepVehicle(def.params,s,in,.001);
+        EXPECT_NEAR(s.u,0.0,.02);
+    }
+}
+
+AURA_TEST(current_coach_single_actuator_reaches_pedals_without_cascaded_delay) {
+    engine::SimLoopBridge br;std::string err;
+    EXPECT_TRUE(br.loadWorld(rt::paths::resolveData("worlds/four_biome_loop.json"),rt::paths::resolveData("vehicles/mercedes_tourismo.json"),0,true,err));
+    br.setPlayerInputs(1,0,0);
+    for(int i=0;i<2;++i)br.stepFrame(1.0/60);
+    EXPECT_TRUE(br.smoothedThrottle()>.24);
+    for(int i=0;i<6;++i)br.stepFrame(1.0/60);
+    EXPECT_NEAR(br.smoothedThrottle(),1.0,.001);
+    br.setPlayerInputs(0,1,0);
+    for(int i=0;i<6;++i)br.stepFrame(1.0/60);
+    EXPECT_NEAR(br.smoothedThrottle(),0.0,.001);
+    EXPECT_NEAR(br.smoothedBrake(),1.0,.001);
 }

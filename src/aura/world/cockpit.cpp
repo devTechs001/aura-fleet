@@ -72,7 +72,7 @@ CockpitView stepCockpit(CockpitState& c, const CockpitCommands& cmds,
 sim::VehicleInputs applyCockpitToInputs(const CockpitState& c,
                                         const CockpitView& view,
                                         const sim::VehicleInputs& in,
-                                        double speedMs) {
+                                        double speedMs, bool neutral) {
     sim::VehicleInputs out = in;
     if (view.anyDoorAjar()) {
         out.throttle = 0.0; // drive interlock with an ajar door
@@ -88,7 +88,9 @@ sim::VehicleInputs applyCockpitToInputs(const CockpitState& c,
                                                          absU / 8.0, 0.0,
                                                          1.0);
         out.brake = std::max(out.brake, floor);
-        out.throttle = std::min(out.throttle, 0.15);
+        // Neutral has no axle torque path: allow a parked engine check.
+        // Ajar-door inhibition above still applies.
+        if (!neutral) out.throttle = std::min(out.throttle, 0.15);
     }
     return out;
 }

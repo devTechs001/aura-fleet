@@ -2720,12 +2720,12 @@
     const isTourismo = casing === 'mercedes_tourismo' || casing === 'touring_coach';
     const axle = isTourismo ? tourismoAxlePositions(L) :
       {front:L * 0.31, drive:-L * 0.155, tag:-L * 0.155 - 1.35};
-    const under = buildUnderbody(THREE, mats, {
+    const under = o.currentAssembly ? {group:new THREE.Group()} : buildUnderbody(THREE, mats, {
       L, W, wheelR: pack.wheelR,
       frontX: axle.front, driveX: axle.drive, tagX: axle.tag,
       fuelSide: pack.fuelSide, exhaustSide: -pack.fuelSide
     });
-    g.add(under.group);
+    if(!o.currentAssembly)g.add(under.group);
     for (const [role, ax] of Object.entries(axle)) {
       for (const s of [-1, 1]) {
         const w = buildWheel(THREE, mats, { r: pack.wheelR });
@@ -2758,21 +2758,23 @@
   }
 
   function drawModernCoachCluster(c,state) {
-    c.fillStyle='#0b1318';c.fillRect(0,0,640,310);c.fillStyle='#a4b7b5';c.font='16px sans-serif';c.fillText('OBSIDIAN / '+state.dashPage.toUpperCase(),22,27);c.textAlign='right';c.fillText((state.engine?'READY':'IGNITION OFF')+'  /  RET '+state.retarder,617,27);c.textAlign='left';
+    const t=state.telemetry||{rpm:state.engine?650:0,fuel:76,coolant:24,air:8.2,voltage:24.5,clock:'00:00:00',cabin:27};
+    c.fillStyle='#0b1318';c.fillRect(0,0,640,310);c.fillStyle='#a4b7b5';c.font='16px sans-serif';c.fillText('OBSIDIAN / '+state.dashPage.toUpperCase(),22,27);c.textAlign='right';c.fillText(t.clock+'  /  RET '+state.retarder,617,27);c.textAlign='left';
     if(state.dashPage==='surround'){
       c.fillStyle='#152c31';c.fillRect(24,43,592,216);c.strokeStyle='#597574';c.lineWidth=2;for(const x of [120,520]){c.beginPath();c.moveTo(x,64);c.lineTo(x,245);c.stroke();}
       c.fillStyle='#a5b5ac';c.fillRect(280,66,80,163);c.fillStyle='#152227';c.fillRect(289,74,62,28);for(const y of [110,177,208])for(const x of [270,360])c.fillRect(x,y,10,19);
       c.strokeStyle=state.gear==='R'?'#d1ac67':'#49625f';c.lineWidth=4;for(let i=0;i<3;i++){c.beginPath();c.moveTo(230-i*20,234+i*8);c.lineTo(410+i*20,234+i*8);c.stroke();}c.fillStyle='#ccb67d';c.font='18px sans-serif';c.fillText('PARKING / LOCAL SCHEMATIC',155,286);
     }else if(state.dashPage==='service'){
       c.fillStyle='#bfa26b';c.font='bold 22px sans-serif';c.fillText('TPM / WHEEL-END OVERVIEW',28,65);
-      for(let i=0;i<6;i++){const x=26+(i%3)*203,y=90+Math.floor(i/3)*78;c.fillStyle='#1d3035';c.fillRect(x,y,188,67);c.fillStyle='#c9dbcc';c.font='20px sans-serif';c.fillText(['FL 8.4','DL 8.5/8.5','TL 8.4','FR 8.4','DR 8.5/8.5','TR 8.4'][i]+' bar',x+10,y+28);c.fillStyle='#91a5a3';c.font='14px sans-serif';c.fillText('LOCAL DEMO / NOMINAL',x+10,y+53);}c.font='16px sans-serif';c.fillText('AIR 8.2 bar   /   24.5 V   /   COOLANT '+(state.engine?'82':'20')+' C',28,277);
+      for(let i=0;i<6;i++){const x=26+(i%3)*203,y=90+Math.floor(i/3)*78;c.fillStyle='#1d3035';c.fillRect(x,y,188,67);c.fillStyle='#c9dbcc';c.font='20px sans-serif';c.fillText(['FL 8.4','DL 8.5/8.5','TL 8.4','FR 8.4','DR 8.5/8.5','TR 8.4'][i]+' bar',x+10,y+28);c.fillStyle='#91a5a3';c.font='14px sans-serif';c.fillText('LOCAL DEMO / NOMINAL',x+10,y+53);}c.font='16px sans-serif';c.fillText('AIR '+t.air.toFixed(1)+' bar  /  '+t.voltage.toFixed(1)+' V  /  COOLANT '+t.coolant.toFixed(0)+' C',28,277);
     }else{
-      for(const [x,value,unit]of[[145,'0','km/h'],[495,state.engine?'650':'0','r/min']]){
+      for(const [x,value,unit]of[[145,String(Math.round(Math.abs(t.speed||0))),'km/h'],[495,String(Math.round(t.rpm)),'r/min']]){
         c.strokeStyle='#273b41';c.lineWidth=9;c.beginPath();c.arc(x,143,89,0.76*Math.PI,2.24*Math.PI);c.stroke();c.strokeStyle='#c0a063';c.lineWidth=4;c.beginPath();c.arc(x,143,89,0.76*Math.PI,1.08*Math.PI);c.stroke();c.fillStyle='#e0e6dc';c.textAlign='center';c.font='bold 59px sans-serif';c.fillText(value,x,162);c.fillStyle='#97afad';c.font='17px sans-serif';c.fillText(unit,x,194);
       }
       c.fillStyle='#d2b578';c.font='bold 48px sans-serif';c.fillText(state.gear,320,145);c.fillStyle=state.parkingBrake?'#d5a480':'#90b4a4';c.font='17px sans-serif';c.fillText(state.parkingBrake?'(P) SECURED':'PARK RELEASED',320,185);
-      c.font='16px sans-serif';c.fillStyle='#b4cac2';c.fillText(state.dashPage==='comfort'?'CLIMATE '+state.temperature+' C  /  FAN '+state.fanSpeed+'  /  '+state.mediaMode.toUpperCase():'FUEL 76%  /  MIDDLE ENTRY '+(state.doors?'OPEN':'SECURE'),320,258);c.textAlign='left';
+      c.font='16px sans-serif';c.fillStyle='#b4cac2';c.fillText(state.dashPage==='comfort'?'CABIN '+t.cabin.toFixed(1)+' C / SET '+state.temperature+' / '+(state.wifi?'WI-FI':'OFFLINE'):'FUEL '+t.fuel.toFixed(1)+'%  /  ENTRY '+(state.doors?'OPEN':'SECURE'),320,258);c.textAlign='left';
     }
+    c.fillStyle='#8b9e9a';c.font='12px sans-serif';c.textAlign='left';c.fillText(state.driving?'NAIROBI / LIVE VEHICLE TELEMETRY':'LOCAL SIMULATION / STATIONARY',22,290);
     c.fillStyle='#243b40';c.fillRect(22,298,596,3);c.fillStyle='#cea86a';c.fillRect(22,298,149*(['overview','comfort','service','surround'].indexOf(state.dashPage)+1),3);
     if(state.horn||state.phone||state.announcement){c.fillStyle='#cfb778';c.font='17px sans-serif';c.textAlign='center';c.fillText(state.announcement?'PA / ANNOUNCEMENT ACTIVE':state.horn?'HORN':'HANDS-FREE DEMO',320,51);c.textAlign='left';}
   }
@@ -2798,10 +2800,14 @@
     const line=[];for(let i=0;i<=40;i++){const z=-1.38+2.04*i/40;line.push(new THREE.Vector3(0.46,0.10+0.025*Math.cos(i/40*Math.PI),z));}
     const seam=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(line),48,0.006,6,false),mats.warmTrim);seam.userData.type='dashboardSatinWaist';fixed.add(seam);
     for(let i=0;i<12;i++)box('flushDemisterOutlet',[0.065,0.008,0.012],[-0.32,0.269,-1.23+i*0.155],mats.dark,0.003);
-    studyLink(THREE,fixed,mats.dark,'rakedSteeringColumn',[0.21,-0.04,0.14],[0.63,0.24,0.14],0.045);
     box('driverSideArmrest',[0.85,0.19,0.25],[0.61,-0.30,0.62],mats.cognac,0.055);
     const cup=new THREE.Mesh(new THREE.TorusGeometry(0.060,0.009,8,28),mats.alloy);cup.rotation.x=Math.PI/2;cup.position.set(0.43,-0.193,0.62);fixed.add(cup);
     const cupWell=new THREE.Mesh(new THREE.CylinderGeometry(0.052,0.049,0.06,24),mats.dark);cupWell.position.set(0.43,-0.22,0.62);fixed.add(cupWell);
+    // Crop the moulding/old fixed armrest out of the real boarding well.
+    // Factories work in cockpit-local coordinates, so apply the installation
+    // datum only while clipping, then restore the off-vehicle bench geometry.
+    fixed.position.set(5.15,1.36,-0.4);fixed.rotation.y=Math.PI;
+    cutCoachDriverDoor(THREE,fixed,true);fixed.position.set(0,0,0);fixed.rotation.y=0;fixed.updateMatrixWorld(true);
     batchStudyDetails(THREE,fixed,0);return {group};
   }
 
@@ -2847,16 +2853,19 @@
     }
     const tx=canvasTex(768,128,c=>{c.clearRect(0,0,768,128);c.fillStyle='#bb955e';c.font='bold 60px sans-serif';c.textAlign='center';c.fillText('OBSIDIAN  /  DRIVER LOUNGE',384,87);});
     if(tx){const label=new THREE.Mesh(new THREE.PlaneGeometry(0.89,0.15),new THREE.MeshBasicMaterial({map:tx,transparent:true}));label.rotation.x=-Math.PI/2;label.rotation.z=-Math.PI/2;label.position.set(4.38,1.006,-0.4);label.userData.type='driverFloorSignature';group.add(label);}
-    batchStudyDetails(THREE,fixed,0);return {group};
+    cutCoachDriverDoor(THREE,fixed);batchStudyDetails(THREE,fixed,0);return {group};
   }
 
   function buildCoachPassengerMedia(THREE,screens) {
     const faces=[];screens.traverse(o=>{if(o.userData.type==='monitorFace'){o.userData.staticContent=false;o.userData.animatedContent=true;faces.push(o);}});
     const canvas=typeof document!=='undefined'?document.createElement('canvas'):null,ctx=canvas?.getContext?.('2d');let texture=null;
     if(ctx){canvas.width=768;canvas.height=432;texture=new THREE.CanvasTexture(canvas);texture.encoding=THREE.sRGBEncoding;for(const f of faces){f.material=f.material.clone();f.material.map=texture;f.material.emissiveMap=texture;f.material.emissiveIntensity=0.35;}}
+    let videoTexture=null;
+    function sourceVideo(value){videoTexture=value||null;for(const face of faces){face.material.map=videoTexture||texture;face.material.emissiveMap=videoTexture||texture;face.material.needsUpdate=true;face.userData.videoSource=!!value;}}
     let seed=((Math.random()*0x100000000)>>>0)||0x9b41,elapsed=0,scene=0,remaining=10,lastDraw=-1,transition=1,lastMode='auto';const history=[0],names=['Scenic interlude','Journey preview','Cabin lounge','Safety briefing'];
     const random=()=>{seed=(1664525*seed+1013904223)>>>0;return seed/4294967296;};
     function update(state,time,dt){
+      if(videoTexture){for(const f of faces)f.userData.content={scene:'Source video',mode:'video',announcement:state.announcement};return;}
       if(!state.screens)return;elapsed+=dt;remaining-=dt;transition=Math.min(1,transition+dt*0.65);
       const modes={scenic:0,route:1,lounge:2,safety:3};
       if(state.mediaMode!==lastMode){lastMode=state.mediaMode;scene=state.mediaMode==='auto'?Math.floor(random()*4):modes[state.mediaMode];remaining=9+random()*7;transition=0;history.push(scene);}
@@ -2874,7 +2883,7 @@
       if(state.announcement){ctx.fillStyle='#d7b776';ctx.fillRect(0,344,768,88);ctx.fillStyle='#172528';ctx.font='bold 28px sans-serif';ctx.fillText('PA ACTIVE / DRIVER ANNOUNCEMENT',38,398);}
       if(transition<1){ctx.fillStyle='rgba(7,16,18,'+(1-transition)+')';ctx.fillRect(0,68,768,364);}texture.needsUpdate=true;
     }
-    return {faces,texture,history,update,get scene(){return scene;},get elapsed(){return elapsed;}};
+    return {faces,texture,history,sourceVideo,update,get scene(){return scene;},get elapsed(){return elapsed;}};
   }
 
   function buildCoachEnclosureKit(THREE,mats) {
@@ -2904,12 +2913,12 @@
       box(fixed,'flexibleWheelMudflap',[0.033,0.24,0.35],[x-0.605,0.39,side*1.08],mats.rubber,0.012);
     }
     for(const x of [4.44,5.94])for(const side of [-1,1])box(covers,'captiveUndertrayFastener',[0.025,0.014,0.025],[x,0.395,side*1.04],mats.alloy,0.004);
-    batchStudyDetails(THREE,fixed,0);batchStudyDetails(THREE,covers,0);
+    batchStudyDetails(THREE,fixed,0);cutCoachDriverDoor(THREE,covers);batchStudyDetails(THREE,covers,0);
     return {group,covers,update(state){covers.visible=!state.bellyOpen;}};
   }
 
   function buildCoachMirrorKit(THREE,mats) {
-    const group=new THREE.Group(),fixed=new THREE.Group(),faces=[],heads=[],pivots=[],heaters=[];group.add(fixed);
+    const group=new THREE.Group(),fixed=new THREE.Group(),faces=[],heads=[],pivots=[],heaters=[],puddle=[];group.add(fixed);
     const mirror=mats.chrome.clone();mirror.color.setHex(0xd4dfdb);mirror.metalness=1;mirror.roughness=0.025;mirror.envMapIntensity=1.8;
     for(const side of [-1,1]){
       const pivot=new THREE.Group();pivot.position.set(5.65,3.45,side*1.16);pivot.userData={type:'roofMirrorFoldingMount',side};group.add(pivot);pivots.push(pivot);
@@ -2921,17 +2930,18 @@
         const face=new THREE.Mesh(roundedPart(THREE,0.012,h,0.21,0.005,4),mirror);face.position.set(0.370,y,side*0.53);face.userData={type,side,reflection:'filtered environment; adjustable rear-facing glass',mount:'roof-hung'};pivot.add(face);faces.push(face);
       }
       const heater=new THREE.Mesh(roundedPart(THREE,0.010,0.014,0.045,0.004,3),mats.amber.clone());heater.position.set(0.365,-0.82,side*0.53);heater.userData.type='mirrorHeaterIndicator';pivot.add(heater);heaters.push(heater);
+      const led=new THREE.Mesh(new THREE.BoxGeometry(0.07,0.012,0.14),mats.lampDRL.clone());led.position.set(0.47,-0.89,side*0.53);led.userData.type='mirrorEntryDownlight';pivot.add(led);puddle.push(led);
       const base=new THREE.Mesh(roundedPart(THREE,0.24,0.12,0.065,0.025,4),mats.dark);base.position.set(5.65,3.45,side*1.17);base.userData.type='roofMirrorMountBase';fixed.add(base);
       batchStudyDetails(THREE,fittings,0);
     }
     batchStudyDetails(THREE,fixed,0);let folded=0;
-    function update(state,time,dt=0){folded+=((state.mirrorFold?1:0)-folded)*(dt>0?1-Math.exp(-dt*5):0);for(const p of pivots)p.rotation.y=p.userData.side*folded*1.05;for(const f of faces)f.rotation.y=f.userData.type==='mainExteriorMirror'?f.userData.side*(state.mirrorAim||0):f.userData.side*0.10;for(const h of heaters)h.material.emissiveIntensity=state.mirrorHeat?0.7:0;group.userData.fold=folded;group.userData.heated=!!state.mirrorHeat;}
-    return {group,faces,heads,pivots,heaters,update};
+    function update(state,time,dt=0){folded+=((state.mirrorFold?1:0)-folded)*(dt>0?1-Math.exp(-dt*5):0);for(const p of pivots)p.rotation.y=p.userData.side*folded*1.05;for(const f of faces)f.rotation.y=f.userData.type==='mainExteriorMirror'?f.userData.side*(state.mirrorAim||0):f.userData.side*0.10;for(const h of heaters)h.material.emissiveIntensity=state.mirrorHeat?0.7:0;for(const light of puddle)light.material.emissiveIntensity=state.mirrorLights?1.4:0;group.userData.fold=folded;group.userData.heated=!!state.mirrorHeat;}
+    return {group,faces,heads,pivots,heaters,puddle,update};
   }
 
-  function coachSteerAngle(role,side,value) {
-    if(role==='tag')return -value*0.10;if(role!=='front')return 0;
-    const delta=value*0.32,wheelbase=6.09;
+  function coachSteerAngle(role,side,value,driving=false) {
+    if(role==='tag')return 0;if(role!=='front')return 0;
+    const delta=(Number.isFinite(value)?Math.max(-1,Math.min(1,value)):0)*0.516876,wheelbase=6.09;
     return Math.abs(delta)<1e-8?0:Math.sign(delta)*Math.atan(wheelbase/(wheelbase/Math.tan(Math.abs(delta))-Math.sign(delta)*side*1.13));
   }
 
@@ -2954,12 +2964,16 @@
     const calipers=new THREE.InstancedMesh(calGeo,mats.dark,slots.length);calipers.userData.type='wheelBrakeCalipers';group.add(calipers);
     const hubGeo=new THREE.TorusGeometry(0.080,0.009,6,24);hubGeo.rotateY(Math.PI/2);hubGeo.translate(0.19,0,0);
     const locks=new THREE.InstancedMesh(hubGeo,mats.engineBlock,slots.length);locks.userData.type='hubRetainingCollars';group.add(locks);
+    const carrierGeo=new THREE.BoxGeometry(0.07,0.11,0.24);carrierGeo.translate(-0.14,0.10,0.01);
+    const carriers=new THREE.InstancedMesh(carrierGeo,mats.engineBlock,slots.length);carriers.userData={type:'axleMountedCaliperCarriers',count:6};carriers.frustumCulled=false;group.add(carriers);
+    const pinGeo=new THREE.CylinderGeometry(0.012,0.012,0.10,8);pinGeo.rotateZ(Math.PI/2);pinGeo.translate(-0.105,0.14,0);
+    const guidePins=new THREE.InstancedMesh(pinGeo,mats.engineAlu,slots.length*2);guidePins.userData.type='caliperGuidePins';guidePins.frustumCulled=false;group.add(guidePins);
     const gold=new THREE.MeshStandardMaterial({color:0xb98a31,metalness:0.9,roughness:0.23});
     const capGeo=new THREE.CylinderGeometry(0.025,0.025,0.025,6);capGeo.rotateZ(Math.PI/2);
     const caps=new THREE.InstancedMesh(capGeo,gold,slots.length*10);caps.frustumCulled=false;caps.userData={type:'goldWheelNutCovers',count:slots.length*10};group.add(caps);
     const capPose=new THREE.Object3D(),capMatrix=new THREE.Matrix4(),pose=new THREE.Object3D();for(const m of [rotors,calipers,locks])m.frustumCulled=false;
-    function update(state){slots.forEach((s,i)=>{pose.position.set(s.x,0.52175,s.z);pose.rotation.set(0,-s.side*Math.PI/2+coachSteerAngle(s.role,s.side,state.steering),0);pose.updateMatrix();locks.setMatrixAt(i,pose.matrix);for(let n=0;n<10;n++){const a=n*Math.PI/5;capPose.position.set(0.207,Math.cos(a)*0.52175*0.25,Math.sin(a)*0.52175*0.25);capPose.updateMatrix();capMatrix.multiplyMatrices(pose.matrix,capPose.matrix);caps.setMatrixAt(i*10+n,capMatrix);}if(s.role==='drive'){pose.position.z=s.side*0.80;pose.updateMatrix();}for(const m of [rotors,calipers])m.setMatrixAt(i,pose.matrix);});for(const m of [rotors,calipers,locks])m.instanceMatrix.needsUpdate=true;caps.instanceMatrix.needsUpdate=true;}
-    update({steering:0});batchStudyDetails(THREE,fixed,0);return {group,slots,rotors,calipers,locks,caps,update};
+    function update(state){slots.forEach((s,i)=>{pose.position.set(s.x,0.52175,s.z);pose.rotation.set(0,-s.side*Math.PI/2+coachSteerAngle(s.role,s.side,state.steering,state.driving),0);pose.updateMatrix();locks.setMatrixAt(i,pose.matrix);for(let n=0;n<10;n++){const a=n*Math.PI/5;capPose.position.set(0.207,Math.cos(a)*0.52175*0.25,Math.sin(a)*0.52175*0.25);capPose.updateMatrix();capMatrix.multiplyMatrices(pose.matrix,capPose.matrix);caps.setMatrixAt(i*10+n,capMatrix);}if(s.role==='drive'){pose.position.z=s.side*0.80;pose.updateMatrix();}for(const m of [rotors,calipers,carriers])m.setMatrixAt(i,pose.matrix);for(let j=0;j<2;j++){capPose.position.set(0,0,j?0.12:-0.08);capPose.updateMatrix();capMatrix.multiplyMatrices(pose.matrix,capPose.matrix);guidePins.setMatrixAt(i*2+j,capMatrix);}});for(const m of [rotors,calipers,locks,carriers,guidePins])m.instanceMatrix.needsUpdate=true;caps.instanceMatrix.needsUpdate=true;}
+    update({steering:0});batchStudyDetails(THREE,fixed,0);return {group,slots,rotors,calipers,carriers,guidePins,locks,caps,update};
   }
 
   function buildCoachFinalFit(THREE,mats,dims,frontFinish) {
@@ -3008,7 +3022,7 @@
       }if(lamps.instanceColor)lamps.instanceColor.needsUpdate=true;
     }
     // Names retain transparent draw ordering; opaque/ribbon components batch safely.
-    const labels=fixed.children.filter(o=>['obsidianCoachSideName','obsidianFrontName'].includes(o.userData.type));for(const l of labels)fixed.remove(l);batchStudyDetails(THREE,fixed,0);if(labels.length)fixed.add(...labels);
+    const labels=fixed.children.filter(o=>['obsidianCoachSideName','obsidianFrontName'].includes(o.userData.type));for(const l of labels)fixed.remove(l);cutCoachDriverDoor(THREE,fixed);batchStudyDetails(THREE,fixed,0);if(labels.length)fixed.add(...labels);
     return {group,roof,lamps,lights,update};
   }
 
@@ -3053,7 +3067,7 @@
   function buildCoachCurtainKit(THREE,mats) {
     const group=new THREE.Group(),fixed=new THREE.Group();group.add(fixed);group.userData.type='adaptiveCurtainKit';
     const bays=[];
-    for(const side of [-1,1])for(const [lo,hi]of(side===1?[[-5.40,-0.54],[0.54,3.82]]:[[-5.40,3.82]])){
+    for(const side of [-1,1])for(const [lo,hi]of(side===1?[[-5.40,-0.54],[0.54,3.82]]:[[-5.40,3.63]])){
       const n=Math.ceil((hi-lo)/1.32),w=(hi-lo)/n;
       for(let i=0;i<n;i++)bays.push({side,lo:lo+i*w+0.035,hi:lo+(i+1)*w-0.035});
       studyLink(THREE,fixed,mats.alloy,'continuousCurtainTrack',[lo,3.405,side*1.17],[hi,3.405,side*1.17],0.012);
@@ -3113,7 +3127,7 @@
       if(sig!==signature){signature=sig;const card=canvasTex(896,320,ctx=>{ctx.fillStyle='#0a1212';ctx.fillRect(0,0,896,320);ctx.fillStyle='#dbb977';ctx.font='bold 32px sans-serif';ctx.fillText('AURA CONNECT  /  LOCAL SIM',28,53);ctx.fillStyle='#e7eee5';ctx.font='bold 50px sans-serif';ctx.fillText(state.smartBoarding?'WELCOME ABOARD':'NAIROBI  /  TOURING',28,130);ctx.fillStyle='#a1dec0';ctx.font='29px sans-serif';ctx.fillText('55 PLACES  •  '+(state.doors?'ENTRY OPEN':'ENTRY CLOSED'),28,205);ctx.fillText((state.parkingBrake?'PARK SECURED':'PARK RELEASED')+'  /  '+state.gear+'  /  '+state.curtains.toUpperCase(),28,265);});if(card){if(texture)texture.dispose();texture=card;displayMat.map=card;displayMat.needsUpdate=true;}}
     }
     // Only fixed opaque details are batched; lights and displays retain their handles.
-    const face=display;fixed.remove(face);batchStudyDetails(THREE,fixed,0);fixed.add(face);
+    const face=display;fixed.remove(face);cutCoachDriverDoor(THREE,exterior);batchStudyDetails(THREE,fixed,0);fixed.add(face);
     return {group,exterior,archLights,halo,display,rearBadge,update};
   }
 
@@ -3252,7 +3266,7 @@
         const warm=mats.lampDRL.clone();warm.color.setHex(0xffdaa0);warm.emissive.setHex(0xffc46a);warm.emissiveIntensity=0.9;
         for(let i=0;i<5;i++)rounded(lights,'entryNosingDiffuser',[0.81,0.018,0.026],[0,0.344+i*0.29625,1.292-i*0.22],warm,0.007);
         for(const x of [-0.47,0.47])rounded(lights,'entryJambRibbon',[0.012,1.68,0.018],[x,1.80,1.307],warm,0.005);
-        batchStudyDetails(THREE,fixed,0);batchStudyDetails(THREE,lights,0);
+        cutCoachDriverDoor(THREE,fixed);batchStudyDetails(THREE,fixed,0);batchStudyDetails(THREE,lights,0);
         return {group,lights,update(state){for(const mesh of lights.children)mesh.material.emissiveIntensity=state.stepLights?1.4:0;}};
       }
     };
@@ -3396,13 +3410,13 @@
   }
 
   function buildCoachCabinLuxury(THREE,mats,interior,seatPositions,driverSeat) {
-    const group=new THREE.Group(),fixed=new THREE.Group(),ribbons=new THREE.Group();group.add(fixed,ribbons);interior.add(group);
+    const group=new THREE.Group(),fixed=new THREE.Group(),ribbons=new THREE.Group(),floorRibbons=new THREE.Group();group.add(fixed,ribbons,floorRibbons);interior.add(group);
     group.userData={type:'luxuryCabinFinish',seatUnitSizes:[2,5],pairedUnits:25,rearBenchSeats:5};
     const carpet=mats.floorFinish.clone();carpet.color.setHex(0x716150);carpet.map=coachQuiltTexture(THREE,true);carpet.roughness=0.98;
     const warm=mats.lampDRL.clone();warm.color.setHex(0xffdfa8);warm.emissive.setHex(0xe7ad58);warm.emissiveIntensity=0.75;
     for(const side of [-1,1])for(const [a,b]of(side===1?[[-5.9,-0.49],[0.49,3.9]]:[[-5.9,3.9]])){
       const rug=new THREE.Mesh(new THREE.BoxGeometry(b-a,0.008,0.98),carpet);rug.position.set((a+b)/2,1.524,side*0.765);rug.userData.type='patternedSeatCarpet';fixed.add(rug);
-      const strip=new THREE.Mesh(new THREE.BoxGeometry(b-a,0.014,0.018),warm);strip.position.set((a+b)/2,1.539,side*0.285);strip.userData.type='carpetLightRibbon';ribbons.add(strip);
+      const strip=new THREE.Mesh(new THREE.BoxGeometry(b-a,0.014,0.018),warm);strip.position.set((a+b)/2,1.539,side*0.285);strip.userData.type='carpetLightRibbon';floorRibbons.add(strip);
     }
     const runner=new THREE.Mesh(new THREE.BoxGeometry(9.75,0.008,0.44),carpet);runner.position.set(-1.0,1.374,0);runner.userData.type='decoratedAisleRunner';fixed.add(runner);
     // Common two-seat chassis, a shared centre arm and under-seat accent.
@@ -3442,8 +3456,8 @@
     for(const side of [-1,1]){chair('driverFoldingArmrest',[0.36,0.065,0.075],[0.02,0.63,side*0.30],'leatherTrim');studyLink(THREE,driverSeat,mats.engineAlu,'driverSeatArmHinge',[-0.14,0.39,side*0.27],[-0.14,0.60,side*0.27],0.021);}
     studyLink(THREE,driverSeat,mats.belt,'driverThreePointBelt',[-0.065,1.13,-0.20],[0.20,0.43,0.19],0.014);
     chair('driverSeatBuckle',[0.06,0.07,0.05],[0.21,0.38,0.26],'dark');
-    batchStudyDetails(THREE,fixed,0);batchStudyDetails(THREE,ribbons,0);
-    return {group,bench,units,ribbons,carpet};
+    cutCoachDriverDoor(THREE,fixed);batchStudyDetails(THREE,fixed,0);batchStudyDetails(THREE,ribbons,0);batchStudyDetails(THREE,floorRibbons,0);
+    return {group,bench,units,ribbons,floorRibbons,carpet};
   }
 
   function buildCoachRoofCrown(THREE,mats,dims) {
@@ -3484,14 +3498,14 @@
         studyBox(THREE,fixed,mats,'windowUpperChampagneLine',[b-a,0.016,0.018],[(a+b)/2,3.52,side*1.285],'warmTrim');
       }
     }
-    batchStudyDetails(THREE,fixed,0);
-    return {group,lights,crown,frontBlend,update(state,time=0){for(let i=0;i<lights.children.length;i++){const light=lights.children[i],on=state.roofMode!=='off'&&(state.headlights||state.roofMode==='arrival');light.material.emissiveIntensity=on?(state.roofMode==='arrival'?0.35+0.65*(0.5+0.5*Math.sin(time*3-i*0.7)):0.75):0.04;}}};
+    cutCoachDriverDoor(THREE,fixed);batchStudyDetails(THREE,fixed,0);
+    return {group,lights,crown,frontBlend,update(state,time=0){for(let i=0;i<lights.children.length;i++){const light=lights.children[i],circuit=light.userData.type==='frontRoofBrow'?'frontTopLights':light.userData.type==='rearCrownLight'?'rearTopLights':'sideTopLights',on=state[circuit]!==false&&state.roofMode!=='off';light.material.emissiveIntensity=on?(state.roofMode==='arrival'?0.35+0.65*(0.5+0.5*Math.sin(time*3-i*0.7)):0.75):0.04;}}};
   }
 
   // Six air-spring supports and three sprung-body DOFs. Wheel centres stay on
   // the ground; heave/pitch/roll are integrated rather than eased to a pose.
-  function buildCoachRideSystem(THREE,mats,group,runningGear,axle) {
-    const stations=Object.values(axle),cg=stations.reduce((a,b)=>a+b,0)/3,body=new THREE.Group();body.userData.type='sprungCoachBody';
+  function buildCoachRideSystem(THREE,mats,group,runningGear,axle,options={}) {
+    const stations=Object.values(axle),cg=options.cgX??stations.reduce((a,b)=>a+b,0)/3,body=new THREE.Group();body.userData.type='sprungCoachBody';
     const wheels=group.children.filter(o=>o.userData.type==='displayAxleWheel'),payload=new THREE.Group();payload.position.x=-cg;body.add(payload);
     for(const child of group.children.slice())if(!wheels.includes(child)&&child!==runningGear&&!child.userData.grounded&&child.userData.type!=='coachManufacturingBench'){group.remove(child);payload.add(child);}
     body.position.x=cg;group.add(body);
@@ -3509,10 +3523,10 @@
     const presets={normal:[0,0,0],raised:[0.09,0.09,0],lowered:[-0.06,-0.06,0],frontLow:[-0.07,0,0],rearUp:[0,0.10,0],rake:[-0.07,0.10,0],kneel:[-0.06,-0.04,0.045]};
     const up=new THREE.Vector3(0,1,0),a=new THREE.Vector3(),b=new THREE.Vector3(),delta=new THREE.Vector3();
     function segment(mesh,start,end){delta.copy(end).sub(start);mesh.position.copy(start).add(end).multiplyScalar(0.5);mesh.scale.y=delta.length();mesh.quaternion.setFromUnitVectors(up,delta.normalize());}
-    function update(dt,state){
+    function update(dt,state,externalPose){
       const values=presets[state.rideMode];goal.front=values?values[0]:state.frontHeight;goal.rear=values?values[1]:state.rearHeight;goal.kneel=values?values[2]:0;
       const n=Math.max(1,Math.ceil(dt*120)),h=dt/n;
-      for(let step=0;step<n;step++){
+      for(let step=0;!externalPose&&step<n;step++){
         let force=-mass*gravity,pitch=0,roll=0;
         for(const support of supports){
           const x=support.x-cg,z=support.z,t=(support.x-axle.drive)/(axle.front-axle.drive);
@@ -3524,6 +3538,7 @@
         pose.vy+=force/mass*h;pose.vp+=pitch/Ip*h;pose.vr+=roll/Ir*h;
         pose.heave+=pose.vy*h;pose.pitch+=pose.vp*h;pose.roll+=pose.vr*h;
       }
+      if(externalPose){pose.heave=externalPose.heave;pose.pitch=externalPose.pitch;pose.roll=externalPose.roll;}
       body.position.y=pose.heave;body.rotation.set(pose.roll,0,pose.pitch);
       for(const support of supports){
         a.set(support.x,0.60,support.z);b.set(support.x-cg,0.96,support.z).applyEuler(body.rotation).add(body.position);segment(support.air,a,b);
@@ -3532,6 +3547,151 @@
       }
     }
     return {body,payload,wheels,supports,pose,goal,cg,mass,stiffness:k,damping:c,presets,update,excite(){pose.vy+=0.19;pose.vp-=0.028;pose.vr+=0.055;}};
+  }
+
+  // Remove wall triangles inside the driver entry, rather than drawing a door
+  // over an unbroken body. The same cut is used by replacement trim factories.
+  const DRIVER_DOOR_BOUNDS={min:[3.68,1.16,-1.45],max:[4.96,3.49,-1.045]};
+  function cutCoachDriverDoor(THREE,root,steps=false) {
+    root.updateWorldMatrix(true,true);
+    const volume=steps?new THREE.Box3(new THREE.Vector3(4.37,0.28,-1.45),new THREE.Vector3(4.95,1.18,-0.52)):new THREE.Box3(new THREE.Vector3(...DRIVER_DOOR_BOUNDS.min),new THREE.Vector3(...DRIVER_DOOR_BOUNDS.max));
+    root.traverse(mesh=>{
+      if(!mesh.isMesh||mesh.isInstancedMesh||!mesh.geometry)return;
+      const original=mesh.geometry;original.computeBoundingBox();
+      if(!original.boundingBox.clone().applyMatrix4(mesh.matrixWorld).intersectsBox(volume))return;
+      const geometry=original.index?original.toNonIndexed():original.clone(),attrs=geometry.attributes,names=Object.keys(attrs),output=Object.fromEntries(names.map(n=>[n,[]]));
+      const planes=[[0,volume.min.x,1],[0,volume.max.x,-1],[1,volume.min.y,1],[1,volume.max.y,-1],[2,volume.min.z,1],[2,volume.max.z,-1]],v=new THREE.Vector3();
+      const vertex=i=>{const a={};for(const n of names)a[n]=Array.from(attrs[n].array.slice(i*attrs[n].itemSize,(i+1)*attrs[n].itemSize));return a;};
+      const blend=(a,b,t)=>Object.fromEntries(names.map(n=>[n,a[n].map((x,i)=>x+(b[n][i]-x)*t)]));
+      const distance=(a,p)=>{v.fromArray(a.position).applyMatrix4(mesh.matrixWorld);return (v.getComponent(p[0])-p[1])*p[2];};
+      const split=(poly,p,inside)=>{const result=[];for(let i=0;i<poly.length;i++){const a=poly[i],b=poly[(i+1)%poly.length],da=distance(a,p),db=distance(b,p),keepA=inside?da>=0:da<0,keepB=inside?db>=0:db<0;if(keepA)result.push(a);if(keepA!==keepB)result.push(blend(a,b,da/(da-db)));}return result;};
+      const emit=poly=>{for(let j=1;j<poly.length-1;j++)for(const a of [poly[0],poly[j],poly[j+1]])for(const n of names)output[n].push(...a[n]);};
+      for(let i=0;i<attrs.position.count;i+=3){let poly=[vertex(i),vertex(i+1),vertex(i+2)];for(const plane of planes){if(poly.length<3)break;emit(split(poly,plane,false));poly=split(poly,plane,true);}}
+      const clipped=new THREE.BufferGeometry();for(const n of names)clipped.setAttribute(n,new THREE.Float32BufferAttribute(output[n],attrs[n].itemSize));clipped.computeBoundingBox();clipped.computeBoundingSphere();
+      mesh.geometry=clipped;mesh.userData.driverDoorAperture=true;original.dispose();geometry.dispose();
+    });
+    if(!steps)cutCoachDriverDoor(THREE,root,true);
+  }
+
+  function buildCoachDriverDoor(THREE,mats,trim) {
+    const group=new THREE.Group(),jamb=new THREE.Group(),leaf=new THREE.Group(),fixed=new THREE.Group();group.add(jamb,leaf);leaf.add(fixed);
+    group.name='Hinged driver access door';group.userData={type:'driverAccessDoor',passengerDoor:false,hinge:'forward',sill:1.16};
+    leaf.position.set(4.96,1.16,-1.26);leaf.userData={type:'hingedDriverDoorLeaf',openAngle:-1.22};
+    const box=(parent,type,size,at,mat)=>studyBox(THREE,parent,{m:mat},type,size,at,'m');
+    const w=1.28,h=2.33;
+    box(fixed,'driverDoorOuterSkin',[w-0.025,0.975,0.035],[-w/2,0.50,-0.006],mats.paint);
+    const glass=mats.glass.clone();glass.opacity=0.72;glass.depthWrite=false;
+    box(fixed,'driverDoorWindow',[w-0.09,h-1.05,0.022],[-w/2,1.655,0],glass);
+    for(const x of [-w+0.015,-0.015])box(fixed,'driverDoorLeafStile',[0.030,h-0.02,0.045],[x,h/2,0],mats.dark);
+    for(const y of [0.015,0.995,h-0.015])box(fixed,'driverDoorLeafRail',[w-0.01,0.030,0.047],[-w/2,y,0],mats.dark);
+    for(const x of [3.665,4.975])box(jamb,'driverDoorFixedJamb',[0.025,h+0.06,0.19],[x,2.325,-1.19],mats.dashLower);
+    box(jamb,'driverDoorFixedHeaderSill',[w+0.055,0.025,0.19],[4.32,3.505,-1.19],mats.dark);
+    // The sill stops at the stairwell; no crossbar through the boarding path.
+    box(jamb,'driverDoorFixedHeaderSill',[0.70,0.025,0.19],[4.015,1.145,-1.19],mats.dark);
+    box(jamb,'driverDoorSillGrip',[0.62,0.008,0.13],[4.015,1.162,-1.17],mats.rubber);
+    for(const y of [0.23,1.91]){
+      const hinge=new THREE.Mesh(new THREE.CylinderGeometry(0.023,0.023,0.13,12),mats.alloy);hinge.position.set(4.965,1.16+y,-1.275);hinge.userData.type='driverDoorHingePin';jamb.add(hinge);
+      box(fixed,'driverDoorHingeStrap',[0.12,0.055,0.025],[-0.06,y,-0.025],mats.alloy);
+    }
+    const stripe=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[-1.265,0.60,-0.034],[-0.96,0.61,-0.034],[-0.66,0.62,-0.034]].map(p=>new THREE.Vector3(...p))),16,0.011,6,false),mats.warmTrim);stripe.userData.type='driverDoorLiveryStripe';fixed.add(stripe);
+    // Both latch handles are actual hit targets, independent of middle entry.
+    const outer=box(leaf,'driverDoorExteriorHandle',[0.20,0.045,0.035],[-1.04,0.82,-0.044],mats.alloy);outer.userData.control='driverDoor';
+    const latch=box(leaf,'driverDoorInteriorLatch',[0.12,0.04,0.035],[-1.04,0.85,0.11],mats.alloy);latch.userData.control='driverDoor';
+    box(fixed,'driverDoorLatchCase',[0.07,0.105,0.045],[-1.23,0.83,0.045],mats.dark);
+    // Recessed access well: every tread is INBOARD of the 2.55 m body.
+    // The lower door plug shares the same hinge, rather than disappearing or
+    // leaving an external ladder floating beside the front wheel.
+    const stairs=new THREE.Group();stairs.userData={type:'driverEntryStairs',treads:3,fitment:'recessed',wheelClearance:'ahead of front tyre'};group.add(stairs);
+    for(let i=0;i<3;i++){
+      const y=0.32+i*0.28,z=-1.13+i*0.23;
+      box(stairs,'driverAccessTread',[0.45,0.045,0.24],[4.66,y,z],mats.rubber);
+      box(stairs,'driverAccessNosing',[0.42,0.012,0.018],[4.66,y+0.027,z-0.11],mats.warmTrim);
+      const rise=i?0.28:0.05;box(stairs,'driverAccessClosedRiser',[0.45,rise,0.025],[4.66,y-rise/2,z-0.11],mats.dark);
+    }
+    for(const x of [4.405,4.915])box(stairs,'driverStairWellCheek',[0.025,0.72,0.73],[x,0.64,-0.90],mats.dashLower);
+    box(stairs,'driverStairWellBack',[0.51,0.72,0.025],[4.66,0.64,-0.525],mats.dark);
+    box(stairs,'driverStairWellBase',[0.51,0.035,0.73],[4.66,0.285,-0.90],mats.dark);
+    const stairCover=box(group,'driverStairCover',[0.56,0.82,0.032],[4.66,0.73,-1.263],mats.paint);
+    group.updateMatrixWorld(true);leaf.attach(stairCover);
+    batchStudyDetails(THREE,stairs,0);batchStudyDetails(THREE,fixed,0);batchStudyDetails(THREE,jamb,0);
+    return {group,leaf,jamb,outer,latch,trim,stairs,stairCover,motion:0,update(state,dt,fraction){const target=Number.isFinite(fraction)?Math.max(0,Math.min(1,fraction)):(state.driverDoor?1:0);this.motion+=(target-this.motion)*(1-Math.exp(-dt*5));leaf.rotation.y=this.motion*leaf.userData.openAngle;stairs.visible=this.motion>0.015;group.userData.open=this.motion;}};
+  }
+
+  function coachRoundedShape(THREE,w,h,r,cx=0,cy=0) {
+    const q=new THREE.Shape(),x=cx-w/2,y=cy-h/2;q.moveTo(x+r,y);q.lineTo(x+w-r,y);q.quadraticCurveTo(x+w,y,x+w,y+r);q.lineTo(x+w,y+h-r);q.quadraticCurveTo(x+w,y+h,x+w-r,y+h);q.lineTo(x+r,y+h);q.quadraticCurveTo(x,y+h,x,y+h-r);q.lineTo(x,y+r);q.quadraticCurveTo(x,y,x+r,y);q.closePath();return q;
+  }
+  function coachRoundedPanel(THREE,w,h,r,depth=0) {
+    const shape=coachRoundedShape(THREE,w,h,r),g=depth?new THREE.ExtrudeGeometry(shape,{depth,bevelEnabled:false,curveSegments:8}):new THREE.ShapeGeometry(shape,8);
+    if(depth)g.translate(0,0,-depth/2);const p=g.attributes.position,uv=g.attributes.uv;for(let i=0;i<p.count;i++)uv.setXY(i,Math.max(0,Math.min(1,p.getX(i)/w+0.5)),Math.max(0,Math.min(1,p.getY(i)/h+0.5)));return g;
+  }
+
+  // Shared driver datum: chair centre and wheel hub both sit on z=-0.54.
+  // Adjustment limits follow the ISRI NTS2 travel envelope, not an OEM CAD fit.
+  function buildCoachDriverErgonomics(THREE,mats,cockpit,seat,deck) {
+    const group=new THREE.Group(),fixed=new THREE.Group();group.add(fixed);cockpit.group.add(group);
+    group.userData={type:'adjustableDriverStation',seatTravel:0.230,seatLift:0.110};
+    const box=(parent,type,size,at,mat)=>studyBox(THREE,parent,{m:mat},type,size,at,'m');
+    const doorTrim=new THREE.Group(),doorFixed=new THREE.Group();doorTrim.userData.type='movingDriverDoorTrim';doorTrim.add(doorFixed);group.add(doorTrim);
+    // The complete card, pocket, pull, armrest and keys attach to the hinge.
+    box(doorFixed,'leatherDriverDoorCard',[1.12,0.31,0.055],[0.84,-0.035,0.77],mats.leather);
+    box(doorFixed,'doorSatinWaist',[1.10,0.018,0.017],[0.84,0.073,0.735],mats.warmTrim);
+    box(doorFixed,'driverDoorPocket',[0.50,0.16,0.05],[1.03,-0.10,0.722],mats.leatherTrim);
+    const doorPull=box(doorTrim,'driverDoorPull',[0.24,0.03,0.05],[0.97,-0.04,0.716],mats.alloy);doorPull.userData.control='driverDoor';
+    box(doorFixed,'anchoredDoorSwitchPlate',[0.38,0.03,0.15],[0.91,-0.18,0.65],mats.dark);
+    box(doorFixed,'driverDoorPaddedArmrest',[0.47,0.055,0.25],[0.91,-0.20,0.685],mats.leatherTrim);
+    const keys=[];
+    for(const [i,control]of ['floorLights','mirrorLights','wifi','cooling'].entries()){
+      const key=box(doorTrim,'driverDoorMountedKey',[0.066,0.020,0.10],[0.78+i*0.085,-0.152,0.65],mats.dashLower.clone());
+      key.userData={type:'driverDoorMountedKey',control,label:['FLOOR','MIRROR','WI-FI','A/C'][i]};keys.push(key);
+      const tx=canvasTex(128,80,c=>{c.fillStyle='#d9bb85';c.font='bold 25px sans-serif';c.textAlign='center';c.fillText(key.userData.label,64,50);});
+      if(tx){const face=new THREE.Mesh(new THREE.PlaneGeometry(0.061,0.04),new THREE.MeshBasicMaterial({map:tx,transparent:true}));face.rotation.x=-Math.PI/2;face.position.y=0.012;key.add(face);}
+    }
+    // Recessed stair fasteners and anti-slip strips stay below the nosing.
+    for(let i=0;i<2;i++)for(let j=0;j<3;j++)box(fixed,'driverStairAntiSlip',[0.018,0.003,0.37],[0.88+i*0.35+j*0.066,-0.248+i*0.175,-0.74],mats.rubber);
+    box(fixed,'driverHVACOutlet',[0.15,0.055,0.12],[0.49,-0.27,0.18],mats.dark);
+    for(let j=0;j<4;j++)box(fixed,'driverHVACLouvre',[0.015,0.035,0.10],[0.44+j*0.03,-0.267,0.18],mats.alloy);
+    box(fixed,'coachMediaRouter',[0.16,0.065,0.24],[0.28,-0.41,-0.90],mats.dark);
+    for(let j=0;j<3;j++)studyLink(THREE,fixed,mats.dark,'mediaSignalHarness',[0.28,-0.39,-0.9+j*0.04],[0.13,0.18,-0.9+j*0.04],0.004);
+    const dashLamp=box(group,'dashboardAmbientDiffuser',[0.018,0.014,1.34],[0.47,0.285,-0.34],mats.lampDRL.clone());
+    const accent=new THREE.PointLight(0xffd39a,0.10,1.4,2);accent.position.set(0.82,0.20,0.14);group.add(accent);
+    const accessPoint=new THREE.Group();accessPoint.userData.type='cabinWifiAccessPoint';accessPoint.position.set(-0.25,3.17,0);seat.parent.add(accessPoint);
+    box(accessPoint,'wifiAPEnclosure',[0.22,0.04,0.17],[0,0,0],mats.headliner);
+    const apLED=box(accessPoint,'wifiAPStatus',[0.025,0.005,0.025],[0,-0.023,0],mats.lampDRL.clone());
+    const routerLED=box(group,'wifiRouterIndicator',[0.008,0.012,0.030],[0.365,-0.40,-0.90],mats.lampDRL.clone());
+    const column=new THREE.Mesh(new THREE.CylinderGeometry(0.043,0.052,1,16),mats.dark);column.userData.type='continuousAdjustableSteeringColumn';group.add(column);
+    const boot=new THREE.Mesh(new THREE.CylinderGeometry(0.065,0.073,0.13,12),mats.rubber);boot.position.set(0.47,0.01,0.14);boot.userData.type='columnBulkheadGaiter';group.add(boot);
+    const collar=new THREE.Group();collar.userData.type='columnMountedStalkCollar';group.add(collar);
+    const shroud=new THREE.Mesh(new THREE.CylinderGeometry(0.068,0.068,0.12,16),mats.dashLower);shroud.rotation.z=-Math.PI/2;collar.add(shroud);
+    const stalks=[];
+    for(const [side,control]of [[-1,'wipers'],[1,'retarder']]){
+      const stalk=new THREE.Group();stalk.position.z=side*0.05;stalk.userData={type:'attachedColumnStalk',control};collar.add(stalk);stalks.push(stalk);
+      studyLink(THREE,stalk,mats.dark,'columnStalkStem',[0,0,0],[0.04,-0.02,side*0.18],0.010);
+      box(stalk,'columnStalkGrip',[0.065,0.037,0.08],[0.04,-0.02,side*0.19],mats.leatherTrim);
+    }
+    const back=new THREE.Group();back.position.set(-0.18,0.44,0);seat.add(back);
+    const backTypes=['driverTallBackrest','driverLumbarPad','driverHeadRestraint','driverThreePointBelt'];
+    for(const child of seat.children.slice())if(backTypes.includes(child.userData.type)){child.position.sub(back.position);back.add(child);}
+    const base=seat.children.find(o=>o.userData.type==='driverAirSeatBase');
+    const rails=new THREE.Group();seat.parent.add(rails);
+    for(const z of [-0.74,-0.34])box(rails,'boltedDriverSeatRail',[0.68,0.035,0.034],[3.95,1.008,z],mats.alloy);
+    for(const x of [3.67,4.23])for(const z of [-0.74,-0.34])box(rails,'seatRailFloorBolt',[0.026,0.012,0.026],[x,1.03,z],mats.engineAlu);
+    batchStudyDetails(THREE,rails,0);batchStudyDetails(THREE,fixed,0);batchStudyDetails(THREE,doorFixed,0);
+    const a=new THREE.Vector3(0.45,-0.01,0.14),b=new THREE.Vector3(),delta=new THREE.Vector3(),up=new THREE.Vector3(0,1,0);
+    function update(state,dt){
+      seat.position.set(3.95+state.seatSlide,0.98+state.seatHeight,-0.54);back.rotation.z=state.seatRecline;
+      if(base){base.scale.y=1+state.seatHeight/0.21;base.position.y=0.11-state.seatHeight/2;}
+      const angle=0.95+state.columnTilt,length=0.59+state.columnReach;
+      b.set(a.x+Math.cos(angle)*length,a.y+Math.sin(angle)*length,0.14);
+      cockpit.wheel.position.copy(b);cockpit.wheel.rotation.z=angle;
+      delta.copy(b).sub(a);column.position.copy(a).add(b).multiplyScalar(0.5);column.scale.y=delta.length();column.quaternion.setFromUnitVectors(up,delta.normalize());
+      collar.position.copy(a).lerp(b,0.77);collar.rotation.z=angle;
+      stalks[0].rotation.x=state.wipers?0.16:0;stalks[1].rotation.x=-state.retarder*0.08;
+      accent.intensity=state.dashLights?0.10:0;apLED.material.emissiveIntensity=state.wifi?0.65:0;dashLamp.material.emissiveIntensity=state.dashLights?0.8:0;routerLED.material.emissiveIntensity=state.wifi?1.2:0;
+      for(const key of keys){key.material.color.setHex(state[key.userData.control]?0x796649:0x181a1a);}
+      group.userData.cooling=state.cooling&&state.fanSpeed>0;group.userData.wifi=state.wifi?'Cabin access point enabled / local demo':'Disabled';
+      group.userData.adjustedColumnLength=length;
+    }
+    return {group,doorTrim,seat,back,rails,column,collar,stalks,keys,dashLamp,routerLED,accessPoint,update};
   }
 
   // Bespoke, playable driver deck. Kept separate from detached catalogue studies.
@@ -3557,9 +3717,12 @@
     const extras=[['mirrorFold','FOLD'],['mirrorHeat','HEAT'],['announcement','PA'],['readingLights','READ'],['page','STATUS'],['mediaMode','MEDIA'],['retarder','RET'],['ambientMode','MOOD']];
     const keyGeo=roundedPart(THREE,0.07,0.018,0.10,0.007,4);
     for(let i=0;i<extras.length;i++){
-      const [control,label]=extras[i],key=new THREE.Mesh(keyGeo,mats.dark);key.position.set(0.66+Math.floor(i/4)*0.13,-0.185,0.44+(i%4)*0.115);key.userData={type:'deckTechnologyKey',control,label};group.add(key);
+      const [control,label]=extras[i],key=new THREE.Mesh(keyGeo,mats.dark);key.position.set(0.66+Math.floor(i/4)*0.13,-0.185,0.40+(i%4)*0.09);key.userData={type:'deckTechnologyKey',control,label};group.add(key);
       const tx=canvasTex(128,96,c=>{c.clearRect(0,0,128,96);c.fillStyle='#d4c49c';c.font='bold 29px sans-serif';c.textAlign='center';c.fillText(label,64,61);});if(tx){const face=new THREE.Mesh(new THREE.PlaneGeometry(0.063,0.047),new THREE.MeshBasicMaterial({map:tx,transparent:true}));face.rotation.x=-Math.PI/2;face.position.y=0.012;key.add(face);}techKeys.push(key);
     }
+    box(fixed,'supportedTechnologyTray',[0.35,0.055,0.43],[0.74,-0.224,0.55],mats.leatherTrim,0.016);
+    box(fixed,'leverConsolePlinth',[0.41,0.19,0.30],[1.04,-0.29,0.55],mats.cognac,0.025);
+    box(fixed,'doorLeverValveBody',[0.11,0.095,0.12],[0.54,-0.15,-0.44],mats.dashLower);
     // Two integrated, opening storage drawers below the passenger-side console.
     for(let i=0;i<2;i++){
       const d=new THREE.Group();d.userData={type:'openingCockpitDrawer',travel:0.40};group.add(d);drawers.push(d);const y=-0.25-i*0.18;
@@ -3581,10 +3744,10 @@
     const mic=new THREE.Mesh(new THREE.SphereGeometry(0.026,12,8),mats.dark);mic.position.set(0.44,0.39,-0.40);mic.userData.type='driverPAMicrophone';fixed.add(mic);studyLink(THREE,fixed,mats.dark,'microphoneGooseneck',[0.40,0.12,-0.42],[0.44,0.37,-0.40],0.007);
     for(const [x,z,width]of[[0.52,0.12,0.09],[0.54,-0.08,0.14]])box(fixed,'driverPedal',[0.18,0.03,width],[x,-0.34,z],mats.rubber,0.010);
     batchStudyDetails(THREE,fixed,0);let last='';
-    function update(state){
+    function update(state,dt=0){
       for(const s of switches){s.group.rotation.z=state[s.key]?-0.08:0.04;s.led.material.emissiveIntensity=state[s.key]?1.4:0.12;}
       for(const k of knobs)k.rotation.x=k.userData.control==='temperature'?(state.temperature-18)*0.3:k.userData.control==='volume'?state.volume*3:state.fanSpeed;
-      doorLever.rotation.z=state.doors?-0.55:0;for(const key of techKeys)key.position.y=state[key.userData.control]===true?-0.19:-0.185;
+      doorLever.rotation.z+=((state.doors?-0.55:0)-doorLever.rotation.z)*(1-Math.exp(-dt*12));for(const key of techKeys)key.position.y=state[key.userData.control]===true?-0.19:-0.185;
       const signature=[state.volume,state.temperature,state.fanSpeed,state.gear,state.parkingBrake,state.headlights,state.doors,state.engine,state.wiperMode,state.dashPage,state.retarder,state.mediaMode,state.mirrorHeat,state.announcement].join('|');if(last===signature)return;last=signature;
       if(mediaFace){const tx=canvasTex(800,480,c=>{c.fillStyle='#101b20';c.fillRect(0,0,800,480);c.fillStyle='#ccaf76';c.font='bold 28px sans-serif';c.fillText('OBSIDIAN  /  COACH SYSTEMS',26,48);
         const tiles=[['LIGHTS',state.headlights?'ON':'OFF'],['ENTRY',state.doors?'OPEN':'SECURE'],['WIPERS',state.wiperMode.toUpperCase()],['GEAR',state.gear],['BRAKE',state.parkingBrake?'PARK':'RELEASED'],['ENGINE',state.engine?'IDLING':'OFF']];
@@ -3610,8 +3773,13 @@
     }
     batchStudyDetails(THREE,art,0);
     const screenTex=canvasTex(1024,256,ctx=>{ctx.fillStyle='#031511';ctx.fillRect(0,0,1024,256);ctx.fillStyle='#f0c46e';ctx.font='bold 94px sans-serif';ctx.textAlign='center';ctx.fillText('NAIROBI',512,116);ctx.fillStyle='#b7dfd9';ctx.font='38px sans-serif';ctx.fillText('AURA  /  LUXURY TOURING',512,205);});
-    studyBox(THREE,group,mats,'rearDestinationHousing',[0.075,0.49,1.62],[-6.57,2.77,0],'dark');
-    const rearScreen=new THREE.Mesh(new THREE.PlaneGeometry(1.52,0.38),screenTex?new THREE.MeshBasicMaterial({map:screenTex}):mats.screen);rearScreen.rotation.y=-Math.PI/2;rearScreen.position.set(-6.612,2.77,0);rearScreen.userData.type='rearDestinationScreen';group.add(rearScreen);
+    const rearHousing=new THREE.Mesh(coachRoundedPanel(THREE,1.62,0.49,0.08,0.075),mats.dark);rearHousing.rotation.y=-Math.PI/2;rearHousing.position.set(-6.57,2.77,0);rearHousing.userData.type='rearDestinationHousing';group.add(rearHousing);
+    const rearScreen=new THREE.Mesh(coachRoundedPanel(THREE,1.52,0.38,0.06),screenTex?new THREE.MeshBasicMaterial({map:screenTex}):mats.screen);rearScreen.rotation.y=-Math.PI/2;rearScreen.position.set(-6.612,2.77,0);rearScreen.userData.type='rearDestinationScreen';group.add(rearScreen);
+    const rearContainment=new THREE.Group(),rearPan=new THREE.Group();group.add(rearContainment,rearPan);
+    studyBox(THREE,rearContainment,mats,'sealedRearLowerApron',[0.08,0.45,2.22],[-6.54,0.57,0],'paint');
+    for(const side of [-1,1])studyBox(THREE,rearContainment,mats,'rearEngineLowerCheek',[1.60,0.43,0.05],[-5.68,0.55,side*1.12],'paint');
+    studyBox(THREE,rearPan,mats,'closedRearEngineBelly',[1.94,0.07,2.22],[-5.61,0.29,0],'dark');
+    batchStudyDetails(THREE,rearContainment,0);batchStudyDetails(THREE,rearPan,0);
     const lamps=[],indicators=[],reverseLamps=[];
     for(const side of [-1,1]){
       for(const y of [0.88,1.06,1.24]){
@@ -3627,14 +3795,14 @@
     const skin=new THREE.Mesh(roundedPart(THREE,0.06,1.06,1.64,0.025,6),mats.paint);skin.position.set(0,-0.53,0);skin.userData.type='engineHatchSkin';serviceHatch.add(skin);
     for(let i=0;i<8;i++)studyBox(THREE,serviceHatch,mats,'engineHatchVent',[0.015,0.022,1.18],[-0.03,-0.25-i*0.075,0],'dark');
     function update(state,time){
-      rearScreen.visible=state.screens;
+      rearScreen.visible=state.screens;rearPan.visible=!state.bellyOpen;rearContainment.visible=!state.cutaway;
       for(const lamp of lamps)lamp.material.emissiveIntensity=state.headlights?1.9:0.13;
       brakeLight.material.emissiveIntensity=state.serviceBrake?2.2:0.13;
       for(const lamp of reverseLamps)lamp.material.emissiveIntensity=state.gear==='R'?2.3:0;
       for(const lamp of indicators)lamp.material.emissiveIntensity=state.hazards&&Math.sin(time*Math.PI*3)>0?2.5:0;
       // Roof artwork remains above the shell; the interior ribbon remains visible in cutaway.
     }
-    return {group,art,rearScreen,serviceHatch,lamps,indicators,reverseLamps,brakeLight,update};
+    return {group,art,rearScreen,rearContainment,rearPan,serviceHatch,lamps,indicators,reverseLamps,brakeLight,update};
   }
 
   // Parallel four-bar wipe: two equal arms rotate at fixed spindle spacing;
@@ -3691,8 +3859,8 @@
   // A playable, stationary coach walk-through. State is local to this model:
   // no production, lot, career or live driving-physics state is written here.
   function buildCoachExperience(THREE, options) {
-    const opts=options||{},dims={L:13.115,W:2.55,H:3.68,middleEntry:true};
-    const mats=makeMaterials(THREE,{clearcoat:true,paint:0x343b43});
+    const opts=options||{},dims={L:13.115,W:2.55,H:3.68,middleEntry:true,currentAssembly:true};
+    const mats=makeMaterials(THREE,{clearcoat:true,paint:opts.paint??0x343b43});
     mats.paint.roughness=0.18;mats.paint.clearcoat=1;mats.paint.clearcoatRoughness=0.10;
     mats.dark.roughness=0.24;mats.tyre.color.setHex(0x0d0e10);mats.tyre.bumpMap=mats.tyre.map;mats.tyre.bumpScale=0.0018;mats.glass.color.setHex(0x111a19);mats.darkGlass.color.setHex(0x101716);
     mats.cognac=mats.leatherTrim.clone();mats.cognac.color.setHex(0x352015);mats.cognac.roughness=0.78;mats.cognac.envMapIntensity=0.25;mats.leather.color.setHex(0x8a6247);mats.leather.map=coachQuiltTexture(THREE,false);
@@ -3702,23 +3870,28 @@
     mats.lampDRL.color.setHex(0xffefd7);mats.lampDRL.emissive.setHex(0xfce0ac);
     const coach=buildBrandDisplayCoach(THREE,mats,'mercedes_tourismo',dims),group=coach.group;
     group.name='Interactive touring coach';
+    group.userData.vehicleSource='garage-current';
+    group.userData.assemblyRevision='assembled-coach-v16';
+    // Replaced exhibition pieces must not remain hidden in the live assembly.
+    const retired=new Set(),retire=o=>{if(o){retired.add(o);o.visible=false;}};
     const fabrication=createCoachFinishingWorkshop(THREE,mats);group.add(fabrication.bench);
     const parts=coach.parts;
-    for(const item of parts.rear.children)if(item.geometry?.parameters?.width===0.26&&item.position.y===0.52)item.visible=false;
-    const rearUpper=parts.rear.children.find(o=>o.userData.type==='rearUpperShell');if(rearUpper)rearUpper.visible=false;
+    for(const item of parts.rear.children)if(item.geometry?.parameters?.width===0.26&&item.position.y===0.52)retire(item);
+    const rearUpper=parts.rear.children.find(o=>o.userData.type==='rearUpperShell');if(rearUpper)retire(rearUpper);
     const backShape=new THREE.Shape();backShape.moveTo(-1.25,1.78);backShape.lineTo(1.25,1.78);backShape.lineTo(1.25,3.60);backShape.lineTo(-1.25,3.60);backShape.closePath();
-    const backHole=new THREE.Path();backHole.moveTo(-1.04,2.38);backHole.lineTo(-1.04,3.20);backHole.lineTo(1.04,3.20);backHole.lineTo(1.04,2.38);backHole.closePath();backShape.holes.push(backHole);
+    const backHole=coachRoundedShape(THREE,2.12,0.86,0.09,0,2.79);backShape.holes.push(backHole);
     const rearWindowFrame=new THREE.Mesh(new THREE.ExtrudeGeometry(backShape,{depth:0.22,bevelEnabled:true,bevelSize:0.025,bevelThickness:0.015,bevelSegments:2}),mats.paint);rearWindowFrame.rotation.y=Math.PI/2;rearWindowFrame.position.x=-6.56;rearWindowFrame.userData.type='rearWindowApertureFrame';parts.rear.add(rearWindowFrame);
     const rearWindowMaterial=mats.darkGlass.clone();rearWindowMaterial.opacity=0.58;rearWindowMaterial.depthWrite=false;
-    const backWindow=new THREE.Mesh(new THREE.BoxGeometry(0.025,0.86,2.12),rearWindowMaterial);backWindow.position.set(-6.578,2.79,0);backWindow.userData.type='rearPanoramicWindow';parts.rear.add(backWindow);
-    for(const y of [2.35,3.23])studyBox(THREE,parts.rear,mats,'rearWindowChromeEdge',[0.022,0.018,2.17],[-6.60,y,0],'warmTrim');
+    const backWindow=new THREE.Mesh(coachRoundedPanel(THREE,2.12,0.86,0.09),rearWindowMaterial);backWindow.rotation.y=-Math.PI/2;backWindow.position.set(-6.595,2.79,0);backWindow.userData.type='rearPanoramicWindow';parts.rear.add(backWindow);
+    const rearSealPath=coachRoundedShape(THREE,2.15,0.89,0.10).getPoints(48).map(p=>new THREE.Vector3(-6.607,2.79+p.y,p.x));
+    const rearSeal=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(rearSealPath,true),80,0.008,6,true),mats.warmTrim);rearSeal.userData.type='roundedRearWindowSeal';parts.rear.add(rearSeal);
     const blackRoof=mats.paint.clone();blackRoof.color.setHex(0x1b1c1b);
     parts.roof.traverse(o=>{if(o.material===mats.paint)o.material=blackRoof;});
     for(const wheel of group.children.filter(o=>o.userData.type==='displayAxleWheel'))batchStudyDetails(THREE,wheel,0);
     // Replace only the central service skin, retaining bumper/lamps/upper rear.
     for(const item of parts.rear.children){
       const gp=item.geometry?.parameters;
-      if((gp&&Math.abs((gp.width||0)-0.34)<1e-6)||Math.abs(item.position.y-1.62)<1e-6||['rearVentShadow','rearHatchSeam','rearHatchLatch'].includes(item.userData.type))item.visible=false;
+      if((gp&&Math.abs((gp.width||0)-0.34)<1e-6)||Math.abs(item.position.y-1.62)<1e-6||['rearVentShadow','rearHatchSeam','rearHatchLatch'].includes(item.userData.type))retire(item);
     }
     for(const side of [-1,1])studyBox(THREE,parts.rear,mats,'rearServiceJamb',[0.29,1.10,0.42],[-6.40,1.30,side*1.03],'paint');
     const frontQuarters=new THREE.Group();group.add(frontQuarters);
@@ -3745,17 +3918,19 @@
     }
     group.remove(parts.band);parts.band.geometry.dispose();parts.band=glassSides;group.add(glassSides);
     // Remove decorative seams/handles across the custom door and relocated luggage.
-    group.traverse(o=>{if(['lowerSkirtRubStrip','cargoSeam','cargoHandle'].includes(o.userData.type)||o.userData.type==='windowBelt'&&o.position.z>0)o.visible=false;});
+    group.traverse(o=>{if(['lowerSkirtRubStrip','cargoSeam','cargoHandle'].includes(o.userData.type)||o.userData.type==='windowBelt'&&o.position.z>0)retire(o);});
     // The inspection underbody pack crosses the display luggage aperture;
     // use a lower, game-scale cradle here so the storage space stays clear.
-    parts.underbody.visible=false;
+    retire(parts.underbody);
     // New manufactured underfloor kit supplies the detailed rails and crossmembers.
     const windowFrames=new THREE.Group();group.add(windowFrames);
     for(const side of [-1,1]){
       for(let i=0;i<8;i++){if(side===1&&Math.abs(-5.1+i*1.32)<0.49)continue;studyBox(THREE,windowFrames,mats,'experienceWindowPillar',[0.045,1.19,0.04],[-5.1+i*1.32,2.94,side*1.265],'dark');}
       studyBox(THREE,windowFrames,mats,'experienceWindowRail',[10,0.12,0.055],[-0.575,3.56,side*1.255],'paint');
     }
-    batchStudyDetails(THREE,windowFrames,0);
+    cutCoachDriverDoor(THREE,windowFrames);batchStudyDetails(THREE,windowFrames,0);
+    cutCoachDriverDoor(THREE,frontQuarters);cutCoachDriverDoor(THREE,parts.band);
+    for(const shell of group.children.filter(o=>o.userData.type==='displayLowerSideShell'))cutCoachDriverDoor(THREE,shell);
     const interior=new THREE.Group();interior.name='Furnished 55-seat cabin';group.add(interior);
     studyBox(THREE,interior,mats,'experienceAisle',[9.8,0.045,0.52],[-1.0,1.3475,0],'floorFinish');
     for(const side of [-1,1]){
@@ -3788,20 +3963,25 @@
       const size=o.geometry.parameters;trim.remove(o);
       for(const [a,b] of [[-4.8,0.41],[1.39,4.8]])studyBox(THREE,trim,mats,o.userData.type,[b-a,size.height,size.depth],[(a+b)/2,o.position.y,o.position.z],o.userData.type==='cabinDecorBand'?'warmTrim':'leatherTrim');o.geometry.dispose();
     }
+    cutCoachDriverDoor(THREE,trim);
     const cockpit=buildModernCoachCockpit(THREE,mats,fabrication);cockpit.group.rotation.y=Math.PI;cockpit.group.position.set(5.15,1.36,-0.4);cockpit.group.traverse(o=>{if(o.userData.type==='dashboardSunVisor')o.position.y=1.75;});
     interior.add(cockpit.group);
     const driverDeck=buildExperienceDriverDeck(THREE,mats,cockpit);
     for(const child of cockpit.wheel.children.slice()){cockpit.wheel.remove(child);child.traverse(o=>{if(o.geometry)o.geometry.dispose();});}
-    fabrication.fit('steering',cockpit.wheel,[0,0,0]);
+    cockpit.spin=new THREE.Group();cockpit.spin.userData.type='steeringWheelSpinPivot';cockpit.spin.userData.control='steering';cockpit.wheel.add(cockpit.spin);
+    fabrication.fit('steering',cockpit.spin,[0,0,0]);
     fabrication.fit('switchgear',driverDeck.group,[0,0,0]);
     let clusterFace=null;
     cockpit.group.traverse(o=>{if(o.userData.type==='staticInstrumentDisplay')clusterFace=o.children.find(c=>c.isMesh&&c.geometry.type==='PlaneGeometry');});
     if(clusterFace)clusterFace.material=clusterFace.material.clone();
     const passengerMedia=buildCoachPassengerMedia(THREE,parts.screens);
     fabrication.fit('deck_trim',interior,[0,0,0]);
-    const driverSeat=buildSeat(THREE,mats);driverSeat.position.set(4.05,0.96,-0.54);driverSeat.userData.type='experienceDriverSeat';interior.add(driverSeat);
+    const driverSeat=buildSeat(THREE,mats);driverSeat.position.set(3.95,0.98,-0.54);driverSeat.userData.type='experienceDriverSeat';interior.add(driverSeat);
     const luxury=buildCoachCabinLuxury(THREE,mats,interior,seatPositions,driverSeat);
-    studyBox(THREE,interior,mats,'driverFloor',[1.65,0.06,1.55],[4.85,0.95,-0.4],'rubber');
+    const ergonomics=buildCoachDriverErgonomics(THREE,mats,cockpit,driverSeat,driverDeck);
+    const driverDoor=buildCoachDriverDoor(THREE,mats,ergonomics.doorTrim);group.add(driverDoor.group);
+    group.updateMatrixWorld(true);driverDoor.leaf.attach(ergonomics.doorTrim);ergonomics.doorTrim.position.y+=0.09;ergonomics.doorTrim.position.z-=0.025;
+    const driverFloor=studyBox(THREE,interior,mats,'driverFloor',[1.65,0.06,1.55],[4.85,0.95,-0.4],'rubber');cutCoachDriverDoor(THREE,driverFloor,true);
     // One middle entrance, with an unobstructed transverse passage to the aisle.
     const entry=new THREE.Group();entry.position.set(0,0.30,1.29);entry.userData={type:'middlePassengerEntry',clearWidth:0.90};group.add(entry);
     const w=0.90,h=2.65,door=new THREE.Group();door.position.x=w/2;entry.add(door);door.userData.type='experienceDoor';
@@ -3852,15 +4032,16 @@
     const custom=buildExperienceDecoration(THREE,mats,dims);group.add(custom.group);
     // Retire the old stacked blocks, but preserve the upper brake strip/markers.
     for(const item of custom.group.children.slice())if(['rearLedSignature','rearReverseLamp','rearHazardIndicator','frontRoofMarker','rearHighClearanceLamp'].includes(item.userData.type)){custom.group.remove(item);item.geometry.dispose();}
-    parts.rear.traverse(o=>{if(o.geometry&&Math.abs(o.position.z)>0.65&&o.position.y>0.70&&o.position.y<1.40)o.visible=false;});
+    parts.rear.traverse(o=>{if(o.geometry&&Math.abs(o.position.z)>0.65&&o.position.y>0.70&&o.position.y<1.40)retire(o);});
     fabrication.fit('rear_lamps',group,[-6.60,0,0]);
-    for(const item of entry.children)if(item.userData.type==='experienceStepLight')item.visible=false;
+    for(const item of entry.children)if(item.userData.type==='experienceStepLight')retire(item);
     const wipe=buildExperienceWipers(THREE,mats,dims);group.add(wipe.group);
     const oldWipes=parts.nose.wipers[0].parent;oldWipes.parent.remove(oldWipes);oldWipes.traverse(o=>{if(o.geometry)o.geometry.dispose();});parts.nose.wipers=wipe.pivots;
     const frontFinish=buildCoachFrontFinish(THREE,mats,dims,parts.nose,door);
     const roofCrown=buildCoachRoofCrown(THREE,mats,dims);group.add(roofCrown.group);
     const connected=buildCoachConnectedFinish(THREE,mats,dims,axle);group.add(connected.group);
     const finalFit=buildCoachFinalFit(THREE,mats,dims,frontFinish);group.add(finalFit.group);
+    for(const old of retired)old.removeFromParent();retired.clear();
     const handles={readingEmitters:[],hatches:[],screenHinges:[],pulleys:[],indicators:[],shells:[],cabinEmitters:[]};
     group.traverse(o=>{
       const t=o.userData.type;
@@ -3877,7 +4058,7 @@
       const lamp=new THREE.Mesh(roundedPart(THREE,0.035,0.045,0.15,0.008),material);lamp.position.set(dims.L/2-0.20,0.86,side*1.06);group.add(lamp);handles.indicators.push(lamp);
     }
     // Isolate cabin emission from exterior DRLs and dashboard materials.
-    for(const root of [parts.lights,trim,custom.art,luxury.ribbons])root.traverse(o=>{
+    for(const root of [parts.lights,trim,custom.art,luxury.ribbons,luxury.floorRibbons])root.traverse(o=>{
       if(o.material?.emissive&&o.material.emissive.getHex()!==0){o.material=o.material.clone();o.userData.onEmission=o.material.emissiveIntensity;handles.cabinEmitters.push(o);}
     });
     const cabinLight=new THREE.PointLight(0xffe6bc,0.8,10,2);cabinLight.position.set(-0.6,2.9,0);group.add(cabinLight);
@@ -3885,30 +4066,64 @@
     for(const side of [-1,1]){
       const light=new THREE.SpotLight(0xd4e8ff,0,32,0.29,0.55,1);light.position.set(6.3,1.0,side*0.95);light.target.position.set(22,0,side*1.7);group.add(light,light.target);beams.push(light);
     }
-    const ride=buildCoachRideSystem(THREE,mats,group,runningGear,axle);
+    const ride=buildCoachRideSystem(THREE,mats,group,runningGear,axle,opts);
     fabrication.onAssembly=()=>{handles.pulleys.length=0;engine.traverse(o=>{if(o.userData.type==='engineAccessoryPulley')handles.pulleys.push(o);});};
-    const state={doors:false,luggage:false,wipers:false,headlights:false,cabinLights:true,hazards:false,screens:true,cutaway:false,engine:false,steering:0,drawers:false,parkingBrake:true,serviceBrake:false,engineBay:false,controlMode:'touch',gear:'N',wiperMode:'low',washer:false,volume:0.5,temperature:22,fanSpeed:2,rideMode:'normal',frontHeight:0,rearHeight:0,stepLights:true,bellyOpen:false,mute:false,phone:false,horn:false,dashPage:'overview',curtains:'half',wheelLights:true,smartBoarding:false,roofMode:'steady',mirrorFold:false,mirrorHeat:false,mirrorAim:0,announcement:false,readingLights:true,mediaMode:'auto',retarder:0,ambientMode:'warm'};
-    const motion={door:0,luggage:0,screens:1,drawers:0,brake:1,gear:0,engineBay:0};let time=0,lastIgnition=null,ownedClusterMap=null,hornTime=0,announcementTime=0;
+    const state={driverDoor:false,doors:false,luggage:false,wipers:false,headlights:false,cabinLights:true,hazards:false,screens:true,cutaway:false,engine:false,steering:0,drawers:false,parkingBrake:true,serviceBrake:false,engineBay:false,controlMode:'touch',gear:'N',wiperMode:'low',washer:false,volume:0.5,temperature:22,fanSpeed:2,rideMode:'normal',frontHeight:0,rearHeight:0,stepLights:true,bellyOpen:false,mute:false,phone:false,horn:false,dashPage:'overview',curtains:'half',wheelLights:true,smartBoarding:false,roofMode:'steady',mirrorFold:false,mirrorHeat:false,mirrorAim:0,announcement:false,readingLights:true,mediaMode:'auto',retarder:0,ambientMode:'warm',seatSlide:0,seatHeight:0.04,seatRecline:0.06,columnReach:0,columnTilt:0,throttle:0,dashLights:true,frontTopLights:true,sideTopLights:true,rearTopLights:true,mirrorLights:false,floorLights:true,wifi:true,cooling:true};
+    const motion={steering:0,steeringVelocity:0,door:0,luggage:0,screens:1,drawers:0,brake:1,gear:0,engineBay:0};let time=0,lastIgnition=null,hornTime=0,announcementTime=0;
+    const telemetry={rpm:0,fuel:76,coolant:24,air:8.2,voltage:24.5,engineHours:0,cabin:27,speed:0,clock:'00:00:00'};
+    const clusterCanvas=typeof document!=='undefined'?document.createElement('canvas'):null;
+    if(clusterCanvas){clusterCanvas.width=640;clusterCanvas.height=310;}
+    const clusterContext=clusterCanvas?.getContext?.('2d'),clusterTexture=clusterContext?new THREE.CanvasTexture(clusterCanvas):null;
+    if(clusterTexture){clusterTexture.encoding=THREE.sRGBEncoding;if(clusterFace){clusterFace.material.map=clusterTexture;clusterFace.material.needsUpdate=true;}}
+    let lastClockSecond=-1;
+    let controlMessage='Stationary demonstrator / park secured';
     function set(key,value){
-      const numeric={mirrorAim:[-0.18,0.18],retarder:[0,3],volume:[0,1],temperature:[18,28],fanSpeed:[0,3],frontHeight:[-0.08,0.12],rearHeight:[-0.08,0.12]};
-      if(Object.prototype.hasOwnProperty.call(numeric,key)){if(typeof value!=='number'||!Number.isFinite(value))return false;const [a,b]=numeric[key];state[key]=Math.max(a,Math.min(b,['mirrorAim','volume','frontHeight','rearHeight'].includes(key)?value:Math.round(value)));if(key==='frontHeight'||key==='rearHeight'){state.rideMode='custom';state.smartBoarding=false;}return true;}
+      if(key==='gear'&&value!=='N'&&(!state.engine||state.doors||motion.door>0.015||state.driverDoor||driverDoor.motion>0.015||(!state.parkingBrake&&!state.serviceBrake))){controlMessage='Select gear with engine on, both doors closed and park or service brake applied';return false;}
+      if(key==='driverDoor'&&value===true&&(!state.parkingBrake||state.gear!=='N')){controlMessage='Select N and apply park before opening the driver door';return false;}
+      if(key==='doors'&&value&&!state.parkingBrake&&!state.serviceBrake){controlMessage='Apply park or service brake before opening the middle entry';return false;}
+      if(key==='parkingBrake'&&!value&&(state.doors||motion.door>0.015||state.driverDoor||driverDoor.motion>0.015)){controlMessage='Close both doors before releasing park';return false;}
+      if(key==='engine'&&value===false){state.gear='N';state.throttle=0;}
+      controlMessage='Control accepted / stationary demonstrator';
+      const numeric={mirrorAim:[-0.18,0.18],retarder:[0,5],seatSlide:[-0.115,0.115],seatHeight:[0,0.11],seatRecline:[0,0.21],columnReach:[-0.045,0.045],columnTilt:[-0.12,0.12],throttle:[0,1],volume:[0,1],temperature:[18,28],fanSpeed:[0,3],frontHeight:[-0.08,0.12],rearHeight:[-0.08,0.12]};
+      if(Object.prototype.hasOwnProperty.call(numeric,key)){if(typeof value!=='number'||!Number.isFinite(value))return false;const [a,b]=numeric[key];state[key]=Math.max(a,Math.min(b,['mirrorAim','volume','frontHeight','rearHeight','seatSlide','seatHeight','seatRecline','columnReach','columnTilt','throttle'].includes(key)?value:Math.round(value)));if(key==='frontHeight'||key==='rearHeight'){state.rideMode='custom';state.smartBoarding=false;}return true;}
       const enums={mediaMode:['auto','scenic','route','lounge','safety'],ambientMode:['warm','soft','night'],roofMode:['steady','arrival','off'],curtains:['wrapped','half','closed'],dashPage:['overview','comfort','service','surround'],rideMode:[...Object.keys(ride.presets),'custom'],controlMode:['touch','physical'],gear:['R','N','D'],wiperMode:['intermittent','low','high']};
       if(Object.prototype.hasOwnProperty.call(enums,key)){if(!enums[key].includes(value))return false;state[key]=value;if(key==='rideMode'&&value!=='kneel'||key==='gear'&&value!=='N')state.smartBoarding=false;if(key==='rideMode'&&ride.presets[value]){state.frontHeight=ride.presets[value][0];state.rearHeight=ride.presets[value][1];}return true;}
       if(key==='smartBoarding'){if(typeof value!=='boolean')return false;state.smartBoarding=value;state.doors=value;state.parkingBrake=true;state.gear='N';state.stepLights=true;state.cabinLights=true;state.rideMode=value?'kneel':'normal';state.frontHeight=ride.presets[state.rideMode][0];state.rearHeight=ride.presets[state.rideMode][1];return true;}
       if(key==='steering'){if(typeof value!=='number'||!Number.isFinite(value))return false;state.steering=Math.max(-1,Math.min(1,value));return true;}if(!Object.prototype.hasOwnProperty.call(state,key)||typeof value!=='boolean')return false;state[key]=value;if(['doors','parkingBrake'].includes(key)&&!value)state.smartBoarding=false;return true;}
-    function update(dt){
+    function update(dt,drivingSnapshot){
       if(!Number.isFinite(dt)||dt<0)return;dt=Math.min(dt,0.25);time+=dt;
-      const clusterSignature=[state.engine,state.gear,state.parkingBrake,state.doors,state.hazards,state.dashPage,state.phone,state.horn,state.temperature,state.fanSpeed,state.retarder,state.mediaMode,state.announcement].join('|');
-      if(lastIgnition!==clusterSignature){
-        lastIgnition=clusterSignature;
-        const card=canvasTex(640,310,ctx=>drawModernCoachCluster(ctx,state));
-        if(clusterFace){clusterFace.userData.engineRpm=state.engine?650:0;if(card){if(ownedClusterMap)ownedClusterMap.dispose();ownedClusterMap=card;clusterFace.material.map=card;clusterFace.material.needsUpdate=true;}}
+      const second=Math.floor(Date.now()/1000);if(second!==lastClockSecond){lastClockSecond=second;telemetry.clock=new Date().toLocaleTimeString('en-GB',{hour12:false});}
+      const live=opts.driving&&drivingSnapshot;
+      if(live){
+        const p=live.player||{},d=live.dash||{},v=live.drive||{},doors=live.doors||{};
+        state.driving=true;state.engine=v.engState===2;state.throttle=live.input?.th||0;state.parkingBrake=!!d.handbrake;state.serviceBrake=(live.input?.br||0)>0.08;
+        state.gear=v.mode===0?'N':v.mode===-1?'R':'D';state.doors=doors.dr>0.01;state.driverDoor=doors.dl>0.01;
+        state.steering=Math.max(-1,Math.min(1,(p.steer||0)/0.516876));state.headlights=!!d.lights;state.wipers=!!d.wiper;state.retarder=Math.round((v.retarder||0)*5);
+        state.mirrorFold=(live.rig?.fold||0)>.5;state.wiperMode=d.wiper>=3?'high':d.wiper===1?'intermittent':'low';
+        state.engineBay=!!(live.body?.hood||d.hoodOpen);state.luggage=!!live.rig?.hold0;state.cabinLights=live.cabinLights!==false;
+        Object.assign(telemetry,{rpm:d.rpm||0,speed:d.speed||0,fuel:(d.fuel??.76)*100,voltage:state.engine?27.8:24.5});
+      }else{
+      telemetry.rpm+=((state.engine?(opts.idleRpm??650)+state.throttle*(opts.maxRpm==null?1550:(opts.maxRpm-(opts.idleRpm??650))*.94)+Math.sin(time*3)*9:0)-telemetry.rpm)*(1-Math.exp(-dt*3));
+      telemetry.coolant+=((state.engine?82+state.throttle*8:24)-telemetry.coolant)*(1-Math.exp(-dt/95));
+      telemetry.voltage=state.engine?27.8:24.5;
+      telemetry.air=Math.min(8.6,Math.max(5.5,telemetry.air+(state.engine?0.014:0)*dt-(state.serviceBrake?0.006:0)*dt));
+      if(state.engine){telemetry.engineHours+=dt/3600;telemetry.fuel=Math.max(0,telemetry.fuel-dt*(0.00014+state.throttle*0.0005));}
+      telemetry.cabin+=((state.cooling&&state.fanSpeed?state.temperature:29)-telemetry.cabin)*(1-Math.exp(-dt*(state.fanSpeed+1)/180));
+      }
+      ergonomics.update(state,dt);driverDoor.update(state,dt,live?live.doors?.dl:undefined);
+      const clusterSignature=Math.floor(time*(opts.driving?10:2))+'|'+[state.engine,state.gear,state.parkingBrake,state.doors,state.dashPage,state.retarder,state.dashLights].join('|');
+      if(lastIgnition!==clusterSignature){lastIgnition=clusterSignature;
+        if(clusterContext){drawModernCoachCluster(clusterContext,{...state,telemetry});clusterTexture.needsUpdate=true;}
+        if(clusterFace)clusterFace.userData.engineRpm=Math.round(telemetry.rpm);
       }
       if(state.announcement){announcementTime+=dt;if(announcementTime>9){state.announcement=false;announcementTime=0;}}else announcementTime=0;
       if(state.horn){hornTime+=dt;if(hornTime>0.65){state.horn=false;hornTime=0;}}
-      fabrication.update(state,time,dt);passengerMedia.update(state,time,dt);connected.update(state);finalFit.update(state,time);
+      if(!opts.smoothSteering||live||dt===0){motion.steering=state.steering;motion.steeringVelocity=0;}
+      else {const w=12,y=motion.steering-state.steering,c=motion.steeringVelocity+w*y,decay=Math.exp(-w*dt);motion.steering=state.steering+(y+c*dt)*decay;motion.steeringVelocity=(motion.steeringVelocity-w*c*dt)*decay;}
+      const steeringState={...state,steering:motion.steering};
+      fabrication.update(steeringState,time,dt);passengerMedia.update(state,time,dt);connected.update(state);finalFit.update(state,time);
       const blend=1-Math.exp(-dt*5);
-      motion.door+=((state.doors?1:0)-motion.door)*blend;motion.luggage+=((state.luggage?1:0)-motion.luggage)*blend;motion.screens+=((state.screens?1:0)-motion.screens)*blend;
+      motion.door+=((live?(live.doors?.dr||0):(state.doors?1:0))-motion.door)*blend;motion.luggage+=((state.luggage?1:0)-motion.luggage)*blend;motion.screens+=((state.screens?1:0)-motion.screens)*blend;
       door.rotation.y=motion.door*1.12;door.position.z=motion.door*0.10;
       for(const hatch of handles.hatches)hatch.rotation.x=motion.luggage*hatch.userData.openAngle;
       for(const hinge of handles.screenHinges)hinge.rotation.x=-Math.PI/2+(Math.PI/2-0.2)*motion.screens;
@@ -3918,7 +4133,8 @@
       motion.gear+=(({R:-1,N:0,D:1}[state.gear])-motion.gear)*blend;motion.engineBay+=((state.engineBay?1:0)-motion.engineBay)*blend;
       for(const drawer of driverDeck.drawers)drawer.position.x=motion.drawers*0.40;
       driverDeck.brake.rotation.z=-motion.brake*0.65;driverDeck.selector.rotation.z=motion.gear*0.30;
-      driverDeck.key.rotation.x=state.engine?0.6:0;driverDeck.update(state);
+      driverDeck.key.rotation.x=state.engine?0.6:0;driverDeck.update(state,dt);
+      if(!state.dashLights){for(const s of driverDeck.switches)s.led.material.emissiveIntensity=0;for(const id of ['steering','switchgear'])for(const key of fabrication.records.get(id).live.keys||[])key.led.material.emissiveIntensity=0;}
       custom.update(state,time);roofCrown.update(state,time);roofCrown.group.visible=!state.cutaway;frontQuarters.visible=!state.cutaway;
       custom.serviceHatch.rotation.z=-motion.engineBay*1.25;
       gearbox.userData.selectedGear=state.gear;gearbox.userData.stationary=true;
@@ -3932,17 +4148,20 @@
       for(const shell of handles.shells)shell.visible=!state.cutaway;
       engine.position.y=0.34+(state.engine?Math.sin(time*37)*0.002:0);
       if(state.engine)for(const pulley of handles.pulleys)pulley.rotateY(dt*12);
-      cockpit.wheel.rotation.x=state.steering*1.1;
+      cockpit.spin.rotation.z=Math.max(-1,Math.min(1,motion.steering))*Math.PI;
+      cockpit.spin.userData.steeringAngle=cockpit.spin.rotation.z;
       for(const wheel of ride.wheels){
         if(wheel.userData.parkedYaw!=null){
-          const angle=coachSteerAngle('front',Math.sign(wheel.position.z),state.steering);
+          const angle=coachSteerAngle('front',Math.sign(wheel.position.z),motion.steering);
           wheel.rotation.y=wheel.userData.parkedYaw+angle;
         }
-        else if(wheel.userData.axle==='tag'){if(wheel.userData.baseYaw==null)wheel.userData.baseYaw=wheel.rotation.y;wheel.rotation.y=wheel.userData.baseYaw-state.steering*0.10;}
+        else if(wheel.userData.axle==='tag'){if(wheel.userData.baseYaw==null)wheel.userData.baseYaw=wheel.rotation.y;wheel.rotation.y=wheel.userData.baseYaw;}
       }
-      ride.update(dt,state);
+      ride.update(dt,steeringState,opts.driving&&drivingSnapshot?.presentationPose);
+      for(const emitter of luxury.floorRibbons.children){emitter.material.emissiveIntensity=state.cabinLights&&state.floorLights?0.75:0;}
+      if(clusterFace)clusterFace.material.color.setHex(state.dashLights?0xffffff:0x777777);
     }
-    group.userData.experience={passengerSeats:55,driverSeats:1,instancedSeatParts:interior.children.filter(o=>o.isInstancedMesh).length,roadTyres:8,passengerDoors:1,doorLocation:'middle',driverFloor:0.98,passengerAisle:1.37,passengerPlatform:1.52,seatUnits:[2,5],pairedSeatUnits:25,continuousRearBench:true,livery:'obsidian / champagne / cognac'};
+    group.userData.experience={passengerSeats:55,driverSeats:1,instancedSeatParts:interior.children.filter(o=>o.isInstancedMesh).length,roadTyres:8,passengerDoors:1,driverDoors:1,doorLocation:'middle',driverFloor:0.98,passengerAisle:1.37,passengerPlatform:1.52,seatUnits:[2,5],pairedSeatUnits:25,continuousRearBench:true,livery:'obsidian / champagne / cognac'};
     update(0);
     function interact(object,uv){
       let item=object;while(item&&item!==group&&!item.userData.control&&!['animatedGearLever','animatedParkingBrake','ignitionKey'].includes(item.userData.type)&&item!==driverDeck.mediaFace)item=item.parent;
@@ -3958,9 +4177,10 @@
       }
       const key=item.userData.control||({animatedParkingBrake:'parkingBrake',ignitionKey:'engine',animatedGearLever:'gear'}[item.userData.type]);
       // Physical controls remain clickable in either presentation mode.
+      if(key==='steering')return set('steering',state.steering>=0.9?-1:state.steering+0.5);
       if(key==='mediaMode')return set(key,{auto:'scenic',scenic:'route',route:'lounge',lounge:'safety',safety:'auto'}[state.mediaMode]);
       if(key==='ambientMode')return set(key,{warm:'soft',soft:'night',night:'warm'}[state.ambientMode]);
-      if(key==='retarder')return set(key,(state.retarder+1)%4);
+      if(key==='retarder')return set(key,(state.retarder+1)%6);
       if(key==='volumeUp')return set('volume',state.volume+0.1);
       if(key==='volumeDown')return set('volume',state.volume-0.1);
       if(key==='temperatureUp')return set('temperature',state.temperature+1);
@@ -3971,7 +4191,7 @@
       if(key==='fanSpeed')return set(key,(state.fanSpeed+1)%4);
       return key==='gear'?set('gear',{N:'D',D:'R',R:'N'}[state.gear]):set(key,!state[key]);
     }
-    return {group,parts,fabrication,connected,finalFit,passengerMedia,ride,luxury,roofCrown,frontFinish,interior,seatPositions,driverSeat,clusterFace,handles,door,entry,cockpit,driverDeck,engine,gearbox,wipe,custom,beams,cabinLight,motion,set,update,interact,getState:()=>({...state})};
+    return {group,parts,fabrication,connected,finalFit,passengerMedia,driverDoor,ergonomics,getTelemetry:()=>({...telemetry}),getControlMessage:()=>controlMessage,ride,luxury,roofCrown,frontFinish,interior,seatPositions,driverSeat,clusterFace,handles,door,entry,cockpit,driverDeck,engine,gearbox,wipe,custom,beams,cabinLight,motion,set,update,interact,getState:()=>({...state})};
   }
 
   const brandPacks = Object.freeze({
@@ -4078,7 +4298,20 @@
     return Object.freeze(kit);
   }
 
+  // Single runtime factory used by the garage, the city and parked vehicles.
+  const currentVehicle=Object.freeze({id:'mercedes_tourismo',revision:'assembled-coach-v16',
+    builder:'buildCoachExperience',sound:'AuraCoachSystems',passengerSeats:55,tyres:8});
+  function buildCurrentVehicle(THREE,id=currentVehicle.id,options={}){
+    if(id!==currentVehicle.id)throw new Error('No current garage assembly for vehicle: '+id);
+    const e=buildCoachExperience(THREE,{smoothSteering:true,idleRpm:580,maxRpm:2100,...options});
+    // Fixed LEFT-hand driver installation. Road traffic side must never mirror
+    // the manufactured model, its labels, door hinges or driver cameras.
+    e.group.userData.installation={driver:'left',passengerEntry:'right',lateral:1};
+    e.group.userData.steeringLimits={handwheelLockDegrees:180,totalHandwheelTravelDegrees:360,nominalRoadLockDegrees:29.61456};
+    return e;
+  }
   const api = {
+    currentVehicle,buildCurrentVehicle,
     SHOWROOM_IMAGES,
     makeMaterials,
     buildStarBadge,

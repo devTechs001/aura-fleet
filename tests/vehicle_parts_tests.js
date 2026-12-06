@@ -169,9 +169,9 @@ assert.equal(side.group.userData.type,'tourismoSideDetail');
 assert.equal(side.group.children.filter(c=>c.userData.type==='cargoHandle').length,8);
 assert.ok(side.group.children.every(c=>Math.abs(c.position.z)>dims.W/2));
 const driveSource=fs.readFileSync(path.join(__dirname,'..','tools','web_preview3d.html'),'utf8');
-assert.ok(driveSource.includes('AuraVehicleParts.buildTourismoSideDetail'));
-assert.ok(driveSource.includes('vehParts.windscreen = nose.windscreen'),'drive uses the shared nose');
-assert.ok(driveSource.includes('vehParts.wipers.push(...nose.wipers)'),'nose wipers are animated');
+assert.ok(driveSource.includes('AuraCoachDrive.create'),'drive delegates the entire assembly, not individual old brand panels');
+const adapterSource=fs.readFileSync(path.join(__dirname,'..','tools','coach_drive.js'),'utf8');
+assert.ok(adapterSource.includes('Parts.buildCurrentVehicle'),'city uses the garage current-model factory');
 
 // Rear module: tail lamps + louvres; roof: dome + pod.
 assertFinite(P.buildRearModule(THREE,mats,dims).group,'rear module');

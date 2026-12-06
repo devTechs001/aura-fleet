@@ -31,9 +31,15 @@ void stepDrivetrain(const DrivetrainParams& p, DrivetrainState& st,
                     double throttle, double slopeAngle, bool reverse, double dt) {
     const double thr = std::clamp(throttle, 0.0, 1.0);
 
-    if (st.gear == 0) { // neutral: engine idles, no torque path
-        st.rpm = p.idleRpm;
+    if (st.gear == 0 && !reverse) { // neutral: free-rev engine, never drive the axle
+        const double target = p.idleRpm + thr * (p.maxRpm - p.idleRpm) * 0.94;
+        const double tau = target > st.rpm ? 0.22 : 0.45;
+        st.rpm += (target - st.rpm) * (1.0 - std::exp(-std::max(0.0, dt) / tau));
+        st.rpm = std::clamp(st.rpm, p.idleRpm, p.maxRpm);
         st.wheelTorque = 0.0;
+        st.shifting = false;
+        st.shiftTimer = 0.0;
+        st.decisionGuard = 0.0;
         return;
     }
 

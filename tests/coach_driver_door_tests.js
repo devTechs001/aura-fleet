@@ -1,0 +1,20 @@
+'use strict';
+const assert=require('node:assert/strict'),T=require('../tools/web/three.min.js'),P=require('../tools/vehicle_parts.js');
+const e=P.buildCoachExperience(T),d=e.driverDoor,run=s=>{for(let i=0;i<s*120;i++)e.update(1/120);};
+assert.equal(e.getState().driverDoor,false);assert.ok(Math.abs(d.leaf.rotation.y)<1e-10);assert.equal(e.group.userData.experience.passengerDoors,1);assert.equal(e.group.userData.experience.driverDoors,1);assert.equal(d.group.userData.passengerDoor,false);
+assert.equal(e.ergonomics.doorTrim.parent,d.leaf);assert.ok(e.ergonomics.keys.every(k=>d.leaf.getObjectById(k.id)));
+const rayHits=(x,y)=>{e.group.updateMatrixWorld(true);return new T.Raycaster(new T.Vector3(x,y,-1.6),new T.Vector3(0,0,1),0,0.55).intersectObject(e.group,true);};
+assert.ok(rayHits(4.1,1.8).some(h=>h.object.material.opacity===1),'closed door has real opaque lower skin');assert.ok(rayHits(4.1,2.8).length,'closed leaf has glass');
+e.group.updateMatrixWorld(true);const local=e.ergonomics.keys[0].position.clone(),closed=e.ergonomics.keys[0].getWorldPosition(new T.Vector3());
+assert.ok(e.interact(d.outer));e.update(1/120);assert.ok(d.leaf.rotation.y<0&&d.leaf.rotation.y> -1.22,'door eases on hinge');run(3);
+assert.ok(d.leaf.rotation.y< -1.21);assert.equal(e.getState().doors,false,'passenger entry independent');assert.deepEqual(e.ergonomics.keys[0].position,local,'switch never separates from its card');assert.ok(e.ergonomics.keys[0].getWorldPosition(new T.Vector3()).distanceTo(closed)>0.4);
+for(const y of [1.05,1.145,1.18])assert.equal(rayHits(4.66,y).length,0,'no fixed sill, armrest or dashboard through the stair boarding path');
+for(const x of [3.9,4.1,4.3])for(const y of [1.65,1.77,1.95,2.265,2.30,2.6,3.1])assert.equal(rayHits(x,y).length,0,`real wall opening at ${x}/${y}`);
+e.set('engine',true);assert.equal(e.set('gear','D'),false);assert.equal(e.set('parkingBrake',false),false);assert.ok(e.interact(d.latch));assert.equal(e.getState().driverDoor,false);assert.equal(e.set('gear','D'),false,'wait for actual leaf closure');run(3);assert.ok(Math.abs(d.leaf.rotation.y)<1e-5);assert.ok(e.set('gear','D'));assert.equal(e.set('driverDoor',true),false);e.set('gear','N');e.set('parkingBrake',false);assert.equal(e.set('driverDoor',true),false,'driver access requires park, not only service brake');e.set('parkingBrake',true);
+// Replacement trim must keep the aperture, not put a fixed wall back in it.
+for(const id of ['deck_trim','partition']){assert.ok(e.fabrication.manufacture(id));assert.ok(e.fabrication.assemble(id));}e.set('driverDoor',true);run(3);assert.equal(rayHits(4.4,1.35).length,0);
+e.set('curtains','closed');run(3);assert.equal(rayHits(3.90,2.8).length,0,'closed saloon curtains stop before the driver opening');
+const floor=e.getState().floorLights;assert.ok(e.interact(e.ergonomics.keys[0]));assert.equal(e.getState().floorLights,!floor,'door-mounted controls still work while open');
+e.set('rideMode','raised');run(5);assert.equal(d.group.parent,e.ride.payload,'door follows sprung body, not camera or grounded wheels');assert.equal(e.ergonomics.doorTrim.parent,d.leaf);
+let n=0,v=0;e.group.updateMatrixWorld(true);e.group.traverse(o=>{assert.ok(o.matrixWorld.elements.every(Number.isFinite));if(o.geometry){n++;v+=o.geometry.attributes.position.count;assert.ok(Array.from(o.geometry.attributes.position.array).every(Number.isFinite));}});assert.ok(n<850,n);assert.ok(v<800000,v);assert.equal(e.seatPositions.length,55);assert.equal(e.fabrication.list().length,14);
+console.log(`PASS: real hinged driver door + body/glass aperture, attached card/pull/pocket/keys, independent passenger entry, latch safety + closure wait, replaceable cut trim, sprung-body attachment; ${n} geometry / ${v} vertices`);

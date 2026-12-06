@@ -87,29 +87,25 @@ AURA_TEST(bridge_applies_livery_paint_plate_company) {
     EXPECT_TRUE(br.liveryIndex() == 2);
 }
 
-AURA_TEST(tourismo_unbranded_research_finishes_are_selectable) {
+AURA_TEST(tourismo_current_garage_finish_is_the_only_live_configuration) {
     rt::VehicleDef def;
     std::string err;
     EXPECT_TRUE(rt::loadVehicleDef(rt::paths::resolveData("vehicles/mercedes_tourismo.json"), def, err));
-    EXPECT_TRUE(def.liveries.size() == 4);
+    EXPECT_TRUE(def.liveries.size() == 1);
+    EXPECT_TRUE(def.liveries[0].name == "AURA Obsidian");
     EXPECT_TRUE(def.liveries[0].pattern == "solid");
-    EXPECT_TRUE(def.liveries[0].company.empty());
-    EXPECT_TRUE(def.liveries[3].name == "Viper Green Study");
-    EXPECT_TRUE(def.liveries[3].pattern == "solid");
-    EXPECT_TRUE(def.liveries[3].company.empty());
+    EXPECT_TRUE(def.rig.cabinFlavour == "obsidian_cognac");
+    EXPECT_TRUE(def.rig.engineVoice == "garage_om470");
+    EXPECT_TRUE(def.rig.hornStyle == "coach_dual_air");
     engine::SimLoopBridge br;
     EXPECT_TRUE(br.loadWorld(rt::paths::resolveData("worlds/four_biome_loop.json"),
                              rt::paths::resolveData("vehicles/mercedes_tourismo.json"), 0, true, err));
-    EXPECT_TRUE(br.liveryColorAt(3, 0) == 120);
-    EXPECT_TRUE(br.liveryColorAt(3, 1) == 153);
-    EXPECT_TRUE(br.liveryColorAt(3, 2) == 32);
+    EXPECT_TRUE(br.liveryCount() == 1);
+    EXPECT_TRUE(br.liveryColorAt(0, 0) == 52);
     EXPECT_TRUE(br.liveryColorAt(-1, 0) == 0);
-    EXPECT_TRUE(br.liveryColorAt(0, 3) == 0);
     const auto before = br.stateHash();
-    br.setLivery(3);
-    EXPECT_TRUE(std::string(br.liveryPattern()) == "solid");
-    EXPECT_TRUE(br.paintR() == 120 && br.paintG() == 153 && br.paintB() == 32);
-    EXPECT_TRUE(std::string(br.paintCompany()).empty());
+    br.setLivery(0);
+    EXPECT_TRUE(br.paintR() == 52 && br.paintG() == 59 && br.paintB() == 67);
     EXPECT_TRUE(br.stateHash() == before);
 }
 
