@@ -304,6 +304,7 @@
     <svg class="ico" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg> MENU <kbd>Tab</kbd>
   </button>
   <button id="displayBtn" class="pillBtn" aria-controls="displayMenu" aria-expanded="false">PANELS</button>
+  <span id="quickMain">
   <button id="ignQuickBtn" class="pillBtn active" title="Start / Stop Engine Ignition [Enter]">
     <svg class="ico" viewBox="0 0 24 24"><path d="M12 2v10"/><path d="M18.4 6.6a9 9 0 1 1-12.8 0"/></svg> <span id="ignBtnTxt">ENGINE ON</span>
   </button>
@@ -316,6 +317,7 @@
   <button id="xrayQuickBtn" class="pillBtn" title="Toggle X-Ray Mechanical Cutaway [X]">
     <svg class="ico" viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg> X-RAY
   </button>
+  </span>
   <span id="vehQuickBadge">Mercedes-Benz Tourismo 16 RHD</span>
 </div>
 
@@ -6061,26 +6063,31 @@ function updateHud() {
 
   if ($('vehQuickBadge')) $('vehQuickBadge').textContent = `${r.title || state.vehicle} · ${r.engConfig || 'I6'} ${r.disp ? r.disp.toFixed(1) + 'L' : ''}`;
 
-  // Ignition button status
+  // Ignition button status — quick strip via the typed HudActions bridge
+  // (B2b remainder) when present; panel-side controls stay direct.
   const ignLbl = engState === 2 ? 'ENG ON [Enter]' : (engState === 1 ? 'STARTING...' : 'START ENG [Enter]');
-  if ($('ignBtnTxt')) $('ignBtnTxt').textContent = ignLbl;
-  if ($('ignQuickBtn')) {
-    $('ignQuickBtn').classList.toggle('good', engState === 2);
-    $('ignQuickBtn').classList.toggle('warn', engState !== 2);
+  const camLabels = { cockpit: 'COCKPIT [C]', chase: 'CHASE [C]', free360: '360 ORBIT [C]', cabin: 'SALOON [C]', dash: 'GAUGES [C]', mech: 'UNDERBODY [C]', orbit: 'ORBIT [C]' };
+  const modeLbl = state.auto ? 'AI CRUISE [G]' : 'MANUAL DRIVE [G]';
+  const actionsBridge = window._hudActions;
+  if (actionsBridge) {
+    actionsBridge.setActions({ ignLabel: ignLbl, ignGood: engState === 2, ignWarn: engState !== 2,
+      modeLabel: modeLbl, modeOn: !state.auto,
+      camLabel: camLabels[camMode] || 'VIEW [C]', xrayOn: xrayMode });
+  } else {
+    if ($('ignBtnTxt')) $('ignBtnTxt').textContent = ignLbl;
+    if ($('ignQuickBtn')) {
+      $('ignQuickBtn').classList.toggle('good', engState === 2);
+      $('ignQuickBtn').classList.toggle('warn', engState !== 2);
+    }
+    if ($('camQuickTxt')) $('camQuickTxt').textContent = camLabels[camMode] || 'VIEW [C]';
+    const modeBtn = $('modeQuickBtn');
+    if ($('modeQuickTxt')) $('modeQuickTxt').textContent = modeLbl;
+    if (modeBtn) modeBtn.classList.toggle('on', !state.auto);
+    if ($('xrayQuickBtn')) $('xrayQuickBtn').classList.toggle('on', xrayMode);
   }
   if ($('engIgnTxt')) $('engIgnTxt').textContent = engState === 2 ? 'Engine Running (Stop)' : 'Start Engine';
   if ($('btnEngineIgn')) $('btnEngineIgn').classList.toggle('on', engState === 2);
-
-  // Camera quick badge
-  const camLabels = { cockpit: 'COCKPIT [C]', chase: 'CHASE [C]', free360: '360 ORBIT [C]', cabin: 'SALOON [C]', dash: 'GAUGES [C]', mech: 'UNDERBODY [C]', orbit: 'ORBIT [C]' };
-  if ($('camQuickTxt')) $('camQuickTxt').textContent = camLabels[camMode] || 'VIEW [C]';
-
-  //Mode quick button
-  const modeBtn = $('modeQuickBtn');
-  if ($('modeQuickTxt')) $('modeQuickTxt').textContent = state.auto ? 'AI CRUISE [G]' : 'MANUAL DRIVE [G]';
-  modeBtn.classList.toggle('on', !state.auto);
   $('apBtnTxt').textContent = state.auto ? 'Autopilot: ON' : 'Autopilot: OFF';
-  $('xrayQuickBtn').classList.toggle('on', xrayMode);
 
   // Passenger bar (visible on buses & coaches!)
   const pax = state.pax;
@@ -6432,18 +6439,25 @@ $('menuCloseBtn').addEventListener('click', () => {
   $('menuBtn').classList.remove('on');
 });
 $('vehQuickBadge').addEventListener('click', () => openDrawerTab('fleet'));
-$('ignQuickBtn').addEventListener('click', () => act('engine_toggle'));
-$('camQuickBtn').addEventListener('click', () => {
+// Quick-strip click handlers: when the typed HudActions strip is mounted
+// (boot), clicks flow through its callbacks below; the legacy listeners
+// here are the no-bundle fallback.
+const camCycle = () => {
   const order = ['cockpit', 'chase', 'free360', 'cabin', 'dash', 'mech'];
   setView(order[(order.indexOf(camMode) + 1) % order.length]);
-});
-$('paxBar').addEventListener('click', () => act(state && state.trafficSide === 'left' ? 'door_l' : 'door_r'));
-$('modeQuickBtn').addEventListener('click', () => act('autopilot'));
-$('xrayQuickBtn').addEventListener('click', () => {
+};
+const xrayToggle = () => {
   xrayMode = !xrayMode;
   applyXrayAndSubsystems();
   $('btnXray').classList.toggle('on', xrayMode);
-});
+};
+if (!window.AuraUIPreact) {
+  $('ignQuickBtn').addEventListener('click', () => act('engine_toggle'));
+  $('camQuickBtn').addEventListener('click', camCycle);
+  $('modeQuickBtn').addEventListener('click', () => act('autopilot'));
+  $('xrayQuickBtn').addEventListener('click', xrayToggle);
+}
+$('paxBar').addEventListener('click', () => act(state && state.trafficSide === 'left' ? 'door_l' : 'door_r'));
 $('horn').addEventListener('click', () => AudioSys.horn());
 if ($('testHornBtn')) $('testHornBtn').addEventListener('click', () => AudioSys.horn());
 if ($('btnCabinLight')) $('btnCabinLight').addEventListener('click', cycleCabinLight);
@@ -6548,6 +6562,16 @@ try {
 // keeps its legacy write path via the _hudTelemetry check).
 if (window.AuraUIPreact && $('podMain')) {
   window._hudTelemetry = window.AuraUIPreact.mountTelemetryPod($('podMain'));
+}
+// B2b remainder: the typed HudActions strip owns the four quick buttons;
+// clicks call the same handlers the legacy listeners used.
+if (window.AuraUIPreact && $('quickMain')) {
+  window._hudActions = window.AuraUIPreact.mountHudActions($('quickMain'), {
+    onIgnition: () => act('engine_toggle'),
+    onMode: () => act('autopilot'),
+    onCamera: camCycle,
+    onXray: xrayToggle
+  });
 }
 renderMechSubsystems();
 renderBlueprintGallery();

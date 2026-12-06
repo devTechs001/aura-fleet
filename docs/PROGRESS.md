@@ -877,3 +877,29 @@ User direction: continue.
   nextIndex, plant re-request, history flow); 22/22 node suites PASS;
   bundle 18.8 kB, strict tsc clean; C++ 275/0 (rebuilt, no route changes);
   cert hash unchanged (06ff81fe). Preview live with all wiring served.
+
+### 2026-12-04 — Slice 19: pull (PR #78 Thika expansion) + B2b remainder (typed HudActions strip)
+
+User direction: pull changes, continue.
+
+- **Pulled** to origin/main 2e7ca23 via clean reset (zero local commits):
+  the parallel session's PR #78 — Thika Road expansion (thika_mwiki/
+  junctions/side/concepts/enhancement + tests + routes), terrain work,
+  facade polish additions to ui.css, vehicle_parts/web_preview changes.
+  Regenerated data/generated via the boot chain; all layers from slices
+  10-18 intact after the merge (pod/FSM/spec/step wiring verified).
+  23/23 node suites PASS (incl. the new Thika suites), C++ 275/0, certs
+  2bc8bdde/06ff81fe/3c4295ad unchanged.
+- **B2b remainder**: the four top-left quick buttons (ignition, mode,
+  camera, x-ray) migrate to the typed HudActions strip
+  (tools/ui/src/actions.tsx, mountHudActions -> {setActions}). The page
+  wraps them in #quickMain (vehQuickBadge stays legacy), mounts at boot
+  with callbacks that call the SAME handlers (act('engine_toggle')/
+  camCycle/xrayToggle — shared functions now), and updateHud pushes an
+  ActionsSnapshot (change-detected like the pod). Panel-side controls
+  (engIgnTxt/btnEngineIgn/apBtnTxt) stay direct-write; the legacy
+  listeners remain as the explicit no-bundle fallback.
+- Bundle 20.6 kB, strict tsc clean; 23/23 node suites PASS (wiring checks
+  added: target, boot mount, callback identity, guarded fallback, badge
+  placement); C++ 275/0 (no route changes); preview live — new bundle
+  served, Thika routes 200, state 200.

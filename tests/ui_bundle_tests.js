@@ -57,6 +57,19 @@ assert.ok(drive.includes("else {\n    $('spd').textContent"),'legacy direct-writ
 assert.ok(drive.includes('<div id="paxBar">'),'passenger bar stays legacy inside the pod');
 assert.ok(fs.existsSync(path.join(root,'tools','ui','src','hud.tsx')),'hud TSX source');
 assert.ok(bundle.includes('mountTelemetryPod'),'bundle exports mountTelemetryPod');
+
+// B2b remainder: the four quick buttons migrate to the typed HudActions
+// strip — badge stays legacy, guarded fallback listeners, boot callbacks.
+assert.ok(drive.includes('<span id="quickMain">'),'quick strip wrapped in the quickMain mount target');
+assert.ok(drive.includes("mountHudActions($('quickMain')"),'typed actions strip mounted at boot');
+assert.ok(drive.includes("onIgnition: () => act('engine_toggle')"),'ignition callback preserves the legacy action');
+assert.ok(drive.includes('onCamera: camCycle')&&drive.includes('onXray: xrayToggle'),'camera/xray callbacks reuse the shared handlers');
+assert.ok(drive.includes('if (!window.AuraUIPreact) {\n  $(\'ignQuickBtn\')'),'legacy quick-strip listeners kept as no-bundle fallback');
+assert.ok(drive.includes('actionsBridge.setActions('),'updateHud pushes the actions snapshot');
+assert.ok(drive.includes("if ($('engIgnTxt')) $('engIgnTxt').textContent"),'panel-side controls stay direct-write');
+assert.ok(drive.includes("</span>\n  <span id=\"vehQuickBadge\""),'vehicle badge stays outside the typed strip');
+assert.ok(fs.existsSync(path.join(root,'tools','ui','src','actions.tsx')),'actions TSX source');
+assert.ok(bundle.includes('mountHudActions'),'bundle exports mountHudActions');
 // Phase A exposure fix: city materials get a capped envMapIntensity (0.18)
 // so facades no longer clip white; parts keep their tuned values.
 assert.ok(drive.includes('!mat.userData.envTuned'),'world env cap skips tagged parts materials');
