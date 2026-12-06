@@ -1426,7 +1426,9 @@ void handle(int fd, const std::string& req) {
         const bool corridorStart = route == "/" && startView && std::string(startView) == "south-corridor";
         const bool terrainLabStart = route == "/" && startView && std::string(startView) == "terrain-lab";
         const bool scaniaStart = route == "/" && startView && std::string(startView) == "scania";
-        payload = scaniaStart ? readFileOr("tools/scania_manufacturing.html", "Scania workshop unavailable") :
+        const bool scaniaCoachStart = route == "/" && startView && std::string(startView) == "scania-coach";
+        payload = scaniaCoachStart ? readFileOr("tools/scania_irizar.html", "Scania coach inspection unavailable") :
+            scaniaStart ? readFileOr("tools/scania_manufacturing.html", "Scania workshop unavailable") :
             workshopStart ? readFileOr("tools/engineer_yard.html", "Workshop unavailable") :
             corridorStart ? readFileOr("tools/south_corridor.html", "Corridor scene missing") :
             terrainLabStart ? readFileOr("tools/terrain_lab.html", "Terrain studio missing") :
@@ -1659,6 +1661,9 @@ void handle(int fd, const std::string& req) {
     } else if (route == "/scania-profile.js") {
         payload = readFileOr("tools/scania_profile.js", "");
         type = "application/javascript";
+    } else if (route == "/scania-body-finish.js") {
+        payload = readFileOr("tools/scania_body_finish.js", "");
+        type = "application/javascript";
     } else if (route == "/scania-components.js") {
         payload = readFileOr("tools/scania_components.js", "");
         type = "application/javascript";
@@ -1668,6 +1673,25 @@ void handle(int fd, const std::string& req) {
     } else if (route == "/scania-research") {
         payload = readFileOr("docs/research/scania_irizar_manufacturing_03.md", "Research unavailable");
         type = "text/plain; charset=utf-8";
+    } else if (route == "/scania-human-head.js") {
+        payload = readFileOr("assets/characters/driver/makehuman_head.js", "");
+        type = "application/javascript";
+    } else if (route == "/driver-assets/head-deep.jpg" || route == "/driver-assets/head-warm.jpg" ||
+               route == "/driver-assets/head-light.jpg" || route == "/driver-assets/eyes-brown.jpg") {
+        payload = readFileOr("assets/characters/driver/" + route.substr(15), "");
+        type = "image/jpeg";
+    } else if (route == "/scania-driver.js") {
+        payload = readFileOr("tools/scania_driver.js", "");
+        type = "application/javascript";
+    } else if (route == "/scania-smart-controls.js") {
+        payload = readFileOr("tools/scania_smart_controls.js", "");
+        type = "application/javascript";
+    } else if (route == "/scania-experience.js") {
+        payload = readFileOr("tools/scania_experience.js", "");
+        type = "application/javascript";
+    } else if (route == "/scania-live-mirrors.js") {
+        payload = readFileOr("tools/scania_live_mirrors.js", "");
+        type = "application/javascript";
     } else if (route == "/scania-cockpit.js") {
         payload = readFileOr("tools/scania_cockpit.js", "");
         type = "application/javascript";

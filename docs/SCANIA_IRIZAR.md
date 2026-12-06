@@ -1,4 +1,4 @@
-# Scania-powered Irizar — development 06: modern comfort seats and driver deck
+# Scania-powered Irizar — development 12: anatomical human head, skin and steering
 
 ## Open it
 
@@ -6,13 +6,13 @@
 - **`/workshop?site=scania`**: the same Scania site inside the existing Mercedes yard scene.
 - **Campus overview** in the Mercedes yard: see both sites and reserved expansion plots.
 - **`/scania-coach`**: full design inspection, separate from order progress.
-- `AURA_START_VIEW=scania` makes the manufacturing site the preview root.
+- `AURA_START_VIEW=scania` makes the manufacturing site the preview root; `AURA_START_VIEW=scania-coach` opens finished-design inspection directly.
 
 The user selected a Scania-powered Irizar coach, not the Touring/Higer body or a Scania truck. Existing supplied image `03_scania_irizar_6x2_stealth_touring_coach.jpg` remains the appearance reference. The exact pictured generation/chassis has not been identified; new research provides design/equipment context, not proof of identity. See [sources and decisions](research/scania_irizar_manufacturing_03.md).
 
 ## Adjacent, brand-separated campus
 
-The Scania plot is centred at `[64,0,-106]`, next to the existing Mercedes coach production apron, connected by a short fictional service/pedestrian strip. It has its own blue structural palette, sign, boundary, body jig, coating/paint cell, gantry, assembly lane and **25 parts/kit benches**. The shared yard and dedicated Scania view use the same site/parts builders. In the dedicated view, the neighbouring Mercedes site is represented by a simplified envelope; the Mercedes link opens the actual full yard.
+The Scania plot is centred at `[64,0,-106]`, next to the existing Mercedes coach production apron, connected by a short fictional service/pedestrian strip. It has its own blue structural palette, sign, boundary, body jig, coating/paint cell, gantry, assembly lane and **26 parts/kit benches**. The shared yard and dedicated Scania view use the same site/parts builders. In the dedicated view, the neighbouring Mercedes site is represented by a simplified envelope; the Mercedes link opens the actual full yard.
 
 Separate plots are reserved for **Mercedes cars/trucks** and **other brands**. They are clearly marked reserved, with no fabricated claim of implemented vehicles or re-enabled legacy truck/car models.
 
@@ -53,6 +53,7 @@ The order covers:
 | Custom split screen/saloon glazing | 1 |
 | Irizar V fascia | 1 |
 | Mirror pair | 1 |
+| Four-camera visibility kit | 1 |
 | Wiper pair | 1 |
 | Entry door/stairs/landing kit | 1 |
 
@@ -79,7 +80,7 @@ The right entry has four ascending steps, landing and rail; its door animates to
 
 Camera keys **1** exterior / **2** driver / **3** aisle / **4** rear / **5** mirrors / **6** leather detail / **7** deck/dashboard / Escape exterior; drag to orbit outside or look inside. Scroll/pinch zooms outside. Focused inputs retain their normal keys. The cutaway explicitly removes shell/headliner only for inspection. It is not an automatic road camera mode.
 
-The selected large i8-class envelope is now **14.98 × 2.55 × 4.00 m**, with a Scania **500 hp / 368 kW / 2550 Nm DC13** and **12-speed Opticruise with retarder** reference specification. Axle coordinates, drivetrain placement and chassis mounting remain project packaging assumptions. The triple bench is an original requested module, not a falsely labelled OEM option. Further body curvature, entry sealing, mounting/routing, exact chassis selection, drivetrain/dynamics/audio and live door interlocks remain to be developed.
+The selected large i8-class envelope is now **14.98 × 2.55 × 4.00 m**, with a Scania **500 hp / 368 kW / 2550 Nm DC13** and **12-speed Opticruise with retarder** reference specification. Axle coordinates, drivetrain placement and chassis mounting remain project packaging assumptions. The triple bench is an original requested module, not a falsely labelled OEM option. The nominal dimensions exclude protruding mirrors/camera units; trim and bevel tolerances are measured separately. Exact chassis selection, physical mounting/routing, drivetrain/dynamics/audio and live road-door interlocks remain to be developed.
 
 ## Large-coach revision (04)
 
@@ -119,11 +120,78 @@ The revised **deck, cockpit and two passenger module kits** remain part of the e
 
 ## Storage and isolation
 
-Scania progress uses only **`aura.scania.irizar.factory.v1`** with a vehicle/revision/schema identity and strict quantity/boolean/dependency validation. Invalid saved state is rejected visibly. The order can be exported as local JSON. Storage failures leave session progress available and display an export reminder. Reset affects only this Scania order. Revised geometry uses order revision **`irizar-factory-v4`**; older `v1`/`v2`/`v3` geometry/QC evidence is rejected rather than silently reused. The finish preference uses only **`aura.scania.irizar.flavour.v1`**, independently of order state. Storage denial falls back to a session finish with a visible notice.
+Scania progress uses only **`aura.scania.irizar.factory.v1`** with a vehicle/revision/schema identity and strict quantity/boolean/dependency validation. Invalid saved state is rejected visibly. The order can be exported as local JSON. Storage failures leave session progress available and display an export reminder. Reset affects only this Scania order. Revised geometry uses order revision **`irizar-factory-v10`**; older `v1`/`v2`/`v3`/`v4`/`v5` geometry/QC evidence is rejected rather than silently reused. The finish preference uses only **`aura.scania.irizar.flavour.v1`**, independently of order state. Storage denial falls back to a session finish with a visible notice.
 
 Mercedes career, manufacturing evidence and saved lots remain untouched. Retired vehicles/world selectors remain excluded from the live fleet.
 
+## Body-fit and finishing revision (07)
+
+- **Windscreen:** compound-curved split panes, centre/boundary rubber seals and screen-following divider-park wipers. A common surface function aligns the upper glass to the curved roof brow. Front returns and saloon/entry infills close the former corner gaps.
+- **Mirrors:** rounded housings with distinct main/wide-angle convex glass, retaining beads, collars and swept necks seated in body mounting feet. Glass is a static material—not live reflected scenery.
+- **Passenger entry:** radiused lower panel and glazing, matched jamb/header, continuous leaf and fixed-aperture seals, handle and two visible articulated hinge links. The door plugs outward 55 mm before its bounded outward swing; links remain joined throughout inspection animation.
+- **Roof/rear:** continuous rounded shoulder-to-crown section, thin inner return, side drip reveals, softened condenser crown, swept rear accents and an integrated aero tail lip. Body skirts, door edges, cabin fittings and exposed trim use small bevels/radii rather than raw box corners.
+- **Visibility cameras:** a new independent **four-camera kit**, with physical front/rear/entry/cabin pods, mounting pads, necks, hoods and lenses. Manufacture/check/install it after body sides and air/electrical systems. In `/scania-coach`, **Onboard visibility cameras** switches to each mounted viewpoint. These are simulated 3D scene views; no real cameras, video recording or road telemetry. Reset camera or an inspection preset restores orbit/look controls.
+- **Floor/surfaces:** woven procedural aisle and under-seat carpets, bound edges, matching flush service covers, polished wood-effect runners/inlays and softened clear-coated painted surfaces. Driver mat and stair treads remain anti-slip-looking rather than glossy.
+
+The current study is `irizar-study-v7`; production order **`irizar-factory-v5` has 26 kits**. Older checked orders are visibly rejected because the geometry and camera-kit contract changed. The same original builders supply factory samples, the shared yard and coach inspection. Mercedes storage/runtime and the existing 22 doubles + rear triple (47 places) remain unchanged.
+
+## Lighting, tour and live reflection revision (08)
+
+Reference-led equipment/design decisions are recorded in [lighting/tour research](research/scania_lighting_tour_08.md). Inside the coach inspector:
+
+- **Start interior tour** opens a six-stop assembled-cabin preview, with pause/play, previous/next, named stop selector and exit. Reduced-motion starts paused. The tour never automatically removes the body/glass.
+- **Ambient lighting / front deck systems** provides warm/lounge/night/boarding presets, ambient dimmer, separate reading and exterior loading circuits, socket indicator power and animated curtains. Step/puddle lamps automatically follow door opening. Night mode also dims the dashboard ribbon and backlit keys.
+- **Preview environment** switches between day/dusk/night for inspecting actual light spill and headlamp beams. Low-power diffusers-only mode is available.
+- Six labelled physical front-deck keys and four left multiplex keys now operate real per-coach body-system state; existing door/cabin/headlight/HMI controls remain. Wall USB/AC accessory panels are visual equipment, not simulated live mains outlets.
+- Quilted dark leather ceiling panels, stitched wrapped cant rails and 36 pleated curtain leaves on concealed tracks refine the saloon. Transparent framed side screens behind the driver/front bays leave the central 640 mm passage clear; they do not put a glass wall across the aisle.
+- Front-right fascia/side join is bridged; the door has fitted stiles, a weather-sealed threshold, closed stair risers, continuous handrails and a top landing that actually overlaps the raised deck. The headlamps now have shaped transparent outer lenses and perimeter seals.
+- **Mirrors · 5** shows view-dependent live scene reflections. Economical/higher-detail/off settings control two GPU targets and update frequency; off restores static fallback. This is real render-to-texture, but planar optics projected on convex meshes—not physically traced curved magnification. Distant factory/shared-yard samples remain static to avoid rendering dozens of extra scenes.
+
+Current study **`irizar-study-v8`**, **26 kits**, order **`irizar-factory-v6`**. New details are manufactured through existing lighting, trim, glazing, entry, cockpit, fascia and body-side kits. Lighting installation now also requires body skins. Earlier geometry-check orders are rejected visibly. Mercedes and its saves are unchanged.
+
+## Cockpit and enclosed-floor revision (09)
+
+[Research and design details](research/scania_cockpit_floor_09.md). New sculpted dual-level dashboard, stitched instrument hood, larger driver-facing HMI and three-spoke leather multifunction wheel. Four wheel keys share the working HMI/ambient/reading/night dispatcher; steering-column tilt is bounded to 15–40° independently of steering rotation.
+
+**Interior view error fixed:** Driver, Aisle, Leather and Deck cameras retain the assembled shell and headliner instead of automatically cutting them away. New physical underside panels, footwell liners, front bulkheads and fitted forward-floor sections close the cockpit/deck from below and alongside the staircase. Use **8 / Floor underside** or **9 / Cockpit–stairs** to inspect. Explicit Cabin cutaway is still available separately. The enclosed six-stop tour and four onboard views are retained.
+
+Current geometry is **`irizar-study-v9`**, order **`irizar-factory-v7`**, still 26 kits. Earlier checked geometry is rejected; Mercedes saves/runtime are unchanged.
+
+## Human texture / design refinement (12)
+
+The driver now uses an **anatomical MakeHuman CC0 head/neck and fitted eyes**, with three locally served photo-based skin albedos, instead of layered face spheres. The uniform has a shaped ring-lofted torso, fabric collar and subtle twill surface detail. **Meet the driver** / appearance controls show the changes; first-person head exclusion, rim grips and steering remain functional. Local texture status and failure fallback are visible.
+
+This is a synthetic anonymous character, not a real person's scan or a claim of full-character photorealism. The body/hands and assisted regrip remain procedural. [Research/design and limits](research/scania_human_texture_12.md) · [asset provenance/licence](../assets/characters/driver/CREDITS.md).
+
+Current geometry **`irizar-study-v12`**, order **`irizar-factory-v10`**; still 26 kit categories and 47 passenger places. Old geometry/QC snapshots are rejected.
+
+## Posed driver and enhanced steering (11)
+
+Use **Meet the driver** for the original seated character, or **Focus steering wheel** for first-person controls. Navy/stone uniforms, three complexion choices and driver visibility are independent controls. Hands use articulated placement on the rim through tilt/reach changes; first-person views hide the head. Character remains procedural, not a photoreal scan or motion-captured driver.
+
+The stitched three-spoke wheel now has contoured grips, satin roundel, stalks and a telescopic collar. Column reach is 0–80 mm; tilt remains 15–40°. Browser steering is rate-limited, with ±540° handwheel travel, inside/outside front-wheel differentiation and geometry-linked opposite tag steering about the fixed drive axle. Drag the 3D rim, hold Left/Right (pointer or Enter/Space), use the slider or explicitly Centre. No automatic parked self-return. These are custom low-speed inspection settings, not factory steering specifications or tyre-force driving physics.
+
+At revision 11, geometry **`irizar-study-v11`**, order **`irizar-factory-v9`**; still 26 kits / 47 passenger places. [Geometry, interaction and character limitations](research/scania_driver_steering_11.md).
+
+## Responsive touch / door automation / speakers (10)
+
+[Research and decisions](research/scania_smart_controls_10.md). **Focus touch console** opens a supported 12-key illuminated body-system bank; **Focus door station / 0** shows five door-side keys. A separate exterior call key opens the entry and latches a passenger request. The accessible touch pad uses 48-pixel buttons; physical picking has bounded touch/mouse tolerance, drag/pinch/cancel rejection, rear-panel/hidden-target filtering and press/active feedback. On mobile, Focus hides the sidebar so fingers can reach the 3D panel; **Show controls** restores it.
+
+Boarding / Travel / Night coordinate curtains, lighting and dashboard mode. Timed door closing is optional and off by default: eight seconds after full opening, inhibited by Hold or the explicit simulated-obstruction toggle. Obstruction while closing reopens. Manual disables timed closing. These are parked demonstration controls, not real sensors or a road door controller.
+
+**18 fitted speakers**, grille/ring detailing and a microphone cradle accompany opt-in Web Audio: original synthetic boarding bell, local-file playback, volume/mute and a driver/saloon stereo balance preview. No audio autoplay, uploaded music, actual microphone capture or claim of eighteen output channels. At revision 10, geometry **`irizar-study-v10`**, order **`irizar-factory-v8`**, 26 kit categories; prior geometry/QC orders are rejected, Mercedes remains separate.
+
 ## Validation
+
+Revision 11: **30 Node suites, 281 Python tests, 2 CTest targets and builds passed**. Chromium driver/steering, smart deck/door/audio/mobile and complete manufacturing/shared-yard regressions passed. [Details and limitations](research/scania_driver_steering_11.md).
+
+Revision 10: **29 Node suites, 281 Python tests, 2 CTest targets, TypeScript/Vite and C++ preview build passed**. Final Chromium touch/door/audio/mobile workflow passed without page/shader errors; see [revision 10 research and validation](research/scania_smart_controls_10.md).
+
+Development 09: **28 workflow-targeted Node suites, 281 Python tests, both CTest targets, TypeScript and UI build passed**, with the C++ preview rebuilt. Three Chromium workflows passed: cockpit/floor, lighting/tour/live mirrors, and the complete 26-kit manufacturing/shared-yard flow. Checks include all assembled interior presets, floor underside rendering, a physical steering-wheel night key, bounded tilt, actual deck-key picking, curtain travel, reduced-motion/mobile tour controls, mirror framebuffer changes and Mercedes isolation; no page/shader errors. Geometry regressions additionally exclude stair/tyre intersections and sample manufactured floors from above and below. Visual inspection prompted the inboard stair reroute and sealed wheelhouse liners; the initial mobile check was corrected to wait for the actual renderer resize.
+
+Development 08: **27 workflow-targeted Node suites, 281 Python tests, both CTest targets, TypeScript and UI build passed**; C++ preview rebuilt. The new Chromium experience workflow passed scene/dimmer/circuit controls, curtain travel, the enclosed guided tour, mobile/reduced-motion controls, an actual ray-picked deck key, animated entry and mirror framebuffer changes after reflected scenery changes. It checks shader errors as well as page errors. The existing coach and complete 26-kit manufacturing/shared-yard Chromium regressions also passed. Final fit tests additionally enforce an unobstructed cage aperture, console-parented keys and handrail/landing mounts.
+
+Development 07: **26 workflow-targeted Node suites, 281 Python tests, both CTest targets, TypeScript and the UI build passed**; the C++ preview was rebuilt. Both Chromium coach/factory workflows passed, including all four mounted camera views, full 26-kit manufacture/check/install, persisted order, mobile controls and shared Mercedes yard. A final focused browser pass checked the entry view, camera reset, mounting bracket and open/closed door; exterior/rear/mirror renders were re-inspected after fitting the front/rear roof headers. New geometry tests cover screen/roof alignment, actual header closure, finite rounded skins, articulated hinge endpoint continuity, mounted mirrors/camera directions and woven carpet/polished runners. No physical/OEM compliance or live video capture is claimed.
 
 Development 06: **25 CI-targeted Node suites, 281 Python tests, both CTest targets and TypeScript passed**, and the preview rebuilt successfully. Chromium exercised the modern seat/cockpit pages, bounded comfort sliders, day/night HMI, physical cabin switch, deck camera, and factory sample tests before the full 25-kit workflow/shared yard. Geometry regressions check all adjustment extremes for aisle/skin/rack clearance, reclined-row separation and rear bulkhead clearance, plus lower/raised floor metadata and instance-isolated dashboard state. The initial browser checks exposed an input/fieldset assertion mismatch and a driver-view framing issue; the test now checks the disabled child input and the camera/control framing was corrected.
 
