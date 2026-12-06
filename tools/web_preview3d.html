@@ -3731,8 +3731,11 @@ function buildVehicle(rig, paint, cls) {
       (liv.accent ? liv.accent[2] : 52) / 255);
 
   const trackBodyMat = (m) => { vehParts.bodyShellMaterials.push(m); return m; };
-  const bodyMat = trackBodyMat(new THREE.MeshStandardMaterial({
-    color: bodyCol, metalness: isCar ? 0.55 : 0.36, roughness: isCar ? 0.24 : 0.36 }));
+  // Mercedes solid paint uses a restrained clearcoat; lighting/environment
+  // reflections are renderer effects, not a measured factory finish.
+  const bodyMat = trackBodyMat(isTourismoM3 ? new THREE.MeshPhysicalMaterial({
+    color: bodyCol, metalness: 0.34, roughness: 0.30, clearcoat: 0.55, clearcoatRoughness: 0.22 }) :
+    new THREE.MeshStandardMaterial({ color: bodyCol, metalness: isCar ? 0.55 : 0.36, roughness: isCar ? 0.24 : 0.36 }));
   const accMat = trackBodyMat(new THREE.MeshStandardMaterial({
     color: accentCol, metalness: 0.34, roughness: 0.42 }));
   const darkMat = new THREE.MeshStandardMaterial({
@@ -3772,7 +3775,7 @@ function buildVehicle(rig, paint, cls) {
   // Real-parts catalogue materials (vehicle_parts.js): shared with the garage
   // showrooms; head/brake lamp materials stay shared with the lights-on system.
   const partMats = (typeof AuraVehicleParts !== 'undefined')
-    ? AuraVehicleParts.makeMaterials(THREE, { paint: bodyCol.getHex(), headMat: lampMatH, brakeMat: lampMatB })
+    ? AuraVehicleParts.makeMaterials(THREE, { paint: bodyCol.getHex(), headMat: lampMatH, brakeMat: lampMatB, clearcoat: isTourismoM3 })
     : null;
 
   const parts = (rig.parts && rig.parts.length) ? rig.parts : [

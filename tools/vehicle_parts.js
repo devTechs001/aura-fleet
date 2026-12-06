@@ -105,7 +105,8 @@
       }
     }, 6, 1);
     const m = {
-      paint: new THREE.MeshStandardMaterial({ color: paint, metalness: 0.34, roughness: 0.34 }),
+      paint: o.clearcoat ? new THREE.MeshPhysicalMaterial({ color: paint, metalness: 0.34, roughness: 0.30, clearcoat: 0.55, clearcoatRoughness: 0.22 }) :
+        new THREE.MeshStandardMaterial({ color: paint, metalness: 0.34, roughness: 0.34 }),
       dark: new THREE.MeshStandardMaterial({ color: 0x14181f, metalness: 0.3, roughness: 0.62 }),
       darkGlass: new THREE.MeshStandardMaterial({ color: 0x0e1a26, metalness: 0.6, roughness: 0.16, transparent: true, opacity: 0.82 }),
       glass: new THREE.MeshStandardMaterial({ color: 0x14283c, metalness: 0.6, roughness: 0.12, transparent: true, opacity: 0.46 }),
@@ -168,7 +169,20 @@
     const xFront = L / 2;
 
     // Bumper: body-colour main beam + dark lower intake with licence recess.
-    const bumper = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.46, W * 0.985), mats.paint);
+    // A shallow transverse crown softens the formerly flat front beam.
+    // Its curve is an artistic approximation, not a measured panel profile.
+    const bumperWidth = W * 0.985;
+    const bumperGeo = new THREE.BoxGeometry(0.30, 0.46, bumperWidth, 1, 1, 12);
+    const bumperPos = bumperGeo.attributes.position;
+    for (let i = 0; i < bumperPos.count; i++) {
+      if (bumperPos.getX(i) > 0) {
+        const u = bumperPos.getZ(i) / (bumperWidth * 0.5);
+        bumperPos.setX(i, bumperPos.getX(i) - 0.025 * u * u);
+      }
+    }
+    bumperGeo.computeVertexNormals();
+    const bumper = new THREE.Mesh(bumperGeo, mats.paint);
+    bumper.userData = {type:'tourismoBumperStudy', visualOnly:true};
     bumper.position.set(xFront - 0.14, 0.62, 0);
     g.add(bumper);
     // Narrow lower shadow line; the bumper itself stays body-coloured.
@@ -1965,25 +1979,24 @@
   }
 
   // -------------------------------------------------------------------------
-  // MERCEDES ENGINEERING SET (slice 8 — parts manufacturing): Tourismo
-  // chassis on the real 6.090 m wheelbase via tourismoAxlePositions —
-  // ladder frame, rigid front axle on FULL-AIR suspension (bellows above the
-  // beam) + drive axle on four bellows, NO tag axle (the 2-axle Tourismo);
-  // low-mounted mirror arms; SINGLE-piece curved windscreen — the brand
-  // counterpoint to the divided Scania/MAN panes; column with the GO 250-8
-  // automatic selector. Grounded in docs/research/vehicle_manufacturing_
-  // research.md + the PR #56 M/3 frame study.
+  // M/3 chassis visualization: manufacturer longitudinal axle datums and
+  // independent front/tag layout inform this study. It is NOT the OEM
+  // integral shell, actual suspension geometry, a physics or structural model.
+  // Member profiles, track, brakes, linkage and mounting are illustrative.
   // -------------------------------------------------------------------------
 
   function buildMercedesChassis(THREE, mats, opts) {
     const o = opts || {};
-    const L = o.L || 13.0, W = o.W || 2.55;
+    const L = o.L || 13.115, W = o.W || 2.55;
     const wheelR = o.wheelR || 0.52175;
     const ax = tourismoAxlePositions(L);
     const frontX = o.frontX != null ? o.frontX : ax.front;
     const driveX = o.driveX != null ? o.driveX : ax.drive;
+    const tagX = o.tagX != null ? o.tagX : driveX - 1.350;
     const railZ = W * 0.34, railY = wheelR + 0.32;
     const g = new THREE.Group();
+    g.name = 'Tourismo M/3 conceptual chassis';
+    g.userData = {type:'tourismoChassisStudy', visualOnly:true};
     const railLen = L - 1.9, railCx = -0.3;
     for (const s of [-1, 1]) {
       const web = new THREE.Mesh(new THREE.BoxGeometry(railLen, 0.30, 0.03), mats.engineBlock);
@@ -2000,38 +2013,35 @@
       cxm.position.set(railCx - railLen * 0.46 + i * (railLen * 0.92) / 6, railY, 0);
       g.add(cxm);
     }
-    // FRONT: rigid beam axle on full-air suspension — bellows sit directly
-    // above the beam (EvoBus coach practice), radius arms fore/aft locate it.
+    // Schematic independent front and tag wheel stations: isolated wheel-end
+    // markers and links, not measured ZF components or functional kinematics.
     const axleY = wheelR;
-    const beam = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.22, W * 0.80), mats.engineBlock);
-    beam.position.set(frontX, axleY + 0.08, 0);
-    g.add(beam);
-    for (const s of [-1, 1]) {
-      const bellows = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.18, 0.34, 12), mats.rubber);
-      bellows.position.set(frontX, railY + 0.04, s * (railZ + 0.10));
-      g.add(bellows);
-      const knuckle = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.30, 0.12), mats.engineBlock);
-      knuckle.position.set(frontX, axleY + 0.04, s * (W * 0.40));
-      g.add(knuckle);
-      const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.045, 18), mats.engineAlu);
+    function independentEnd(role, x, sign) {
+      const end = new THREE.Group();
+      end.position.set(x, axleY, sign * W * 0.40);
+      end.userData = {type:'tourismoIndependentEnd', role, side:sign, visualOnly:true};
+      const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.045, 24), mats.engineAlu);
       disc.rotation.x = Math.PI / 2;
-      disc.position.set(frontX + 0.14, axleY, s * (W * 0.40));
-      g.add(disc);
-      const caliper = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.16, 0.12), mats.copper);
-      caliper.position.set(frontX + 0.18, axleY + 0.10, s * (W * 0.40));
-      g.add(caliper);
-      const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.10, 0.16, 12), mats.engineAlu);
+      end.add(disc);
+      const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.10, 0.16, 16), mats.alloy);
       hub.rotation.x = Math.PI / 2;
-      hub.position.set(frontX + 0.22, axleY, s * (W * 0.40));
-      g.add(hub);
-      for (const rax of [-0.52, 0.52]) {
-        const arm = new THREE.Mesh(new THREE.BoxGeometry(1.04, 0.07, 0.07), mats.engineBlock);
-        arm.position.set(frontX + rax, axleY + 0.24, s * (railZ + 0.08));
-        arm.rotation.z = -rax * 0.08;
-        g.add(arm);
+      end.add(hub);
+      const caliper = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.16, 0.12), mats.engineBlock);
+      caliper.position.set(0.12, 0.1, 0); end.add(caliper);
+      const spring = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.17, 0.30, 16), mats.rubber);
+      spring.position.set(0, 0.34, -sign*0.25); end.add(spring);
+      for (const y of [0.05, 0.25]) {
+        const link = new THREE.Mesh(new THREE.CylinderGeometry(0.035,0.035,0.38,12), mats.engineAlu);
+        link.rotation.x = Math.PI/2;
+        link.position.set(0,y,-sign*0.20); end.add(link);
       }
+      g.add(end);
     }
-    // Anti-roll bar across the front + drop links to the beam.
+    for (const s of [-1,1]) {
+      independentEnd('front', frontX, s);
+      independentEnd('tag', tagX, s);
+    }
+    // Illustrative front anti-roll bar and links; attachment geometry unknown.
     const arb = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, W * 0.62, 10), mats.fin);
     arb.rotation.x = Math.PI / 2;
     arb.position.set(frontX + 0.10, axleY + 0.34, 0);
@@ -2054,9 +2064,10 @@
     tieRod.rotation.x = Math.PI / 2;
     tieRod.position.set(frontX - 0.16, axleY - 0.08, 0);
     g.add(tieRod);
-    // DRIVE axle: diff bowl, tubes, discs, four bellows on trailing arms.
+    // Conceptual driven axle and air springs; detailed hardware is unknown.
     const diff = new THREE.Mesh(new THREE.SphereGeometry(0.22, 14, 12), mats.engineBlock);
     diff.position.set(driveX, axleY, 0);
+    diff.userData = {type:'tourismoDriveMarker', visualOnly:true};
     g.add(diff);
     for (const s of [-1, 1]) {
       const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.085, W * 0.40, 12), mats.engineBlock);
@@ -2087,7 +2098,7 @@
       line.position.set(railCx, railY - 0.20, s * (railZ + 0.07));
       g.add(line);
     }
-    return { group: g };
+    return { group: g, frontX, driveX, tagX };
   }
 
   // Tourismo mirror arms: LOW-mounted on the front mask below the windscreen
@@ -2372,7 +2383,7 @@
       exhaustNote: 0.85, fuelSide: 1, rearKey: 'mercedes', roofKey: 'mercedes',
       chassis: buildMercedesChassis, lamps: buildHeadlampModule,
       mirrors: buildMercedesMirrors, windscreen: buildMercedesWindscreen,
-      chassisLabel: 'Chassis · full-air beam axles, 6.090 m wheelbase (2-axle)',
+      chassisLabel: 'M/3 visual chassis study · front / drive / tag · geometry unverified',
       lampsLabel: 'Chrome-bezel headlamp module', mirrorsLabel: 'Low-mount mirror arms',
       windscreenLabel: 'Single-piece curved windscreen'
     }),
@@ -2412,7 +2423,7 @@
       { id: 'brand_underbody', label: pack.label + ' — underbody', caption: 'Ladder frame, fuel tank, batteries, air tanks, exhaust + SCR, driveshaft with U-joints', build: (m, d) => buildUnderbody(THREE, m, Object.assign({ L: 7.0, W: 2.55, wheelR: pack.wheelR, fuelSide: pack.fuelSide, exhaustSide: -pack.fuelSide }, d || {})).group }
     ];
     // Scania engineering set (slice 6): the manufactured part modules.
-    if (pack.chassis) items.push({ id: 'brand_chassis', label: pack.label + ' — chassis', caption: pack.chassisLabel, build: (m, d) => pack.chassis(THREE, m, Object.assign({ L: 8.0, W: 2.55, wheelR: pack.wheelR }, d || {})).group });
+    if (pack.chassis) items.push({ id: 'brand_chassis', label: pack.label + ' — chassis', caption: pack.chassisLabel, build: (m, d) => pack.chassis(THREE, m, Object.assign({ L: casing === 'mercedes_tourismo' ? 13.115 : 8.0, W: 2.55, wheelR: pack.wheelR }, d || {})).group });
     if (pack.lamps) items.push({ id: 'brand_lamps', label: pack.label + ' — ' + pack.lampsLabel, caption: 'Twin bi-xenon projectors, LED DRL blade, indicator, levelling adjuster', build: (m) => pack.lamps(THREE, m) });
     if (pack.mirrors) items.push({ id: 'brand_mirrors', label: pack.label + ' — ' + pack.mirrorsLabel, caption: 'Curved stems, main + wide-angle glass, LED indicator strip', build: (m, d) => pack.mirrors(THREE, m, d).group });
     if (pack.windscreen) items.push({ id: 'brand_windscreen', label: pack.label + ' — ' + pack.windscreenLabel, caption: 'Two darkened panes, division beam, rubber seals, dark header band', build: (m, d) => pack.windscreen(THREE, m, d).group });
@@ -2431,7 +2442,7 @@
         build: (m) => buildDoorAssembly(THREE, m, {}).group },
       { id: 'cockpit_deck', label: 'Driver deck', caption: 'Two-spoke wheel with star hub, digital cluster, angled centre display', image: SHOWROOM_IMAGES.cockpit,
         build: (m, d) => buildCockpit(THREE, m, d).group },
-      { id: 'passenger_seat', label: 'Passenger seat', caption: 'Bolstered reclining seat, folding armrests, footrest — 55 per coach', image: SHOWROOM_IMAGES.saloon,
+      { id: 'passenger_seat', label: 'Passenger seat', caption: 'Visual passenger seat study · current M/3 configuration: 55 seats', image: SHOWROOM_IMAGES.saloon,
         build: (m) => buildSeat(THREE, m) },
       { id: 'wheel_tyre', label: 'Wheel & tyre', caption: '295/80 R 22.5 radial on polished 10-spoke alloy (1.0435 m rolling)', image: SHOWROOM_IMAGES.wheel,
         build: (m) => buildWheel(THREE, m, { r: 0.522 }).group },
@@ -2444,7 +2455,9 @@
       { id: 'interior_lighting', label: 'Interior lighting kit', caption: 'Twin ceiling light lines (channel + LED + diffuser), per-row reading lights, driver dome, step lamp', image: SHOWROOM_IMAGES.saloon,
         build: (m, d) => buildInteriorLightingKit(THREE, m, Object.assign({ L: 9.5 }, d || {})).group },
       { id: 'passenger_screens', label: 'Passenger screens', caption: 'Drop-down ceiling monitors — bracket, housing, tilted face, IR audio pod', image: SHOWROOM_IMAGES.saloon,
-        build: (m, d) => buildPassengerScreens(THREE, m, Object.assign({ L: 9.5 }, d || {})).group }
+        build: (m, d) => buildPassengerScreens(THREE, m, Object.assign({ L: 9.5 }, d || {})).group },
+      { id: 'tourismo_chassis_study', label: 'M/3 chassis study', caption: 'Illustrative front / drive / trailing stations. Components and rails are not OEM. Photo is production context only.', image: SHOWROOM_IMAGES.production,
+        build: (m, d) => buildMercedesChassis(THREE, m, d).group }
     ];
     return Object.freeze(kit);
   }

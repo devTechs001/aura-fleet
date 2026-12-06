@@ -20,6 +20,10 @@ console.log('PASS: actual preview input before state/rig creation, empty/server 
 
 const THREE=require('../tools/web/three.min.js'),Parts=require('../tools/vehicle_parts.js');
 const materialCode=html.slice(html.indexOf('  const lampMatH = new THREE.MeshStandardMaterial'),html.indexOf('  const parts = (rig.parts'));
-const materials={THREE,AuraVehicleParts:Parts,bodyCol:new THREE.Color(0x335566)};vm.createContext(materials);vm.runInContext(materialCode,materials);
-assert.equal(vm.runInContext('partMats.lampB===lampMatB && partMats.lampH===lampMatH',materials),true);
+for(const isTourismoM3 of [false,true]) {
+ const materials={THREE,AuraVehicleParts:Parts,bodyCol:new THREE.Color(0x335566),isTourismoM3};
+ vm.createContext(materials);vm.runInContext(materialCode,materials);
+ assert.equal(vm.runInContext('partMats.lampB===lampMatB && partMats.lampH===lampMatH',materials),true);
+ assert.equal(vm.runInContext('partMats.paint.isMeshPhysicalMaterial===true',materials),isTourismoM3);
+}
 console.log('PASS: actual inline vehicle material wiring reuses defined head/brake materials; no undefined lampB reference.');

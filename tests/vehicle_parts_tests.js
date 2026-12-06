@@ -95,6 +95,12 @@ nose.group.traverse(o=>{if(o.userData.type==='tourismoWindscreen'&&o.material.tr
 assert.ok(hasStar,'chrome star badge present');
 assert.ok(hasGlass,'windscreen glass present');
 assert.equal(nose.windscreen.userData.type,'tourismoWindscreen');
+const bumper=nose.group.children.find(o=>o.userData.type==='tourismoBumperStudy');
+assert.ok(bumper && bumper.userData.visualOnly);
+const bp=bumper.geometry.attributes.position;
+const frontX=[];
+for(let i=0;i<bp.count;i++)if(bp.getX(i)>0.10)frontX.push(bp.getX(i));
+assert.ok(Math.max(...frontX)-Math.min(...frontX)>0.02,'bumper has a shallow rounded crown');
 assert.notEqual(nose.windscreen.material,mats.glass,'independent cockpit opacity');
 assert.equal(nose.windscreen.material.side,THREE.DoubleSide,'visible from cockpit');
 const screenPos=nose.windscreen.geometry.attributes.position;
@@ -158,9 +164,9 @@ assertFinite(P.buildEngineOM470(THREE,mats),'engine');
 assertFinite(P.buildRadiatorPack(THREE,mats),'cooling pack');
 assertFinite(P.buildHeadlampModule(THREE,mats),'headlamp module');
 
-// Showroom kit: 10 parts, each with a real reference photo that exists on disk.
+// Showroom kit: 11 parts, each with a real reference photo that exists on disk.
 const kit=P.showroomKit(THREE);
-assert.equal(kit.length,10);
+assert.equal(kit.length,11);
 const imgDir=path.join(__dirname,'..','assets','reference_blueprints','parts','mercedes_tourismo');
 for(const item of kit){
  assert.ok(item.id&&item.label&&item.caption,'kit item fields');
@@ -414,27 +420,40 @@ manCk2.group.traverse(o=>{if(o.geometry&&o.geometry.type==='SphereGeometry')tipF
 assert.ok(tipFound,'TipMatic selector knob');
 
 // ---------------------------------------------------------------------------
-// Mercedes engineering set (slice 8): full-air 2-axle chassis on the real
-// 6.090 m wheelbase, chrome-bezel lamp (reused slice-2 module), low-mount
-// mirrors, SINGLE-piece windscreen, GO 250-8 column — completing the
-// trilogy with every part distinct from Scania/MAN.
+// Mercedes M/3 visual chassis: independent wheel-end studies, front/drive/tag
+// datums and no claim of measured structural or suspension geometry.
 // ---------------------------------------------------------------------------
-const mbCh=P.buildMercedesChassis(THREE,mats,{L:11.0,W:2.55,wheelR:0.52175});
+const mbCh=P.buildMercedesChassis(THREE,mats,{L:13.115,W:2.55,wheelR:0.52175});
 assertFinite(mbCh.group,'mercedes chassis',120);
-let mbBellows=0,mbCyl=0;
+assert.equal(mbCh.group.userData.visualOnly,true);
+assert.ok(Math.abs(mbCh.frontX-3.6675)<1e-7);
+assert.ok(Math.abs(mbCh.driveX-(-2.4225))<1e-7);
+assert.ok(Math.abs(mbCh.tagX-(-3.7725))<1e-7);
+let mbBellows=0,mbCyl=0,ends=[],driveMarkers=[];
 mbCh.group.traverse(o=>{
  if(o.geometry&&o.geometry.type==='CylinderGeometry')mbCyl++;
  if(o.geometry&&o.geometry.type==='CylinderGeometry'&&o.material===mats.rubber)mbBellows++;
+ if(o.userData.type==='tourismoIndependentEnd')ends.push(o);
+ if(o.userData.type==='tourismoDriveMarker')driveMarkers.push(o);
 });
-assert.ok(mbBellows>=6,'full-air bellows: 2 front + 4 drive ('+mbBellows+')');
-assert.ok(mbCyl>=12,'MB chassis driveline + brake + air-line cylinders ('+mbCyl+')');
-// Chassis uses the shared Tourismo axle study (real 6.090 m wheelbase).
-const mbAx=P.tourismoAxlePositions(13.0);
-assert.ok(Math.abs(mbAx.front-3.61)<0.001,'Tourismo front axle at L/2 - 2.890 m');
-assert.ok(Math.abs((mbAx.front-mbAx.drive)-6.090)<0.001,'Tourismo wheelbase 6.090 m');
-// 2-axle: drive axle well clear of the rear wall — no tag axle beam pair.
+assert.ok(mbBellows>=8,'illustrative air spring markers at all stations');
+assert.ok(mbCyl>=12,'MB chassis contains curved mechanical details');
+assert.equal(ends.length,4,'independent front and tag wheel ends');
+for(const [role,x] of [['front',mbCh.frontX],['tag',mbCh.tagX]]){
+ const pair=ends.filter(o=>o.userData.role===role);
+ assert.equal(pair.length,2);assert.ok(pair.every(o=>o.position.x===x&&o.userData.visualOnly));
+ assert.ok(pair[0].position.z*pair[1].position.z<0);
+}
+assert.equal(driveMarkers.length,1);assert.equal(driveMarkers[0].position.x,mbCh.driveX);
+const override=P.buildMercedesChassis(THREE,mats,{L:13.115,driveX:-2.0});
+assert.ok(Math.abs(override.tagX - (-3.35))<1e-7,'tag follows an overridden drive datum');
+const coated=P.makeMaterials(THREE,{clearcoat:true,paint:0x123456});
+assert.equal(coated.paint.isMeshPhysicalMaterial,true);
+assert.equal(coated.paint.color.getHex(),0x123456);
+assert.ok(coated.paint.clearcoat>0&&coated.paint.clearcoatRoughness>0);
+assert.notEqual(mats.paint.isMeshPhysicalMaterial,true,'other brands unchanged by default');
 const mbB=new THREE.Box3().setFromObject(mbCh.group);
-assert.ok(mbB.max.x-mbB.min.x>6.5,'MB chassis spans front + drive stations');
+assert.ok(mbB.max.x-mbB.min.x>6.5,'MB chassis spans three stations');
 // The slice-2 chrome-bezel lamp module serves as the MB lamp kit item.
 const mbLamp=P.buildHeadlampModule(THREE,mats);
 let bezels=0;

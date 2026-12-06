@@ -18,17 +18,22 @@ const base=process.env.AURA_ENV_URL||'http://127.0.0.1:8080';
   },null,{timeout:120000});
   const skin=()=>page.evaluate(()=>{
    let mesh=null;vehGroup.traverse(o=>{if(o.userData.type==='coachSideSkin')mesh=o;});
-   return mesh?{uniform:mesh.material[0]===mesh.material[4]&&mesh.material[0]===mesh.material[5],color:mesh.material[0].color.getHex(),pattern:state.liv.pattern}:null;
+   return mesh?{uniform:mesh.material[0]===mesh.material[4]&&mesh.material[0]===mesh.material[5],color:mesh.material[0].color.getHex(),pattern:state.liv.pattern,clearcoat:mesh.material[0].clearcoat}:null;
   });
-  assert.deepEqual(await skin(),{uniform:true,color:0xe4eaf2,pattern:'solid'});
+  function checkSkin(s,expected){
+   assert.equal(s.uniform,true);assert.equal(s.pattern,'solid');assert.ok(s.clearcoat>0);
+   // Road dirt can darken the paint slightly during scene startup.
+   for(const shift of [16,8,0])assert.ok(Math.abs(((s.color>>shift)&255)-((expected>>shift)&255))<=6,'paint colour near selected swatch');
+  }
+  checkSkin(await skin(),0xe4eaf2);
   await page.locator('#start .card h1').click();await page.locator('#menuBtn').click();await page.locator('[data-tab="skins"]').click();
   const option=page.locator('#livbar button').filter({hasText:'Viper Green Study'});await option.click();
   await page.waitForFunction(()=>state?.liv?.i===3&&vehParts?.className?.includes('|3|'),null,{timeout:90000});
-  assert.deepEqual(await skin(),{uniform:true,color:0x789920,pattern:'solid'});
+  checkSkin(await skin(),0x789920);
   assert.match(await option.textContent(),/Unbranded solid finish/);
   await page.locator('#livbar button').filter({hasText:'Diamond Silver'}).click();
   await page.waitForFunction(()=>state?.liv?.i===0&&vehParts?.className?.includes('|0|'),null,{timeout:90000});
-  assert.deepEqual(await skin(),{uniform:true,color:0xe4eaf2,pattern:'solid'});
+  checkSkin(await skin(),0xe4eaf2);
   assert.deepEqual(errors,[]);console.log('PASS Tourismo solid finishes, swatches, skin selection and live material rebuild');
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1});
