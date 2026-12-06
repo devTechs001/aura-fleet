@@ -26,6 +26,13 @@ jobs:
           node tests/vehicle_parts_tests.js
           node tests/parts_refinement_tests.js
           node tests/sample_parts_refinement_tests.js
+          node tests/coach_completion_tests.js
+          node tests/coach_experience_tests.js
+          node tests/coach_luxury_suspension_tests.js
+          node tests/coach_finishing_tests.js
+          node tests/coach_continuity_tests.js
+          node tests/coach_exterior_fit_tests.js
+          node tests/coach_driver_lounge_tests.js
 
       - name: Configure
         run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release

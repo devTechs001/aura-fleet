@@ -12,6 +12,7 @@ header{right:auto;gap:10px;align-items:flex-start}
 .bulk-panel{width:410px;max-height:calc(100vh - 355px)}.bulk-panel label{display:block;font-size:11px;color:#a6bebc;margin-top:10px}.bulk-panel select,.bulk-panel input{font:inherit;width:100%;padding:9px;margin:4px 0;border:1px solid #53777d;border-radius:6px;background:#142e36;color:#e6f0eb}.bulk-intro,.bulk-note,.bulk-panel details{font-size:12px}.bulk-intro{color:#b7cbc6}.bulk-note{color:#b6c8c2}.bulk-metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:14px}.bulk-metrics>div{padding:9px;background:#1d3b41;border:1px solid #35575b;border-radius:7px}.bulk-metrics strong{display:block;font-size:25px;color:#e8bd69}.bulk-metrics small{font-size:10px;display:block}.bulk-table-wrap{margin:14px 0;overflow:auto}.bulk-panel table{width:100%;border-collapse:collapse;font-size:12px}.bulk-panel caption{text-align:left;font-weight:700;margin-bottom:8px}.bulk-panel th,.bulk-panel td{text-align:left;border-bottom:1px solid #355159;padding:8px 4px;vertical-align:top}.bulk-panel td:not(:first-child){font-variant-numeric:tabular-nums;color:#e8bd69}.bulk-panel td details{font-size:10px;color:#a6bebc;margin-top:3px}.bulk-panel>details{margin-top:14px;border-top:1px solid #355159;padding-top:12px}.bulk-panel summary{cursor:pointer}.bulk-panel #bulkExport{width:100%;background:#bd9250;color:#11252a;font-weight:700}.bulk-panel #bulkError{color:#ffbd9d}.bulk-panel button:focus-visible,.bulk-panel select:focus-visible,.bulk-panel input:focus-visible,.bulk-panel summary:focus-visible{outline:2px solid #e8bd69;outline-offset:3px}@media(max-width:700px){.bulk-panel{width:calc(100vw - 24px);right:12px;max-height:55vh}.panel-menu{flex-wrap:wrap;max-width:calc(100vw - 24px)}}
 .lot-card{margin-top:20px;border-top:1px solid #53777d;padding-top:18px}.lot-card h3{margin:4px 0;font-size:18px}.lot-card #lotStatus{color:#e8bd69;font-size:12px;overflow-wrap:anywhere}.lot-card #lotError{color:#ffbd9d;font-size:12px}.lot-card #lotRelease,.lot-card #lotClose{margin:10px 0;width:100%}.lot-card #lotDelete{color:#ffbd9d}.lot-balances{min-width:570px}.lot-card #lotHistory{padding-left:20px;font-size:11px}.lot-card #lotReceipts{overflow-wrap:anywhere}
 #productionPartSources{display:block;margin-bottom:8px;font-size:11px}.parts-heading{font-size:16px;margin:16px 0 4px}.parts-help{font-size:12px;color:#b7cbc6}.production-parts{list-style:none;padding:0;max-height:32vh;overflow:auto;display:grid;gap:5px;margin:12px 0}.production-parts button{width:100%;text-align:left;padding:9px 10px}.production-parts strong{display:block;font-size:13px}.production-parts small{display:block;font-size:10px;margin-top:3px}.production-parts button:focus-visible{outline:2px solid #e8bd69;outline-offset:-3px}.study-shortcuts,.showroom-reference{margin:12px 0;font-size:12px}.study-shortcuts button{display:block;margin:6px 0}
+@media(min-width:900px){body.coach-driver .coach-experience{right:auto;left:24px;top:165px;bottom:auto;width:260px;max-height:70vh}}body.coach-mode .notice,body.coach-mode .panel-menu{display:none}.coach-experience{position:fixed;right:24px;bottom:78px;width:300px;max-height:62vh;overflow:auto;background:#10262df5;border:1px solid #53777d;border-radius:12px;padding:16px;box-shadow:0 12px 40px #0005}.coach-experience h2{font-size:18px;margin:0}.coach-experience p{font-size:12px;color:#b7cbc6}.coach-controls{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:12px 0}.coach-controls label{font-size:12px;display:flex;align-items:center;gap:6px}.coach-controls input{accent-color:#e8bd69;width:17px;height:17px}.coach-experience button{font-size:12px;padding:8px}.coach-experience input[type=range]{width:100%}.coach-experience button[aria-pressed=true]{border-color:#e8bd69}.coach-experience small{display:block;font-size:11px}.coach-experience label.steering{font-size:12px;display:block}.coach-experience select{background:#193942;color:#eff8f4;border:1px solid #648184;border-radius:5px;padding:6px;max-width:100%}.coach-touchpad{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:10px 0}.coach-touchpad button{min-height:44px;background:#1e4a56}.coach-touchpad[hidden]{display:none}.coach-experience #closeCoachExperience{width:100%;margin-top:12px}@media(max-width:650px){.coach-experience{right:12px;bottom:65px;width:min(300px,calc(100vw - 24px));max-height:43vh}.coach-experience h2{font-size:15px}.coach-experience p{margin:5px 0}.coach-controls{gap:5px;margin:8px 0}}
 </style><link rel="stylesheet" href="/ui.css"></head><body>
 <div id="view" aria-label="Interactive fictional manufacturing workshop"></div>
 <header><div><div class="eyebrow">AURAFLEET / ENGINEERING</div><h1>Manufacturing yard</h1><small>Inspect · fabricate · manufacture · assemble · certify</small></div><a href="/drive">← Back to driving simulator</a></header>
@@ -24,6 +25,7 @@ header{right:auto;gap:10px;align-items:flex-start}
  <p class="parts-help">Inspect each part here, in production order. Visual studies and bench proxies do not advance the simulation checklist.</p>
  <ol id="productionParts" class="production-parts" aria-label="Vehicle parts in production order"></ol>
  <b id="productionPartTitle">Select a part to inspect</b><p id="productionPartDetail" class="parts-help" role="status" aria-live="polite"></p>
+ <button id="inspectionPose" type="button" aria-pressed="false" hidden>Toggle display pose</button><small id="inspectionPoseNote" hidden>Display poses only; movement, clearance and safety are unvalidated.</small>
  <small id="productionPartSources"></small><b id="showroomTitle"></b><p id="showroomCaption" style="font-size:12px;color:#c8d8d3;min-height:0"></p>
  <img id="showroomPhoto" alt="Part reference photo" style="display:none;width:100%;border-radius:8px;border:1px solid #3c5c63">
  <details class="study-shortcuts"><summary>Standalone study shortcuts</summary>
@@ -80,13 +82,56 @@ header{right:auto;gap:10px;align-items:flex-start}
 </aside>
 <section class="panel" id="inspectorPanel" hidden><div class="eyebrow">PART INSPECTOR / DATA SHEET</div><div id="inspectorMount"></div><div class="eyebrow" style="margin-top:14px">STEP SPEC / TORQUE + QC GATES</div><div id="stepSpecMount"></div></section>
 <nav class="panel-menu" aria-label="Workshop panels"><button id="showTraining" aria-controls="trainingPanel" aria-expanded="false">Training</button><button id="showProduction" aria-controls="productionPanel" aria-expanded="false">Production</button><button id="showBulk" aria-controls="bulkPanel" aria-expanded="false">Bulk parts</button><button id="showInspector" aria-controls="inspectorPanel" aria-expanded="false">Part data</button></nav>
-<div class="tools"><button id="overview">Yard overview</button><button id="night" aria-pressed="false">Night shift</button><button id="rotate" aria-pressed="true">Auto orbit</button><div class="hint">Drag to orbit · scroll to zoom · tap a station marker or a work-order step</div></div>
+<section id="coachExperience" class="coach-experience" aria-label="Coach experience controls" hidden>
+ <div class="eyebrow">EXPLORE / TOURING COACH</div><h2>Bring the coach to life</h2>
+ <p>55 places · paired seats + continuous rear bench<br>W/S along aisle · drag to look · tap cockpit controls</p>
+ <div class="facilities" id="coachViews"><button data-coach-view="exterior" aria-pressed="true">Exterior</button><button data-coach-view="fascia" aria-pressed="false">Front detail / 3D badge</button><button data-coach-view="roof" aria-pressed="false">Roof detail</button><button data-coach-view="driver" aria-pressed="false">Driver's seat</button><button data-coach-view="saloon" aria-pressed="false">Walk the aisle</button><button data-coach-view="luggage" aria-pressed="false">Luggage bay</button><button data-coach-view="middle" aria-pressed="false">Middle entry</button><button data-coach-view="deck" aria-pressed="false">Full driver deck</button><button data-coach-view="rear" aria-pressed="false">Rear / engine</button><button data-coach-view="axles" aria-pressed="false">Dual drive tyres</button><button data-coach-view="underbody" aria-pressed="false">Underbody / exhaust</button><button data-coach-view="cockpit-bottom" aria-pressed="false">Cockpit underside</button><button data-coach-view="exhaust" aria-pressed="false">Side exhaust</button><button data-coach-view="cab" aria-pressed="false">Complete driver cab</button><button data-coach-view="bench" aria-pressed="false">Rear lounge bench</button></div>
+ <label class="steering" for="coachWalk">Position along the aisle</label><input id="coachWalk" type="range" min="-4.8" max="3" step="0.1" value="-1.5" aria-label="Position along the passenger aisle">
+ <label class="steering" for="coachRoofMode">Roof / rear-top lighting</label><select id="coachRoofMode" data-coach-select="roofMode"><option value="steady">Steady position lamps</option><option value="arrival">Animated arrival sequence</option><option value="off">Position lamps off</option></select>
+ <label class="steering" for="coachMediaMode">Passenger media / natural rotation</label><select id="coachMediaMode" data-coach-select="mediaMode"><option value="auto">Auto / varied natural scenes</option><option value="scenic">Scenic interlude</option><option value="route">Journey preview</option><option value="lounge">Cabin lounge</option><option value="safety">Safety briefing</option></select>
+ <label class="steering" for="coachDashPage">Instrument page / transport systems</label><select id="coachDashPage" data-coach-select="dashPage"><option value="overview">Driving overview</option><option value="comfort">Climate / media</option><option value="service">Tyre pressure / service demo</option><option value="surround">Parking surround schematic</option></select>
+ <label class="steering" for="coachAmbientMode">Cabin mood</label><select id="coachAmbientMode" data-coach-select="ambientMode"><option value="warm">Warm lounge</option><option value="soft">Soft lighting</option><option value="night">Night rest</option></select>
+ <div class="coach-controls"><label><input type="checkbox" data-coach-control="mirrorFold">Fold roof mirrors</label><label><input type="checkbox" data-coach-control="mirrorHeat">Mirror heater</label><label><input type="checkbox" data-coach-control="readingLights" checked>Reading lights</label><label><input type="checkbox" data-coach-control="announcement">PA / attention chime</label></div>
+ <label class="steering" for="coachMirrorAim">Mirror glass adjustment</label><input id="coachMirrorAim" type="range" min="-18" max="18" value="0" aria-label="Mirror glass adjustment">
+ <label class="steering" for="coachRetarder">Retarder demonstration</label><select id="coachRetarder"><option value="0">0 / off</option><option value="1">1 / low</option><option value="2">2 / medium</option><option value="3">3 / high</option></select>
+ <small>PA banner lasts nine seconds; chime requires opt-in sound. Parking and TPM are local demonstrations, not live sensor feeds. Physical 3D controls also work in touch mode.</small>
+ <label class="steering" for="coachCurtains">Window curtains</label><select id="coachCurtains" data-coach-select="curtains"><option value="wrapped">Open / wrapped at pillars</option><option value="half" selected>Halfway open</option><option value="closed">Closed / privacy</option></select>
+ <button id="coachSmartBoarding" data-coach-action="smartBoarding" aria-pressed="false">Smart boarding · kneel + open + guide lights</button><small>Local transport demo: secures park, selects N, lowers the entry side and lights the doorway. Switch off to close and restore normal height.</small>
+ <label class="steering" for="coachControlMode">Dashboard input</label>
+ <select id="coachControlMode" data-coach-select="controlMode"><option value="touch">Touchscreen + touch pads</option><option value="physical">Physical buttons + rotary controls</option></select>
+ <div id="coachTouchpad" class="coach-touchpad" aria-label="Dashboard touch pads"><button data-coach-action="headlights">Lights</button><button data-coach-action="doors">Middle door</button><button data-coach-action="wipers">Wipers</button><button data-coach-action="gear">R / N / D</button><button data-coach-action="parkingBrake">Park brake</button><button data-coach-action="engine">Ignition</button></div>
+ <small id="coachPhysicalHelp" hidden>Use the switch bank below, or tap the 3D dashboard rockers. The key, gear lever, brake lever and drawer fronts also work.</small>
+ <div class="coach-controls">
+  <label><input type="checkbox" data-coach-control="doors">Middle door</label><label><input type="checkbox" data-coach-control="luggage">Luggage hatches</label>
+  <label><input type="checkbox" data-coach-control="wipers">Wipers</label><label><input type="checkbox" data-coach-control="headlights">Headlights</label>
+  <label><input type="checkbox" data-coach-control="cabinLights" checked>Cabin lights</label><label><input type="checkbox" data-coach-control="hazards">Hazards</label>
+  <label><input type="checkbox" data-coach-control="screens" checked>Deploy screens</label><label><input type="checkbox" data-coach-control="cutaway">Cutaway view</label>
+  <label><input type="checkbox" data-coach-control="drawers">Open drawers</label><label><input type="checkbox" data-coach-control="parkingBrake" checked>Parking brake</label>
+  <label><input type="checkbox" data-coach-control="serviceBrake">Service brake</label><label><input type="checkbox" data-coach-control="engineBay">Engine access</label><label><input type="checkbox" data-coach-control="stepLights" checked>Entry ribbons</label><label><input type="checkbox" data-coach-control="wheelLights" checked>Wheel-arch lights</label><label><input type="checkbox" data-coach-control="bellyOpen">Open belly guards</label><label><input type="checkbox" data-coach-control="mute">Mute</label><label><input type="checkbox" data-coach-control="engine">Engine idle</label><label><input type="checkbox" id="coachSound">Idle sound</label>
+ </div>
+ <details id="coachPartsWorkshop"><summary>Manufacture → bench inspect → assemble</summary><p>Replacement parts are manufactured off the vehicle first, then fitted using the same geometry. This local finishing bench does not change Production progress.</p><label for="coachPartSelect">Finishing assembly</label><select id="coachPartSelect"></select><button id="coachManufacture">Manufacture on bench</button><button id="coachAssemble" disabled>Assemble manufactured part</button><small id="coachFabStatus" role="status">Choose a part to manufacture.</small></details>
+ <label class="steering" for="coachGear">Gear selector (stationary demonstration)</label><select id="coachGear" data-coach-select="gear"><option value="R">R · Reverse</option><option value="N" selected>N · Neutral</option><option value="D">D · Drive</option></select>
+ <label class="steering" for="coachWiperMode">Wiper speed</label><select id="coachWiperMode" data-coach-select="wiperMode"><option value="intermittent">Intermittent</option><option value="low" selected>Low</option><option value="high">High</option></select><button id="coachWash">Wash + wipe</button>
+ <label class="steering" for="coachTemperature">Climate / fan</label><select id="coachTemperature" aria-label="Cabin temperature"><option value="18">18 °C</option><option value="19">19 °C</option><option value="20">20 °C</option><option value="21">21 °C</option><option value="22" selected>22 °C</option><option value="23">23 °C</option><option value="24">24 °C</option><option value="25">25 °C</option><option value="26">26 °C</option><option value="27">27 °C</option><option value="28">28 °C</option></select><button id="coachFan">Fan: 2</button>
+ <label class="steering" for="coachVolume">Audio level (sound stays opt-in)</label><input id="coachVolume" type="range" min="0" max="100" value="50">
+ <label class="steering" for="coachRideMode">Air suspension / body level</label><select id="coachRideMode" data-coach-select="rideMode"><option value="normal">Normal ride height</option><option value="raised">Raise body</option><option value="lowered">Lower body</option><option value="frontLow">Front low</option><option value="rearUp">Rear raised</option><option value="rake">Front low + rear raised</option><option value="kneel">Passenger-side kneeling</option><option value="custom">Manual front / rear</option></select>
+ <label class="steering" for="coachFrontHeight">Front height (mm)</label><input id="coachFrontHeight" type="range" min="-80" max="120" step="5" value="0">
+ <label class="steering" for="coachRearHeight">Rear height (mm)</label><input id="coachRearHeight" type="range" min="-80" max="120" step="5" value="0"><button id="coachSuspensionTest">Suspension bounce test</button><small id="coachRideStatus" role="status">Wheels grounded · air suspension at normal height</small>
+ <label class="steering" for="coachSteering">Steering</label><input id="coachSteering" type="range" min="-100" max="100" step="5" value="0">
+ <small id="coachExperienceStatus" role="status" aria-live="polite">Parked in the yard. Explore freely; production progress is unchanged.</small>
+ <button id="closeCoachExperience">Back to yard</button>
+</section>
+<div class="tools"><button id="exploreCoach">Explore coach</button><button id="overview">Yard overview</button><button id="night" aria-pressed="false">Night shift</button><button id="rotate" aria-pressed="true">Auto orbit</button><div class="hint">Drag to orbit · scroll to zoom · tap a station marker or a work-order step</div></div>
 <div id="error" role="alert">The workshop could not load.<br><button onclick="location.reload()">Retry workshop</button><br><a href="/drive">Return to city</a></div>
 <script src="/three.js"></script><script src="/vehicle-parts.js"></script><script src="/bulk-parts.js"></script><script src="/bulk-lots.js"></script><script src="/bulk-lots-ui.js"></script><script src="/engineer-yard.js"></script><script src="/ui.js"></script><script src="/line-fsm.js"></script><script src="/ui-bundle.js"></script><script>
 'use strict';
 try{
  const scene=new THREE.Scene();scene.background=new THREE.Color(0x8fa9ac);scene.fog=new THREE.Fog(0x8fa9ac,95,210);
  const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.outputEncoding=THREE.sRGBEncoding;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.1;document.getElementById('view').appendChild(renderer.domElement);
+ // Original low-resolution softbox reflection environment for clearcoat, chrome and glazing.
+ try{const reflectionFaces=Array.from({length:6},(_,i)=>{const c=document.createElement('canvas');c.width=c.height=128;const ctx=c.getContext('2d');const g=ctx.createLinearGradient(0,0,0,128);g.addColorStop(0,'#c6d5d2');g.addColorStop(0.55,'#5a6b69');g.addColorStop(1,'#263532');ctx.fillStyle=g;ctx.fillRect(0,0,128,128);ctx.fillStyle=i===2?'#e7e8dc':'#cdd6cf';ctx.fillRect(18,12,12,78);ctx.fillRect(99,18,7,62);return c;});
+ const reflectionCube=new THREE.CubeTexture(reflectionFaces);reflectionCube.encoding=THREE.sRGBEncoding;reflectionCube.needsUpdate=true;
+ const reflectionGenerator=new THREE.PMREMGenerator(renderer),reflectionTarget=reflectionGenerator.fromCubemap(reflectionCube);scene.environment=reflectionTarget.texture;reflectionCube.dispose();reflectionGenerator.dispose();}catch(error){console.warn('Reflection environment unavailable; using direct workshop lighting.',error);}
  const camera=new THREE.PerspectiveCamera(48,1,0.1,400),yard=AuraEngineerYard.createYard(THREE);scene.add(yard.group);
  const sky=new THREE.HemisphereLight(0xe1f3f4,0x3f4942,1);scene.add(sky);
  const sun=new THREE.DirectionalLight(0xffe6ba,1.5);sun.position.set(-22,45,24);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-60,right:60,top:60,bottom:-60,near:1,far:200});sun.shadow.bias=-0.001;scene.add(sun);
@@ -97,9 +142,105 @@ try{
  const el=id=>document.getElementById(id);let selected=null,auto=true,dark=false,theta=0.7,phi=0.85,distance=105,target=new THREE.Vector3(38,2,0),desired=new THREE.Vector3(38,2,0),drag=null;
  const panels=AuraUI.createPanelToggler(document,[['trainingPanel','showTraining'],['productionPanel','showProduction'],['inspectorPanel','showInspector'],['bulkPanel','showBulk']]);
  if(window.AuraUIPreact)window.AuraUIPreact.mountInspector(el('inspectorMount'));
- const showPanel=panels.show;
+ const showPanel=id=>{panels.show(id);if(id)leaveCoachExperience();};
  el('showTraining').onclick=()=>showPanel(el('trainingPanel').hidden?'trainingPanel':null);
  el('showProduction').onclick=()=>showPanel(el('productionPanel').hidden?'productionPanel':null);
+ const experiencePad=yard.brandShowcase?.pads.find(p=>p.experience),experience=experiencePad?.experience;
+ let experienceActive=false,experienceView='exterior',idleAudio=null;const experienceVisibility=[];
+ let paSoundActive=false;
+ function syncIdleSound(){
+  const enabled=experienceActive&&!document.hidden&&el('coachSound').checked;
+  if(enabled&&!idleAudio){
+   try{const Context=window.AudioContext||window.webkitAudioContext;if(!Context)throw Error('Audio unavailable');
+    const context=new Context(),gain=context.createGain(),filter=context.createBiquadFilter();filter.type='lowpass';filter.frequency.value=180;gain.gain.value=0;filter.connect(gain);gain.connect(context.destination);
+    for(const frequency of [46,92]){const oscillator=context.createOscillator();oscillator.type='triangle';oscillator.frequency.value=frequency;oscillator.connect(filter);oscillator.start();}
+    idleAudio={context,gain};
+   }catch(e){el('coachSound').checked=false;el('coachExperienceStatus').textContent='Sound is unavailable in this browser; visual controls still work.';return;}
+  }
+  if(idleAudio){const pa=experienceActive&&experience.getState().announcement;if(pa&&!paSoundActive&&enabled&&!experience.getState().mute&&experience.getState().volume>0){const context=idleAudio.context,now=context.currentTime;for(const [i,hz]of [659,523].entries()){const tone=context.createOscillator(),gain=context.createGain();tone.frequency.value=hz;gain.gain.setValueAtTime(0,now+i*0.30);gain.gain.linearRampToValueAtTime(0.025*experience.getState().volume,now+i*0.30+0.025);gain.gain.exponentialRampToValueAtTime(0.0001,now+i*0.30+0.45);tone.connect(gain).connect(context.destination);tone.start(now+i*0.30);tone.stop(now+i*0.30+0.5);tone.onended=()=>{tone.disconnect();gain.disconnect();};}}paSoundActive=pa;if(enabled)idleAudio.context.resume().catch(()=>{});idleAudio.gain.gain.setTargetAtTime(enabled&&experience.getState().engine?0.05*experience.getState().volume*(experience.getState().mute?0:1):0,idleAudio.context.currentTime,0.18);}
+ }
+ function leaveCoachExperience(){
+  experienceActive=false;if(experience){experience.driverSeat.visible=true;experience.fabrication.records.get('partition').mount.visible=true;experience.fabrication.hide();}document.body.classList.remove('coach-mode','coach-driver');for(const [object,visible] of experienceVisibility)object.visible=visible;experienceVisibility.length=0;el('coachExperience').hidden=true;camera.fov=48;camera.near=0.1;camera.updateProjectionMatrix();syncIdleSound();
+ }
+ const coachCameraAnchor=new THREE.Vector3();
+ function coachView(view){
+  if(!experience)return;if(view!=='workbench')experience.fabrication.hide();experienceView=view;experience.fabrication.records.get('partition').mount.visible=!['driver','deck'].includes(view);experience.driverSeat.visible=!['driver','deck'].includes(view);document.body.classList.toggle('coach-driver',['driver','deck','cab'].includes(view));
+  const origin=experience.group.position;auto=false;el('rotate').setAttribute('aria-pressed','false');
+  camera.near=0.04;camera.fov=['deck','cab','bench'].includes(view)?72:view==='driver'||view==='saloon'?62:48;camera.updateProjectionMatrix();
+  if(view==='driver'){desired.set(origin.x+5.3,origin.y+1.80,origin.z-0.54);distance=1.65;theta=Math.PI;phi=1.34;}
+  else if(view==='deck'){desired.set(origin.x+5.15,origin.y+1.45,origin.z-0.15);distance=1.95;theta=Math.PI;phi=1.16;}
+  else if(view==='cab'){desired.set(origin.x+4.65,origin.y+1.55,origin.z-0.35);distance=2.15;theta=2.236;phi=0.98;}
+  else if(view==='bench'){desired.set(origin.x-5.75,origin.y+1.85,origin.z);distance=1.55;theta=0;phi=0.5;}
+  else if(view==='saloon'){desired.set(origin.x+Number(el('coachWalk').value)+1.4,origin.y+2.22,origin.z);distance=1.4;theta=Math.PI;phi=1.57;}
+  else if(view==='middle'){desired.set(origin.x,origin.y+1.7,origin.z+0.5);distance=4.6;theta=Math.PI/2;phi=1.35;}
+  else if(view==='fascia'){desired.set(origin.x+6.03,origin.y+1.75,origin.z);distance=4.8;theta=0.13;phi=1.43;}
+  else if(view==='roof'){desired.set(origin.x,origin.y+3.5,origin.z);distance=17;theta=0.68;phi=0.48;}
+  else if(view==='workbench'){desired.set(origin.x,origin.y+1.75,origin.z+4.3);distance=5;theta=0.85;phi=1.15;}
+  else if(view==='cockpit-bottom'){desired.set(origin.x+4.9,origin.y+0.72,origin.z);distance=5.0;theta=-0.65;phi=1.64;}
+  else if(view==='exhaust'){desired.set(origin.x-5.7,origin.y+0.68,origin.z-0.95);distance=3.9;theta=-1.40;phi=1.43;}
+  else if(view==='underbody'){desired.set(origin.x-0.4,origin.y+0.52,origin.z-0.2);distance=7.8;theta=-1.05;phi=1.56;}
+  else if(view==='axles'){desired.set(origin.x-2.4225,origin.y+0.49,origin.z+0.85);distance=2.9;theta=0.9;phi=1.52;}
+  else if(view==='rear'){desired.set(origin.x-5.7,origin.y+1.7,origin.z);distance=5.8;theta=Math.PI-0.25;phi=1.42;}
+  else if(view==='luggage'){desired.set(origin.x+1.65,origin.y+1.0,origin.z+1.15);distance=4.5;theta=Math.PI/2-0.15;phi=1.42;}
+  else {desired.set(origin.x,origin.y+1.8,origin.z);distance=17;theta=0.55;phi=1.24;}
+  coachCameraAnchor.copy(desired);target.copy(desired);
+  for(const button of document.querySelectorAll('[data-coach-view]'))button.setAttribute('aria-pressed',String(button.dataset.coachView===view));
+ }
+ el('exploreCoach').disabled=!experience;
+ el('exploreCoach').onclick=()=>{
+  if(!experience)return;showPanel(null);if(!experienceActive){
+   for(const object of scene.children)if(object.isSprite||markers.includes(object)){experienceVisibility.push([object,object.visible]);object.visible=false;}
+   for(const object of yard.group.children){experienceVisibility.push([object,object.visible]);object.visible=object===yard.brandShowcase.group;}
+   for(const object of yard.brandShowcase.group.children){experienceVisibility.push([object,object.visible]);object.visible=object===experience.group||object.userData.type==='coachExperiencePad';}
+  }experienceActive=true;document.body.classList.add('coach-mode');el('coachExperience').hidden=false;
+  for(const plinth of yard.showroom.plinths){plinth.spinner.userData.inspectionPaused=true;if(plinth.labelSprite)plinth.labelSprite.visible=false;plinth.panel.visible=false;}
+  coachView('exterior');syncCoachControls();
+ };
+ el('closeCoachExperience').onclick=()=>el('overview').click();
+ for(const button of document.querySelectorAll('[data-coach-view]'))button.onclick=()=>{coachView(button.dataset.coachView);el('coachExperience').scrollTop=0;};
+ function syncFabrication(){const selected=el('coachPartSelect').value,record=experience.fabrication.list().find(p=>p.id===selected);el('coachAssemble').disabled=!record?.pending;el('coachFabStatus').textContent=record?record.label+' · '+record.stage+' · fitted revision '+record.revision:'Choose a part.';}
+ if(experience){for(const part of experience.fabrication.list()){const option=document.createElement('option');option.value=part.id;option.textContent=part.label;el('coachPartSelect').append(option);}el('coachPartSelect').value='powerpack';syncFabrication();}
+ el('coachPartSelect').onchange=()=>{if(experience.fabrication.showPending(el('coachPartSelect').value))coachView('workbench');syncFabrication();};
+ el('coachManufacture').onclick=()=>{if(experience.fabrication.manufacture(el('coachPartSelect').value)){coachView('workbench');syncFabrication();}};
+ el('coachAssemble').onclick=()=>{const id=el('coachPartSelect').value;if(!experience.fabrication.assemble(id))return;
+  if(id==='powerpack')experience.set('engineBay',true);
+  if(id==='underbody'){experience.set('bellyOpen',true);experience.set('cutaway',true);}
+  coachView(['steering','switchgear','dashboard'].includes(id)?'deck':['partition','entry_guard','enclosure','mirrors'].includes(id)?'cab':id==='deck_trim'?'cab':id==='running_gear'?'axles':id==='exhaust'?'exhaust':id==='curtains'?'saloon':id==='underbody'?'underbody':'rear');syncCoachControls();syncFabrication();
+ };
+ function syncCoachControls(){
+  const state=experience.getState();
+  for(const input of document.querySelectorAll('[data-coach-control]'))input.checked=state[input.dataset.coachControl];
+  for(const input of document.querySelectorAll('[data-coach-select]'))input.value=state[input.dataset.coachSelect];
+  for(const button of document.querySelectorAll('[data-coach-action]')){const key=button.dataset.coachAction;button.setAttribute('aria-pressed',String(key==='gear'?state.gear!=='N':state[key]));}
+  el('coachTouchpad').hidden=state.controlMode!=='touch';el('coachPhysicalHelp').hidden=state.controlMode!=='physical';
+  el('coachFrontHeight').value=String(Math.round(state.frontHeight*1000));el('coachRearHeight').value=String(Math.round(state.rearHeight*1000));
+  el('coachMirrorAim').value=String(Math.round(state.mirrorAim*100));el('coachRetarder').value=String(state.retarder);
+  el('coachVolume').value=String(Math.round(state.volume*100));el('coachTemperature').value=String(state.temperature);el('coachFan').textContent='Fan: '+state.fanSpeed;
+  syncIdleSound();el('coachSmartBoarding').textContent=state.smartBoarding?'Smart boarding active · close / return to ride height':'Smart boarding · kneel + open + guide lights';el('coachExperienceStatus').textContent=(state.engine?'Engine idling':'Engine off')+' · '+state.gear+' · '+(state.parkingBrake?'park brake applied':'park brake released')+' · stationary demonstrator. Production unchanged.';
+ }
+ for(const input of document.querySelectorAll('[data-coach-control]'))input.onchange=()=>{experience.set(input.dataset.coachControl,input.checked);syncCoachControls();};
+ for(const input of document.querySelectorAll('[data-coach-select]'))input.onchange=()=>{experience.set(input.dataset.coachSelect,input.value);syncCoachControls();};
+ for(const button of document.querySelectorAll('[data-coach-action]'))button.onclick=()=>{
+  const key=button.dataset.coachAction,state=experience.getState();experience.set(key,key==='gear'?{N:'D',D:'R',R:'N'}[state.gear]:!state[key]);syncCoachControls();
+ };
+ el('coachMirrorAim').oninput=()=>{experience.set('mirrorAim',Number(el('coachMirrorAim').value)/100);};
+ el('coachRetarder').onchange=()=>{experience.set('retarder',Number(el('coachRetarder').value));syncCoachControls();};
+ el('coachSuspensionTest').onclick=()=>experience.ride.excite();
+ for(const [id,key]of [['coachFrontHeight','frontHeight'],['coachRearHeight','rearHeight']])el(id).oninput=()=>{experience.set(key,Number(el(id).value)/1000);syncCoachControls();};
+ el('coachWash').onclick=()=>experience.set('washer',true);
+ el('coachVolume').oninput=()=>{experience.set('volume',Number(el('coachVolume').value)/100);syncIdleSound();};
+ el('coachTemperature').onchange=()=>{experience.set('temperature',Number(el('coachTemperature').value));};
+ el('coachFan').onclick=()=>{experience.set('fanSpeed',(experience.getState().fanSpeed+1)%4);syncCoachControls();};
+ el('coachWalk').oninput=()=>coachView('saloon');
+ addEventListener('keydown',event=>{
+  if(!experienceActive||event.ctrlKey||event.metaKey||event.altKey)return;
+  if(event.key==='Escape'){el('overview').click();return;}
+  if(['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName))return;
+  if(!['w','s'].includes(event.key.toLowerCase()))return;
+  event.preventDefault();el('coachWalk').value=String(Math.max(-4.8,Math.min(3,Number(el('coachWalk').value)+(event.key.toLowerCase()==='w'?0.3:-0.3))));coachView('saloon');
+ });
+ el('coachSteering').oninput=()=>experience?.set('steering',Number(el('coachSteering').value)/100);
+ el('coachSound').onchange=syncIdleSound;document.addEventListener('visibilitychange',syncIdleSound);
  const stationByStep={};for(const s of yard.productionStations)for(const id of s.stepIds)stationByStep[id]=s;
  function update(){
   for(const s of yard.stations){const b=buttons.get(s.id);b.textContent=(session.isDone(s.id)?'✓ ':'')+s.title;b.setAttribute('aria-pressed',String(selected===s.id));}
@@ -202,7 +343,7 @@ try{
  function inspectShowroomPart(p){
   desired.set(...p.position);distance=9;phi=1.0;auto=false;el('rotate').setAttribute('aria-pressed','false');
   // Inspect refined parts at useful scale, with their turntable held still.
-  const closeUp=['passenger_seat','cockpit_deck','headlamp_module','tourismo_chassis_study','interior_lighting','passenger_screens','door_assembly','cooling_system'].includes(p.id);
+  const closeUp=true;
   for(const plinth of yard.showroom.plinths){
    plinth.spinner.userData.inspectionPaused=plinth===p;
    if(plinth.labelSprite)plinth.labelSprite.visible=!closeUp;
@@ -214,6 +355,10 @@ try{
    bounds.getCenter(desired);target.copy(desired);
    distance=Math.max(2.2,Math.max(size.y,size.z,size.x)*1.9);phi=1.20;theta=0.35;
    if(['cooling_system','passenger_screens'].includes(p.id))theta=Math.PI+0.35; // fan side / monitor face, not the opaque backs
+   if(['front_fascia','tourismo_split_screen_study'].includes(p.id))theta=-Math.PI/2+0.35;
+   if(['rear_body','side_lights'].includes(p.id))theta=Math.PI+0.35;
+   if(p.id==='lower_luggage'){theta=1.1;phi=1.45;}
+   if(p.id==='engine_om470')theta=2.2;
    if(p.id==='interior_lighting'){phi=1.72;theta=0.35;} // suspended sample, service-unit underside
   }
 
@@ -306,6 +451,7 @@ try{
   button.setAttribute('aria-label','Inspect '+part.label);
   button.disabled=part.plinthId?!plinth:part.bulkTarget?!yard.bulkPartsStudy:part.control?el(part.control).hidden:false;
   button.onclick=()=>{
+   el('inspectionPose').hidden=true;el('inspectionPoseNote').hidden=true;
    el('showroomPhoto').style.display='none';el('showroomTitle').textContent='';el('showroomCaption').textContent='';
    if(plinth)inspectShowroomPart(plinth);
    else if(part.control)el(part.control).click();
@@ -321,6 +467,16 @@ try{
     const source=document.createElement('a');source.href=ref.url;source.textContent=ref.label+' ↗';source.target='_blank';source.rel='noopener noreferrer';
     if(el('productionPartSources').childElementCount)el('productionPartSources').append(document.createElement('br'));
     el('productionPartSources').append(source);
+   }
+
+   if(plinth&&['lower_luggage','wiper_system'].includes(plinth.id)){
+    const luggage=plinth.id==='lower_luggage',handles=[];
+    plinth.spinner.traverse(o=>{if(o.userData.type===(luggage?'luggageHatch':'wiperPivot'))handles.push(o);});
+    const button=el('inspectionPose');let alternate=luggage?Math.abs(handles[0]?.rotation.x||0)>0.1:false;
+    function paintPose(){button.textContent=luggage?(alternate?'Close luggage hatches':'Open luggage hatches'):(alternate?'Park wipers':'Show swept wiper pose');button.setAttribute('aria-pressed',String(alternate));}
+    if(!luggage)handles.forEach(o=>{o.rotation.x=0;});
+    button.hidden=false;el('inspectionPoseNote').hidden=false;paintPose();
+    button.onclick=()=>{alternate=!alternate;for(const h of handles)h.rotation.x=alternate?(luggage?h.userData.openAngle:0.48):0;paintPose();};
    }
 
    // Keep claims here specific to the study, not the older showroom captions.
@@ -350,16 +506,23 @@ try{
    });
   }
  }
- el('overview').onclick=()=>{for(const p of yard.showroom.plinths){p.spinner.userData.inspectionPaused=false;p.panel.visible=true;if(p.labelSprite)p.labelSprite.visible=true;}desired.set(38,2,0);distance=105;phi=0.95;selected=null;el('stationTitle').textContent='Workshop overview';el('task').textContent='Training bay, production wing (chassis line, U-shaped body shop, paint booth, dyno cell, marriage bay, acceptance centre), the showroom hall with twelve part studies — and the brand showcase: the three manufactured coaches (Mercedes, Scania, MAN) full-size beside an inspection pit with real tools.';update();};
+ el('overview').onclick=()=>{leaveCoachExperience();el('inspectionPose').hidden=true;el('inspectionPoseNote').hidden=true;for(const p of yard.showroom.plinths){p.spinner.userData.inspectionPaused=false;p.panel.visible=true;if(p.labelSprite)p.labelSprite.visible=true;}desired.set(38,2,0);distance=105;phi=0.95;selected=null;el('stationTitle').textContent='Workshop overview';el('task').textContent='Training bay, production wing (chassis line, U-shaped body shop, paint booth, dyno cell, marriage bay, acceptance centre), the showroom hall with nineteen part studies — and the brand showcase: the three manufactured coaches (Mercedes, Scania, MAN) full-size beside an inspection pit with real tools.';update();};
  el('rotate').onclick=()=>{auto=!auto;el('rotate').setAttribute('aria-pressed',String(auto));};
  el('night').onclick=()=>{dark=!dark;el('night').setAttribute('aria-pressed',String(dark));scene.background.set(dark?0x0a1924:0x8fa9ac);scene.fog.color.copy(scene.background);sky.intensity=dark?0.25:1;sun.intensity=dark?0.08:1.5;yard.lamps.forEach(l=>l.intensity=dark?2.8:0.8);yard.materials.light.emissiveIntensity=dark?2:0.8;yard.materials.targetGlow.emissiveIntensity=dark?3.4:1.6;};
  const canvas=renderer.domElement;canvas.style.touchAction='none';
  canvas.onpointerdown=e=>{drag={x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY};canvas.setPointerCapture(e.pointerId);};
  canvas.onpointermove=e=>{if(!drag)return;theta-=(e.clientX-drag.x)*0.007;phi=Math.max(0.18,Math.min(1.80,phi+(e.clientY-drag.y)*0.006));drag.x=e.clientX;drag.y=e.clientY;auto=false;el('rotate').setAttribute('aria-pressed','false');};
- canvas.onpointerup=e=>{if(drag&&Math.hypot(e.clientX-drag.startX,e.clientY-drag.startY)<5){const rect=canvas.getBoundingClientRect(),ray=new THREE.Raycaster();ray.setFromCamera(new THREE.Vector2((e.clientX-rect.left)/rect.width*2-1,-(e.clientY-rect.top)/rect.height*2+1),camera);const hit=ray.intersectObjects(markers)[0];if(hit)hit.object.userData.station?choose(hit.object.userData.station):chooseProd(hit.object.userData.facility);}drag=null;};canvas.onpointercancel=()=>{drag=null;};
- canvas.addEventListener('wheel',e=>{e.preventDefault();distance=Math.max(3,Math.min(180,distance*Math.exp(e.deltaY*0.001)));},{passive:false});
+ canvas.onpointerup=e=>{if(drag&&Math.hypot(e.clientX-drag.startX,e.clientY-drag.startY)<5){const rect=canvas.getBoundingClientRect(),ray=new THREE.Raycaster();ray.setFromCamera(new THREE.Vector2((e.clientX-rect.left)/rect.width*2-1,-(e.clientY-rect.top)/rect.height*2+1),camera);if(experienceActive){const hit=ray.intersectObjects([experience.driverDeck.group,experience.cockpit.wheel,experience.driverDeck.mediaFace].filter(Boolean),true).find(h=>{let o=h.object;while(o&&o!==experience.group){if(o.userData.control||['animatedGearLever','animatedParkingBrake','ignitionKey'].includes(o.userData.type)||o===experience.driverDeck.mediaFace)return true;o=o.parent;}return false;});if(hit&&['driver','deck','cab'].includes(experienceView)&&experience.interact(hit.object,hit.uv))syncCoachControls();}else {const hit=ray.intersectObjects(markers)[0];if(hit)hit.object.userData.station?choose(hit.object.userData.station):chooseProd(hit.object.userData.facility);}}drag=null;};canvas.onpointercancel=()=>{drag=null;};
+ canvas.addEventListener('wheel',e=>{e.preventDefault();distance=Math.max(experienceActive?0.4:3,Math.min(180,distance*Math.exp(e.deltaY*0.001)));},{passive:false});
  function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);}addEventListener('resize',resize);resize();
- let last=performance.now();function frame(now){const dt=Math.min((now-last)/1000,0.05);last=now;if(auto)theta+=dt*0.07;for(const p of yard.showroom.plinths)if(!p.spinner.userData.inspectionPaused)p.spinner.rotation.y+=dt*0.3;target.lerp(desired,1-Math.exp(-dt*4));camera.position.set(target.x+Math.cos(theta)*Math.sin(phi)*distance,target.y+Math.cos(phi)*distance,target.z+Math.sin(theta)*Math.sin(phi)*distance);camera.lookAt(target);renderer.render(scene,camera);requestAnimationFrame(frame);}requestAnimationFrame(frame);
+ let last=performance.now();function frame(now){const elapsed=Math.max(0,(now-last)/1000),dt=Math.min(elapsed,0.05);last=now;if(experience){experience.update(Math.min(elapsed,0.25));if(experienceActive){
+  const announcement=document.querySelector('[data-coach-control=announcement]');if(announcement.checked!==experience.getState().announcement){announcement.checked=experience.getState().announcement;syncIdleSound();}
+  const ride=experience.ride;el('coachRideStatus').textContent='Body '+Math.round(ride.pose.heave*1000)+' mm · pitch '+(ride.pose.pitch*180/Math.PI).toFixed(1)+'° · roll '+(ride.pose.roll*180/Math.PI).toFixed(1)+'° · wheels grounded';
+  if(['driver','deck','cab','saloon','bench'].includes(experienceView)){
+   const origin=experience.group.position;const anchor=new THREE.Vector3(coachCameraAnchor.x-origin.x-ride.cg,coachCameraAnchor.y-origin.y,coachCameraAnchor.z-origin.z).applyEuler(ride.body.rotation);
+   desired.copy(anchor).add(new THREE.Vector3(origin.x+ride.cg,origin.y+ride.pose.heave,origin.z));
+  }
+ }}if(auto)theta+=dt*0.07;for(const p of yard.showroom.plinths)if(!p.spinner.userData.inspectionPaused)p.spinner.rotation.y+=dt*0.3;target.lerp(desired,1-Math.exp(-dt*4));camera.position.set(target.x+Math.cos(theta)*Math.sin(phi)*distance,target.y+Math.cos(phi)*distance,target.z+Math.sin(theta)*Math.sin(phi)*distance);camera.lookAt(target);renderer.render(scene,camera);requestAnimationFrame(frame);}requestAnimationFrame(frame);
  // Live plant QC evidence from the deterministic C++ production line.
  fetch('/manufacturing.json?vehicle=mercedes_tourismo').then(r=>r.ok?r.json():Promise.reject(r.status)).then(d=>{
   evidenceState='loaded';
@@ -371,6 +534,6 @@ try{
  const startPanel=new URLSearchParams(location.search).get('panel');
  if(startPanel==='bulk'){showPanel('bulkPanel');focusBulk('brakes');}
  else if(location.pathname==='/'||startPanel==='production')showPanel('productionPanel');
- window._engineerYard={scene,yard,session,garage,prod,camera,renderer};
+ window._engineerYard={scene,yard,session,garage,prod,camera,renderer,experience};
 }catch(e){console.error(e);document.getElementById('error').style.display='block';document.getElementById('status').textContent='Workshop unavailable. Retry or return to Nairobi.';}
 </script></body></html>
