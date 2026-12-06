@@ -1,4 +1,4 @@
-# Scania-powered Irizar — development 10: touch deck, door automation and speakers
+# Scania-powered Irizar — development 11: posed driver and realistic steering
 
 ## Open it
 
@@ -120,7 +120,7 @@ The revised **deck, cockpit and two passenger module kits** remain part of the e
 
 ## Storage and isolation
 
-Scania progress uses only **`aura.scania.irizar.factory.v1`** with a vehicle/revision/schema identity and strict quantity/boolean/dependency validation. Invalid saved state is rejected visibly. The order can be exported as local JSON. Storage failures leave session progress available and display an export reminder. Reset affects only this Scania order. Revised geometry uses order revision **`irizar-factory-v8`**; older `v1`/`v2`/`v3`/`v4`/`v5` geometry/QC evidence is rejected rather than silently reused. The finish preference uses only **`aura.scania.irizar.flavour.v1`**, independently of order state. Storage denial falls back to a session finish with a visible notice.
+Scania progress uses only **`aura.scania.irizar.factory.v1`** with a vehicle/revision/schema identity and strict quantity/boolean/dependency validation. Invalid saved state is rejected visibly. The order can be exported as local JSON. Storage failures leave session progress available and display an export reminder. Reset affects only this Scania order. Revised geometry uses order revision **`irizar-factory-v9`**; older `v1`/`v2`/`v3`/`v4`/`v5` geometry/QC evidence is rejected rather than silently reused. The finish preference uses only **`aura.scania.irizar.flavour.v1`**, independently of order state. Storage denial falls back to a session finish with a visible notice.
 
 Mercedes career, manufacturing evidence and saved lots remain untouched. Retired vehicles/world selectors remain excluded from the live fleet.
 
@@ -157,15 +157,25 @@ Current study **`irizar-study-v8`**, **26 kits**, order **`irizar-factory-v6`**.
 
 Current geometry is **`irizar-study-v9`**, order **`irizar-factory-v7`**, still 26 kits. Earlier checked geometry is rejected; Mercedes saves/runtime are unchanged.
 
+## Posed driver and enhanced steering (11)
+
+Use **Meet the driver** for the original seated character, or **Focus steering wheel** for first-person controls. Navy/stone uniforms, three complexion choices and driver visibility are independent controls. Hands use articulated placement on the rim through tilt/reach changes; first-person views hide the head. Character remains procedural, not a photoreal scan or motion-captured driver.
+
+The stitched three-spoke wheel now has contoured grips, satin roundel, stalks and a telescopic collar. Column reach is 0–80 mm; tilt remains 15–40°. Browser steering is rate-limited, with ±540° handwheel travel, inside/outside front-wheel differentiation and geometry-linked opposite tag steering about the fixed drive axle. Drag the 3D rim, hold Left/Right (pointer or Enter/Space), use the slider or explicitly Centre. No automatic parked self-return. These are custom low-speed inspection settings, not factory steering specifications or tyre-force driving physics.
+
+Current geometry **`irizar-study-v11`**, order **`irizar-factory-v9`**; still 26 kits / 47 passenger places. [Geometry, interaction and character limitations](research/scania_driver_steering_11.md).
+
 ## Responsive touch / door automation / speakers (10)
 
 [Research and decisions](research/scania_smart_controls_10.md). **Focus touch console** opens a supported 12-key illuminated body-system bank; **Focus door station / 0** shows five door-side keys. A separate exterior call key opens the entry and latches a passenger request. The accessible touch pad uses 48-pixel buttons; physical picking has bounded touch/mouse tolerance, drag/pinch/cancel rejection, rear-panel/hidden-target filtering and press/active feedback. On mobile, Focus hides the sidebar so fingers can reach the 3D panel; **Show controls** restores it.
 
 Boarding / Travel / Night coordinate curtains, lighting and dashboard mode. Timed door closing is optional and off by default: eight seconds after full opening, inhibited by Hold or the explicit simulated-obstruction toggle. Obstruction while closing reopens. Manual disables timed closing. These are parked demonstration controls, not real sensors or a road door controller.
 
-**18 fitted speakers**, grille/ring detailing and a microphone cradle accompany opt-in Web Audio: original synthetic boarding bell, local-file playback, volume/mute and a driver/saloon stereo balance preview. No audio autoplay, uploaded music, actual microphone capture or claim of eighteen output channels. Current geometry **`irizar-study-v10`**, order **`irizar-factory-v8`**, 26 kit categories; prior geometry/QC orders are rejected, Mercedes remains separate.
+**18 fitted speakers**, grille/ring detailing and a microphone cradle accompany opt-in Web Audio: original synthetic boarding bell, local-file playback, volume/mute and a driver/saloon stereo balance preview. No audio autoplay, uploaded music, actual microphone capture or claim of eighteen output channels. At revision 10, geometry **`irizar-study-v10`**, order **`irizar-factory-v8`**, 26 kit categories; prior geometry/QC orders are rejected, Mercedes remains separate.
 
 ## Validation
+
+Revision 11: **30 Node suites, 281 Python tests, 2 CTest targets and builds passed**. Chromium driver/steering, smart deck/door/audio/mobile and complete manufacturing/shared-yard regressions passed. [Details and limitations](research/scania_driver_steering_11.md).
 
 Revision 10: **29 Node suites, 281 Python tests, 2 CTest targets, TypeScript/Vite and C++ preview build passed**. Final Chromium touch/door/audio/mobile workflow passed without page/shader errors; see [revision 10 research and validation](research/scania_smart_controls_10.md).
 

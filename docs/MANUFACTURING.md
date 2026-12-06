@@ -292,3 +292,7 @@ Still **26 kit categories**, order **`irizar-factory-v6`**. Existing trim, light
 ### Scania touch deck / entry automation / speaker revision (10)
 
 Still 26 kit categories, order **`irizar-factory-v8`**. Additional console keys and microphone cradle belong to `cockpit`, the door station/call bezel to `entry`, and eighteen fitted speaker models to `interior_trim`. Samples and installed parts use the same builders. Parked automation and opt-in local audio are inspection features, not CAN/door certification or stock installation shortcuts. [Research and controls](research/scania_smart_controls_10.md).
+
+### Driver / steering revision (11)
+
+Order **`irizar-factory-v9`** invalidates prior geometry/QC snapshots. The original posed driver and telescopic steering refinements belong to `cockpit`, not a new kit or passenger place. Still 26 categories / 47 passenger places, no Mercedes runtime registration. [Driver and steering details](research/scania_driver_steering_11.md).

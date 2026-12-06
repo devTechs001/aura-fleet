@@ -1,6 +1,7 @@
 /* Reference-informed deck/cockpit study. Original geometry; no live driving registration. */
 (function(root){'use strict';
 const BodyFinish=typeof module!=='undefined'&&module.exports?require('./scania_body_finish'):root.AuraScaniaBodyFinish;
+const Driver=typeof module!=='undefined'&&module.exports?require('./scania_driver'):root.AuraScaniaDriver;
 const C=typeof module!=='undefined'&&module.exports?require('./scania_components'):root.AuraScaniaComponents;
 function box(T,g,name,size,pos,mat){return BodyFinish.roundedBox(T,g,name,size,pos,mat,.012);}
 function tube(T,g,name,points,r,mat){const mesh=new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(points.map(p=>new T.Vector3(...p))),32,r,8,false),mat);mesh.name=name;g.add(mesh);return mesh;}
@@ -57,7 +58,7 @@ function buildCockpit(T){const m=materials(T),group=new T.Group();group.name='Ir
  box(T,group,'left multiplex switch pod',[.39,.14,.22],[5.06,1.53,-1.03],m.dark);
  const controlMaterial=new T.MeshStandardMaterial({color:0x688797,emissive:0x234251,emissiveIntensity:.3}),screens=[];
  function screen(name,w,h,pos,painter){let texture=null,ctx=null;let material=new T.MeshBasicMaterial({color:0x0a1420});if(typeof document!=='undefined'){const canvas=document.createElement('canvas');const pixels=name.endsWith(' label')?192:768;canvas.width=pixels;canvas.height=pixels/2;ctx=canvas.getContext('2d');if(ctx){ctx.scale(pixels/768,pixels/768);texture=new T.CanvasTexture(canvas);texture.encoding=T.sRGBEncoding;material.map=texture;material.color.setHex(0xffffff);}}const panel=new T.Mesh(new T.PlaneGeometry(w,h),material);panel.name=name;panel.rotation.y=-Math.PI/2;panel.position.set(...pos);group.add(panel);screens.push({ctx,texture,painter});return panel;}
- const state={dashboardMode:'day',hmiPage:'overview',wheelTilt:20};
+ const state={dashboardMode:'day',hmiPage:'overview',wheelTilt:20,wheelReach:0};
  function background(c){c.fillStyle=state.dashboardMode==='night'?'#050d15':'#122633';c.fillRect(0,0,768,384);c.fillStyle=state.dashboardMode==='night'?'#8aaeb9':'#d8eaf0';}
  screen('parked instrument screen',.64,.235,[5.343,1.955,-.70],c=>{background(c);c.font='bold 25px sans-serif';c.fillText('SCANIA  /  IRIZAR',24,38);for(const [x,label,max] of [[165,'km/h',120],[605,'rpm ×100',25]]){c.strokeStyle='#7094a5';c.lineWidth=7;c.beginPath();c.arc(x,201,108,Math.PI*.8,Math.PI*2.2);c.stroke();c.font='22px sans-serif';c.fillText('0',x-92,287);c.fillText(String(max),x+66,287);c.fillText(label,x-45,333);c.strokeStyle='#dcb273';c.beginPath();c.moveTo(x,201);c.lineTo(x-76,245);c.stroke();}c.font='bold 73px sans-serif';c.fillText('N',353,183);c.font='25px sans-serif';c.fillText('0 km/h',333,228);c.fillStyle='#dcb273';c.fillText('PARK',343,276);c.font='20px sans-serif';c.fillText('IGNITION OFF  •  INSPECTION',226,359);});
  const console=C.softPad(T,group,'Irizar wraparound MMI console',[.32,.60,.53],[5.41,1.54,.18],m.dark);console.rotation.y=-.12;
@@ -80,6 +81,12 @@ function buildCockpit(T){const m=materials(T),group=new T.Group();group.name='Ir
  for(const side of [-1,1]){tube(T,handwheel,'swept multifunction wheel spoke',[[0,.005,side*.035],[.002,.025,side*.105],[0,.065,side*.19]],.021,m.dark);C.softPad(T,handwheel,'wheel thumb grip',[.057,.072,.055],[0,.066,side*.204],m.leather);box(T,handwheel,'wheel satin control surround',[.025,.085,.073],[-.012,.038,side*.113],m.alloy);}
  tube(T,handwheel,'lower wheel spoke',[[0,-.03,0],[.006,-.09,0],[0,-.176,0]],.018,m.alloy);
  C.softPad(T,handwheel,'padded multifunction wheel hub',[.085,.115,.135],[-.01,0,0],m.dark);
+ // Raised leather grip pads, rim stitching, horn roundel, stalks and column hardware.
+ for(const side of [-1,1]){tube(T,handwheel,'contoured ten-and-two grip',[[0,.13,side*.181],[-.006,.165,side*.15],[0,.19,side*.12]],.027,m.leather);if(side===1)for(let i=0;i<24;i++){const angle=(i/24)*Math.PI*2,yy=Math.max(-.19,Math.cos(angle)*.225),zz=Math.sin(angle)*.225;tube(T,handwheel,'cross stitched rim seam',[[-.023,yy-.003,zz-.004],[-.025,yy+.003,zz+.004]],.0007,m.alloy);}}
+ const horn=new T.Mesh(new T.CylinderGeometry(.032,.032,.008,32),m.alloy);horn.name='satin horn centre roundel';horn.rotation.z=Math.PI/2;horn.position.set(-.056,0,0);handwheel.add(horn);
+ for(const side of [-1,1]){tube(T,wheelMount,side<0?'indicator and headlamp stalk':'retarder control stalk',[[.11,-.025,side*.06],[.06,-.04,side*.16],[.02,-.025,side*.21]],.010,m.dark);box(T,wheelMount,'textured steering stalk tip',[.06,.030,.045],[.02,-.025,side*.21],m.rubber);}
+ for(let i=0;i<6;i++)box(T,wheelMount,'telescopic column collar',[.012,.109,.115],[.09+i*.019,-.025,0],i%2?m.dark:m.rubber);
+ const driver=Driver.build(T,group,wheelMount,handwheel);
  const wheelTargets=[];for(const [id,y,z] of [['hmi:overview',.055,-.113],['deck:reading',.015,-.113],['deck:ambient',.055,.113],['dashboard:toggle',.015,.113]]){const key=box(T,handwheel,'steering '+id+' key',[.014,.029,.046],[-.034,y,z],controlMaterial);key.userData.control=id;wheelTargets.push(key);for(const dy of [-.005,.005])box(T,handwheel,'steering key illuminated glyph',[.003,.002,.018],[-.042,y+dy,z],m.alloy);}
  // Padded stitched dashboard hood, full-width demist slots and a closed lower console.
  tube(T,group,'stitched instrument hood perimeter',[[5.37,1.96,-1.05],[5.42,2.10,-.96],[5.50,2.125,-.70],[5.42,2.10,-.44],[5.37,1.96,-.35]],.009,m.leather);
@@ -91,8 +98,9 @@ function buildCockpit(T){const m=materials(T),group=new T.Group();group.name='Ir
  function repaint(){for(const s of screens)if(s.ctx){s.painter(s.ctx);s.texture.needsUpdate=true;}controlMaterial.emissiveIntensity=state.dashboardMode==='night'?.10:.3;}
  function setDashboardMode(mode){if(!['day','night'].includes(mode))throw Error('Unknown dashboard mode');state.dashboardMode=mode;repaint();return mode;}
  function setHmiPage(page){if(!['overview','climate','media','diagnostics'].includes(page))throw Error('Unknown HMI page');state.hmiPage=page;repaint();return page;}
- function setWheelTilt(degrees){state.wheelTilt=Number.isFinite(degrees)?Math.max(15,Math.min(40,degrees)):20;wheelMount.rotation.z=-state.wheelTilt*Math.PI/180;return state.wheelTilt;}
- repaint();return {group,driverSeat,handwheel,wheelMount,wheelTargets,setWheelTilt,switchTargets,hmiTargets,auxiliaryTargets,setDashboardMode,setHmiPage,getState:()=>({...state})};
+ function setWheelTilt(degrees){state.wheelTilt=Number.isFinite(degrees)?Math.max(15,Math.min(40,degrees)):20;wheelMount.rotation.z=-state.wheelTilt*Math.PI/180;driver.pose();return state.wheelTilt;}
+ function setWheelReach(mm){state.wheelReach=Number.isFinite(mm)?Math.max(0,Math.min(80,mm)):0;wheelMount.position.x=5.25-state.wheelReach/1000;driver.pose();return state.wheelReach;}
+ repaint();return {driver,setWheelReach,group,driverSeat,handwheel,wheelMount,wheelTargets,setWheelTilt,switchTargets,hmiTargets,auxiliaryTargets,setDashboardMode,setHmiPage,getState:()=>({...state})};
 }
 const api={buildDeck,buildCockpit};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.AuraScaniaCockpit=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
