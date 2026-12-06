@@ -1,4 +1,4 @@
-# Scania-powered Irizar — development 11: posed driver and realistic steering
+# Scania-powered Irizar — development 12: anatomical human head, skin and steering
 
 ## Open it
 
@@ -120,7 +120,7 @@ The revised **deck, cockpit and two passenger module kits** remain part of the e
 
 ## Storage and isolation
 
-Scania progress uses only **`aura.scania.irizar.factory.v1`** with a vehicle/revision/schema identity and strict quantity/boolean/dependency validation. Invalid saved state is rejected visibly. The order can be exported as local JSON. Storage failures leave session progress available and display an export reminder. Reset affects only this Scania order. Revised geometry uses order revision **`irizar-factory-v9`**; older `v1`/`v2`/`v3`/`v4`/`v5` geometry/QC evidence is rejected rather than silently reused. The finish preference uses only **`aura.scania.irizar.flavour.v1`**, independently of order state. Storage denial falls back to a session finish with a visible notice.
+Scania progress uses only **`aura.scania.irizar.factory.v1`** with a vehicle/revision/schema identity and strict quantity/boolean/dependency validation. Invalid saved state is rejected visibly. The order can be exported as local JSON. Storage failures leave session progress available and display an export reminder. Reset affects only this Scania order. Revised geometry uses order revision **`irizar-factory-v10`**; older `v1`/`v2`/`v3`/`v4`/`v5` geometry/QC evidence is rejected rather than silently reused. The finish preference uses only **`aura.scania.irizar.flavour.v1`**, independently of order state. Storage denial falls back to a session finish with a visible notice.
 
 Mercedes career, manufacturing evidence and saved lots remain untouched. Retired vehicles/world selectors remain excluded from the live fleet.
 
@@ -157,13 +157,21 @@ Current study **`irizar-study-v8`**, **26 kits**, order **`irizar-factory-v6`**.
 
 Current geometry is **`irizar-study-v9`**, order **`irizar-factory-v7`**, still 26 kits. Earlier checked geometry is rejected; Mercedes saves/runtime are unchanged.
 
+## Human texture / design refinement (12)
+
+The driver now uses an **anatomical MakeHuman CC0 head/neck and fitted eyes**, with three locally served photo-based skin albedos, instead of layered face spheres. The uniform has a shaped ring-lofted torso, fabric collar and subtle twill surface detail. **Meet the driver** / appearance controls show the changes; first-person head exclusion, rim grips and steering remain functional. Local texture status and failure fallback are visible.
+
+This is a synthetic anonymous character, not a real person's scan or a claim of full-character photorealism. The body/hands and assisted regrip remain procedural. [Research/design and limits](research/scania_human_texture_12.md) · [asset provenance/licence](../assets/characters/driver/CREDITS.md).
+
+Current geometry **`irizar-study-v12`**, order **`irizar-factory-v10`**; still 26 kit categories and 47 passenger places. Old geometry/QC snapshots are rejected.
+
 ## Posed driver and enhanced steering (11)
 
 Use **Meet the driver** for the original seated character, or **Focus steering wheel** for first-person controls. Navy/stone uniforms, three complexion choices and driver visibility are independent controls. Hands use articulated placement on the rim through tilt/reach changes; first-person views hide the head. Character remains procedural, not a photoreal scan or motion-captured driver.
 
 The stitched three-spoke wheel now has contoured grips, satin roundel, stalks and a telescopic collar. Column reach is 0–80 mm; tilt remains 15–40°. Browser steering is rate-limited, with ±540° handwheel travel, inside/outside front-wheel differentiation and geometry-linked opposite tag steering about the fixed drive axle. Drag the 3D rim, hold Left/Right (pointer or Enter/Space), use the slider or explicitly Centre. No automatic parked self-return. These are custom low-speed inspection settings, not factory steering specifications or tyre-force driving physics.
 
-Current geometry **`irizar-study-v11`**, order **`irizar-factory-v9`**; still 26 kits / 47 passenger places. [Geometry, interaction and character limitations](research/scania_driver_steering_11.md).
+At revision 11, geometry **`irizar-study-v11`**, order **`irizar-factory-v9`**; still 26 kits / 47 passenger places. [Geometry, interaction and character limitations](research/scania_driver_steering_11.md).
 
 ## Responsive touch / door automation / speakers (10)
 

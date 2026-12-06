@@ -296,3 +296,7 @@ Still 26 kit categories, order **`irizar-factory-v8`**. Additional console keys 
 ### Driver / steering revision (11)
 
 Order **`irizar-factory-v9`** invalidates prior geometry/QC snapshots. The original posed driver and telescopic steering refinements belong to `cockpit`, not a new kit or passenger place. Still 26 categories / 47 passenger places, no Mercedes runtime registration. [Driver and steering details](research/scania_driver_steering_11.md).
+
+### Human texture / design revision (12)
+
+Geometry **`irizar-study-v12`**, order **`irizar-factory-v10`**: anatomical head/eyes and local skin albedos plus a shaped uniform remain within `cockpit`. Still 26 categories / 47 passenger places; no extra character kit or Mercedes registration. Old geometry/QC evidence is invalidated. [Research and licensed asset provenance](research/scania_human_texture_12.md).

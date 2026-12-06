@@ -1673,6 +1673,13 @@ void handle(int fd, const std::string& req) {
     } else if (route == "/scania-research") {
         payload = readFileOr("docs/research/scania_irizar_manufacturing_03.md", "Research unavailable");
         type = "text/plain; charset=utf-8";
+    } else if (route == "/scania-human-head.js") {
+        payload = readFileOr("assets/characters/driver/makehuman_head.js", "");
+        type = "application/javascript";
+    } else if (route == "/driver-assets/head-deep.jpg" || route == "/driver-assets/head-warm.jpg" ||
+               route == "/driver-assets/head-light.jpg" || route == "/driver-assets/eyes-brown.jpg") {
+        payload = readFileOr("assets/characters/driver/" + route.substr(15), "");
+        type = "image/jpeg";
     } else if (route == "/scania-driver.js") {
         payload = readFileOr("tools/scania_driver.js", "");
         type = "application/javascript";
