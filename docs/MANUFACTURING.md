@@ -271,8 +271,24 @@ The large-coach revision uses an i8-class 14.98 m envelope with selected 500 hp 
 
 ### Scania finishing kits (development 05)
 
-Current Scania order: **25 kits**, revision `irizar-factory-v3`. Manufacture the sculpted rear cap, rear LED harness and tailored interior trim independently before checking/installing them. The mirror kit now has curved swan-neck roof arms, larger aerodynamic housings and main/wide-angle convex glass. All seat palettes use dark grain leather, not white/ivory. A rear harness bench test becomes available after manufacture; it changes the reference sample only, not fitted stock. Rear-light and interior-control tests remain visual, not physical compliance checks.
+Development 05 order: **25 kits**, revision `irizar-factory-v3`. Manufacture the sculpted rear cap, rear LED harness and tailored interior trim independently before checking/installing them. The mirror kit now has curved swan-neck roof arms, larger aerodynamic housings and main/wide-angle convex glass. All seat palettes use dark grain leather, not white/ivory. A rear harness bench test becomes available after manufacture; it changes the reference sample only, not fitted stock. Rear-light and interior-control tests remain visual, not physical compliance checks.
 
 ### Scania comfort/deck/cockpit revision (development 06)
 
 The existing double/triple upholstery, deck and cockpit kits now use reference-informed contoured seat volumes, bounded headrest/recline inspection, a recessed anti-slip driver deck and continuous curved dashboard with day/night HMI demo. Manufacture the batch before using the new seat-sample sliders or cockpit day/night bench test. These sample mechanisms do not install stock or change the fitted coach. Kit count stays 25; order revision is `irizar-factory-v4` so stale geometry/QC evidence is rejected.
+
+### Scania body-fit, cameras and surface finishing (development 07)
+
+Current order: **26 kits**, revision **`irizar-factory-v5`**. The new four-camera visibility kit requires installed body skins and air/electrical systems. Its four mounted pods and simulated mounted-view definitions share the same model as coach inspection. Reworked glazing/wipers, curved mirrors, sealed plug/swing entry, continuous filleted roof/rear lip and carpeted/polished deck remain separately manufactured existing kits. Updated geometry/QC evidence requires a fresh order; previous `v4` and earlier orders are rejected, without changing Mercedes saves. `/scania-coach` provides a four-view camera selector; it is a 3D simulation, not recording or a live external video service. See [development 07 details](SCANIA_IRIZAR.md#body-fit-and-finishing-revision-07).
+
+### Scania layered lighting / interior-tour revision (development 08)
+
+Still **26 kit categories**, order **`irizar-factory-v6`**. Existing trim, lighting, glazing, entry, cockpit, fascia and body-side kits gain the new leather ceiling, traversing curtains, outlets, layered/perimeter lights, framed side partition, connected stairs and outer headlamp lenses. Lighting now requires body skins as well as deck/electrical installation; revised interior trim also requires electrical systems. Coach inspection has a six-stop enclosed tour and live mirror rendering with quality options; distant reference benches remain static. Earlier `v5` geometry/QC saves are rejected rather than silently transferred. [Research and implementation](research/scania_lighting_tour_08.md). Mercedes storage and the 47-place grouped seating layout are unchanged.
+
+### Scania cockpit / closed-floor revision (09)
+
+26 kit categories, order **`irizar-factory-v7`**. The re-lofted dashboard, multifunction steering controls and tilt belong to the cockpit kit; insulated undersides, closed footwell liners/bulkheads and forward infills belong to the deck kit. Geometry/QC from prior revisions is rejected. The inspector keeps the shell assembled for interior presets and adds dedicated floor/underside cameras. [Research and fit checks](research/scania_cockpit_floor_09.md).
+
+### Scania touch deck / entry automation / speaker revision (10)
+
+Still 26 kit categories, order **`irizar-factory-v8`**. Additional console keys and microphone cradle belong to `cockpit`, the door station/call bezel to `entry`, and eighteen fitted speaker models to `interior_trim`. Samples and installed parts use the same builders. Parked automation and opt-in local audio are inspection features, not CAN/door certification or stock installation shortcuts. [Research and controls](research/scania_smart_controls_10.md).

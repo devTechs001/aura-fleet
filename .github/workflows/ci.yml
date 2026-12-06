@@ -41,6 +41,10 @@ jobs:
           node tests/coach_handling_tests.js
           node tests/coach_cabin_controls_tests.js
           node tests/coach_motion_tests.js
+          node tests/scania_experience_tests.js
+          node tests/scania_cockpit_floor_tests.js
+          node tests/scania_smart_controls_tests.js
+          node tests/scania_body_finish_tests.js
           node tests/scania_irizar_tests.js
           node tests/scania_manufacturing_tests.js
           node tests/drive_worklet_tests.js
