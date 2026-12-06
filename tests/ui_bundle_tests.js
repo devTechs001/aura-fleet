@@ -70,6 +70,17 @@ assert.ok(drive.includes("if ($('engIgnTxt')) $('engIgnTxt').textContent"),'pane
 assert.ok(drive.includes("</span>\n  <span id=\"vehQuickBadge\""),'vehicle badge stays outside the typed strip');
 assert.ok(fs.existsSync(path.join(root,'tools','ui','src','actions.tsx')),'actions TSX source');
 assert.ok(bundle.includes('mountHudActions'),'bundle exports mountHudActions');
+
+// B2b remainder 2: passenger-state strip migrates — paxBar stays the
+// legacy click target (door action bubbles), content becomes typed.
+assert.ok(drive.includes("mountHudPassenger($('paxBar'))"),'typed passenger strip mounted into paxBar');
+assert.ok(drive.includes('paxBridge.setPax('),'passenger content pushed as typed snapshots');
+assert.ok(drive.includes('window._hudPax = window.AuraUIPreact.mountHudPassenger'),'passenger bridge registered at boot');
+assert.ok(drive.includes("$('paxBar').addEventListener('click'"),'paxBar click (door action) stays legacy via bubbling');
+assert.ok(drive.includes("else if (paxBarEl) {\n    const isBus = state.class"),'legacy direct-write path retained as fallback');
+assert.ok(drive.includes("paxState = `STOPPED — [${state.trafficSide === 'left' ? 'Q' : 'E'}] DOORS`"),'doors-prompt state preserved in the typed path');
+assert.ok(fs.existsSync(path.join(root,'tools','ui','src','pax.tsx')),'pax TSX source');
+assert.ok(bundle.includes('mountHudPassenger'),'bundle exports mountHudPassenger');
 // Phase A exposure fix: city materials get a capped envMapIntensity (0.18)
 // so facades no longer clip white; parts keep their tuned values.
 assert.ok(drive.includes('!mat.userData.envTuned'),'world env cap skips tagged parts materials');

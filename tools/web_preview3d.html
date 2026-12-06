@@ -6089,10 +6089,24 @@ function updateHud() {
   if ($('btnEngineIgn')) $('btnEngineIgn').classList.toggle('on', engState === 2);
   $('apBtnTxt').textContent = state.auto ? 'Autopilot: ON' : 'Autopilot: OFF';
 
-  // Passenger bar (visible on buses & coaches!)
+  // Passenger bar (visible on buses & coaches!) — content via the typed
+  // PaxStrip bridge (B2b remainder) when present; visibility + state logic
+  // stay here, and the paxBar click (door toggle) is the legacy bubbling
+  // listener either way.
   const pax = state.pax;
   const paxBarEl = $('paxBar');
-  if (paxBarEl) {
+  const paxBridge = window._hudPax;
+  if (paxBridge) {
+    const isBus = state.class === 'coach' || state.class === 'bus';
+    if (paxBarEl) paxBarEl.style.display = isBus ? 'flex' : 'none';
+    if (isBus && pax) {
+      let paxState = `Next: ${pax.nextName || 'Terminal'}`;
+      if (pax.boarding) paxState = `BOARDING @ ${pax.nextName || 'Terminal'}`;
+      else if (pax.alighting) paxState = `ALIGHTING @ ${pax.nextName || 'Terminal'}`;
+      else if (pax.activeTerm >= 0 && !(state.trafficSide === 'left' ? state.doors.dl : state.doors.dr)) paxState = `STOPPED — [${state.trafficSide === 'left' ? 'Q' : 'E'}] DOORS`;
+      paxBridge.setPax({ countText: `${pax.onboard || 0}/${pax.cap || r.seats || 45} PAX`, stateText: paxState });
+    }
+  } else if (paxBarEl) {
     const isBus = state.class === 'coach' || state.class === 'bus';
     paxBarEl.style.display = isBus ? 'flex' : 'none';
     if (isBus && pax) {
@@ -6572,6 +6586,11 @@ if (window.AuraUIPreact && $('quickMain')) {
     onCamera: camCycle,
     onXray: xrayToggle
   });
+}
+// B2b remainder: the typed PaxStrip owns the passenger bar's content; the
+// container's legacy click (door toggle) keeps working via bubbling.
+if (window.AuraUIPreact && $('paxBar')) {
+  window._hudPax = window.AuraUIPreact.mountHudPassenger($('paxBar'));
 }
 renderMechSubsystems();
 renderBlueprintGallery();
