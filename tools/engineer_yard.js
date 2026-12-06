@@ -582,7 +582,13 @@
   const brandShowcase = (typeof AuraVehicleParts !== 'undefined' && AuraVehicleParts)
     ? createBrandShowcase(THREE, AuraVehicleParts, materials) : null;
   if (brandShowcase) group.add(brandShowcase.group);
-  return {group,materials,lamps,stations,productionStations,showroom,brandShowcase,tourismoFrameStudy,tourismoFloorStudy,tourismoWheelArchStudy,bulkPartsStudy};
+  let scaniaSite=null;
+  if(root.AuraScaniaManufacturing&&root.AuraScaniaIrizar&&root.AuraVehicleParts){
+   scaniaSite=root.AuraScaniaManufacturing.buildSite(THREE,root.AuraVehicleParts,root.AuraScaniaIrizar);
+   let saved=null;try{const raw=root.localStorage?.getItem(root.AuraScaniaManufacturing.STORAGE_KEY);if(raw)saved=JSON.parse(raw);}catch(error){/* independent Scania order may be unavailable; no Mercedes storage writes */}
+   scaniaSite.order=root.AuraScaniaManufacturing.createOrder(saved);root.AuraScaniaManufacturing.applyOrder(scaniaSite.assembly,scaniaSite.order);group.add(scaniaSite.group);group.add(root.AuraScaniaManufacturing.buildReservedPlots(THREE));
+  }
+  return {group,materials,lamps,stations,productionStations,showroom,brandShowcase,scaniaSite,tourismoFrameStudy,tourismoFloorStudy,tourismoWheelArchStudy,bulkPartsStudy};
  }
  const api={stations,createSession,createYard,productionSteps,productionParts,productionStations,createGarageSession,createProductionSession};
  if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.AuraEngineerYard=api;

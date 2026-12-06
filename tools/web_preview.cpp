@@ -1425,7 +1425,9 @@ void handle(int fd, const std::string& req) {
         const bool roadLabStart = route == "/" && startView && std::string(startView) == "road-lab";
         const bool corridorStart = route == "/" && startView && std::string(startView) == "south-corridor";
         const bool terrainLabStart = route == "/" && startView && std::string(startView) == "terrain-lab";
-        payload = workshopStart ? readFileOr("tools/engineer_yard.html", "Workshop unavailable") :
+        const bool scaniaStart = route == "/" && startView && std::string(startView) == "scania";
+        payload = scaniaStart ? readFileOr("tools/scania_manufacturing.html", "Scania workshop unavailable") :
+            workshopStart ? readFileOr("tools/engineer_yard.html", "Workshop unavailable") :
             corridorStart ? readFileOr("tools/south_corridor.html", "Corridor scene missing") :
             terrainLabStart ? readFileOr("tools/terrain_lab.html", "Terrain studio missing") :
             roadLabStart ? readFileOr("tools/road_lab.html", "Road material studio missing") :
@@ -1648,6 +1650,30 @@ void handle(int fd, const std::string& req) {
     } else if (route == "/architecture-research") {
         payload = readFileOr("docs/research/nairobi_architecture_materials.md", "Research unavailable");
         type = "text/plain; charset=utf-8";
+    } else if (route == "/scania" || route == "/scania-manufacturing") {
+        payload = readFileOr("tools/scania_manufacturing.html", "Scania works unavailable");
+        type = "text/html; charset=utf-8";
+    } else if (route == "/scania-coach") {
+        payload = readFileOr("tools/scania_irizar.html", "Scania workshop unavailable");
+        type = "text/html; charset=utf-8";
+    } else if (route == "/scania-profile.js") {
+        payload = readFileOr("tools/scania_profile.js", "");
+        type = "application/javascript";
+    } else if (route == "/scania-components.js") {
+        payload = readFileOr("tools/scania_components.js", "");
+        type = "application/javascript";
+    } else if (route == "/scania-manufacturing.js") {
+        payload = readFileOr("tools/scania_manufacturing.js", "");
+        type = "application/javascript";
+    } else if (route == "/scania-research") {
+        payload = readFileOr("docs/research/scania_irizar_manufacturing_03.md", "Research unavailable");
+        type = "text/plain; charset=utf-8";
+    } else if (route == "/scania-cockpit.js") {
+        payload = readFileOr("tools/scania_cockpit.js", "");
+        type = "application/javascript";
+    } else if (route == "/scania-irizar.js") {
+        payload = readFileOr("tools/scania_irizar.js", "");
+        type = "application/javascript";
     } else if (route == "/workshop") {
         payload = readFileOr("tools/engineer_yard.html", "Workshop unavailable");
         type = "text/html; charset=utf-8";
