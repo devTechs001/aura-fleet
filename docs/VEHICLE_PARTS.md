@@ -43,6 +43,17 @@ and engineering limits are in the [M/3 dossier](research/tourismo_m3_layout_and_
 Unit tests check the elevations and workshop wiring; the new live-browser smoke
 requires browser dependencies and has not been run in this environment.
 
+## Tourismo detached wheel-arch study
+
+A single visual wheel-arch panel and reference wheel can be inspected through
+**Production → Inspect Mercedes wheel-arch study**. The opening is actual cut
+geometry; the wheel uses the arithmetic nominal 0.52175 m radius of a
+295/80 R22.5 tyre. Opening radius, clearance, surrounding panel and wheel pose
+are illustrative—not a measured M/3 profile, clearance or engineering design.
+The sample is not fitted to the coach, does not change physics or session
+progress and cannot establish safe wheel travel or manufacture. See the
+[M/3 dossier](research/tourismo_m3_layout_and_build.md#detached-wheel-arch-panel-study).
+
 ## Tourismo framework study, second piece (2026-12-04)
 
 An independently inspectable framework study sits on the workshop chassis line.

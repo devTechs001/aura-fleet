@@ -84,6 +84,31 @@ for(const p of floor.platforms){
 }
 assert.ok(floor.platforms[0].position.z<0&&floor.platforms[1].position.z>0,'platforms flank the sample aisle');
 
+// Detached wheel-arch concept: the cutout must really be open around the
+// nominal tyre, not merely a dark circle painted on a solid panel.
+const arch=P.buildTourismoWheelArchStudy(THREE,mats);
+assertFinite(arch.group,'wheel-arch study');
+assert.equal(arch.group.userData.visualOnly,true);
+assert.ok(Math.abs(arch.tyreRadius-0.52175)<1e-9);
+assert.equal(arch.openingRadius,0.65);
+assert.equal(arch.wheel.position.y,arch.tyreRadius);
+assert.ok(arch.panel.position.z>0);
+function panelContains(x,y){
+ const geo=arch.panel.geometry,pos=geo.attributes.position,ix=geo.index;
+ function cross(ax,ay,bx,by,cx,cy){return (bx-ax)*(cy-ay)-(by-ay)*(cx-ax);}
+ for(let i=0;i<ix.count;i+=3){
+  const a=ix.getX(i),b=ix.getX(i+1),c=ix.getX(i+2);
+  const x1=pos.getX(a),y1=pos.getY(a),x2=pos.getX(b),y2=pos.getY(b),x3=pos.getX(c),y3=pos.getY(c);
+  const e=[cross(x1,y1,x2,y2,x,y),cross(x2,y2,x3,y3,x,y),cross(x3,y3,x1,y1,x,y)];
+  if(e.every(v=>v>=-1e-8)||e.every(v=>v<=1e-8))return true;
+ }
+ return false;
+}
+assert.equal(panelContains(0,arch.tyreRadius),false,'tyre centre lies in open cutout');
+assert.equal(panelContains(0,arch.tyreRadius+arch.tyreRadius),false,'nominal tyre top lies in cutout');
+assert.equal(panelContains(0,1.35),true,'panel remains above opening');
+assert.equal(panelContains(0.80,0.50),true,'panel remains beside opening');
+
 // Front fascia: raked windscreen, star badge, headlamps, wiper pivots.
 const nose=P.buildFrontNose(THREE,mats,dims);
 assertFinite(nose.group,'front nose');
