@@ -13,7 +13,7 @@ const base=process.env.AURA_ENV_URL||'http://127.0.0.1:8080';
   await page.waitForFunction(()=>window._engineerYard?.yard?.tourismoFloorStudy,null,{timeout:90000});
   const before=await page.evaluate(()=>({garage:_engineerYard.garage.count(),production:_engineerYard.prod.count()}));
   await page.locator('#showProduction').click();
-  await page.locator('#inspectFloor').click();
+  await page.locator('[data-production-part="floor"]').click();
   assert.match(await page.locator('#prodStepTitle').textContent(),/floor datum study — visual only/i);
   assert.match(await page.locator('#stepEvidence').textContent(),/1\.370 m.*0\.150 m.*illustrative/i);
   const after=await page.evaluate(()=>({garage:_engineerYard.garage.count(),production:_engineerYard.prod.count()}));

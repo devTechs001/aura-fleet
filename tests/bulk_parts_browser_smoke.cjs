@@ -1,0 +1,41 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs');
+const {chromium}=require(process.env.AURA_PLAYWRIGHT_MODULE||'playwright');
+const base=process.env.AURA_ENV_URL||'http://127.0.0.1:8080';
+(async()=>{
+ const browser=await chromium.launch({headless:true,executablePath:process.env.AURA_CHROMIUM_EXECUTABLE||undefined,args:['--no-sandbox','--disable-dev-shm-usage','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+ try{
+  const page=await browser.newPage({viewport:{width:1440,height:1000}}),errors=[];
+  page.on('pageerror',e=>errors.push(String(e)));
+  await page.goto(base+'/workshop?panel=bulk',{waitUntil:'domcontentloaded'});
+  await page.waitForFunction(()=>window._engineerYard?.yard?.bulkPartsStudy,null,{timeout:90000});
+  assert.equal(await page.locator('#bulkPanel').isVisible(),true);
+  assert.equal(await page.locator('#bulkTotal').textContent(),'550');
+  const before=await page.evaluate(()=>({garage:_engineerYard.garage.count(),production:_engineerYard.prod.count()}));
+  await page.selectOption('#bulkLayout','maximum');assert.equal(await page.locator('#bulkTotal').textContent(),'590');
+  await page.fill('#bulkQuantity','100');assert.equal(await page.locator('#bulkTotal').textContent(),'5,900');
+  await page.fill('#bulkQuantity','0');assert.equal(await page.locator('#bulkExport').isDisabled(),true);
+  assert.match(await page.locator('#bulkError').textContent(),/1 to 100/);
+  await page.fill('#bulkQuantity','10');await page.selectOption('#bulkVehicle','scania_touring');
+  await page.selectOption('#bulkLayout','accessible');assert.equal(await page.locator('#bulkTotal').textContent(),'550');
+  assert.match(await page.locator('#bulkNote').textContent(),/315\/80/);
+  await page.selectOption('#bulkVehicle','man_lions_coach');assert.equal(await page.locator('#bulkMax').textContent(),'57');
+  await page.locator('[data-part="brakes"]').click();await page.locator('#bulkExplode').click();
+  assert.equal(await page.locator('#bulkExplode').getAttribute('aria-pressed'),'true');
+  await page.locator('#bulkExplode').click();
+  const after=await page.evaluate(()=>({garage:_engineerYard.garage.count(),production:_engineerYard.prod.count()}));assert.deepEqual(after,before);
+  const downloadPromise=page.waitForEvent('download');await page.locator('#bulkExport').click();
+  const download=await downloadPromise,exported=JSON.parse(fs.readFileSync(await download.path(),'utf8'));
+  assert.equal(exported.quantity,10);assert.equal(exported.passengerSeatsTotal,570);assert.equal(exported.parts.find(p=>p.id==='wheel_end').total,60);
+  await page.locator('#showProduction').click();assert.equal(await page.locator('#bulkPanel').isVisible(),false);
+  await page.locator('#showBulk').click();assert.equal(await page.locator('#productionPanel').isVisible(),false);
+  await page.locator('[data-part="brakes"]').click();
+  await page.waitForTimeout(1200);
+  if(process.env.AURA_SCREENSHOT)await page.screenshot({path:process.env.AURA_SCREENSHOT});
+  await page.setViewportSize({width:390,height:844});
+  assert.ok(await page.locator('#showBulk').isVisible());
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'no horizontal mobile overflow');
+  assert.deepEqual(errors,[]);
+  console.log('PASS: bulk workshop live browser — model/layout/quantity, invalid input, inspection, explode, export, panel exclusivity, mobile width and unchanged production');
+ }finally{await browser.close();}
+})().catch(e=>{console.error(e);process.exitCode=1;});

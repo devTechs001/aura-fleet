@@ -210,7 +210,7 @@ for(const item of kit){
  assert.ok(item.id&&item.label&&item.caption,'kit item fields');
  assert.ok(fs.existsSync(path.join(imgDir,item.image)),'image on disk: '+item.image);
  const built=item.build(P.makeMaterials(THREE,{}),dims);
- assertFinite(built,item.id+' showroom build');
+ assertFinite(built,item.id+' showroom build',item.id==='tourismo_chassis_study'?120:80);
 }
 
 // In headless node there is no document: canvas textures must degrade to the

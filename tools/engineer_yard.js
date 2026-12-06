@@ -37,6 +37,41 @@
   {kind:'acceptance',id:'t_vision',facility:'testtrack',station:'AI vision scan',title:'21 / AI vision scan',detail:'Exterior scan for missing or crooked badges, panel misalignment and incomplete livery.'},
   {kind:'acceptance',id:'t_road',facility:'testtrack',station:'Road homologation',title:'22 / Road homologation',detail:'Drive the real physics: governed speed, full-ABS stop, steady cornering inside the rollover band; AuraFleet certification on pass.'}
  ]);
+ // Parts are listed where they belong in the existing production sequence.
+ // Inspection never runs a checklist step. Bench proxies are labelled, not
+ // presented as detailed manufactured assemblies.
+ // Supplied evidence is separate from supplier context and from invented geometry.
+ const sampleSources={
+  chassis:[['/reference-specs.json','Stored manufacturer-reference data · axle datums only']],
+  axles:[['/reference-specs.json','Stored manufacturer-reference data · axle roles only']],
+  seats:[['/blueprints/10_mercedes_tourismo_teal_red_piping_seats.jpg','Supplied sample 10 · teal inserts / red piping']],
+  cockpit:[['/blueprints/parts/mercedes_tourismo/mercedes-benz-tourismo-coach-cockpit-dri-1.jpg','Supplied cockpit photo · control grouping only']],
+  lighting:[['/blueprints/34_coach_roof_racks_lights.jpg','Supplied sample 34 · racks / service units']],
+  screens:[['/blueprints/09_executive_blue_saloon_racks_and_monitor.jpg','Supplied sample 09 · saloon monitor context']],
+  doors:[['/blueprints/32_coach_open_door_entry.jpg','Supplied sample 32 · glazed entry / steps'],['/reference-specs.json','Stored 770 mm nominal front-door width · clear opening unverified']],
+  cooling:[['/parts-reference-notes','Cooling pack · generic construction / evidence limits']]
+ };
+ const productionParts=Object.freeze([
+  {id:'frame',label:'Framework',stepId:'chassis_frame',control:'inspectFrame',note:'Original M/3 frame study; member profiles and joints are illustrative.'},
+  {id:'chassis',label:'Three-axle chassis',stepId:'chassis_frame',plinthId:'tourismo_chassis_study',note:'Enhanced chassis systems study: dampers, air reservoirs, EBS markers, brake hoses, harness trunks and rail gussets. Original front/drive/tag datums retained; not an OEM structural or routing design.'},
+  {id:'floor',label:'Floor & seat platforms',stepId:'body_shell',control:'inspectFloor',note:'Short floor datum sample, not a complete coach floor.'},
+  {id:'fascia',label:'Front fascia & grille',stepId:'body_shell',plinthId:'front_fascia',note:'Procedural nose and lamp forms; not verified OEM geometry.'},
+  {id:'windscreen',label:'Split windscreen',stepId:'body_shell',plinthId:'tourismo_split_screen_study',note:'Two curved panes and divider; dimensions and fit are illustrative.'},
+  {id:'wheel_arch',label:'Wheel-arch panel',stepId:'body_shell',control:'inspectWheelArch',note:'Detached cut-opening panel; clearance is unverified.'},
+  {id:'engine',label:'OM 470 engine',stepId:'engine',plinthId:'engine_om470',note:'Shaped engine display; inspection does not run the virtual dyno.'},
+  {id:'gearbox',label:'Gearbox',stepId:'gearbox',facility:'dyno',proxy:true,note:'Simplified transmission-bench prop only; detailed gearbox internals are not modelled.'},
+  {id:'axles',label:'Axles & air suspension',stepId:'axles_suspension',plinthId:'tourismo_chassis_study',note:'Shared chassis visual study; suspension links and bellows are generic.'},
+  {id:'brakes',label:'Disc-brake assemblies',stepId:'axles_suspension',bulkTarget:'brakes',note:'Six detached generic brake samples with annular rotors, pads and calipers; dimensions are illustrative.'},
+  {id:'wheels',label:'Wheels & tyres',stepId:'wheels_tyres',plinthId:'wheel_tyre',note:'Generic wheel with nominal 295/80 R22.5 proportions; not a measured loaded rolling radius.'},
+  {id:'harness',label:'Wiring & pneumatics',stepId:'wiring_pneumatics',facility:'fitout',proxy:true,note:'Simplified harness-board and air-system props; actual circuits and routing are not modelled.'},
+  {id:'lighting',label:'Interior lighting',stepId:'wiring_pneumatics',plinthId:'interior_lighting',note:'Enhanced overhead lighting: twin diffused lines, reading lamps, luggage shelves/lips/supports, passenger vent rings and call keys. Sample-informed visual kit, not validated rack loads or photometry.'},
+  {id:'screens',label:'Passenger screens',stepId:'wiring_pneumatics',plinthId:'passenger_screens',note:'Enhanced passenger monitors: coherent hinged housing/face, cross-pin and receiver. Three generic displays; quantity, fit and electronics unverified.'},
+  {id:'doors',label:'Passenger door assembly',stepId:'interior_seats',plinthId:'door_assembly',note:'Enhanced entry study: glazed leaf, seals, drive, three sectioned treads, nosings, step lamps and grab rails. Nominal 770 mm leaf datum; clear aperture, step dimensions and accessibility unverified.'},
+  {id:'seats',label:'Passenger seats · leather trim',sourceLabel:'Kiel coach seating · feature reference only',sourceUrl:'https://kiel-seating.com/en/bus-seats/intercity-transport/',stepId:'interior_seats',plinthId:'passenger_seat',note:'Enhanced sample-informed teal leather-look seat with red piping: rounded cushions, headrest wings, panel stitching, belt/buckle and folded tray. Not an OEM seat or validated restraint. Production M/3 remains 55 seats; maximum 59 is configuration-dependent.'},
+  {id:'cockpit',label:'Driver deck & dashboard',sourceLabel:'2017 Tourismo launch · cockpit context',sourceUrl:'https://www.autocarpro.in/news-international/mercedes-benz-premieres-tourismo-deck-touring-coach-25060',stepId:'dashboard',plinthId:'cockpit_deck',note:'Enhanced dashboard: soft-edged crown, instrument hood, static displays, vent vanes, climate knobs, storage, USB recesses, side switch console, cup recess and wheel keys. Original layout, not verified Basic Plus, Comfort Plus or MBUX.'},
+  {id:'cooling',label:'Cooling system',stepId:'a_axles',plinthId:'cooling_system',note:'Enhanced cooling pack: finned cores, open fan shroud, nine blades, end tanks, hose stubs, clamps and isolated mounts. Generic construction, not OM 470 plumbing or validated thermal capacity.'},
+  {id:'lamps',label:'Headlamp module',sourceLabel:'HELLA modular lamps · construction reference only',sourceUrl:'https://www.hella.com/press/assets/media_global/1575_Brief_info_90mm_LED_Module_HELLA_EN.pdf',stepId:'t_darkroom',plinthId:'headlamp_module',note:'Enhanced headlamp: reflector bowls, convex clear lenses, rear cooling fins, mounting tabs, connector and amber indicator. Generic visual construction; no approved beam or OEM fit.'}
+ ].map(p=>Object.freeze({...p,sampleSources:Object.freeze((sampleSources[p.id]||[]).map(([url,label])=>Object.freeze({url,label})))})));
  // Camera anchors for the production wing facilities (mirrors the 3D wing).
  const productionStations=Object.freeze([
   {id:'chassis',title:'Chassis line',stepIds:['chassis_frame'],position:[42,2.2,-26]},
@@ -163,7 +198,7 @@
    const plinth=new THREE.Mesh(new THREE.BoxGeometry(2.9,0.62,1.8),plinthMat);
    plinth.position.set(px,0.42,pz);group.add(plinth);
    const spinner=new THREE.Group();
-   spinner.position.set(px,0.73,pz);
+   spinner.position.set(px,({interior_lighting:2.0,passenger_screens:1.0,cooling_system:1.25})[item.id]||0.73,pz);
    try{
     const mats=partsCatalogue.makeMaterials(THREE,{clearcoat:true});
     const built=item.build(mats,{L:13.115,W:2.55,H:3.68});
@@ -175,7 +210,7 @@
     inner.add(built);
     const scales={front_fascia:0.92,door_assembly:0.92,cockpit_deck:1.15,passenger_seat:1.35,
       wheel_tyre:1.35,engine_om470:1.05,headlamp_module:1.7,cooling_system:1.5,
-      interior_lighting:0.17,passenger_screens:0.30,tourismo_chassis_study:0.17,tourismo_split_screen_study:0.85};
+      interior_lighting:0.45,passenger_screens:0.45,tourismo_chassis_study:0.17,tourismo_split_screen_study:0.85};
     const sc=scales[item.id]||1.0;
     inner.scale.set(sc,sc,sc);
     // Lay long parts along z so they fit the 1.8 m plinth depth.
@@ -197,6 +232,7 @@
     }catch(e){/* fallback panel colour */}
    }
    // Label sprite.
+   let labelSprite=null;
    if(typeof document!=='undefined'){
     const c=document.createElement('canvas');c.width=512;c.height=80;
     const ctx=c.getContext('2d');
@@ -204,11 +240,11 @@
     ctx.font='600 30px system-ui';ctx.fillStyle='#bfe8d6';ctx.textAlign='center';
     ctx.fillText(item.label,256,50);
     const tag=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:true}));
-    tag.material.toneMapped=false;
+    labelSprite=tag;tag.material.toneMapped=false;
     tag.position.set(px,2.35,pz);tag.scale.set(3.4,0.53,1);group.add(tag);
    }
    plinths.push({id:item.id,label:item.label,caption:item.caption,image:item.image,
-     meshCount:meshCount,position:[px,0.9,pz],panel,spinner});
+     meshCount:meshCount,position:[px,0.9,pz],panel,spinner,labelSprite});
   });
   return {group,plinths,items:kit};
  }
@@ -421,6 +457,13 @@
    tourismoWheelArchStudy.group.position.set(39,0,-36.5);
    group.add(tourismoWheelArchStudy.group);
   }
+  // Small fixed sample, never expanded to the full planning lot.
+  let bulkPartsStudy=null;
+  if(typeof AuraBulkParts!=='undefined' && typeof AuraVehicleParts!=='undefined'){
+   bulkPartsStudy=AuraBulkParts.createStudy(THREE,AuraVehicleParts);
+   bulkPartsStudy.group.position.set(48,0,-49);
+   group.add(bulkPartsStudy.group);
+  }
   box(36,2.6,-30,0.25,2.2,3,'blue','taktBoard');
   for(let i=0;i<3;i++)box(36,1.7+i*0.5,-29.98,1.6,0.3,0.04,'light','taktCell');
   // U-shaped body welding shop: four numbered fixture stations in a U.
@@ -516,8 +559,8 @@
   const brandShowcase = (typeof AuraVehicleParts !== 'undefined' && AuraVehicleParts)
     ? createBrandShowcase(THREE, AuraVehicleParts, materials) : null;
   if (brandShowcase) group.add(brandShowcase.group);
-  return {group,materials,lamps,stations,productionStations,showroom,brandShowcase,tourismoFrameStudy,tourismoFloorStudy,tourismoWheelArchStudy};
+  return {group,materials,lamps,stations,productionStations,showroom,brandShowcase,tourismoFrameStudy,tourismoFloorStudy,tourismoWheelArchStudy,bulkPartsStudy};
  }
- const api={stations,createSession,createYard,productionSteps,productionStations,createGarageSession,createProductionSession};
+ const api={stations,createSession,createYard,productionSteps,productionParts,productionStations,createGarageSession,createProductionSession};
  if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.AuraEngineerYard=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

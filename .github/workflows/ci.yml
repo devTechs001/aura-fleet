@@ -18,6 +18,15 @@ jobs:
           npx tsc --noEmit
           git diff --exit-code tools/ui/dist
 
+      - name: Workshop parts and saved-lot unit tests
+        run: |
+          node tests/bulk_parts_tests.js
+          node tests/bulk_lots_tests.js
+          node tests/engineer_yard_tests.js
+          node tests/vehicle_parts_tests.js
+          node tests/parts_refinement_tests.js
+          node tests/sample_parts_refinement_tests.js
+
       - name: Configure
         run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 

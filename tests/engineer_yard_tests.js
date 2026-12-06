@@ -114,3 +114,18 @@ for(const pad of yard.brandShowcase.pads){
  assert.ok(fs.existsSync(path.join(__dirname,'..','assets','reference_blueprints','parts',pad.id,pad.image)),'brand photo on disk: '+pad.id+'/'+pad.image);
 }
 console.log('PASS: training work order intact, 22-step production plan, strict gates, 10 facilities + 12-plinth parts showroom with photo panels, finite geometry, four bounded lamps, prop budget.');
+
+// Every direct Production-list entry maps to an existing step and visual target.
+assert.equal(E.productionParts.length,19);
+assert.equal(new Set(E.productionParts.map(p=>p.id)).size,E.productionParts.length);
+let lastStep=-1;
+for(const part of E.productionParts){
+ const i=E.productionSteps.findIndex(s=>s.id===part.stepId);assert.ok(i>=lastStep&&i>=0,'parts stay in production order');lastStep=i;
+ assert.ok(Object.isFrozen(part));assert.ok(part.label&&part.note);
+ assert.equal([part.plinthId,part.control,part.bulkTarget,part.facility].filter(Boolean).length,1,'one inspection target');
+ if(part.plinthId)assert.ok(yard.showroom.plinths.some(p=>p.id===part.plinthId&&p.meshCount>0));
+ if(part.facility)assert.ok(yard.productionStations.some(p=>p.id===part.facility)&&part.proxy);
+ if(part.control)assert.ok(workshopHtml.includes('id="'+part.control+'"'));
+}
+assert.match(workshopHtml,/id="productionParts"/);
+console.log('PASS: 19 vehicle parts indexed directly in Production with existing visual targets and explicit bench proxies');

@@ -31,11 +31,29 @@
   // Small canvas texture helper (guarded for headless node tests).
   function canvasTex(w, h, draw) {
     if (!canTex()) return null;
-    const cv = document.createElement('canvas');
-    cv.width = w; cv.height = h;
-    draw(cv.getContext('2d'), w, h);
-    const t = new (root.THREE || globalThis.THREE).CanvasTexture(cv);
-    return t;
+    try {
+      const cv = document.createElement('canvas');cv.width = w;cv.height = h;
+      const ctx=cv.getContext('2d');if(!ctx)return null;
+      draw(ctx,w,h);
+      const t=new (root.THREE || globalThis.THREE).CanvasTexture(cv);
+      t.encoding=(root.THREE || globalThis.THREE).sRGBEncoding;
+      return t;
+    } catch(e) { return null; }
+  }
+
+  // Rounded cushions/casings with actual softened geometry, not a shading-only
+  // bevel. The original box envelope is preserved; all dimensions are artistic.
+  function roundedPart(THREE,w,h,d,r) {
+    r=Math.min(r,w*0.49,h*0.49,d*0.49);
+    const geo=new THREE.BoxGeometry(w,h,d,6,6,6),p=geo.attributes.position,n=geo.attributes.normal;
+    const core=new THREE.Vector3(w/2-r,h/2-r,d/2-r),v=new THREE.Vector3(),q=new THREE.Vector3(),normal=new THREE.Vector3();
+    for(let i=0;i<p.count;i++){
+      v.set(p.getX(i),p.getY(i),p.getZ(i));
+      q.set(Math.max(-core.x,Math.min(core.x,v.x)),Math.max(-core.y,Math.min(core.y,v.y)),Math.max(-core.z,Math.min(core.z,v.z)));
+      normal.copy(v).sub(q).normalize();v.copy(q).addScaledVector(normal,r);
+      p.setXYZ(i,v.x,v.y,v.z);n.setXYZ(i,normal.x,normal.y,normal.z);
+    }
+    geo.userData={roundedStudy:true};return geo;
   }
 
   // Polished three-point star badge (generic chrome geometry, 3 spokes + ring).
@@ -104,6 +122,14 @@
         ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fillRect(x + 2, 0, 3, s);
       }
     }, 6, 1);
+    // Deterministic procedural micrograin, original pixels (not a leather photo).
+    const grainTex=makeTex((ctx,size)=>{
+      ctx.fillStyle='#aaa';ctx.fillRect(0,0,size,size);
+      for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+        const n=((x*73856093)^(y*19349663)^((x+y)*83492791))>>>0;
+        const v=125+n%46;ctx.fillStyle='rgb('+v+','+v+','+v+')';ctx.fillRect(x,y,1,1);
+      }
+    },5,5);
     const m = {
       paint: o.clearcoat ? new THREE.MeshPhysicalMaterial({ color: paint, metalness: 0.34, roughness: 0.30, clearcoat: 0.55, clearcoatRoughness: 0.22 }) :
         new THREE.MeshStandardMaterial({ color: paint, metalness: 0.34, roughness: 0.34 }),
@@ -121,6 +147,11 @@
       engineAlu: new THREE.MeshStandardMaterial({ color: 0x9aa5b1, metalness: 0.78, roughness: 0.3 }),
       copper: new THREE.MeshStandardMaterial({ color: 0xb45309, metalness: 0.6, roughness: 0.4 }),
       rubber: new THREE.MeshStandardMaterial({ color: 0x1a1d22, roughness: 0.9 }),
+      leather: new THREE.MeshPhysicalMaterial({color:o.leather || 0x75452c,metalness:0,roughness:0.52,clearcoat:0.08,clearcoatRoughness:0.65}),
+      leatherTrim: new THREE.MeshPhysicalMaterial({color:0x252225,metalness:0,roughness:0.58,clearcoat:0.06,clearcoatRoughness:0.70}),
+      stitch: new THREE.LineBasicMaterial({color:0xc8ac88}),
+      belt: new THREE.MeshStandardMaterial({color:0x191a1c,roughness:0.98}),
+      lensClear: new THREE.MeshPhysicalMaterial({color:0xe2eff8,metalness:0,roughness:0.10,transparent:true,opacity:0.24,depthWrite:false,clearcoat:0.8}),
       seatFabric: new THREE.MeshStandardMaterial({ color: o.seat || 0x1e5f6e, roughness: 0.72 }),
       seatBolster: new THREE.MeshStandardMaterial({ color: 0x14202c, roughness: 0.62 }),
       piping: new THREE.MeshStandardMaterial({ color: 0xc23b4a, roughness: 0.5 }),
@@ -141,6 +172,8 @@
     m.chrome.roughness = 0.10;
     if (brushedTex) { m.engineAlu.roughnessMap = brushedTex; m.alloy.roughnessMap = brushedTex; }
     if (weaveTex) m.seatFabric.map = weaveTex;
+    if(grainTex)for(const key of ['leather','leatherTrim']){m[key].bumpMap=grainTex;m[key].bumpScale=0.0006;}
+    m.leather.userData.upholstery='leather-look study';m.leatherTrim.userData.upholstery='leather-look study';
     if (treadTex) m.tyre.map = treadTex;
     if (slatTex) m.grilleDark.map = slatTex;
     const envSpec = { paint: 0.55, chrome: 0.9, alloy: 0.7, glass: 1.0, darkGlass: 1.0,
@@ -238,6 +271,8 @@
       projector.rotation.z = Math.PI / 2;
       projector.position.set(xFront + 0.055, 0.99, z);
       g.add(projector);
+      const clearLens=new THREE.Mesh(new THREE.SphereGeometry(1,18,10),mats.lensClear||mats.glass);
+      clearLens.scale.set(0.009,0.069,0.069);clearLens.position.set(xFront+0.079,0.99,z);clearLens.userData.type='fasciaProjectorLens';g.add(clearLens);
       const bezel = new THREE.Mesh(new THREE.TorusGeometry(0.079, 0.009, 6, 18), mats.chrome);
       bezel.rotation.y = Math.PI / 2;
       bezel.position.set(xFront + 0.076, 0.99, z);
@@ -528,24 +563,19 @@
 
   // -------------------------------------------------------------------------
   // Cockpit deck — Tourismo individual cockpit: curved dash shelf, two-spoke
-  // wheel with star hub, free-standing digital cluster, angled MBUX centre
+  // wheel with star hub, hooded instrument study, angled generic centre
   // display, round vents, switch rows, sun visor band. `wheel` is the steer
   // group (rotate .rotation.x with steering input).
   // -------------------------------------------------------------------------
   function buildCockpit(THREE, mats, dims) {
     const W = dims.W;
-    const g = new THREE.Group();
+    const g = new THREE.Group();g.name='Refined dashboard study';g.userData={type:'dashboardDetailStudy',visualOnly:true,interface:'original static display, not an OEM cockpit'};
     // Curved dash shelf: tube across the width, shallow depth, lower half
     // tucked into the knee panel.
-    const deckGeo = new THREE.CylinderGeometry(0.55, 0.55, W * 0.94, 16);
-    deckGeo.rotateX(Math.PI / 2); // axis -> z (across the width)
-    deckGeo.scale(0.55, 1, 1);    // shallow depth
-    const deck = new THREE.Mesh(deckGeo, mats.dashTop);
-    deck.position.set(0.02, 0.30, 0);
-    g.add(deck);
-    const knee = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.44, W * 0.94), mats.dashLower);
-    knee.position.set(-0.26, -0.20, 0);
-    g.add(knee);
+    const deck=new THREE.Mesh(roundedPart(THREE,0.66,0.22,W*0.94,0.075),mats.dashTop);
+    deck.position.set(0.02,0.20,0);deck.userData.type='dashboardSoftTouchCrown';g.add(deck);
+    const knee=new THREE.Mesh(roundedPart(THREE,0.58,0.44,W*0.94,0.06),mats.dashLower);
+    knee.position.set(-0.26,-0.15,0);g.add(knee);
     // Free-standing digital instrument cluster behind the wheel.
     const clusterCv = canvasTex(512, 192, (x) => {
       x.fillStyle = '#050b14'; x.fillRect(0, 0, 512, 192);
@@ -553,18 +583,25 @@
       x.beginPath(); x.arc(130, 96, 70, 0, Math.PI * 2); x.stroke();
       x.beginPath(); x.arc(382, 96, 70, 0, Math.PI * 2); x.stroke();
       x.fillStyle = '#9fc6ff'; x.font = 'bold 40px ui-monospace, monospace'; x.textAlign = 'center';
-      x.fillText('0', 130, 110); x.fillText('100', 382, 110);
+      x.fillText('0', 130, 110); x.fillText('650', 382, 110);
       x.font = '16px ui-monospace, monospace';
-      x.fillText('km/h', 382, 140); x.fillText('r/min ×1000', 130, 140);
+      x.fillText('km/h', 130, 140); x.fillText('r/min', 382, 140);
+      x.fillStyle='#e4bb70';x.font='12px system-ui';x.fillText('STATIC DISPLAY STUDY',256,180);
     });
     const clusterMat = clusterCv
       ? new THREE.MeshBasicMaterial({ map: clusterCv })
       : mats.screen;
-    const cluster = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.30, 0.62), clusterMat);
+    const cluster = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.30, 0.62), mats.dark);
+    const clusterFace=new THREE.Mesh(new THREE.PlaneGeometry(0.62,0.30),clusterMat);clusterFace.rotation.y=Math.PI/2;clusterFace.position.x=0.026;cluster.add(clusterFace);cluster.userData.type='staticInstrumentDisplay';
     cluster.position.set(0.42, 0.34, 0.14);
     cluster.rotation.z = -0.10;
     g.add(cluster);
-    // Angled central MBUX touch display (right of the wheel).
+    // Surround and brow are separate shapes so the display is not a glowing box.
+    const surround=new THREE.Mesh(roundedPart(THREE,0.06,0.36,0.70,0.025),mats.dark);
+    surround.position.set(0.405,0.34,0.14);surround.userData.type='instrumentSurround';g.add(surround);
+    const brow=new THREE.Mesh(roundedPart(THREE,0.22,0.055,0.76,0.02),mats.dashTop);
+    brow.position.set(0.48,0.54,0.14);brow.userData.type='instrumentAntiGlareBrow';g.add(brow);
+    // Original generic centre display, not a claimed MBUX/Basic/Comfort variant.
     const mbuxCv = canvasTex(512, 320, (x) => {
       x.fillStyle = '#03070d'; x.fillRect(0, 0, 512, 320);
       const tiles = ['Lights', 'Media', 'Vehicle', 'Climate', 'Nav', 'Phone'];
@@ -577,8 +614,9 @@
       }
     });
     const mbuxMat = mbuxCv ? new THREE.MeshBasicMaterial({ map: mbuxCv }) : mats.screen;
-    const mbux = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.34, 0.52), mbuxMat);
-    mbux.position.set(-0.16, 0.30, 0.42);
+    const mbux = new THREE.Mesh(roundedPart(THREE,0.06,0.36,0.54,0.02), mats.dark);
+    const centreFace=new THREE.Mesh(new THREE.PlaneGeometry(0.50,0.30),mbuxMat);centreFace.rotation.y=Math.PI/2;centreFace.position.x=0.031;mbux.add(centreFace);mbux.userData.type='genericCentreDisplay';
+    mbux.position.set(0.38, 0.43, 0.70);
     mbux.rotation.y = -0.28;
     g.add(mbux);
     // Round face vents + switch rows.
@@ -587,7 +625,22 @@
       vent.rotation.z = Math.PI / 2;
       vent.position.set(0.30, 0.16, s * (W * 0.34));
       g.add(vent);
+      const ring=new THREE.Mesh(new THREE.TorusGeometry(0.085,0.008,8,20),mats.alloy);ring.rotation.y=Math.PI/2;ring.position.set(0.334,0.16,s*(W*0.34));g.add(ring);
+      for(let j=0;j<4;j++){
+        const slat=new THREE.Mesh(new THREE.BoxGeometry(0.012,0.008,0.125),mats.dashLower);
+        slat.position.set(0.338,0.115+j*0.028,s*(W*0.34));slat.userData.type='dashboardVentVane';g.add(slat);
+      }
     }
+    // Climate knobs, hazard key and two USB recesses; not functional controls.
+    for(let j=0;j<3;j++){
+      const knob=new THREE.Mesh(new THREE.CylinderGeometry(0.027,0.03,0.026,18),mats.dark);
+      knob.rotation.z=Math.PI/2;knob.position.set(0.38,0.17,0.60+j*0.085);knob.userData.type='dashboardClimateKnob';g.add(knob);
+      const tick=new THREE.Mesh(new THREE.BoxGeometry(0.006,0.012,0.003),mats.alloy);tick.position.set(0.396,0.185,0.60+j*0.085);g.add(tick);
+    }
+    const hazard=new THREE.Mesh(roundedPart(THREE,0.025,0.045,0.045,0.006),mats.piping);hazard.position.set(0.235,0.02,0.08);hazard.userData.type='dashboardHazardKey';g.add(hazard);
+    for(const z of [0.56,0.61]){const usb=new THREE.Mesh(new THREE.BoxGeometry(0.012,0.012,0.028),mats.dark);usb.position.set(0.38,0.08,z+0.40);usb.userData.type='dashboardUsbRecess';g.add(usb);}
+    const glove=new THREE.Mesh(roundedPart(THREE,0.016,0.25,0.38,0.006),mats.dark);glove.position.set(0.037,-0.13,-0.70);glove.userData.type='dashboardStorageFront';g.add(glove);
+    const latch=new THREE.Mesh(roundedPart(THREE,0.025,0.025,0.08,0.008),mats.alloy);latch.position.set(0.052,-0.06,-0.70);g.add(latch);
     for (let i = 0; i < 5; i++) {
       const sw = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.05, 0.05), mats.dark);
       sw.position.set(0.24, 0.02, -0.30 + i * 0.07);
@@ -596,13 +649,13 @@
     // Two-spoke steering wheel + star hub (steer group pivots on x).
     const wheel = new THREE.Group();
     wheel.position.set(0.62, 0.30, 0.14);
-    wheel.rotation.z = Math.PI / 2 * 0.92; // wheel plane facing the driver
+    wheel.rotation.set(0,Math.PI/2,0.35,'ZYX'); // study rim faces the driver (+x), not sideways
     const rimT = new THREE.Mesh(new THREE.TorusGeometry(0.235, 0.028, 10, 26), mats.dark);
     wheel.add(rimT);
     for (const a of [0.9, -0.9]) {
-      const spoke = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.44, 0.035), mats.dark);
+      const spoke = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.18, 0.035), mats.dark);
       spoke.rotation.z = a;
-      spoke.position.set(Math.sin(a) * 0.11, -Math.cos(a) * 0.10, 0);
+      spoke.position.set(Math.sin(a) * 0.13, -Math.cos(a) * 0.13, 0);
       wheel.add(spoke);
     }
     const hubC = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.05, 14), mats.dark);
@@ -619,15 +672,15 @@
     // Steering column + stalks + GO 250-8 automatic selector lever (MB).
     const col = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.05, 0.32, 10), mats.dark);
     col.rotation.z = Math.PI / 2;
-    col.position.set(-0.34, 0.08, -0.38);
+    col.position.set(0.44, 0.22, 0.14);
     g.add(col);
     const stalkL = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.19, 8), mats.dark);
     stalkL.rotation.x = Math.PI / 2.6;
-    stalkL.position.set(-0.34, 0.18, -0.24);
+    stalkL.position.set(0.46, 0.26, 0.02);
     g.add(stalkL);
     const stalkR = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.16, 8), mats.dark);
     stalkR.rotation.x = Math.PI / 2.6;
-    stalkR.position.set(-0.34, 0.16, -0.52);
+    stalkR.position.set(0.46, 0.26, 0.26);
     g.add(stalkR);
     const go250 = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.18, 0.06), mats.dashLower);
     go250.position.set(-0.31, -0.04, -0.56);
@@ -639,6 +692,19 @@
       btn.position.set(-0.31, by, -0.60);
       g.add(btn);
     }
+    // Supplied cockpit photo: grouped left controls, cup recess and wheel keys.
+    studyBox(THREE,g,mats,'driverSideConsole',[0.68,0.23,0.20],[0.23,-0.13,0.95],'dashLower');
+    for(let row=0;row<2;row++)for(let i=0;i<5;i++){
+      studyBox(THREE,g,mats,'driverConsoleSwitch',[0.048,0.018,0.05],[0.02+i*0.08,0,0.91+row*0.075],'dark');
+    }
+    const cup=new THREE.Mesh(new THREE.TorusGeometry(0.065,0.012,8,20),mats.engineAlu);
+    cup.rotation.x=Math.PI/2;cup.position.set(0.49,0.002,0.95);cup.userData.type='driverCupRim';g.add(cup);
+    const well=new THREE.Mesh(new THREE.CylinderGeometry(0.055,0.055,0.03,16),mats.dark);
+    well.position.set(0.49,-0.01,0.95);g.add(well);
+    for(const side of [-1,1])for(let i=0;i<3;i++){
+      studyBox(THREE,wheel,mats,'wheelMultifunctionKey',[0.018,0.022,0.012],[side*(0.10+i*0.022),-0.10,0.024],'engineAlu');
+    }
+    g.userData.sampleReferences=['parts/mercedes_tourismo/mercedes-benz-tourismo-coach-cockpit-dri-1.jpg'];
     return { group: g, wheel };
   }
 
@@ -647,50 +713,56 @@
   // headrest, piping trim, folding armrests, footrest, steel pedestal rails.
   // -------------------------------------------------------------------------
   function buildSeat(THREE, mats) {
-    const g = new THREE.Group();
-    const pedestal = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.24, 0.20), mats.seatBolster);
-    pedestal.position.y = 0.12;
-    g.add(pedestal);
-    for (const s of [-1, 1]) {
-      const rail = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.04, 0.05), mats.seatBolster);
-      rail.position.set(0, 0.03, s * 0.14);
-      g.add(rail);
+    const g=new THREE.Group();g.name='Leather passenger seat study';
+    g.userData={type:'leatherSeatStudy',visualOnly:true,upholstery:'cognac leather-look',layoutUnchanged:true};
+    const leather=mats.leather||mats.seatFabric,trim=mats.leatherTrim||mats.seatBolster;
+    function pad(w,h,d,r,x,y,z,mat,type){
+      const mesh=new THREE.Mesh(roundedPart(THREE,w,h,d,r),mat);
+      mesh.position.set(x,y,z);mesh.userData={type,visualOnly:true};g.add(mesh);return mesh;
     }
-    const squab = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.13, 0.42), mats.seatFabric);
-    squab.position.set(0.02, 0.30, 0);
-    g.add(squab);
-    for (const s of [-1, 1]) {
-      const bolster = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.09, 0.06), mats.seatBolster);
-      bolster.position.set(0.02, 0.33, s * 0.20);
-      g.add(bolster);
+    pad(0.16,0.24,0.20,0.025,0,0.12,0,mats.engineBlock,'seatPedestal');
+    for(const side of [-1,1])pad(0.42,0.04,0.05,0.01,0,0.03,side*0.14,mats.engineAlu,'seatRail');
+    pad(0.46,0.14,0.42,0.055,0.02,0.30,0,leather,'leatherCushion');
+    for(const side of [-1,1]){
+      pad(0.42,0.10,0.065,0.03,0.02,0.34,side*0.20,trim,'seatCushionBolster');
+      const bolster=pad(0.09,0.59,0.065,0.03,-0.13,0.65,side*0.18,trim,'seatBackBolster');bolster.rotation.z=0.10;
     }
-    const back = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.66, 0.40), mats.seatFabric);
-    back.position.set(-0.17, 0.64, 0);
-    back.rotation.z = 0.10;
-    g.add(back);
-    for (const s of [-1, 1]) {
-      const bol = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.62, 0.06), mats.seatBolster);
-      bol.position.set(-0.13, 0.62, s * 0.185);
-      bol.rotation.z = 0.10;
-      g.add(bol);
+    const back=pad(0.12,0.64,0.35,0.045,-0.17,0.65,0,leather,'leatherBackrest');back.rotation.z=0.10;
+    pad(0.13,0.20,0.32,0.052,-0.215,1.02,0,leather,'leatherHeadrest');
+    for(const side of [-1,1]){
+      const wing=pad(0.12,0.16,0.065,0.03,-0.19,1.02,side*0.17,trim,'seatHeadrestWing');wing.rotation.y=side*0.25;
+      pad(0.30,0.065,0.06,0.025,0,0.49,side*0.24,trim,'leatherArmrest');
+      pad(0.04,0.16,0.04,0.012,-0.10,0.40,side*0.24,mats.engineBlock,'seatArmSupport');
+      const hinge=new THREE.Mesh(new THREE.CylinderGeometry(0.038,0.038,0.025,16),mats.dark);hinge.rotation.x=Math.PI/2;hinge.position.set(-0.16,0.30,side*0.235);hinge.userData.type='seatReclineHinge';g.add(hinge);
     }
-    const head = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.20, 0.32), mats.seatBolster);
-    head.position.set(-0.235, 1.02, 0);
-    g.add(head);
-    const trim = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.03, 0.33), mats.piping);
-    trim.position.set(-0.215, 0.90, 0);
-    g.add(trim);
-    for (const s of [-1, 1]) {
-      const arm = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.05, 0.05), mats.seatBolster);
-      arm.position.set(0.0, 0.48, s * 0.24);
-      g.add(arm);
-      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.16, 0.04), mats.seatBolster);
-      leg.position.set(-0.10, 0.40, s * 0.24);
-      g.add(leg);
-    }
-    const foot = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.03, 0.34), mats.seatBolster);
-    foot.position.set(0.16, 0.10, 0);
-    g.add(foot);
+    pad(0.12,0.035,0.34,0.01,0.16,0.10,0,mats.rubber,'seatFootrest');
+    // Folded tray and magazine pocket are visual conveniences, not mechanisms.
+    pad(0.035,0.25,0.31,0.015,-0.265,0.68,0,mats.dashLower,'seatBackTray');
+    pad(0.04,0.17,0.30,0.018,-0.25,0.43,0,trim,'seatMagazinePocket');
+    // Stitched panel boundaries are batched into one LineSegments object.
+    const stitches=[];
+    function seam(a,b){const va=new THREE.Vector3(...a),vb=new THREE.Vector3(...b),len=va.distanceTo(vb),n=Math.ceil(len/0.018);
+      for(let i=0;i<n;i++){const u=va.clone().lerp(vb,i/n),v=va.clone().lerp(vb,Math.min(1,(i+0.5)/n));stitches.push(...u.toArray(),...v.toArray());}}
+    for(const z of [-0.135,0.135]){seam([-0.087,0.42,z],[-0.14,0.91,z]);seam([-0.12,0.378,z],[0.19,0.378,z]);}
+    seam([-0.14,0.91,-0.135],[-0.14,0.91,0.135]);seam([-0.142,1.045,-0.11],[-0.142,1.045,0.11]);
+    const stitchGeo=new THREE.BufferGeometry();stitchGeo.setAttribute('position',new THREE.Float32BufferAttribute(stitches,3));
+    const thread=new THREE.LineSegments(stitchGeo,mats.stitch||mats.piping);thread.userData.type='seatPanelStitching';g.add(thread);
+    // A static diagonal shoulder ribbon and lap ribbon; anchorage performance
+    // and routing are unknown. This is explicitly not a restraint design.
+    const beltGeo=new THREE.BufferGeometry();beltGeo.setAttribute('position',new THREE.Float32BufferAttribute([
+      -0.113,0.92,0.14,-0.113,0.92,0.18,-0.06,0.40,-0.15,
+      -0.113,0.92,0.18,-0.06,0.40,-0.11,-0.06,0.40,-0.15],3));beltGeo.computeVertexNormals();
+    const beltMat=(mats.belt||mats.rubber).clone();beltMat.side=THREE.DoubleSide;
+    const belt=new THREE.Mesh(beltGeo,beltMat);belt.userData={type:'seatShoulderBeltStudy',visualOnly:true};g.add(belt);
+    pad(0.055,0.018,0.35,0.007,0.02,0.39,0,beltMat,'seatLapBeltStudy');
+    pad(0.055,0.045,0.04,0.01,0.05,0.40,-0.20,mats.dark,'seatBuckle');
+    pad(0.025,0.012,0.03,0.004,0.05,0.425,-0.20,mats.piping,'seatBuckleRelease');
+    // Teal/red contrast in supplied sample 10; original leather-look construction retained.
+    const insert=mats.leather.clone();insert.color.setHex(0x206571);
+    for(const type of ['leatherCushion','leatherBackrest','leatherHeadrest'])g.traverse(o=>{if(o.userData.type===type)o.material=insert;});
+    for(const z of [-0.155,0.155])studyLink(THREE,g,mats.piping,'seatContrastPiping',[-0.087,0.42,z],[-0.14,0.91,z],0.004);
+    g.userData.sampleReferences=['10_mercedes_tourismo_teal_red_piping_seats.jpg'];
+    g.userData.upholstery='teal leather-look inserts, dark bolsters, red piping';
     return g;
   }
 
@@ -744,6 +816,43 @@
   }
 
   // Cooling pack — two radiator cores + intercooler with fin texture.
+  // Original sample-informed detail helpers; dimensions are illustrative.
+  function studyBox(THREE, group, mats, type, size, at, material) {
+    const mesh=new THREE.Mesh(new THREE.BoxGeometry(...size),mats[material]);
+    mesh.position.set(...at);mesh.userData={type,visualOnly:true};group.add(mesh);return mesh;
+  }
+  function studyLink(THREE, group, material, type, a, b, radius) {
+    const start=new THREE.Vector3(...a),end=new THREE.Vector3(...b),delta=end.clone().sub(start);
+    const mesh=new THREE.Mesh(new THREE.CylinderGeometry(radius,radius,delta.length(),8),material);
+    mesh.position.copy(start.add(end).multiplyScalar(0.5));
+    mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),delta.normalize());
+    mesh.userData={type,visualOnly:true};group.add(mesh);return mesh;
+  }
+
+  // Collapse only the added static rack details, keeping draw calls bounded.
+  // Semantic counts remain available for inspection/tests on the parent group.
+  function batchStudyDetails(THREE, group, from) {
+    const buckets=new Map(),counts={};
+    for(const mesh of group.children.slice(from)){
+      counts[mesh.userData.type]=(counts[mesh.userData.type]||0)+1;
+      mesh.updateMatrix();const geo=mesh.geometry.index?mesh.geometry.toNonIndexed():mesh.geometry.clone();
+      geo.applyMatrix4(mesh.matrix);
+      if(!buckets.has(mesh.material))buckets.set(mesh.material,[]);buckets.get(mesh.material).push(geo);
+      group.remove(mesh);mesh.geometry.dispose();
+    }
+    for(const [material,geos] of buckets){
+      const geo=new THREE.BufferGeometry();
+      for(const key of ['position','normal','uv']){
+        const size=geos[0].attributes[key].itemSize,total=geos.reduce((n,g)=>n+g.attributes[key].array.length,0),arr=new Float32Array(total);let offset=0;
+        for(const part of geos){arr.set(part.attributes[key].array,offset);offset+=part.attributes[key].array.length;}
+        geo.setAttribute(key,new THREE.Float32BufferAttribute(arr,size));
+      }
+      const mesh=new THREE.Mesh(geo,material);mesh.userData={type:'batchedSaloonDetail',visualOnly:true};group.add(mesh);
+      for(const part of geos)part.dispose();
+    }
+    group.userData.detailCounts=counts;
+  }
+
   function buildRadiatorPack(THREE, mats) {
     const g = new THREE.Group();
     for (const [w, y] of [[0.86, 0.42], [0.86, -0.06]]) {
@@ -756,36 +865,58 @@
         g.add(finC);
       }
     }
-    const shroud = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.98, 0.92), mats.engineBlock);
-    shroud.position.set(-0.09, 0.18, 0);
-    g.add(shroud);
+    g.name='Cooling pack construction study';g.userData={type:'coolingDetailStudy',visualOnly:true,thermalValidated:false};
+    // An open ring replaces the solid plate that concealed the fan.
+    const ring=new THREE.Mesh(new THREE.TorusGeometry(0.39,0.035,8,32),mats.engineBlock);
+    ring.rotation.y=Math.PI/2;ring.position.set(-0.12,0.18,0);ring.userData.type='coolingFanShroud';g.add(ring);
+    const hub=new THREE.Mesh(new THREE.CylinderGeometry(0.085,0.085,0.10,16),mats.engineAlu);
+    hub.rotation.z=Math.PI/2;hub.position.set(-0.15,0.18,0);hub.userData.type='coolingFanHub';g.add(hub);
+    for(let i=0;i<9;i++){
+      const a=i*Math.PI*2/9,blade=studyBox(THREE,g,mats,'coolingFanBlade',[0.035,0.26,0.095],[-0.15,0.18+Math.cos(a)*0.22,Math.sin(a)*0.22],'dark');
+      blade.rotation.x=a;blade.rotation.y=0.22;
+    }
+    for(const z of [-0.47,0.47])studyBox(THREE,g,mats,'coolingEndTank',[0.14,0.98,0.065],[0,0.18,z],'engineBlock');
+    for(const y of [-0.27,0.63]){
+      studyLink(THREE,g,mats.rubber,'coolantHose',[-0.03,y,0.47],[-0.28,y,0.58],0.032);
+      studyLink(THREE,g,mats.chrome,'coolantHoseClamp',[-0.05,y,0.48],[-0.075,y,0.49],0.036);
+      for(const z of [-0.44,0.44])studyBox(THREE,g,mats,'coolingMount',[0.12,0.055,0.10],[-0.05,y,z],'rubber');
+    }
     return g;
   }
 
   // Single headlamp module (showroom close-up): casing, two projectors, LED
   // signature strip, indicator lens.
   function buildHeadlampModule(THREE, mats) {
-    const g = new THREE.Group();
-    const caseM = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.30, 0.72), mats.dark);
-    caseM.position.y = 0.20;
-    g.add(caseM);
-    for (const pz of [-0.18, 0.16]) {
-      const proj = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.095, 0.14, 16), mats.lampH);
-      proj.rotation.z = Math.PI / 2;
-      proj.position.set(0.10, 0.21, pz);
-      g.add(proj);
-      const bezel = new THREE.Mesh(new THREE.TorusGeometry(0.095, 0.016, 8, 16), mats.chrome);
-      bezel.rotation.y = Math.PI / 2;
-      bezel.position.set(0.18, 0.21, pz);
-      g.add(bezel);
+    const g=new THREE.Group();g.name='Detailed headlamp module study';
+    g.userData={type:'headlampDetailStudy',visualOnly:true,opticsValidated:false,reference:'generic modular construction, not an OEM lamp'};
+    function box(w,h,d,x,y,z,mat,type){const m=new THREE.Mesh(roundedPart(THREE,w,h,d,0.012),mat);m.position.set(x,y,z);m.userData.type=type;g.add(m);return m;}
+    box(0.24,0.35,0.72,-0.045,0.20,0,mats.dark,'headlampHousing');
+    // Separate chrome reflector surfaces, source discs and convex clear lenses.
+    for(const z of [-0.18,0.16]){
+      const bowl=new THREE.Mesh(new THREE.LatheGeometry([new THREE.Vector2(0.025,0),new THREE.Vector2(0.05,0.025),new THREE.Vector2(0.073,0.06),new THREE.Vector2(0.088,0.10)],24),mats.chrome);
+      bowl.material=mats.chrome.clone();bowl.material.side=THREE.DoubleSide;
+      bowl.rotation.z=-Math.PI/2;bowl.position.set(0.065,0.21,z);bowl.userData.type='lampReflectorBowl';g.add(bowl);
+      const source=new THREE.Mesh(new THREE.CylinderGeometry(0.043,0.043,0.012,20),mats.lampH);source.rotation.z=Math.PI/2;source.position.set(0.14,0.21,z);source.userData.type='lampSourceDisc';g.add(source);
+      const lens=new THREE.Mesh(new THREE.SphereGeometry(1,24,12),mats.lensClear||mats.glass);lens.scale.set(0.014,0.077,0.077);lens.position.set(0.173,0.21,z);lens.userData.type='headlampConvexLens';g.add(lens);
+      const bezel=new THREE.Mesh(new THREE.TorusGeometry(0.093,0.012,8,24),mats.chrome);bezel.rotation.y=Math.PI/2;bezel.position.set(0.17,0.21,z);g.add(bezel);
     }
-    const drl = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.05, 0.58), mats.lampDRL);
-    drl.position.set(0.14, 0.36, 0);
-    g.add(drl);
-    const ind = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.06, 12), mats.lampB);
-    ind.rotation.z = Math.PI / 2;
-    ind.position.set(0.12, 0.08, -0.26);
-    g.add(ind);
+    // The visual shield only indicates different optical functions; no beam
+    // cutoff, handedness, thermal or type-approval behaviour is simulated.
+    box(0.008,0.018,0.12,0.15,0.18,-0.18,mats.dark,'headlampIllustrativeShield');
+    const coverMat=(mats.lensClear||mats.glass).clone();coverMat.opacity=0.10;
+    box(0.14,0.36,0.69,0.145,0.20,0,coverMat,'headlampOuterCover');
+    for(const y of [0.025,0.375])box(0.13,0.014,0.70,0.14,y,0,mats.rubber,'headlampCoverGasket');
+    for(const z of [-0.347,0.347])box(0.13,0.35,0.014,0.14,0.20,z,mats.rubber,'headlampCoverGasket');
+    for(let i=0;i<7;i++)box(0.12,0.23,0.012,-0.21,0.20,-0.27+i*0.09,mats.engineAlu,'headlampHeatSinkFin');
+    for(const z of [-0.39,0.39]){
+      box(0.10,0.055,0.07,-0.06,0.10,z,mats.dark,'headlampMountTab');
+      const screw=new THREE.Mesh(new THREE.CylinderGeometry(0.011,0.011,0.018,6),mats.engineAlu);screw.rotation.z=Math.PI/2;screw.position.set(0,0.10,z);g.add(screw);
+    }
+    box(0.06,0.045,0.09,-0.21,0.10,0.23,mats.rubber,'headlampConnector');
+    for(const z of [0.21,0.25])box(0.025,0.008,0.008,-0.25,0.10,z,mats.copper,'headlampConnectorPin');
+    box(0.025,0.04,0.57,0.14,0.36,0,mats.dark,'headlampDrlChannel');
+    for(let i=0;i<6;i++)box(0.012,0.022,0.072,0.16,0.36,-0.23+i*0.092,mats.lampDRL,'headlampDrlSegment');
+    box(0.025,0.045,0.12,0.15,0.065,-0.22,mats.amber,'headlampAmberIndicator');
     return g;
   }
 
@@ -2092,6 +2223,27 @@
       line.position.set(railCx, railY - 0.20, s * (railZ + 0.07));
       g.add(line);
     }
+    g.userData.sampleReferences=['data/manufacturing/reference_specs.json'];
+    g.userData.axleDatums={frontX,driveX,tagX};
+    // Systems packaging markers only: not a measured monocoque or routing plan.
+    for(const x of [frontX,driveX,tagX])for(const side of [-1,1]){
+      studyLink(THREE,g,mats.engineAlu,'chassisDamper',[x-0.16,axleY+0.08,side*W*0.35],[x+0.13,railY+0.22,side*W*0.32],0.042);
+      studyBox(THREE,g,mats,'chassisEbsModulator',[0.18,0.13,0.14],[x+0.30,railY-0.1,side*railZ],'dark');
+      studyLink(THREE,g,mats.rubber,'brakeFlexHose',[x+0.30,railY-0.15,side*railZ],[x,axleY+0.12,side*W*0.40],0.012);
+    }
+    for(const x of [-0.8,0.1]){
+      const tank=new THREE.Mesh(new THREE.CylinderGeometry(0.13,0.13,0.68,16),mats.engineAlu);
+      tank.rotation.x=Math.PI/2;tank.position.set(x,railY-0.3,0);tank.userData={type:'chassisAirReservoir',visualOnly:true};g.add(tank);
+      for(const z of [-0.23,0.23]){
+        const strap=new THREE.Mesh(new THREE.TorusGeometry(0.135,0.014,6,18),mats.dark);
+        strap.position.set(x,railY-0.3,z);strap.userData.type='reservoirStrap';g.add(strap);
+      }
+    }
+    studyBox(THREE,g,mats,'chassisBatteryBox',[0.66,0.28,0.46],[1.35,railY-0.25,0],'dark');
+    for(const side of [-1,1]){
+      studyLink(THREE,g,mats.rubber,'chassisHarnessTrunk',[railCx-railLen*0.45,railY+0.06,side*(railZ-0.08)],[railCx+railLen*0.45,railY+0.06,side*(railZ-0.08)],0.022);
+      for(let i=0;i<7;i++)studyBox(THREE,g,mats,'chassisRailGusset',[0.18,0.18,0.025],[railCx-railLen*0.46+i*railLen*0.92/6,railY,side*(railZ-0.035)],'engineAlu');
+    }
     return { group: g, frontX, driveX, tagX };
   }
 
@@ -2195,7 +2347,7 @@
 
   function buildDoorAssembly(THREE, mats, dims) {
     const o = dims || {};
-    const w = o.w || 1.3, h = o.h || 2.3;
+    const w = o.w || 0.770, h = o.h || 2.3;
     const g = new THREE.Group();
     // Surround frame: jambs + header + threshold, with frame seal flanges.
     for (const s of [-1, 1]) {
@@ -2266,6 +2418,16 @@
     const emerg = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.20, 0.04), mats.amber);
     emerg.position.set(w * 0.32, h * 0.62, -0.07);
     g.add(emerg);
+    g.name='Glazed entry and stepwell study';g.userData={type:'doorDetailStudy',visualOnly:true,nominalLeafWidthM:w,clearOpeningValidated:false,sampleReferences:['32_coach_open_door_entry.jpg']};
+    // Sectioned steps project behind the closed leaf so both can be inspected.
+    for(let i=0;i<3;i++){
+      const y=0.16+i*0.20,z=-0.26-i*0.28;
+      studyBox(THREE,g,mats,'entryStepTread',[w,0.055,0.28],[0,y,z],'rubber');
+      studyBox(THREE,g,mats,'entryStepRiser',[w,0.18,0.025],[0,y-0.10,z+0.13],'dashLower');
+      studyBox(THREE,g,mats,'entryStepNosing',[w,0.02,0.035],[0,y+0.03,z+0.115],'engineAlu');
+      studyBox(THREE,g,mats,'entryStepLamp',[w*0.50,0.018,0.012],[0,y-0.035,z+0.145],'lampDRL');
+    }
+    for(const side of [-1,1])studyLink(THREE,g,mats.chrome,'entryGrabRail',[side*(w/2+0.03),0.48,-0.24],[side*(w/2+0.03),1.35,-0.62],0.022);
     return { group: g };
   }
 
@@ -2306,6 +2468,25 @@
     const step = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.03, 0.10), mats.screen);
     step.position.set(L * 0.38, -0.02, 1.05);
     g.add(step);
+    g.name='Overhead racks and passenger service lighting study';
+    g.userData={type:'saloonServiceStudy',visualOnly:true,sampleReferences:['09_executive_blue_saloon_racks_and_monitor.jpg','34_coach_roof_racks_lights.jpg']};
+    const detailStart=g.children.length;
+    for(const side of [-1,1]){
+      studyBox(THREE,g,mats,'luggageRackShelf',[L,0.045,0.42],[0,0.02,side*0.93],'dashLower');
+      studyBox(THREE,g,mats,'luggageRackLip',[L,0.12,0.035],[0,0.085,side*0.71],'engineAlu');
+      for(let i=0;i<rows;i++){
+        const x=-L*0.42+i*0.95;if(x>L*0.45)break;
+        studyBox(THREE,g,mats,'rackSupport',[0.035,0.23,0.035],[x,0.15,side*1.12],'engineAlu');
+        studyBox(THREE,g,mats,'passengerServiceUnit',[0.38,0.06,0.23],[x,-0.055,side*0.87],'dashLower');
+        for(const dx of [-0.10,0.10]){
+          const vent=new THREE.Mesh(new THREE.TorusGeometry(0.038,0.009,6,14),mats.engineAlu);
+          vent.rotation.x=Math.PI/2;vent.position.set(x+dx,-0.092,side*0.85);vent.userData.type='passengerAirVent';g.add(vent);
+          studyBox(THREE,g,mats,'passengerVentVane',[0.045,0.008,0.01],[x+dx,-0.095,side*0.85],'dark');
+        }
+        studyBox(THREE,g,mats,'passengerCallKey',[0.025,0.014,0.03],[x,-0.095,side*0.94],'amber');
+      }
+    }
+    batchStudyDetails(THREE,g,detailStart);
     return { group: g };
   }
 
@@ -2318,18 +2499,15 @@
       const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.22, 8), mats.dark);
       stem.position.set(fx * L, 0.11, 0);
       g.add(stem);
-      const housing = new THREE.Mesh(new THREE.BoxGeometry(0.40, 0.30, 0.055), mats.dark);
-      housing.position.set(fx * L, -0.15, 0);
-      g.add(housing);
-      const face = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.25, 0.02), mats.screen);
-      face.position.set(fx * L, -0.15, -0.04);
-      face.rotation.x = -0.28;
-      g.add(face);
-      const ir = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.05, 10), mats.dark);
-      ir.rotation.x = Math.PI / 2;
-      ir.position.set(fx * L + 0.16, -0.15, -0.05);
-      g.add(ir);
+      const hinge=new THREE.Group();hinge.position.set(fx*L,0,0);hinge.rotation.x=-0.20;
+      hinge.userData={type:'passengerScreenHinge',visualOnly:true};g.add(hinge);
+      studyLink(THREE,g,mats.engineAlu,'screenHingePin',[-0.18,0,0],[0.18,0,0],0.022).position.x+=fx*L;
+      studyBox(THREE,hinge,mats,'monitorHousing',[0.40,0.30,0.055],[0,-0.15,0],'dark');
+      studyBox(THREE,hinge,mats,'monitorFace',[0.35,0.25,0.012],[0,-0.15,-0.034],'screen');
+      const ir = new THREE.Mesh(new THREE.CylinderGeometry(0.018,0.018,0.02,10),mats.dark);
+      ir.rotation.x=Math.PI/2;ir.position.set(0.17,-0.27,-0.04);ir.userData.type='monitorReceiver';hinge.add(ir);
     }
+    g.userData={type:'passengerMonitorStudy',visualOnly:true,sampleReferences:['09_executive_blue_saloon_racks_and_monitor.jpg','34_coach_roof_racks_lights.jpg']};
     return { group: g };
   }
 
@@ -2463,22 +2641,22 @@
         build: (m, d) => buildFrontNose(THREE, m, d).group },
       { id: 'door_assembly', label: 'Door assembly', caption: 'Plug door with full hardware — seal loop, guide rail, rocker drive, motor + gearbox, ECU, status light', image: SHOWROOM_IMAGES.sideOpen,
         build: (m) => buildDoorAssembly(THREE, m, {}).group },
-      { id: 'cockpit_deck', label: 'Driver deck', caption: 'Two-spoke wheel with star hub, digital cluster, angled centre display', image: SHOWROOM_IMAGES.cockpit,
+      { id: 'cockpit_deck', label: 'Driver deck & dashboard', caption: 'Refined generic dashboard: hooded static instruments, vent vanes, climate knobs, storage and USB recesses. Not a verified Tourismo cockpit variant', image: SHOWROOM_IMAGES.cockpit,
         build: (m, d) => buildCockpit(THREE, m, d).group },
-      { id: 'passenger_seat', label: 'Passenger seat', caption: 'Visual passenger seat study · current M/3 configuration: 55 seats', image: SHOWROOM_IMAGES.saloon,
+      { id: 'passenger_seat', label: 'Leather passenger seat', caption: 'Sample-informed teal leather-look study: rounded pads, panel stitching, static belt and buckle, folded tray. Generic geometry, not OEM upholstery; M/3 remains 55 seats', image: SHOWROOM_IMAGES.saloon,
         build: (m) => buildSeat(THREE, m) },
       { id: 'wheel_tyre', label: 'Wheel & tyre', caption: '295/80 R 22.5 radial on polished 10-spoke alloy (1.0435 m rolling)', image: SHOWROOM_IMAGES.wheel,
         build: (m) => buildWheel(THREE, m, { r: 0.522 }).group },
       { id: 'engine_om470', label: 'OM 470 engine', caption: '10.7 L in-line six — 2,200 Nm @1,100 rpm, 335 kW @1,600 rpm (dyno-verified)', image: SHOWROOM_IMAGES.engine,
         build: (m) => buildEngineOM470(THREE, m) },
-      { id: 'headlamp_module', label: 'Headlamp module', caption: 'Twin projectors + LED signature, aimed in the dark room (1.0% drop)', image: SHOWROOM_IMAGES.rearLamp,
+      { id: 'headlamp_module', label: 'Headlamp module', caption: 'Reflector bowls, clear convex lenses, cover, rear fins, connector and amber indicator. Generic construction study; no validated beam or OEM fit', image: SHOWROOM_IMAGES.frontFascia,
         build: (m) => buildHeadlampModule(THREE, m) },
-      { id: 'cooling_system', label: 'Cooling system', caption: 'Radiator cores + shroud — the dyno rejects the engine if cooling fails', image: SHOWROOM_IMAGES.engineBay,
+      { id: 'cooling_system', label: 'Cooling system', caption: 'Generic finned cores, open fan shroud, static blades, end tanks, hose stubs and mounts; not a verified cooling circuit', image: SHOWROOM_IMAGES.engineBay,
         build: (m) => buildRadiatorPack(THREE, m) },
-      { id: 'interior_lighting', label: 'Interior lighting kit', caption: 'Twin ceiling light lines (channel + LED + diffuser), per-row reading lights, driver dome, step lamp', image: SHOWROOM_IMAGES.saloon,
-        build: (m, d) => buildInteriorLightingKit(THREE, m, Object.assign({ L: 9.5 }, d || {})).group },
+      { id: 'interior_lighting', label: 'Interior lighting kit', caption: 'Short overhead rack / service-unit sample: diffused light lines, reading lamps, vent rings and call markers; not a complete saloon', image: SHOWROOM_IMAGES.saloon,
+        build: (m) => buildInteriorLightingKit(THREE, m, {L:3.8}).group },
       { id: 'passenger_screens', label: 'Passenger screens', caption: 'Drop-down ceiling monitors — bracket, housing, tilted face, IR audio pod', image: SHOWROOM_IMAGES.saloon,
-        build: (m, d) => buildPassengerScreens(THREE, m, Object.assign({ L: 9.5 }, d || {})).group },
+        build: (m) => buildPassengerScreens(THREE, m, {L:3.8}).group },
       { id: 'tourismo_chassis_study', label: 'M/3 chassis study', caption: 'Illustrative front / drive / trailing stations. Components and rails are not OEM. Photo is production context only.', image: SHOWROOM_IMAGES.production,
         build: (m, d) => buildMercedesChassis(THREE, m, d).group },
       { id: 'tourismo_split_screen_study', label: 'M/3 split windscreen study', caption: 'Two curved panes and vertical divider — visual concept, not verified OEM glazing.', image: SHOWROOM_IMAGES.frontFascia,

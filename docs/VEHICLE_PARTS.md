@@ -12,6 +12,46 @@ A [marketplace asset review](research/coach_asset_marketplace_review.md) tracks
 model fit, usage restrictions and the gates for replacing the procedural coach.
 No marketplace asset is integrated yet.
 
+## Existing-part refinement pass 01 (2026-12-06)
+
+The original `buildSeat`, `buildCockpit` and `buildHeadlampModule` are enhanced
+in place: cognac leather-look pads with micrograin and stitches, a static belt
+and buckle, a reshaped hooded dashboard, and separate lamp reflectors, clear
+lenses, gasket, rear fins and connector details. Two clear lens caps also refine
+the existing Mercedes front fascia. No extra showroom or production workflow
+was added, and the coach's seat count/physics remain unchanged.
+
+Select the same parts in Production for stable close-up views and source links.
+These are researched generic construction studies, not OEM parts, restraint
+engineering, working dashboard electronics or validated lamp optics. The
+complete running interior has not been replaced. [Evidence, modelling changes,
+limits and tests](research/garage_parts_refinement_01.md).
+
+## Direct Production-list placement (2026-12-06)
+
+Existing visual studies are now indexed directly under **Production → Vehicle
+parts**, in manufacturing-step order (19 entries). Engine, brakes, tyres,
+seats, cockpit and cooling no longer require opening the optional bulk planner.
+Gearbox/harness items focus explicitly labelled simplified bench props. This
+change adds navigation, not new geometry or completed manufacturing. Inspection
+keeps Production open and leaves all production and saved-lot progress unchanged.
+
+## Bulk parts sample and seating research (2026-12-06)
+
+**Workshop → Bulk parts** adds an original detached generic disc-brake study:
+annular friction faces with actual central openings, illustrative ventilation
+vanes, bell, bolt circle, pads and caliper. Six samples share a display station;
+the separated-component pose is reversible and is not a repair procedure.
+Existing seat/wheel/cooling builders supply additional fixed-size samples.
+All new brake dimensions and fit remain unverified; this is not OEM geometry.
+
+A 1–100-coach partial-BOM planner distinguishes **55 standard / up to 59 M/3
+passengers**, **59 + courier / 55 + wheelchair for the UK 2024 Scania**, and
+**57 maximum for the current MAN MEA three-axle C**. Other market/model-year
+figures are not silently combined. Selections change planning quantities, not
+cabin geometry or manufacturing evidence. [Source ledger, tyre dimensions,
+MAN C/L mismatch, assumptions and tests](research/bulk_vehicle_parts_and_seating.md).
+
 ## Tourismo M/3 chassis and finish refinement
 
 The workshop showroom now includes an independently inspectable **M/3
@@ -371,3 +411,7 @@ telemetry; nothing is keyed to a recorded script.
   rolls out per-vehicle (Scania Touring next) in later slices.
 - Cockpit textures render in the browser only; headless tests exercise the
   guarded fallbacks (verified: no `document` access at module load).
+
+### Supplied-sample refinement (pass 02)
+
+The existing Production models now incorporate sample-informed chassis systems, overhead racks/service lighting, cockpit controls, entry steps, hinged monitors and cooling details. See [evidence, scope and limits](research/garage_sample_refinement_02.md). These remain procedural visual studies; gearbox and harness bench proxies are not completed assemblies.

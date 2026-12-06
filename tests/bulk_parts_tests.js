@@ -1,0 +1,42 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs');
+const B=require('../tools/bulk_parts.js'),P=require('../tools/vehicle_parts.js'),T=require('../tools/web/three.min.js');
+const standard=B.plan('mercedes_tourismo','standard',10),maximum=B.plan('mercedes_tourismo','maximum',100);
+assert.equal(standard.passengerSeatsTotal,550);assert.equal(maximum.passengerSeatsTotal,5900);
+assert.equal(standard.publishedMaximum,59);assert.equal(standard.parts.find(p=>p.id==='tyre').total,80);
+assert.equal(standard.parts.find(p=>p.id==='wheel_end').total,60);
+assert.equal(standard.parts.find(p=>p.id==='driver_seat').total,10);
+assert.equal(standard.parts.find(p=>p.id==='courier_seat'),undefined);
+const sc=B.plan('scania_touring','accessible',2);
+assert.equal(sc.passengerSeatsTotal,110);assert.equal(sc.wheelchairSpacesPerVehicle,1);
+assert.equal(sc.tyre,'315/80 R22.5');assert.match(sc.note,/assumption/);
+assert.equal(B.plan('man_lions_coach','standard',1).publishedMaximum,57);
+assert.equal(B.plan('man_lions_coach','standard',1).tyre,'Unverified');
+for(const qty of [0,-1,101,1.5,Infinity,NaN,'10',null])assert.throws(()=>B.plan('mercedes_tourismo','standard',qty),/whole number/);
+for(const id of ['unknown','__proto__','constructor'])assert.throws(()=>B.plan(id,'standard',1),/Unknown/);
+assert.throws(()=>B.plan('mercedes_tourismo','bad',1),/configuration/);
+for(const [id,p] of Object.entries(B.profiles))for(const layout of p.layouts){
+ const a=B.plan(id,layout.id,100),b=B.plan(id,layout.id,1);
+ assert.ok(a.passengerSeatsPerVehicle<=a.publishedMaximum);
+ assert.match(a.source.url,/^https:\/\//);assert.match(a.disclaimer,/Not a complete OEM/);
+ for(let i=0;i<a.parts.length;i++)assert.equal(a.parts[i].total,b.parts[i].total*100);
+ assert.deepEqual(a,JSON.parse(JSON.stringify(a)),'export has no hidden non-JSON data');
+}
+const study=B.createStudy(T,P);let meshes=0;
+study.group.traverse(o=>{if(o.geometry){meshes++;for(const n of o.geometry.attributes.position.array)assert.ok(Number.isFinite(n));}});
+assert.ok(meshes>300&&meshes<600,'bounded sample, not 100 full coach lots');
+assert.equal(study.brakes.length,6);assert.equal(study.group.userData.notFullBatch,true);
+const b=study.brakes[0];assert.equal(b.group.userData.visualOnly,true);
+const compact=new T.Box3().setFromObject(b.group).getSize(new T.Vector3());
+study.setExploded(true);const expanded=new T.Box3().setFromObject(b.group).getSize(new T.Vector3());
+assert.ok(expanded.x>compact.x);study.setExploded(false);
+assert.equal(new T.Box3().setFromObject(b.group).getSize(new T.Vector3()).x,compact.x);
+study.setTyreRadius(0.53775);const bounds=new T.Box3().setFromObject(study.group);
+assert.ok(bounds.min.y>-0.00001);assert.ok(bounds.max.x<7&&bounds.max.z<6);
+// Genuine annular friction geometry, not a solid placeholder disc.
+const rotor=b.group.children[0],face=rotor.children.find(o=>o.geometry?.type==='ExtrudeGeometry');
+assert.equal(face.geometry.parameters.shapes.holes.length,1);
+const html=fs.readFileSync('tools/engineer_yard.html','utf8');
+assert.ok(html.indexOf('/bulk-parts.js')<html.indexOf('/engineer-yard.js'));
+assert.match(html,/\['bulkPanel','showBulk'\]/);assert.match(html,/bulkPlan\.parts\.map/);
+console.log('PASS: bulk profiles, capacity distinctions, quantities, validation, JSON export, bounded geometry, hollow brake rotor and reversible exploded view');
