@@ -210,23 +210,23 @@ guide rail, rocker + motor + gearbox drive, ECU, status light, emergency
 release); `buildInteriorLightingKit` — twin ceiling light lines with LED
 strips + diffusers, per-row reading lights, driver dome, step lamp;
 `buildPassengerScreens` — drop-down ceiling monitors with IR audio pods.
-The Parts showroom now shows **10 parts** (4×3 plinth grid), and the display
+The Parts showroom now shows **12 part studies** (4×3 plinth grid), and the display
 coaches carry the lighting + screens inside the glass band so the saloon
 reads through the windows. Interior systems are shared across brands (real
 coaches use common suppliers); brand-distinct parts live in each brand's 9-item kit.
 
 ## Mercedes engineering set (slice 8): the trilogy complete
 
-The Tourismo joins with `buildMercedesChassis` (ladder frame on the **real
-6.090 m wheelbase**, rigid front beam on **full-air** suspension with
-bellows above the beam, ARB + drop links, four-bellows drive axle, **no tag
-axle** — the 2-axle layout), the slice-2 chrome-bezel headlamp module as its
-lamp kit item, `buildMercedesMirrors` (**low-mount** arms from the front
-mask), `buildMercedesWindscreen` (**single-piece** screen — Mercedes kept
-the one-pane design), and the cockpit column with the **GO 250-8 selector**.
-All three brands now carry **9 manufactured parts** each, and no two brands
-share a front axle, lamp technology, mirror mount, windscreen layout or
-gear selector.
+The M/3 `buildMercedesChassis` is a **visual-only** front/drive/tag study
+using published longitudinal axle datums; its rails, suspension and mounting
+are not OEM geometry. `buildMercedesMirrors`, the lamp and cockpit parts remain
+visual approximations. At the user's request `buildMercedesWindscreen` now
+shares the curved **vertically split** glazing study used by the front fascia.
+The split, seals and proportions are design choices, not verified Tourismo OEM
+glazing or physical manufacturing instructions. Both panes share a material so
+cockpit transparency works consistently. The standalone split-screen study is
+selectable in the parts showroom; the front assembly and drive model use the
+same shape. Other brand glazing is unchanged.
 
 ## MAN engineering set (slice 7): chassis, lamps, mirrors, windscreens
 
@@ -286,7 +286,7 @@ built from in `/drive`:
 
 | Part | Builder | Real-photo grounding | In-vehicle behaviour |
 |---|---|---|---|
-| Front fascia | `buildFrontNose` | Daimler press photo (fasci-1) | raked one-piece windscreen + wrap-around returns, dark header band, chrome-bar grille with 3-D star badge, twin-projector swept headlamps + LED strips (share the client's lights-on emissive), body-colour bumper, lower intake, fog blades, wiper shelf with **animated wipers** |
+| Front fascia | `buildFrontNose` | Daimler press photo (fasci-1) | raked, vertically split conceptual windscreen + seals (not verified OEM), chrome-bar grille with 3-D star badge, twin-projector swept headlamps + LED strips (share the client's lights-on emissive), body-colour bumper, lower intake, fog blades, wiper shelf with **animated wipers** |
 | Roof module | `buildRoofModule` | production photos | aero dome (geometry-space rotated/flattened half-cylinder), climate pod, service hatches |
 | Rear module | `buildRearModule` | tail-lamp listing photos | curved tail, dark rear glass, segmented tail lamps (shared brake-light emissive), **engine-bay louvre slats**, valance |
 | Wheel & tyre | `buildWheel` | 295/80 R 22.5 photos | radial tyre with tread shoulders, polished 10-spoke alloy, hub cap, valve stem; spec diameter 1.0435 m |

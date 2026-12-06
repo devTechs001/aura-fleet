@@ -228,6 +228,19 @@ reflection of nearby vehicles or buildings. Headlight outlines, joins,
 curvature and panel gaps still require comparison against licensed orthographic
 M/3 views or measurements.
 
+### Split windscreen study
+
+The user specified a **vertical** division between left and right curved
+panes. This is a user-directed styling
+concept, not evidence of an actual Tourismo M/3 OEM configuration; the uploaded
+split-glazing references are not identified as Tourismo drawings. Both curved
+panes, their gap, divider and perimeter seals are procedural estimates. The
+same geometry is used in the standalone showroom part and assembled fascia;
+cockpit transparency remains linked across both panes. This does not establish
+material specifications, glazing approval, dimensions, tolerances, visibility,
+wiper coverage, mounting or structural safety. Obtain model-specific licensed
+drawings and qualified engineering before any physical manufacture.
+
 The separately inspectable M/3 chassis study in the showroom now marks front,
 drive and trailing stations using the published longitudinal datums, with
 separate illustrative wheel-end groups for front/tag and a driven-axle marker.

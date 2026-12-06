@@ -156,7 +156,7 @@
   }
 
   // -------------------------------------------------------------------------
-  // Front fascia — Tourismo language: one-piece raked windscreen with dark
+  // Front fascia — Tourismo-inspired: split glazing study with dark
   // header band, chrome star in the chrome-bar grille, swept headlamps with
   // LED signature, body-colour bumper + wide lower intake, corner fog intakes.
   // Returns { group, wipers, headMats } (wipers pivot on x, headMats register
@@ -250,53 +250,13 @@
         .map(([z,y]) => [z*sign,y]), mats.grilleDark, xFront + 0.025, 'tourismoFogRecess');
     }
 
-    // Reference-informed panoramic screen. A shallow convex mesh avoids a
-    // box-shaped windscreen and keeps the glass as a single continuous pane.
-    // Its proportions are visual estimates, not scanned or OEM dimensions.
-    const wsBaseY = 1.40, wsTopY = H - 0.18;
-    const wsH = wsTopY - wsBaseY;
-    const cols = 12, rows = 5;
-    function screenPoint(t, u, xOffset) {
-      const halfWidth = W * (0.445 - 0.015 * t);
-      return [xFront - 0.32 - 0.37 * t - 0.12 * u * u + xOffset,
-        wsBaseY + wsH * t, u * halfWidth];
-    }
-    const vertices = [], indices = [];
-    for (let row = 0; row <= rows; row++) {
-      for (let col = 0; col <= cols; col++) {
-        vertices.push(...screenPoint(row / rows, 2 * col / cols - 1, 0));
-      }
-    }
-    for (let row = 0; row < rows; row++) for (let col = 0; col < cols; col++) {
-      const a = row * (cols + 1) + col, b = a + cols + 1;
-      indices.push(a, b, a + 1, b, b + 1, a + 1);
-    }
-    const screenGeo = new THREE.BufferGeometry();
-    screenGeo.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
-    screenGeo.setIndex(indices);
-    screenGeo.computeVertexNormals();
-    // A separate material permits the drive client's cockpit transparency to
-    // change without affecting the side windows or other glass components.
-    const screenMat = mats.glass.clone();
-    screenMat.side = THREE.DoubleSide;
-    const windscreen = new THREE.Mesh(screenGeo, screenMat);
-    windscreen.userData.type = 'tourismoWindscreen';
-    g.add(windscreen);
-
-    // Dark rubber surround follows the same raked, curved surface. Using
-    // individual narrow segments leaves the centre transparent from inside.
-    function screenTrim(p1, p2, thickness) {
-      const a = new THREE.Vector3(...p1), b = new THREE.Vector3(...p2);
-      const segment = new THREE.Mesh(new THREE.CylinderGeometry(thickness, thickness, a.distanceTo(b), 6), mats.dark);
-      segment.position.copy(a).add(b).multiplyScalar(0.5);
-      segment.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.sub(a).normalize());
-      segment.userData.type = 'tourismoScreenSeal';
-      g.add(segment);
-    }
-    for (const u of [-1, 1]) screenTrim(screenPoint(0,u,0.012), screenPoint(1,u,0.012), 0.035);
-    for (const t of [0, 1]) for (let col = 0; col < cols; col++) {
-      screenTrim(screenPoint(t,2*col/cols-1,0.012),screenPoint(t,2*(col+1)/cols-1,0.012),0.025);
-    }
+    // User-requested vertical split is a visual design study, not a
+    // verified Tourismo glazing configuration. Both panes share one material
+    // so the drive cockpit can change their transparency together.
+    const wsBaseY = 1.40;
+    const screen = buildTourismoSplitScreen(THREE, mats, {W, H, xFront});
+    g.add(screen.group);
+    const windscreen = screen.left;
     const wipers = [];
     for (const wz of [-W * 0.19, W * 0.19]) {
       const wPiv = new THREE.Group();
@@ -308,7 +268,7 @@
       g.add(wPiv);
       wipers.push(wPiv);
     }
-    return { group: g, wipers, windscreen, noseLen };
+    return { group: g, wipers, windscreen, windscreens: screen.panes, noseLen };
   }
 
   // -------------------------------------------------------------------------
@@ -2132,32 +2092,61 @@
     return { group: g };
   }
 
-  // Tourismo SINGLE-piece curved windscreen module: one large raked pane,
-  // deep sun band header, wiper park shelf below, rubber pillar seals —
-  // no division beam (Mercedes kept the one-piece screen).
-  function buildMercedesWindscreen(THREE, mats, dims) {
-    const { W, H } = dims || {};
-    const g = new THREE.Group();
-    const rake = 0.15;
-    const pane = new THREE.Mesh(new THREE.BoxGeometry(0.10, 1.58, W * 0.90), mats.glass);
-    pane.position.set(0, 0, 0);
-    pane.rotation.z = rake;
-    g.add(pane);
-    const sunBand = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.20, W * 0.86), mats.dashLower);
-    sunBand.position.set(0.10, 0.90, 0);
-    sunBand.rotation.z = rake;
-    g.add(sunBand);
-    const shelf = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.05, W * 0.60), mats.grilleDark);
-    shelf.position.set(0.16, -0.84, 0);
-    shelf.rotation.z = rake;
-    g.add(shelf);
-    for (const sz of [-1, 1]) {
-      const seal = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.62, 0.05), mats.rubber);
-      seal.position.set(0.01, 0.04, sz * (W * 0.452));
-      seal.rotation.z = rake;
-      g.add(seal);
+  // Conceptual vertically split front glazing, shared by the drive nose
+  // and the standalone part. Curves, split position and seals are visual
+  // estimates, not OEM drawings or suitable for physical manufacture.
+  function buildTourismoSplitScreen(THREE, mats, opts) {
+    const {W, H, xFront} = opts;
+    const base = 1.40, top = H - 0.18, height = top - base;
+    const halfGap = 0.012, cols = 12, rows = 6;
+    const group = new THREE.Group();
+    group.name = 'Illustrative vertical split windscreen';
+    group.userData = {type:'tourismoSplitScreenStudy', visualOnly:true};
+    function point(t, u, offset) {
+      const halfWidth = W * (0.445 - 0.015 * t);
+      return [xFront - 0.32 - 0.37 * t - 0.12 * u * u + offset,
+        base + height * t, u * halfWidth];
     }
-    return { group: g };
+    const material = mats.glass.clone();
+    material.side = THREE.DoubleSide;
+    function pane(u0, u1, role) {
+      const vertices = [], indices = [];
+      for (let row = 0; row <= rows; row++) for (let col = 0; col <= cols; col++)
+        vertices.push(...point(row/rows, u0 + (u1-u0)*col/cols, 0));
+      for (let row = 0; row < rows; row++) for (let col = 0; col < cols; col++) {
+        const a = row*(cols+1)+col, b = a+cols+1;
+        indices.push(a,b,a+1,b,b+1,a+1);
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(vertices,3));
+      geo.setIndex(indices); geo.computeVertexNormals();
+      const mesh = new THREE.Mesh(geo, material);
+      mesh.userData = {type:'tourismoWindscreen', role, visualOnly:true};
+      group.add(mesh); return mesh;
+    }
+    const left = pane(-1, -halfGap, 'left');
+    const right = pane(halfGap, 1, 'right');
+    function trim(a,b,thickness,type) {
+      const p = new THREE.Vector3(...a), q = new THREE.Vector3(...b);
+      const segment = new THREE.Mesh(new THREE.CylinderGeometry(thickness,thickness,p.distanceTo(q),8),mats.dark);
+      segment.position.copy(p).add(q).multiplyScalar(0.5);
+      segment.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),q.sub(p).normalize());
+      segment.userData = {type, visualOnly:true}; group.add(segment);
+    }
+    for (const u of [-1,1]) trim(point(0,u,0.012),point(1,u,0.012),0.035,'tourismoScreenSeal');
+    for (const t of [0,1]) for (let col=0;col<cols;col++)
+      trim(point(t,2*col/cols-1,0.012),point(t,2*(col+1)/cols-1,0.012),0.025,'tourismoScreenSeal');
+    for (let row=0;row<rows;row++)
+      trim(point(row/rows,0,0.012),point((row+1)/rows,0,0.012),0.025,'tourismoScreenDivider');
+    return {group, left, right, panes:[left,right]};
+  }
+
+  // Standalone display uses the identical pane shapes as the assembled nose.
+  function buildMercedesWindscreen(THREE, mats, dims) {
+    const {W, H} = dims;
+    const study = buildTourismoSplitScreen(THREE, mats, {W,H,xFront:0});
+    study.group.position.y = -(1.40 + H - 0.18)/2;
+    return study;
   }
 
   // -------------------------------------------------------------------------
@@ -2385,7 +2374,7 @@
       mirrors: buildMercedesMirrors, windscreen: buildMercedesWindscreen,
       chassisLabel: 'M/3 visual chassis study · front / drive / tag · geometry unverified',
       lampsLabel: 'Chrome-bezel headlamp module', mirrorsLabel: 'Low-mount mirror arms',
-      windscreenLabel: 'Single-piece curved windscreen'
+      windscreenLabel: 'Illustrative vertically split curved windscreen'
     }),
     scania_touring: Object.freeze({
       label: 'Scania Touring HD',
@@ -2426,7 +2415,7 @@
     if (pack.chassis) items.push({ id: 'brand_chassis', label: pack.label + ' — chassis', caption: pack.chassisLabel, build: (m, d) => pack.chassis(THREE, m, Object.assign({ L: casing === 'mercedes_tourismo' ? 13.115 : 8.0, W: 2.55, wheelR: pack.wheelR }, d || {})).group });
     if (pack.lamps) items.push({ id: 'brand_lamps', label: pack.label + ' — ' + pack.lampsLabel, caption: 'Twin bi-xenon projectors, LED DRL blade, indicator, levelling adjuster', build: (m) => pack.lamps(THREE, m) });
     if (pack.mirrors) items.push({ id: 'brand_mirrors', label: pack.label + ' — ' + pack.mirrorsLabel, caption: 'Curved stems, main + wide-angle glass, LED indicator strip', build: (m, d) => pack.mirrors(THREE, m, d).group });
-    if (pack.windscreen) items.push({ id: 'brand_windscreen', label: pack.label + ' — ' + pack.windscreenLabel, caption: 'Two darkened panes, division beam, rubber seals, dark header band', build: (m, d) => pack.windscreen(THREE, m, d).group });
+    if (pack.windscreen) items.push({ id: 'brand_windscreen', label: pack.label + ' — ' + pack.windscreenLabel, caption: casing === 'mercedes_tourismo' ? 'Illustrative vertical split panes and seals; not verified OEM' : 'Two darkened panes, division beam, rubber seals, dark header band', build: (m, d) => pack.windscreen(THREE, m, d).group });
     return Object.freeze(items);
   }
 
@@ -2436,7 +2425,7 @@
   // -------------------------------------------------------------------------
   function showroomKit(THREE) {
     const kit = [
-      { id: 'front_fascia', label: 'Front fascia', caption: 'Raked one-piece windscreen, chrome-bar grille with star, swept LED headlamps', image: SHOWROOM_IMAGES.frontFascia,
+      { id: 'front_fascia', label: 'Front fascia', caption: 'Illustrative vertical split glazing, chrome-bar grille, swept lamps — not verified OEM' , image: SHOWROOM_IMAGES.frontFascia,
         build: (m, d) => buildFrontNose(THREE, m, d).group },
       { id: 'door_assembly', label: 'Door assembly', caption: 'Plug door with full hardware — seal loop, guide rail, rocker drive, motor + gearbox, ECU, status light', image: SHOWROOM_IMAGES.sideOpen,
         build: (m) => buildDoorAssembly(THREE, m, {}).group },
@@ -2457,7 +2446,9 @@
       { id: 'passenger_screens', label: 'Passenger screens', caption: 'Drop-down ceiling monitors — bracket, housing, tilted face, IR audio pod', image: SHOWROOM_IMAGES.saloon,
         build: (m, d) => buildPassengerScreens(THREE, m, Object.assign({ L: 9.5 }, d || {})).group },
       { id: 'tourismo_chassis_study', label: 'M/3 chassis study', caption: 'Illustrative front / drive / trailing stations. Components and rails are not OEM. Photo is production context only.', image: SHOWROOM_IMAGES.production,
-        build: (m, d) => buildMercedesChassis(THREE, m, d).group }
+        build: (m, d) => buildMercedesChassis(THREE, m, d).group },
+      { id: 'tourismo_split_screen_study', label: 'M/3 split windscreen study', caption: 'Two curved panes and vertical divider — visual concept, not verified OEM glazing.', image: SHOWROOM_IMAGES.frontFascia,
+        build: (m, d) => buildMercedesWindscreen(THREE, m, d).group }
     ];
     return Object.freeze(kit);
   }

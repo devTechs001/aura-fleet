@@ -77,9 +77,15 @@ for(const script of workshopHtml.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/scri
  if(script[1].trim())new (require('node:vm').Script)(script[1]);
 }
 
-// Showroom hall: 11 study/part plinths (4x3 grid) + reference-photo panels.
+// Showroom hall: 12 study/part plinths (4x3 grid) + reference-photo panels.
 assert.ok(yard.showroom,'showroom hall built');
-assert.equal(yard.showroom.plinths.length,11);
+assert.equal(yard.showroom.plinths.length,12);
+const screenPlinth=yard.showroom.plinths.find(p=>p.id==='tourismo_split_screen_study');
+assert.ok(screenPlinth && screenPlinth.meshCount>0 && /not verified OEM/.test(screenPlinth.caption));
+const screenBounds=new THREE.Box3().setFromObject(screenPlinth.spinner);
+assert.ok(screenBounds.min.y>0.73 && screenBounds.max.y<4.9,'study sits above plinth and below roof');
+let screenPanes=0;screenPlinth.spinner.traverse(o=>{if(o.userData.type==='tourismoWindscreen')screenPanes++;});
+assert.equal(screenPanes,2,'standalone study displays both panes');
 assert.ok(yard.showroom.plinths.some(p=>p.id==='tourismo_chassis_study' && p.meshCount>0 && /not OEM/.test(p.caption)));
 assert.ok(yard.showroom.plinths.every(p=>p.label&&p.caption&&p.image));
 assert.ok(yard.showroom.plinths.every(p=>p.spinner&&p.panel&&p.position.every(Number.isFinite)));
@@ -102,4 +108,4 @@ for(const pad of yard.brandShowcase.pads){
  assert.ok(pad.id&&pad.label&&pad.image,'brand pad fields');
  assert.ok(fs.existsSync(path.join(__dirname,'..','assets','reference_blueprints','parts',pad.id,pad.image)),'brand photo on disk: '+pad.id+'/'+pad.image);
 }
-console.log('PASS: training work order intact, 22-step production plan, strict gates, 10 facilities + 11-plinth parts showroom with photo panels, finite geometry, four bounded lamps, prop budget.');
+console.log('PASS: training work order intact, 22-step production plan, strict gates, 10 facilities + 12-plinth parts showroom with photo panels, finite geometry, four bounded lamps, prop budget.');

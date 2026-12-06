@@ -179,7 +179,7 @@ try{
    });
   }
  }
- el('overview').onclick=()=>{desired.set(38,2,0);distance=105;phi=0.95;selected=null;el('stationTitle').textContent='Workshop overview';el('task').textContent='Training bay, production wing (chassis line, U-shaped body shop, paint booth, dyno cell, marriage bay, acceptance centre), the showroom hall with eleven part studies — and the brand showcase: the three manufactured coaches (Mercedes, Scania, MAN) full-size beside an inspection pit with real tools.';update();};
+ el('overview').onclick=()=>{desired.set(38,2,0);distance=105;phi=0.95;selected=null;el('stationTitle').textContent='Workshop overview';el('task').textContent='Training bay, production wing (chassis line, U-shaped body shop, paint booth, dyno cell, marriage bay, acceptance centre), the showroom hall with twelve part studies — and the brand showcase: the three manufactured coaches (Mercedes, Scania, MAN) full-size beside an inspection pit with real tools.';update();};
  el('rotate').onclick=()=>{auto=!auto;el('rotate').setAttribute('aria-pressed',String(auto));};
  el('night').onclick=()=>{dark=!dark;el('night').setAttribute('aria-pressed',String(dark));scene.background.set(dark?0x0a1924:0x8fa9ac);scene.fog.color.copy(scene.background);sky.intensity=dark?0.25:1;sun.intensity=dark?0.08:1.5;yard.lamps.forEach(l=>l.intensity=dark?2.8:0.8);yard.materials.light.emissiveIntensity=dark?2:0.8;yard.materials.targetGlow.emissiveIntensity=dark?3.4:1.6;};
  const canvas=renderer.domElement;canvas.style.touchAction='none';

@@ -4605,7 +4605,7 @@ function buildVehicle(rig, paint, cls) {
     if (p.k === 'wheel') continue;
     const z = -p.y;
     const x = dx(p.x);
-    // The Tourismo nose module builds the real one-piece windscreen + wipers;
+    // The Tourismo nose module builds the illustrative split windscreen + wipers;
     // the generic flat screen would z-fight inside it.
     if (p.k === 'windscreen' && partMats &&
         (casing === 'mercedes_tourismo' || casing === 'touring_coach' ||
