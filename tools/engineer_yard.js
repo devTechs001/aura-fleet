@@ -588,7 +588,13 @@
    let saved=null;try{const raw=root.localStorage?.getItem(root.AuraScaniaManufacturing.STORAGE_KEY);if(raw)saved=JSON.parse(raw);}catch(error){/* independent Scania order may be unavailable; no Mercedes storage writes */}
    scaniaSite.order=root.AuraScaniaManufacturing.createOrder(saved);root.AuraScaniaManufacturing.applyOrder(scaniaSite.assembly,scaniaSite.order);group.add(scaniaSite.group);group.add(root.AuraScaniaManufacturing.buildReservedPlots(THREE));
   }
-  return {group,materials,lamps,stations,productionStations,showroom,brandShowcase,scaniaSite,tourismoFrameStudy,tourismoFloorStudy,tourismoWheelArchStudy,bulkPartsStudy};
+  let manSite=null;
+  if(root.AuraManManufacturing&&root.AuraManCoach&&root.AuraVehicleParts){
+   manSite=root.AuraManManufacturing.buildSite(THREE,root.AuraVehicleParts,root.AuraManCoach);
+   let saved=null;try{const raw=root.localStorage?.getItem(root.AuraManManufacturing.STORAGE_KEY);if(raw)saved=JSON.parse(raw);}catch(error){/* MAN order remains in memory; never writes another brand's storage */}
+   manSite.order=root.AuraManManufacturing.createOrder(saved);root.AuraManManufacturing.applyOrder(manSite.assembly,manSite.order);group.add(manSite.group);
+  }
+  return {group,materials,lamps,stations,productionStations,showroom,brandShowcase,scaniaSite,manSite,tourismoFrameStudy,tourismoFloorStudy,tourismoWheelArchStudy,bulkPartsStudy};
  }
  const api={stations,createSession,createYard,productionSteps,productionParts,productionStations,createGarageSession,createProductionSession};
  if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.AuraEngineerYard=api;
