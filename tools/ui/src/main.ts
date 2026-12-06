@@ -5,5 +5,6 @@ import { inspectPart, mountInspector } from './inspector';
 import { mountStepList } from './steps';
 import { mountTelemetryPod } from './hud';
 import { mountStepSpec } from './stepspec';
+import { mountHudActions } from './actions';
 
-export { inspectPart, mountInspector, mountStepList, mountTelemetryPod, mountStepSpec };
+export { inspectPart, mountInspector, mountStepList, mountTelemetryPod, mountStepSpec, mountHudActions };
