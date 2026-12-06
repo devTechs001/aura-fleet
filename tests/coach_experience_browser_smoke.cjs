@@ -1,0 +1,90 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const {chromium}=require(process.env.AURA_PLAYWRIGHT_MODULE||'playwright');
+const base=process.env.AURA_ENV_URL||'http://127.0.0.1:8080';
+(async()=>{
+ const browser=await chromium.launch({headless:true,executablePath:process.env.AURA_CHROMIUM_EXECUTABLE||undefined,args:['--no-sandbox','--disable-dev-shm-usage','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+ try{
+  const page=await browser.newPage({viewport:{width:1440,height:1000}}),errors=[];page.on('pageerror',e=>errors.push(String(e)));
+  await page.goto(base+'/workshop?panel=production',{waitUntil:'domcontentloaded'});await page.waitForFunction(()=>window._engineerYard?.experience,null,{timeout:90000});
+  if(process.env.AURA_SOFTWARE_REVIEW){page.setDefaultTimeout(90000);await page.evaluate(()=>_engineerYard.renderer.setPixelRatio(0.60));}
+  const before=await page.evaluate(()=>({garage:_engineerYard.garage.count(),prod:_engineerYard.prod.count(),lots:localStorage.getItem(AuraBulkLots.KEY)}));
+  const snap=async name=>{if(process.env.AURA_SCREENSHOT_DIR&&(!process.env.AURA_SCREENSHOT_VIEWS||process.env.AURA_SCREENSHOT_VIEWS.split(',').includes(name))){await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));fs.mkdirSync(process.env.AURA_SCREENSHOT_DIR,{recursive:true});await page.screenshot({path:path.join(process.env.AURA_SCREENSHOT_DIR,name+'.png'),timeout:90000});}};
+  await page.locator('#exploreCoach').click();assert.equal(await page.locator('#coachExperience').isVisible(),true);assert.equal(await page.locator('#productionPanel').isVisible(),false);
+  assert.equal(await page.evaluate(()=>_engineerYard.experience.seatPositions.length),55);assert.equal(await page.locator('#coachSound').isChecked(),false);
+  await page.locator('[data-coach-control="doors"]').check();await page.locator('[data-coach-control="luggage"]').check();
+  await page.waitForFunction(()=>_engineerYard.experience.door.rotation.y>1,null,{timeout:30000});
+  await snap('exterior');
+  await page.locator('[data-coach-view="luggage"]').click();await snap('luggage');
+  await page.locator('[data-coach-control="wipers"]').check();const phase=await page.evaluate(()=>_engineerYard.experience.parts.nose.wipers[0].rotation.x);await page.waitForFunction(phase=>_engineerYard.experience.parts.nose.wipers[0].rotation.x!==phase,phase,{timeout:30000});
+  await page.locator('[data-coach-control="headlights"]').check();await page.locator('[data-coach-control="hazards"]').check();await page.locator('[data-coach-control="engine"]').check();
+  await page.locator('[data-coach-view="driver"]').click();assert.equal(await page.evaluate(()=>_engineerYard.camera.fov),62);assert.equal(await page.evaluate(()=>_engineerYard.experience.driverSeat.visible),false);await snap('driver');
+  await page.locator('#coachSteering').fill('70');await page.locator('#coachSteering').dispatchEvent('input');await page.waitForFunction(()=>_engineerYard.experience.cockpit.wheel.rotation.x>0.7);
+  // Rich deck controls share state across touch pads, physical switches and 3D hits.
+  await page.locator('[data-coach-view="deck"]').click();
+  await page.locator('[data-coach-control="drawers"]').check();
+  await page.locator('[data-coach-control="parkingBrake"]').uncheck();
+  await page.locator('#coachGear').selectOption('R');
+  await page.waitForFunction(()=>_engineerYard.experience.driverDeck.drawers.every(o=>o.position.x>0.39),null,{timeout:30000});
+  assert.equal(await page.evaluate(()=>_engineerYard.experience.gearbox.userData.selectedGear),'R');
+  await snap('deck');
+  await page.locator('#coachControlMode').selectOption('physical');assert.equal(await page.locator('#coachTouchpad').isVisible(),false);
+  const click3D=async kind=>{
+   const at=await page.evaluate(kind=>{
+    const e=_engineerYard.experience,o=kind==='switch'?e.driverDeck.switches[0].group.children[0]:e.driverDeck.mediaFace;
+    const v=kind==='switch'?new THREE.Vector3():new THREE.Vector3(-0.16,0.054,0);
+    o.localToWorld(v);v.project(_engineerYard.camera);return {x:(v.x+1)*innerWidth/2,y:(1-v.y)*innerHeight/2};
+   },kind);assert.ok(at.x>0&&at.x<1440&&at.y>0&&at.y<1000,kind+' is framed');
+   await page.mouse.click(at.x,at.y);
+  };
+  await click3D('switch');await page.waitForFunction(()=>!_engineerYard.experience.getState().headlights,null,{timeout:30000});
+  await page.locator('#coachControlMode').selectOption('touch');
+  await click3D('touch');await page.waitForFunction(()=>_engineerYard.experience.getState().headlights,null,{timeout:30000});
+  await page.locator('[data-coach-action="gear"]').click();assert.equal(await page.locator('#coachGear').inputValue(),'N');
+  await page.locator('#coachTemperature').selectOption('24');assert.equal(await page.evaluate(()=>_engineerYard.experience.getState().temperature),24);
+  await page.locator('#coachFan').click();assert.equal(await page.evaluate(()=>_engineerYard.experience.getState().fanSpeed),3);
+  await page.locator('#coachVolume').fill('30');await page.locator('#coachVolume').dispatchEvent('input');assert.equal(await page.evaluate(()=>_engineerYard.experience.getState().volume),0.3);
+  await page.locator('#coachWiperMode').selectOption('high');assert.equal(await page.evaluate(()=>_engineerYard.experience.getState().wiperMode),'high');
+  await page.locator('#coachWash').click();await page.waitForFunction(()=>_engineerYard.experience.wipe.mechanisms.some(o=>o.spray.visible),null,{timeout:30000});
+  // ENR-inspired ride controls move the sprung body, never the grounded tyre centres.
+  const wheelCentres=await page.evaluate(()=>_engineerYard.experience.ride.wheels.map(w=>w.position.toArray()));
+  await page.locator('#coachRideMode').selectOption('raised');
+  await page.waitForFunction(()=>_engineerYard.experience.ride.pose.heave>0.085,null,{timeout:60000});
+  assert.deepEqual(await page.evaluate(()=>_engineerYard.experience.ride.wheels.map(w=>w.position.toArray())),wheelCentres);
+  await page.locator('[data-coach-view="exterior"]').click();await snap('raised');
+  await page.locator('#coachRideMode').selectOption('rake');
+  await page.waitForFunction(()=>_engineerYard.experience.ride.pose.pitch< -0.025,null,{timeout:60000});await snap('rake');
+  await page.locator('#coachRideMode').selectOption('kneel');
+  await page.waitForFunction(()=>_engineerYard.experience.ride.pose.roll>0.05,null,{timeout:60000});
+  await page.locator('#coachRideMode').selectOption('normal');
+  await page.waitForFunction(()=>Math.abs(_engineerYard.experience.ride.pose.roll)<0.001&&Math.abs(_engineerYard.experience.ride.pose.heave)<0.001,null,{timeout:60000});
+  await page.locator('#coachSuspensionTest').click();
+  await page.waitForFunction(()=>Math.abs(_engineerYard.experience.ride.pose.heave)>0.002,null,{timeout:30000});
+  await page.waitForFunction(()=>Math.abs(_engineerYard.experience.ride.pose.vy)<0.001&&Math.abs(_engineerYard.experience.ride.pose.vr)<0.001,null,{timeout:60000});
+  await page.locator('#coachFrontHeight').fill('-50');await page.locator('#coachFrontHeight').dispatchEvent('input');
+  await page.locator('#coachRearHeight').fill('80');await page.locator('#coachRearHeight').dispatchEvent('input');
+  assert.equal(await page.locator('#coachRideMode').inputValue(),'custom');
+  assert.equal(await page.evaluate(()=>_engineerYard.experience.getState().rearHeight),0.08);
+  await page.locator('#coachRideMode').selectOption('normal');
+  await page.waitForFunction(()=>Math.abs(_engineerYard.experience.ride.pose.pitch)<0.001,null,{timeout:60000});
+  await page.locator('[data-coach-view="cab"]').click();assert.equal(await page.evaluate(()=>_engineerYard.experience.driverSeat.visible),true);await snap('cab');
+  await page.locator('[data-coach-view="bench"]').click();assert.equal(await page.evaluate(()=>_engineerYard.experience.luxury.bench.userData.places),5);await snap('bench');
+  await page.locator('[data-coach-view="middle"]').click();await snap('middle');
+  assert.equal(await page.evaluate(()=>_engineerYard.experience.group.userData.experience.roadTyres),8);
+  await page.locator('[data-coach-view="rear"]').click();await page.locator('[data-coach-control="engineBay"]').check();
+  await page.waitForFunction(()=>_engineerYard.experience.custom.serviceHatch.rotation.z< -1.2,null,{timeout:30000});await snap('rear');
+  await page.locator('[data-coach-view="axles"]').click();await snap('axles');
+  await page.locator('[data-coach-control="engineBay"]').uncheck();await page.locator('[data-coach-control="drawers"]').uncheck();
+  await page.locator('[data-coach-view="saloon"]').click();await snap('saloon');
+  await page.locator('#coachWalk').fill('-3');await page.locator('#coachWalk').dispatchEvent('input');await page.locator('[data-coach-view="saloon"]').focus();await page.keyboard.press('w');assert.notEqual(await page.locator('#coachWalk').inputValue(),'-3');
+  await page.locator('[data-coach-control="screens"]').uncheck();await page.waitForFunction(()=>_engineerYard.experience.handles.screenHinges.every(o=>o.rotation.x<-1.5),null,{timeout:30000});
+  await page.locator('[data-coach-control="cabinLights"]').uncheck();await page.waitForFunction(()=>_engineerYard.experience.cabinLight.intensity===0);
+  await page.locator('[data-coach-control="cutaway"]').check();await page.locator('[data-coach-view="exterior"]').click();await snap('cutaway');
+  await page.locator('#night').click();await page.locator('[data-coach-control="cutaway"]').uncheck();await page.locator('[data-coach-control="cabinLights"]').check();await snap('night');
+  await page.setViewportSize({width:390,height:844});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));assert.equal(await page.locator('#coachExperience').isVisible(),true);assert.equal(await page.locator('.panel-menu').isVisible(),false);await page.locator('[data-coach-view="driver"]').click();
+  await page.locator('#closeCoachExperience').click();assert.equal(await page.locator('#coachExperience').isVisible(),false);assert.equal(await page.evaluate(()=>_engineerYard.camera.fov),48);
+  await page.locator('#showProduction').click();await page.locator('[data-production-part="seats"]').click();assert.equal(await page.locator('#productionPanel').isVisible(),true);
+  const after=await page.evaluate(()=>({garage:_engineerYard.garage.count(),prod:_engineerYard.prod.count(),lots:localStorage.getItem(AuraBulkLots.KEY)}));assert.deepEqual(after,before);assert.deepEqual(errors,[]);
+  console.log('PASS: assembled coach exploration, 55-seat cabin, animated controls, ten views, aisle keyboard/range navigation, steering, lighting/screens/cutaway, physics-based ride modes/bounce test, continuous bench/full cab, mobile controls, restored inspection and unchanged production/lot state');
+ }finally{await browser.close();}
+})().catch(e=>{console.error(e);process.exitCode=1;});

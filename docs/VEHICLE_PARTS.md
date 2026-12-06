@@ -415,3 +415,11 @@ telemetry; nothing is keyed to a recorded script.
 ### Supplied-sample refinement (pass 02)
 
 The existing Production models now incorporate sample-informed chassis systems, overhead racks/service lighting, cockpit controls, entry steps, hinged monitors and cooling details. See [evidence, scope and limits](research/garage_sample_refinement_02.md). These remain procedural visual studies; gearbox and harness bench proxies are not completed assemblies.
+
+### Coach parts and finishes (pass 03)
+
+Production now has **24 inspection entries / 19 showroom studies**. This pass adds lower luggage hatches, a rear assembly, wipers, side markers and cabin trim; upgrades commercial wheels, engine details, flooring, screen cards and driver controls; and replaces gearbox/harness bench-only targets with detached external/routing studies. Luggage and wipers have reversible display-pose controls. See [evidence, validation and remaining limits](research/coach_parts_completion_03.md). These are original visual studies, not OEM parts, certified systems or a complete fitted coach.
+
+### Interactive coach experience
+
+Choose **Explore coach** in the workshop for a furnished 55-seat cabin, driver and aisle views, smooth doors/luggage hatches, moving wipers, headlights, cabin lights, hazards, folding screens, steering and optional engine-idle sound. [Controls and implementation](COACH_EXPERIENCE.md). Exploration leaves production and saved lots unchanged.

@@ -1755,6 +1755,9 @@ void handle(int fd, const std::string& req) {
     } else if (route == "/reference-specs.json") {
         payload = readFileOr("data/manufacturing/reference_specs.json", "{}");
         type = "application/json";
+    } else if (route == "/parts-completion-notes") {
+        payload = readFileOr("docs/research/coach_parts_completion_03.md", "Reference notes missing");
+        type = "text/plain; charset=utf-8";
     } else if (route == "/parts-reference-notes") {
         payload = readFileOr("docs/research/garage_sample_refinement_02.md", "Reference notes missing");
         type = "text/plain; charset=utf-8";

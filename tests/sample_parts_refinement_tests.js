@@ -30,10 +30,10 @@ assert.equal(co.coolingFanBlade.length,9);assert.equal(co.coolingFanShroud.lengt
 const dash=P.buildCockpit(T,m,{W:2.55}).group,da=types(dash);
 assert.equal(da.driverConsoleSwitch.length,10);assert.equal(da.wheelMultifunctionKey.length,6);assert.equal(da.driverCupRim.length,1);finite(dash,80);refs(dash);
 const seat=P.buildSeat(T,m),st=types(seat);assert.equal(st.seatContrastPiping.length,2);assert.equal(st.leatherCushion[0].material.color.getHex(),0x206571);finite(seat,40);refs(seat);
-assert.equal(Y.productionParts.length,19);assert.equal(P.showroomKit(T).length,12);
+assert.equal(Y.productionParts.length,24);assert.equal(P.showroomKit(T).length,19);
 for(const id of ['chassis','axles','lighting','screens','doors','seats','cockpit','cooling']){
  const part=Y.productionParts.find(p=>p.id===id);assert.ok(Object.isFrozen(part.sampleSources));assert.ok(part.sampleSources.length);
  for(const {url} of part.sampleSources)if(url.startsWith('/blueprints/'))assert.ok(fs.existsSync('assets/reference_blueprints/'+url.slice(12)));
 }
 assert.equal(specs.interior.seats,55,'capacity data not changed by visual refinement');
-console.log('PASS: supplied sample provenance, stored axle/door datums, chassis systems, batched rack/service units, coherent monitor hinges, entry steps, cooling fan and cockpit controls; bounded finite geometry and unchanged 19-part workflow');
+console.log('PASS: supplied sample provenance, stored axle/door datums, chassis systems, batched rack/service units, coherent monitor hinges, entry steps, cooling fan and cockpit controls; bounded finite geometry and expanded 24-part workflow');

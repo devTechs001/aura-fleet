@@ -49,26 +49,43 @@
   lighting:[['/blueprints/34_coach_roof_racks_lights.jpg','Supplied sample 34 · racks / service units']],
   screens:[['/blueprints/09_executive_blue_saloon_racks_and_monitor.jpg','Supplied sample 09 · saloon monitor context']],
   doors:[['/blueprints/32_coach_open_door_entry.jpg','Supplied sample 32 · glazed entry / steps'],['/reference-specs.json','Stored 770 mm nominal front-door width · clear opening unverified']],
-  cooling:[['/parts-reference-notes','Cooling pack · generic construction / evidence limits']]
+  cooling:[['/parts-reference-notes','Cooling pack · generic construction / evidence limits']],
+  fascia:[['/blueprints/parts/mercedes_tourismo/mercedes-benz-tourismo-coach-front-fasci-1.jpg','Supplied front photo · appearance only']],
+  windscreen:[['/parts-completion-notes','Glazing, frit and wiper design limits']],
+  engine:[['/parts-completion-notes','Engine reference identity / accessory layout limits']],
+  wheels:[['/blueprints/parts/mercedes_tourismo/coach-bus-tyre-wheel-alloy-rim-295-80r22-1.jpg','Supplied wheel · commercial rim / tread appearance']],
+  rear:[['/blueprints/parts/mercedes_tourismo/mercedes-benz-tourismo-rear-view-tail-li-1.jpg','Supplied rear-lamp sample · fit/generation unknown']],
+  luggage:[['/parts-completion-notes','Lower luggage bay · illustrative dimensions and capacity']],
+  wipers:[['/blueprints/parts/mercedes_tourismo/mercedes-benz-tourismo-coach-front-fasci-1.jpg','Supplied front photo · twin-arm appearance']],
+  side_lights:[['/parts-completion-notes','Side markers · not approved lamp placement']],
+  cabin:[['/blueprints/34_coach_roof_racks_lights.jpg','Supplied cabin context · original trim design']],
+  floor:[['/parts-completion-notes','Floor datum and original finish limits']],
+  gearbox:[['/parts-completion-notes','Transmission study · no verified internal geometry']],
+  harness:[['/parts-completion-notes','Harness / air-tube sample · not a validated circuit']]
  };
  const productionParts=Object.freeze([
   {id:'frame',label:'Framework',stepId:'chassis_frame',control:'inspectFrame',note:'Original M/3 frame study; member profiles and joints are illustrative.'},
   {id:'chassis',label:'Three-axle chassis',stepId:'chassis_frame',plinthId:'tourismo_chassis_study',note:'Enhanced chassis systems study: dampers, air reservoirs, EBS markers, brake hoses, harness trunks and rail gussets. Original front/drive/tag datums retained; not an OEM structural or routing design.'},
-  {id:'floor',label:'Floor & seat platforms',stepId:'body_shell',control:'inspectFloor',note:'Short floor datum sample, not a complete coach floor.'},
-  {id:'fascia',label:'Front fascia & grille',stepId:'body_shell',plinthId:'front_fascia',note:'Procedural nose and lamp forms; not verified OEM geometry.'},
-  {id:'windscreen',label:'Split windscreen',stepId:'body_shell',plinthId:'tourismo_split_screen_study',note:'Two curved panes and divider; dimensions and fit are illustrative.'},
+  {id:'floor',label:'Floor & seat platforms',stepId:'body_shell',control:'inspectFloor',note:'Finished floor datum sample: satin floor-look surfaces, plank joints, edge trims and seat-track markers. Heights unchanged; slip, fire and track strength unverified.'},
+  {id:'fascia',label:'Front fascia & grille',stepId:'body_shell',plinthId:'front_fascia',note:'Enhanced front finish: crowned bumper, layered grille, fog lenses, tow covers, sensor markers and twin linked wipers. Original design study; sensors are not functional and geometry is not OEM.'},
+  {id:'windscreen',label:'Split windscreen',stepId:'body_shell',plinthId:'tourismo_split_screen_study',note:'Enhanced curved split panes with UVs, perimeter seals and narrow black frit bands. The vertical split remains a design study, not verified Tourismo glazing.'},
+  {id:'rear',label:'Rear body & tail lamps',stepId:'body_shell',plinthId:'rear_body',note:'Rear hatch seams/latch, exposed cooling louvre, segmented lamps, reflectors and plate lights. Generic rear construction; lamp fit, photometry and cooling unverified.'},
+  {id:'luggage',label:'Lower luggage compartment',stepId:'body_shell',plinthId:'lower_luggage',note:'Lower-body luggage cutaway with top-hinged hatches, seals, handles, thresholds, tie rings and compartment lights. Below the passenger deck, separate from overhead racks. Dimensions, storage capacity and load ratings are illustrative.'},
+  {id:'wipers',label:'Wipers & washer markers',stepId:'body_shell',plinthId:'wiper_system',note:'Twin wiper spindles, arms, parallel links, carriers and rubber edges. Toggle shows two display poses, not a validated swept/washed area.'},
   {id:'wheel_arch',label:'Wheel-arch panel',stepId:'body_shell',control:'inspectWheelArch',note:'Detached cut-opening panel; clearance is unverified.'},
-  {id:'engine',label:'OM 470 engine',stepId:'engine',plinthId:'engine_om470',note:'Shaped engine display; inspection does not run the virtual dyno.'},
-  {id:'gearbox',label:'Gearbox',stepId:'gearbox',facility:'dyno',proxy:true,note:'Simplified transmission-bench prop only; detailed gearbox internals are not modelled.'},
+  {id:'engine',label:'OM 470 engine',stepId:'engine',plinthId:'engine_om470',note:'Enhanced inline-six external study: sump, fuel rail, injector-line markers, pulleys, belt spans, filter canisters and isolated feet. Accessory routing and exact OM 470 coach fit are unverified; inspection does not run the dyno.'},
+  {id:'gearbox',label:'Gearbox',stepId:'gearbox',plinthId:'transmission_study',note:'External transmission visual study: case ribs, bell housing, output flange/shaft, selector marker and mounts. Replaces the bench-prop inspection target; no internals, shift simulation or verified GO 250 fit.'},
   {id:'axles',label:'Axles & air suspension',stepId:'axles_suspension',plinthId:'tourismo_chassis_study',note:'Shared chassis visual study; suspension links and bellows are generic.'},
   {id:'brakes',label:'Disc-brake assemblies',stepId:'axles_suspension',bulkTarget:'brakes',note:'Six detached generic brake samples with annular rotors, pads and calipers; dimensions are illustrative.'},
-  {id:'wheels',label:'Wheels & tyres',stepId:'wheels_tyres',plinthId:'wheel_tyre',note:'Generic wheel with nominal 295/80 R22.5 proportions; not a measured loaded rolling radius.'},
-  {id:'harness',label:'Wiring & pneumatics',stepId:'wiring_pneumatics',facility:'fitout',proxy:true,note:'Simplified harness-board and air-system props; actual circuits and routing are not modelled.'},
+  {id:'wheels',label:'Wheels & tyres',stepId:'wheels_tyres',plinthId:'wheel_tyre',note:'Enhanced commercial wheel: hollow tyre section, tread-groove inlays, dished annulus with ten real ventilation holes, bead lips, hex nuts and valve. Nominal proportions only; rim fit, load rating and loaded radius unverified.'},
+  {id:'harness',label:'Wiring & pneumatics',stepId:'wiring_pneumatics',plinthId:'harness_study',note:'Detached routing sample: distribution box, loom branches, connector latches/clips and two sample pneumatic tubes/unions. Replaces the bench-prop inspection target; not actual wiring, air circuits or validated pressure hardware.'},
   {id:'lighting',label:'Interior lighting',stepId:'wiring_pneumatics',plinthId:'interior_lighting',note:'Enhanced overhead lighting: twin diffused lines, reading lamps, luggage shelves/lips/supports, passenger vent rings and call keys. Sample-informed visual kit, not validated rack loads or photometry.'},
-  {id:'screens',label:'Passenger screens',stepId:'wiring_pneumatics',plinthId:'passenger_screens',note:'Enhanced passenger monitors: coherent hinged housing/face, cross-pin and receiver. Three generic displays; quantity, fit and electronics unverified.'},
+  {id:'side_lights',label:'Side marker lights',stepId:'wiring_pneumatics',plinthId:'side_lights',note:'Horizontal amber marker lenses with backing gaskets. Short sample only; actual number, spacing and approvals require vehicle-specific validation.'},
+  {id:'screens',label:'Passenger screens',stepId:'wiring_pneumatics',plinthId:'passenger_screens',note:'Enhanced passenger monitors: coherent hinged housing/face, cross-pin and receiver. Static original welcome cards, status LEDs and speaker/receiver detail; not live travel information. Three generic displays; quantity, fit and electronics unverified.'},
   {id:'doors',label:'Passenger door assembly',stepId:'interior_seats',plinthId:'door_assembly',note:'Enhanced entry study: glazed leaf, seals, drive, three sectioned treads, nosings, step lamps and grab rails. Nominal 770 mm leaf datum; clear aperture, step dimensions and accessibility unverified.'},
   {id:'seats',label:'Passenger seats · leather trim',sourceLabel:'Kiel coach seating · feature reference only',sourceUrl:'https://kiel-seating.com/en/bus-seats/intercity-transport/',stepId:'interior_seats',plinthId:'passenger_seat',note:'Enhanced sample-informed teal leather-look seat with red piping: rounded cushions, headrest wings, panel stitching, belt/buckle and folded tray. Not an OEM seat or validated restraint. Production M/3 remains 55 seats; maximum 59 is configuration-dependent.'},
-  {id:'cockpit',label:'Driver deck & dashboard',sourceLabel:'2017 Tourismo launch · cockpit context',sourceUrl:'https://www.autocarpro.in/news-international/mercedes-benz-premieres-tourismo-deck-touring-coach-25060',stepId:'dashboard',plinthId:'cockpit_deck',note:'Enhanced dashboard: soft-edged crown, instrument hood, static displays, vent vanes, climate knobs, storage, USB recesses, side switch console, cup recess and wheel keys. Original layout, not verified Basic Plus, Comfort Plus or MBUX.'},
+  {id:'cabin',label:'Cabin finishes & curtains',stepId:'interior_seats',plinthId:'cabin_finish',note:'Leather-look side panels, warm original decorative bands, pleated curtains, headliner/access panel and ambient strips. No traced livery, certified materials or fire/safety claims.'},
+  {id:'cockpit',label:'Driver deck & dashboard',sourceLabel:'2017 Tourismo launch · cockpit context',sourceUrl:'https://www.autocarpro.in/news-international/mercedes-benz-premieres-tourismo-deck-touring-coach-25060',stepId:'dashboard',plinthId:'cockpit_deck',note:'Enhanced dashboard: soft-edged crown, instrument hood, static displays, vent vanes, climate knobs, storage, USB recesses, side switch console, cup recess, wheel keys, thumb grips, warm inlay and pedal study. Original layout, not verified Basic Plus, Comfort Plus or MBUX.'},
   {id:'cooling',label:'Cooling system',stepId:'a_axles',plinthId:'cooling_system',note:'Enhanced cooling pack: finned cores, open fan shroud, nine blades, end tanks, hose stubs, clamps and isolated mounts. Generic construction, not OM 470 plumbing or validated thermal capacity.'},
   {id:'lamps',label:'Headlamp module',sourceLabel:'HELLA modular lamps · construction reference only',sourceUrl:'https://www.hella.com/press/assets/media_global/1575_Brief_info_90mm_LED_Module_HELLA_EN.pdf',stepId:'t_darkroom',plinthId:'headlamp_module',note:'Enhanced headlamp: reflector bowls, convex clear lenses, rear cooling fins, mounting tabs, connector and amber indicator. Generic visual construction; no approved beam or OEM fit.'}
  ].map(p=>Object.freeze({...p,sampleSources:Object.freeze((sampleSources[p.id]||[]).map(([url,label])=>Object.freeze({url,label})))})));
@@ -177,24 +194,24 @@
   const floorMat=new THREE.MeshStandardMaterial({color:0x5a6a68,roughness:0.9});
   const plinthMat=new THREE.MeshStandardMaterial({color:0x22333c,roughness:0.6});
   const photoMat=new THREE.MeshStandardMaterial({color:0x1a2a33,roughness:0.4,emissive:0x2a4a55,emissiveIntensity:0.25});
-  const hx=-34, hz0=-10.5, hzSpan=7.0;
+  const hx=-34, hz0=-10.5, hzSpan=7.0,columns=Math.max(3,Math.ceil(kit.length/4)),hallWidth=columns*5.2+1;
   // Hall: floor, roof, columns, back wall for the photo panels.
-  const floor=new THREE.Mesh(new THREE.BoxGeometry(15,0.24,hzSpan*4+3),floorMat);
+  const floor=new THREE.Mesh(new THREE.BoxGeometry(hallWidth,0.24,hzSpan*4+3),floorMat);
   floor.position.set(hx,-0.10,hz0+hzSpan*1.5);group.add(floor);
-  const roof=new THREE.Mesh(new THREE.BoxGeometry(15.5,0.22,hzSpan*4+3.5),hallMat);
+  const roof=new THREE.Mesh(new THREE.BoxGeometry(hallWidth+0.5,0.22,hzSpan*4+3.5),hallMat);
   roof.position.set(hx,4.9,hz0+hzSpan*1.5);group.add(roof);
-  for(const cz of [hz0-1.2,hz0+hzSpan*3+1.2])for(const cx of [hx-7,hx+7]){
+  for(const cz of [hz0-1.2,hz0+hzSpan*3+1.2])for(const cx of [hx-hallWidth/2+0.5,hx+hallWidth/2-0.5]){
    const col=new THREE.Mesh(new THREE.BoxGeometry(0.3,4.8,0.3),hallMat);
    col.position.set(cx,2.4,cz);group.add(col);
   }
   const backWall=new THREE.Mesh(new THREE.BoxGeometry(0.18,3.4,hzSpan*4+3),hallMat);
-  backWall.position.set(hx-7.3,1.9,hz0+hzSpan*1.5);group.add(backWall);
+  backWall.position.set(hx-hallWidth/2+0.2,1.9,hz0+hzSpan*1.5);group.add(backWall);
   const plinths=[];
   kit.forEach((item,i)=>{
    let meshCount=null;
    const row=Math.floor(i/4);
    const pz=hz0+ (i%4)*hzSpan;
-   const px=hx+(row-1)*5.2;
+   const px=hx+(row-(columns-1)/2)*5.2;
    const plinth=new THREE.Mesh(new THREE.BoxGeometry(2.9,0.62,1.8),plinthMat);
    plinth.position.set(px,0.42,pz);group.add(plinth);
    const spinner=new THREE.Group();
@@ -210,19 +227,25 @@
     inner.add(built);
     const scales={front_fascia:0.92,door_assembly:0.92,cockpit_deck:1.15,passenger_seat:1.35,
       wheel_tyre:1.35,engine_om470:1.05,headlamp_module:1.7,cooling_system:1.5,
-      interior_lighting:0.45,passenger_screens:0.45,tourismo_chassis_study:0.17,tourismo_split_screen_study:0.85};
+      transmission_study:1.2,harness_study:1.0,rear_body:0.70,lower_luggage:0.65,wiper_system:1.0,side_lights:0.70,cabin_finish:0.7,interior_lighting:0.45,passenger_screens:0.45,tourismo_chassis_study:0.17,tourismo_split_screen_study:0.85};
     const sc=scales[item.id]||1.0;
     inner.scale.set(sc,sc,sc);
     // Lay long parts along z so they fit the 1.8 m plinth depth.
     if(item.id==='front_fascia'||item.id==='tourismo_split_screen_study'||item.id==='engine_om470'||item.id==='interior_lighting'||item.id==='passenger_screens')inner.rotation.y=Math.PI/2;
     spinner.add(inner);
+    // All parts with negative local extents must rest above the plinth top.
+    if(item.id!=='interior_lighting'){
+      spinner.position.y=0;spinner.updateMatrixWorld(true);
+      const base=new THREE.Box3().setFromObject(inner).min.y;
+      spinner.position.y=0.75-base;
+    }
     meshCount=0;
     built.traverse(o=>{if(o&&o.isMesh)meshCount++;});
    }catch(e){/* showroom is decorative; never break the yard */}
    group.add(spinner);
    // Reference-photo panel on the back wall facing the plinth.
    const panel=new THREE.Mesh(new THREE.PlaneGeometry(2.6,1.72),photoMat);
-   panel.position.set(hx-7.18,2.1,pz);
+   panel.position.set(hx-hallWidth/2+0.32,2.1,pz);
    panel.rotation.y=Math.PI/2;
    group.add(panel);
    if(typeof document!=='undefined'&&root.THREE){
@@ -271,11 +294,13 @@
    if(!pack)return;
    const px=-12+i*pzSpan;
    const pad=new THREE.Mesh(new THREE.BoxGeometry(14.4,0.18,5.2),padMat);
-   pad.position.set(px,0.02,bz);group.add(pad);
+   pad.position.set(px,0.02,bz);if(casing==='mercedes_tourismo')pad.userData.type='coachExperiencePad';group.add(pad);
+   let experience=null,coachGroup=null;
    try{
     const mats=partsCatalogue.makeMaterials(THREE,{clearcoat:casing==='mercedes_tourismo'});
     const dims={mercedes_tourismo:{L:13.115,W:2.55,H:3.68},scania_touring:{L:13.7,W:2.55,H:3.8},man_lions_coach:{L:13.901,W:2.55,H:3.87}};
-    const coach=partsCatalogue.buildBrandDisplayCoach(THREE,mats,casing,dims[casing]);
+    const coach=casing==='mercedes_tourismo'&&partsCatalogue.buildCoachExperience?partsCatalogue.buildCoachExperience(THREE):partsCatalogue.buildBrandDisplayCoach(THREE,mats,casing,dims[casing]);
+    experience=coach.set?coach:null;coachGroup=coach.group;
     coach.group.position.set(px,0.11,bz);
     group.add(coach.group);
    }catch(e){/* decorative; never break the yard */}
@@ -301,7 +326,7 @@
     tag.material.toneMapped=false;
     tag.position.set(px,3.05,bz+3.1);tag.scale.set(6.2,0.97,1);group.add(tag);
    }
-   pads.push({id:casing,label:pack.label,image:imgs[casing],position:[px,1.4,bz],panel});
+   pads.push({id:casing,label:pack.label,image:imgs[casing],position:[px,1.4,bz],panel,experience,coachGroup});
   });
   // Inspection pit + real tools (between the MAN pad and the hall path).
   const pitX=12,pitZ=27;

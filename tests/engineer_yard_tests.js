@@ -84,7 +84,7 @@ for(const script of workshopHtml.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/scri
 
 // Showroom hall: 12 study/part plinths (4x3 grid) + reference-photo panels.
 assert.ok(yard.showroom,'showroom hall built');
-assert.equal(yard.showroom.plinths.length,12);
+assert.equal(yard.showroom.plinths.length,19);
 const screenPlinth=yard.showroom.plinths.find(p=>p.id==='tourismo_split_screen_study');
 assert.ok(screenPlinth && screenPlinth.meshCount>0 && /not verified OEM/.test(screenPlinth.caption));
 const screenBounds=new THREE.Box3().setFromObject(screenPlinth.spinner);
@@ -113,10 +113,10 @@ for(const pad of yard.brandShowcase.pads){
  assert.ok(pad.id&&pad.label&&pad.image,'brand pad fields');
  assert.ok(fs.existsSync(path.join(__dirname,'..','assets','reference_blueprints','parts',pad.id,pad.image)),'brand photo on disk: '+pad.id+'/'+pad.image);
 }
-console.log('PASS: training work order intact, 22-step production plan, strict gates, 10 facilities + 12-plinth parts showroom with photo panels, finite geometry, four bounded lamps, prop budget.');
+console.log('PASS: training work order intact, 22-step production plan, strict gates, 10 facilities + 19-plinth parts showroom with photo panels, finite geometry, four bounded lamps, prop budget.');
 
 // Every direct Production-list entry maps to an existing step and visual target.
-assert.equal(E.productionParts.length,19);
+assert.equal(E.productionParts.length,24);
 assert.equal(new Set(E.productionParts.map(p=>p.id)).size,E.productionParts.length);
 let lastStep=-1;
 for(const part of E.productionParts){
@@ -128,4 +128,4 @@ for(const part of E.productionParts){
  if(part.control)assert.ok(workshopHtml.includes('id="'+part.control+'"'));
 }
 assert.match(workshopHtml,/id="productionParts"/);
-console.log('PASS: 19 vehicle parts indexed directly in Production with existing visual targets and explicit bench proxies');
+console.log('PASS: 24 vehicle parts indexed directly in Production with existing visual targets and explicit study limits');

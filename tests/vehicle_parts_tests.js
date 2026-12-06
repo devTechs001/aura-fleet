@@ -202,9 +202,9 @@ assertFinite(P.buildEngineOM470(THREE,mats),'engine');
 assertFinite(P.buildRadiatorPack(THREE,mats),'cooling pack');
 assertFinite(P.buildHeadlampModule(THREE,mats),'headlamp module');
 
-// Showroom kit: 12 parts, each with a real reference photo that exists on disk.
+// Showroom kit: 19 parts, each with a real reference photo that exists on disk.
 const kit=P.showroomKit(THREE);
-assert.equal(kit.length,12);
+assert.equal(kit.length,19);
 const imgDir=path.join(__dirname,'..','assets','reference_blueprints','parts','mercedes_tourismo');
 for(const item of kit){
  assert.ok(item.id&&item.label&&item.caption,'kit item fields');
@@ -575,5 +575,5 @@ for(const [name,builder] of [['scania',P.buildScaniaNose],['man',P.buildManNose]
  });
  assert.ok(beams===1,name+' divided-screen beam present');
 }
-console.log('PASS: vehicle parts catalogue — shaped nose/rear/roof/wheel/door/cockpit/seat/engine builds, finite bounded geometry, star badge + glazing, animation pivots, spec tyre size, 8-item showroom kit with real photos on disk, brand packs (distinct noses, cockpits, engines, rears, side markers, roof horns, black Scania dome, MAN L 13.901 m, divided screens), researched exhaust notes.');
-console.log('PASS: vehicle parts catalogue — shaped nose/rear/roof/wheel/door/cockpit/seat/engine builds, finite bounded geometry, star badge + glazing, animation pivots, spec tyre size, 8-item showroom kit with real photos on disk, brand packs (distinct noses, cockpits, engines, rears, side markers, roof horns, black Scania dome, MAN L 13.901 m), researched exhaust notes.');
+console.log('PASS: vehicle parts catalogue — shaped nose/rear/roof/wheel/door/cockpit/seat/engine builds, finite bounded geometry, star badge + glazing, animation pivots, spec tyre size, 19-item showroom kit with real photos on disk, brand packs (distinct noses, cockpits, engines, rears, side markers, roof horns, black Scania dome, MAN L 13.901 m, divided screens), researched exhaust notes.');
+console.log('PASS: vehicle parts catalogue — shaped nose/rear/roof/wheel/door/cockpit/seat/engine builds, finite bounded geometry, star badge + glazing, animation pivots, spec tyre size, 19-item showroom kit with real photos on disk, brand packs (distinct noses, cockpits, engines, rears, side markers, roof horns, black Scania dome, MAN L 13.901 m), researched exhaust notes.');

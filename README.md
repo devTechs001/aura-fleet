@@ -723,3 +723,19 @@ driving topology are unchanged. **281 Python tests, 42 JavaScript test files,
 ### Supplied-sample refinement (pass 02)
 
 The existing Production models now incorporate sample-informed chassis systems, overhead racks/service lighting, cockpit controls, entry steps, hinged monitors and cooling details. See [evidence, scope and limits](docs/research/garage_sample_refinement_02.md). These remain procedural visual studies; gearbox and harness bench proxies are not completed assemblies.
+
+### Coach parts and finishes (pass 03)
+
+Production now has **24 inspection entries / 19 showroom studies**. This pass adds lower luggage hatches, a rear assembly, wipers, side markers and cabin trim; upgrades commercial wheels, engine details, flooring, screen cards and driver controls; and replaces gearbox/harness bench-only targets with detached external/routing studies. Luggage and wipers have reversible display-pose controls. See [evidence, validation and remaining limits](docs/research/coach_parts_completion_03.md). These are original visual studies, not OEM parts, certified systems or a complete fitted coach.
+
+### Interactive coach experience
+
+Choose **Explore coach** in the workshop for a furnished 55-seat cabin, driver and aisle views, smooth doors/luggage hatches, moving wipers, headlights, cabin lights, hazards, folding screens, steering and optional engine-idle sound. [Controls and implementation](docs/COACH_EXPERIENCE.md). Exploration leaves production and saved lots unchanged.
+
+The coach also includes a **manufacture → bench inspect → assemble** finishing workbench with seven replaceable kits, split tinted windscreen/inward wipers, richer touch steering and dashboard, styled rear lamps, illuminated entry/partition and detailed engine/exhaust/underfloor systems. [Finishing pass 06](docs/research/coach_manufactured_finishing_06.md).
+
+The [continuous-styling pass 07](docs/research/coach_continuous_styling_07.md) adds a unified curved fascia with modern lamps/raised badge, protected solid-bottom middle entry, dark glazing, three-position animated curtains, wheel-arch lights and a local Smart boarding demo. The finishing bench now has nine kits.
+
+The [Obsidian exterior-fit pass 08](docs/research/coach_exterior_fit_08.md) adds shared dense curved windscreen/side-window/roof joins, a raised cowl, enclosed cockpit and stair undersides, six wheel wells, installed reflective mirrors and grounded wheel-brake/retaining hardware. Heavy exhaust now exits at the side; lamp sockets are closed, wipers fold onto the lower divider, and animated roof lighting complements the graphite/champagne AURA OBSIDIAN finish. Twelve manufacture-first kits, 55 passenger places, eight tyres and the single middle entry are retained.
+
+The [reference-led driver-lounge pass 09](docs/research/coach_driver_lounge_09.md) rebuilds the cockpit around a curved dark dashboard with hooded instruments and an integrated right media/control panel. Driver-deck glass is removed; inlaid flooring and cognac upholstery replace the pale treatment. It adds clickable technology keys and a separate pneumatic door lever, varied animated passenger programmes/eight speakers, fold/aim/heater logic for roof-hung mirrors, gold nut covers and a wrapped rear lower edge. Fourteen actual manufacture-first kits; existing 55 seats, eight tyres, middle entry and Production/saved-state protections retained.

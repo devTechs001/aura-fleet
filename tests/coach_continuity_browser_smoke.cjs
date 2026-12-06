@@ -1,0 +1,30 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const {chromium}=require(process.env.AURA_PLAYWRIGHT_MODULE||'playwright');
+(async()=>{const browser=await chromium.launch({headless:true,executablePath:process.env.AURA_CHROMIUM_EXECUTABLE||undefined,args:['--no-sandbox','--disable-dev-shm-usage','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+try{
+ const page=await browser.newPage({viewport:{width:1280,height:900}}),errors=[];page.on('pageerror',e=>errors.push(String(e)));
+ await page.goto((process.env.AURA_ENV_URL||'http://127.0.0.1:8080')+'/workshop?panel=production',{waitUntil:'domcontentloaded'});await page.waitForFunction(()=>window._engineerYard?.experience,null,{timeout:90000});
+ if(process.env.AURA_SOFTWARE_REVIEW)await page.evaluate(()=>_engineerYard.renderer.setPixelRatio(0.75));
+ const before=await page.evaluate(()=>({garage:_engineerYard.garage.count(),prod:_engineerYard.prod.count(),lots:localStorage.getItem(AuraBulkLots.KEY)}));
+ await page.locator('#exploreCoach').click();
+ const snap=async name=>{if(!process.env.AURA_SCREENSHOT_DIR)return;const frame=await page.evaluate(()=>_engineerYard.renderer.info.render.frame);await page.waitForFunction(frame=>_engineerYard.renderer.info.render.frame>=frame+4,frame,{timeout:90000});fs.mkdirSync(process.env.AURA_SCREENSHOT_DIR,{recursive:true});await page.screenshot({path:path.join(process.env.AURA_SCREENSHOT_DIR,name+'.png'),timeout:180000});};
+ await page.locator('[data-coach-control="headlights"]').check();await page.locator('[data-coach-view="fascia"]').click();await snap('fascia');
+ await page.locator('[data-coach-view="roof"]').click();await snap('roof');
+ await page.locator('#coachCurtains').selectOption('wrapped');await page.waitForFunction(()=>_engineerYard.experience.fabrication.records.get('curtains').live.drapes.userData.coverage<0.12,null,{timeout:45000});
+ await page.locator('[data-coach-view="saloon"]').click();await snap('curtains-wrapped');
+ await page.locator('#coachCurtains').selectOption('closed');await page.waitForFunction(()=>_engineerYard.experience.fabrication.records.get('curtains').live.drapes.userData.coverage>0.99,null,{timeout:45000});await snap('curtains-closed');
+ await page.locator('#coachCurtains').selectOption('half');
+ await page.locator('[data-coach-control="wheelLights"]').uncheck();assert.equal(await page.evaluate(()=>_engineerYard.experience.getState().wheelLights),false);await page.locator('[data-coach-control="wheelLights"]').check();
+ await page.locator('#coachSmartBoarding').click();assert.equal(await page.locator('#coachSmartBoarding').getAttribute('aria-pressed'),'true');assert.equal(await page.locator('[data-coach-control="doors"]').isChecked(),true);assert.equal(await page.locator('#coachRideMode').inputValue(),'kneel');
+ await page.waitForFunction(()=>_engineerYard.experience.ride.pose.roll>0.05&&_engineerYard.experience.door.rotation.y>1,null,{timeout:60000});
+ await page.locator('[data-coach-view="middle"]').click();await snap('protected-entry');
+ await page.locator('[data-coach-view="cab"]').click();await snap('cab-divider');
+ await page.locator('#coachSmartBoarding').click();assert.equal(await page.locator('#coachRideMode').inputValue(),'normal');
+ await page.locator('[data-coach-view="rear"]').click();await snap('rear');
+ await page.locator('#coachPartsWorkshop summary').click();
+ for(const id of ['entry_guard','curtains']){await page.locator('#coachPartSelect').selectOption(id);assert.equal(await page.locator('#coachAssemble').isDisabled(),true);await page.locator('#coachManufacture').click();assert.equal(await page.locator('#coachAssemble').isDisabled(),false);await page.locator('#coachAssemble').click();assert.equal(await page.evaluate(id=>_engineerYard.experience.fabrication.records.get(id).revision,id),2);}
+ await page.setViewportSize({width:390,height:844});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await page.locator('#closeCoachExperience').click();
+ const after=await page.evaluate(()=>({garage:_engineerYard.garage.count(),prod:_engineerYard.prod.count(),lots:localStorage.getItem(AuraBulkLots.KEY)}));assert.deepEqual(after,before);assert.deepEqual(errors,[]);
+ console.log('PASS: new front/roof/rear/cab/entry views, wrapped/half/closed animated curtains, arch-light toggle, smart boarding/kneel/door/status synchronization, two new manufacture-first kits, mobile and unchanged production/lots');
+}finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1;});
