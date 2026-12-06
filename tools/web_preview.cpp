@@ -1611,6 +1611,12 @@ void handle(int fd, const std::string& req) {
         payload = readFileOr("tools/thika_side.js", ""); type = "application/javascript";
     } else if (route == "/thika-side.json") {
         payload = readFileOr("data/generated/nairobi-thika-side.json", "{}"); type = "application/json";
+    } else if (route == "/thika-mwiki.js") {
+        payload = readFileOr("tools/thika_mwiki.js", ""); type = "application/javascript";
+    } else if (route == "/thika-mwiki.json") {
+        payload = readFileOr("data/sources/thika_mwiki_expansion.json", "{}"); type = "application/json";
+    } else if (route == "/mwiki-research") {
+        payload = readFileOr("docs/research/kasarani_mwiki_construction.md", "Research unavailable"); type = "text/plain; charset=utf-8";
     } else if (route == "/thika-junctions.js") {
         payload = readFileOr("tools/thika_junctions.js", ""); type = "application/javascript";
     } else if (route == "/thika-junctions.json") {

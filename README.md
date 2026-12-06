@@ -656,3 +656,29 @@ Source geometry, approved Sameer, pilot, fictional concepts and driving data rem
 
 Validation: **281 Python tests, 41 JavaScript test files, 2/2 CTest and Chromium
 batches 18/17/16 PASS**. [Evidence, partial-reconstruction scope and construction ledger](docs/research/roysambu_allsops_levels.md).
+
+### Kasarani–Mwiki road & bulk scenery — batch 19
+
+**Beyond the interchange** adds **4.635 km / 134 retained source segments** from
+Roysambu's mapped exit toward Mwiki, **13 acquired building plans**, and **473
+FICTIONAL infill buildings** in a separately switchable layer. Source IDs, node
+order, coordinates and footprints are retained; heights/facades and road widths
+are estimates. This is not a census of all neighborhood buildings.
+
+The existing upper-deck study gains **31 generic estimated concrete pier
+assemblies**; five conflicting candidates are withheld. Pier visibility follows
+the upper-deck switch. **1,384 estimated streetscape pieces** provide dry drains,
+path/cycle-track study strips, trees and dusk/night luminaire fixtures, excluding
+known conflicting envelopes. No guessed road bumps are placed.
+
+Use `/?focus=mwiki-source-block`, `/?focus=mwiki-overview`, or
+`/?focus=thika-piers` in the corridor preview. `/?focus=allsops-photo-walkover`
+opens a new photo-informed arched-steel/lattice-tower model in an **UNPLACED bay**,
+not on the actual interchange. Its full walkway/stair plan and Roysambu market's
+current boundary remain unresolved. No demolished historic kiosks are recreated
+as current market evidence; the market review target explains the omission.
+
+Approved Sameer, weather, the earlier **833 enhanced / 120 withheld** pilot and
+driving topology are unchanged. **281 Python tests, 42 JavaScript test files,
+2/2 CTest, UI typecheck/build and Chromium batches 19/18 PASS.**
+[Research, estimates, omissions and validation](docs/research/kasarani_mwiki_construction.md).
