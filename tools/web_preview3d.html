@@ -249,10 +249,12 @@
     display:none; justify-content:space-between; align-items:center;
     font:600 10.5px ui-monospace, monospace; color:#9ed6ff;
   }
+#coachAccess button,#coachAccess select,#coachAccess input[type=number]{background:#1d3448;border:1px solid #607b93;color:#edf6ff;border-radius:5px;padding:5px 7px;font:inherit;margin:2px}#coachAccess button:hover{background:#35546b}#coachAccess :focus-visible{outline:2px solid #edc77e;outline-offset:2px}#coachAccess input[type=range]{accent-color:#edc77e;vertical-align:middle;width:130px}#coachAccess select{max-width:100%}#coachAccess input[type=file]{max-width:220px}#coachAccess summary{cursor:pointer;padding:4px}#coachAccess #interiorHelp,#coachClickStatus{color:#bdcedc;font-size:11px;max-width:620px}#coachAccess details{max-height:42vh;overflow:auto}#coachAccess button{min-height:28px}@media(max-width:650px){#coachAccess{box-sizing:border-box;width:calc(100vw - 24px)}#coachAccess #interiorHelp{display:none}}
 </style>
 </head>
 <body>
 <div id="gl"></div>
+<div id="vehicleControlStatus" role="status" aria-live="polite" hidden style="position:fixed;bottom:20px;left:20px;z-index:100;max-width:440px;padding:12px 16px;background:#152a30ed;color:#efcf8f;border:1px solid #927b52;border-radius:8px"></div>
 <div id="sceneLoad" role="status" aria-live="polite" style="position:fixed;top:65px;left:50%;transform:translateX(-50%);z-index:110;background:#102027f5;color:#e0f2ef;padding:14px 20px;border:1px solid #547b82;border-radius:8px;max-width:80vw;text-align:center">
   <span id="sceneLoadText">Loading city roads and buildings…</span>
   <button id="sceneRetry" type="button" hidden onclick="location.reload()">Reload city scene</button>
@@ -280,8 +282,8 @@
     <svg class="ico lg" style="width:26px;height:26px;color:#4ea1ff" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M3 11h18M7 17v2M17 17v2"/><circle cx="7.5" cy="14" r="1"/><circle cx="16.5" cy="14" r="1"/></svg>
     AuraFleet <span style="color:#4ea1ff">3D</span>
   </h1>
-  <p>24-Vehicle Modular Fleet · 12 Buses &amp; Double-Deckers · Euro Trucks · Cars · Real Acoustics &amp; Passengers</p>
-  <p id="sceneIntro" style="color:#edc387">Synthetic training scene — not a surveyed Kenyan road network.
+  <p>Current garage assembly · AURA Obsidian · 55 passenger seats · Shared coach sound system</p>
+  <p id="sceneIntro" style="color:#edc387">Nairobi source-city scene · Current garage fleet.
     <a href="/workshop" style="color:#ffcd80;font-weight:700" onpointerdown="event.stopPropagation()" onclick="event.stopPropagation()">Open 3D engineer’s garage ↗</a><br>
     <a href="/cities" style="color:#80dfc6" onpointerdown="event.stopPropagation()" onclick="event.stopPropagation()">Mombasa &amp; Kenya city construction ↗</a><br>
     <a href="/atlas" style="color:#80dfc6" onpointerdown="event.stopPropagation()" onclick="event.stopPropagation()">Explore metro cities &amp; roads in 360° ↗</a><br>
@@ -292,7 +294,7 @@
   <div class="keys">
     <kbd>Enter</kbd> Engine Start / Stop &nbsp; <kbd>W</kbd>/<kbd>S</kbd> Progressive Drive &amp; Brake &nbsp; <kbd>A</kbd>/<kbd>D</kbd> Steer<br>
     <kbd>C</kbd> Cockpit / Chase / 360° View &nbsp; <kbd>O</kbd> Cabin &amp; Saloon Lights &nbsp; <kbd>L</kbd> Headlamps<br>
-    <kbd>Q</kbd>/<kbd>E</kbd> Coach Plug &amp; Transit Doors &nbsp; <kbd>N</kbd> Air Horn · <kbd>U</kbd> Fanfare &nbsp; <kbd>G</kbd> Manual / AI<br>
+    <kbd>Q</kbd>/<kbd>E</kbd> Coach Plug &amp; Transit Doors &nbsp; <kbd>N</kbd> Coach Horn · <kbd>U</kbd> Horn &nbsp; <kbd>G</kbd> Manual / AI<br>
     <kbd>Tab</kbd> Command Menu &nbsp; <kbd>X</kbd> X-Ray Cutaway &nbsp; <kbd>Y</kbd> Explode Parts &nbsp; <b>RMB Drag</b> 360° Orbit
   </div>
   <p style="margin-top:16px"><b style="color:#5eb2ff">Click anywhere to initialize WebAudio synthesis &amp; enter simulation</b></p>
@@ -318,7 +320,7 @@
     <svg class="ico" viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg> X-RAY
   </button>
   </span>
-  <span id="vehQuickBadge">Mercedes-Benz Tourismo 16 RHD</span>
+  <span id="vehQuickBadge">AURA Obsidian · left-hand drive</span>
 </div>
 
 <div id="displayMenu" hidden aria-label="Display panels">
@@ -407,15 +409,10 @@
     <!-- TAB 1: FLEET (24 VEHICLES, 12 BUSES & COACHES) -->
     <div class="tabPane on" id="tab-fleet">
       <div class="chipRow" id="catChips">
-        <button class="chip on" data-cat="all">All (24)</button>
-        <button class="chip" data-cat="all_bus">All Buses (12)</button>
-        <button class="chip" data-cat="flagship_coach">Touring &amp; DD</button>
-        <button class="chip" data-cat="isuzu_bus">Transit &amp; Shuttle</button>
-        <button class="chip" data-cat="truck">Euro Trucks (9)</button>
-        <button class="chip" data-cat="car">Cars &amp; 4x4 (3)</button>
+        <button class="chip on" data-cat="all">Current garage vehicles</button>
       </div>
       <div class="chipRow">
-        <button id="showroomToggle" class="chip good">Showroom Test-Drive: All 24 Unlocked</button>
+        <button id="showroomToggle" class="chip good">Garage fleet · current assemblies only</button>
       </div>
       <div class="vehGrid" id="vehbar"></div>
     </div>
@@ -424,15 +421,9 @@
     <div class="tabPane" id="tab-skins">
       <div class="secTitle">Exterior UV Livery &amp; Cabin Trim</div>
       <div class="vehGrid" id="livbar"></div>
-      <div class="secTitle">Selectable Multi-Voice Horn System ([N] Sound · [U] Fanfare)</div>
+      <div class="secTitle">Garage coach horn ([N] / [U])</div>
       <div class="ctrlGrid" id="hornStyleGrid">
-        <button class="actBtn on" data-horn="-1"><span>Vehicle Factory Horn</span></button>
-        <button class="actBtn" data-horn="0"><span>Roof Train Triple Air</span></button>
-        <button class="actBtn" data-horn="1"><span>Scania Twin Pneumatic</span></button>
-        <button class="actBtn" data-horn="2"><span>Mercedes Dual Disc</span></button>
-        <button class="actBtn" data-horn="3"><span>Safari Highway Trumpet</span></button>
-        <button class="actBtn" data-horn="4"><span>4-Note Coach Fanfare</span></button>
-        <button class="actBtn" data-horn="5"><span>Heavy Industrial Klaxon</span></button>
+        <button class="actBtn" data-horn="0"><span>Air 300/350</span></button><button class="actBtn" data-horn="1"><span>Disc 335/435</span></button><button class="actBtn" data-horn="2"><span>Electric trumpet 410/510</span></button><button class="actBtn" data-horn="3"><span>Low air 370</span></button>
         <button class="actBtn" id="testHornBtn"><span>Test Active Horn</span><kbd>N</kbd></button>
       </div>
       <div class="secTitle">Active Machine &amp; Acoustic Specification</div>
@@ -445,8 +436,8 @@
       <div class="ctrlGrid">
         <button class="actBtn on" data-act="engine_toggle" id="btnEngineIgn"><span id="engIgnTxt">Engine Start / Stop</span><kbd>Enter</kbd></button>
         <button class="actBtn" id="btnCabinLight"><span>Cabin Lights: <b id="cabinLightState">AUTO</b></span><kbd>O</kbd></button>
-        <button class="actBtn" data-act="door_r"><span>Passenger Door (Right)</span><kbd>E</kbd></button>
-        <button class="actBtn" data-act="door_l"><span>Driver / Rear Door</span><kbd>Q</kbd></button>
+        <button class="actBtn" data-act="door_r"><span>Right / middle passenger entry</span><kbd>E</kbd></button>
+        <button class="actBtn" data-act="door_l"><span>Left / driver access</span><kbd>Q</kbd></button>
         <button class="actBtn" data-act="hood"><span>Engine Bay / Tilt Cab</span><kbd>H</kbd></button>
         <button class="actBtn" data-act="hold"><span>Luggage Holds</span><kbd>J</kbd></button>
         <button class="actBtn" id="btnXray"><span>X-Ray Cutaway</span><kbd>X</kbd></button>
@@ -567,8 +558,8 @@
         <kbd>Enter</kbd> Engine Start/Stop · <kbd>W</kbd>/<kbd>S</kbd> Throttle &amp; Progressive Brake<br>
         <kbd>A</kbd>/<kbd>D</kbd> Speed-Sensitive Steer · <kbd>Space</kbd> Park Brake · <kbd>G</kbd> Manual/AI<br>
         <kbd>C</kbd> Cockpit / Chase / 360° / Saloon · <kbd>O</kbd> Cabin Lights · <kbd>L</kbd> Headlamps<br>
-        <kbd>Q</kbd>/<kbd>E</kbd> Doors (Stop at Terminal + <kbd>E</kbd> to Board Passengers!)<br>
-        <kbd>N</kbd> Horn · <kbd>U</kbd> Coach Fanfare · <kbd>[</kbd>/<kbd>]</kbd> Manual Gear · <kbd>R</kbd> Retarder
+        <kbd>Q</kbd>/<kbd>E</kbd> Doors (Nairobi coach: <kbd>Q</kbd> driver access · <kbd>E</kbd> middle entry; stop + N + park for driver door)<br>
+        <kbd>N</kbd> Horn · <kbd>U</kbd> Coach Horn · <kbd>[</kbd>/<kbd>]</kbd> Manual Gear · <kbd>R</kbd> Retarder
       </div>
     </div>
   </div>
@@ -576,6 +567,18 @@
 
 <div id="bpModal"><img id="bpModalImg" alt="Blueprint"><div class="cap" id="bpModalCap"></div></div>
 
+<section id="coachAccess" aria-label="Coach mouse, cabin and sound controls" style="position:fixed;left:12px;bottom:12px;z-index:85;max-width:min(660px,calc(100vw - 24px));padding:8px;background:#10232ff0;border:1px solid #68869b;border-radius:9px;color:#e4eff5;font:12px sans-serif">
+ <button id="walkCabin">Walk cabin [F8]</button> <button data-interior-jump="driver">Driver [2]</button><button data-interior-jump="front">Front</button><button data-interior-jump="middle">Middle</button><button data-interior-jump="rear">Rear lounge</button>
+ <label>Horn <select id="coachHornType" aria-label="Horn type"></select></label><button id="coachHornTest">Horn [N]</button>
+ <details><summary>Mouse driving / sound</summary>
+ <label>Steering <input id="driveSteering" aria-label="Mouse steering" type="range" min="-100" max="100" value="0"></label><button id="driveCentre">Centre</button>
+ <button data-drive-gear="R">R</button><button data-drive-gear="N">N</button><button data-drive-gear="D">D</button><button data-act="handbrake">Park [Space]</button>
+ <button id="mouseThrottle">Hold throttle</button><button id="mouseBrake">Hold brake</button>
+ <label>Volume <input id="driveVolume" type="range" min="0" max="100" value="100"></label><label><input id="driveMute" type="checkbox">Mute</label><button id="enableCoachAudio">Enable audio</button>
+ <label>Local steady engine recording <input id="driveEngineFile" type="file" accept="audio/*"></label><label>Recorded RPM <input id="driveEngineRpm" type="number" min="400" max="2200" value="600"></label><button id="driveEngineReset">Use synthesised engine</button><span id="driveEngineStatus">Six-cylinder synthesis · not an OEM recording</span>
+ </details><div id="interiorHelp">Click physical keys/levers. Drag to look inside · F8: walk when parked · WASD: drive, or walk in cabin · Home/End/PgUp/PgDn: look · N: horn · U: horn type</div>
+ <div id="coachPedalStatus" role="status">Demand / applied pedals</div><div id="coachClickStatus" role="status" aria-live="polite"></div>
+</section>
 <script src="/three.js"></script>
 <script src="/source-building-mesh.js"></script>
 <script src="/solar-lighting.js"></script>
@@ -587,6 +590,8 @@
 <script src="/city-lighting.js"></script>
 <script src="/tree-mesh.js"></script>
 <script src="/vehicle-parts.js"></script>
+<script src="/coach-systems.js"></script>
+<script src="/coach-drive.js"></script>
 <script src="/ui-bundle.js"></script>
 <script>window.THREE || document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"><\\/script>');</script>
 <div id="err" style="position:fixed;top:60px;left:50%;transform:translateX(-50%);
@@ -614,464 +619,34 @@ function svgIcon(name) {
   return `<svg class="ico" viewBox="0 0 24 24">${p}</svg>`;
 }
 
-const HORN_STYLE_IDS = [
-  'hadley_train_triple',
-  'scania_twin_pneumatic',
-  'mercedes_dual_disc',
-  'isuzu_safari_air',
-  'marco_melodic_fanfare',
-  'industrial_klaxon'
-];
-const HORN_STYLE_LABELS = {
-  hadley_train_triple: 'Hadley Roof Triple Air Chime',
-  scania_twin_pneumatic: 'Scania Heavy Twin Pneumatic',
-  mercedes_dual_disc: 'Mercedes-Bosch Dual Disc',
-  isuzu_safari_air: 'Isuzu Safari Highway Trumpet',
-  marco_melodic_fanfare: '4-Note Pneumatic Coach Fanfare',
-  industrial_klaxon: 'Heavy Industrial Electro-Klaxon'
-};
+const HORN_STYLE_IDS = AuraCoachSystems.horns.map(h=>h.id);
+const HORN_STYLE_LABELS = Object.fromEntries(AuraCoachSystems.horns.map(h=>[h.id,h.label]));
 
-// ============ RESEARCHED MULTI-VOICE ENGINE, BRAKE & HORN SYNTHESIZER ======
+// The same sound graph as the garage. No legacy truck/worklet voices.
 const AudioSys = (() => {
-  let ctx = null, master = null, engineWorklet = null;
-  let engOsc = [], engGain = [], manifoldBand = null, exhaustLow = null;
-  let subOsc = null, subGain = null, v8Osc = null, v8Gain = null;
-  let turboOsc = null, turboGain = null;
-  let retarderOsc = null, retarderGain = null;
-  let starterOsc = null, starterGain = null;
-  let noiseBuf = null;
-  let intakeFilt = null, intakeGain = null;
-  let roadSrc = null, roadFilt = null, roadGain = null;
-  let windSrc = null, windFilt = null, windGain = null;
-  let skidSrc = null, skidFilt = null, skidGain = null;
-  let ambSrcs = [], ambFilts = [], ambGains = [];
-  let squealOscs = [], squealFilt = null, squealGain = null;
-  let revBeepT = 0, prevLoad = 0, spool = 0, prevBrakeIn = 0;
-
-  function makeNoise() {
-    const len = ctx.sampleRate * 2;
-    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
-    const d = buf.getChannelData(0);
-    let last = 0;
-    for (let i = 0; i < len; i++) {
-      const w = Math.random() * 2 - 1;
-      last = (last + 0.025 * w) / 1.025;
-      d[i] = last * 3.2;
-    }
-    return buf;
+  const sound=AuraCoachSystems.create();
+  let hornUntil=0,style='air',volume=1,muted=false,hornActivations=0,snapshotForAudio=null;
+  function init(){return sound.unlock();}
+  function horn(id){if(HORN_STYLE_IDS.includes(id))style=id;init();hornUntil=performance.now()+650;hornActivations++;if(snapshotForAudio)apply(snapshotForAudio.audio,snapshotForAudio,0);}
+  function apply(audio,snapshot,dt){
+    snapshotForAudio=snapshot;
+    if(typeof vehParts!=='undefined'&&vehParts?.cityCoach){vehParts.cityCoach.experience.set('volume',volume);vehParts.cityCoach.experience.set('mute',muted);}
+    const input=AuraCoachSystems.fromDrivingSnapshot(snapshot,{inside:['cockpit','dash','cabin'].includes(camMode),rearProximity:camMode==='cabin'?Math.max(0,-interiorNav.pose.x/6):0});
+    input.horn=performance.now()<hornUntil;input.hornStyle=style;input.volume=volume;input.mute=muted;
+    sound.update(input,{active:!document.hidden,externalEvents:true});
   }
-  function noiseSource() {
-    const s = ctx.createBufferSource();
-    s.buffer = noiseBuf; s.loop = true; s.start();
-    return s;
-  }
-  function init() {
-    try {
-      if (ctx) {
-        if (ctx.state === 'suspended') ctx.resume().catch(() => {});
-        return;
-      }
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC) return;
-      try { ctx = new AC({ sampleRate: 48000 }); } catch (_) { ctx = new AC(); }
-    } catch (e) {
-      ctx = null;
-      return;
-    }
-    master = ctx.createGain(); master.gain.value = 0.70;
-    master.connect(ctx.destination);
-    noiseBuf = makeNoise();
-
-    manifoldBand = ctx.createBiquadFilter();
-    manifoldBand.type = 'peaking';
-    manifoldBand.frequency.value = 165;
-    manifoldBand.Q.value = 1.45;
-    manifoldBand.gain.value = 6.8;
-
-    exhaustLow = ctx.createBiquadFilter();
-    exhaustLow.type = 'lowpass';
-    exhaustLow.frequency.value = 520;
-    exhaustLow.Q.value = 0.75;
-    manifoldBand.connect(exhaustLow);
-    exhaustLow.connect(master);
-
-    const waveTypes = ['sawtooth', 'triangle', 'sine', 'sawtooth'];
-    for (let k = 0; k < 4; k++) {
-      const o = ctx.createOscillator(); o.type = waveTypes[k];
-      const g = ctx.createGain(); g.gain.value = 0;
-      o.connect(g); g.connect(manifoldBand); o.start();
-      engOsc.push(o); engGain.push(g);
-    }
-    subOsc = ctx.createOscillator(); subOsc.type = 'sine';
-    subGain = ctx.createGain(); subGain.gain.value = 0;
-    subOsc.connect(subGain); subGain.connect(master); subOsc.start();
-
-    v8Osc = ctx.createOscillator(); v8Osc.type = 'triangle';
-    v8Gain = ctx.createGain(); v8Gain.gain.value = 0;
-    v8Osc.connect(v8Gain); v8Gain.connect(manifoldBand); v8Osc.start();
-
-    // Voith / ZF Intarder / Exhaust Brake turbine & backpressure voice
-    retarderOsc = ctx.createOscillator(); retarderOsc.type = 'triangle';
-    retarderOsc.frequency.value = 480;
-    retarderGain = ctx.createGain(); retarderGain.gain.value = 0;
-    retarderOsc.connect(retarderGain); retarderGain.connect(master); retarderOsc.start();
-
-    // 24V / 12V Electric Starter Motor gear whine during engine cranking
-    starterOsc = ctx.createOscillator(); starterOsc.type = 'sawtooth';
-    starterOsc.frequency.value = 490;
-    starterGain = ctx.createGain(); starterGain.gain.value = 0;
-    const stFilt = ctx.createBiquadFilter(); stFilt.type = 'bandpass'; stFilt.frequency.value = 540; stFilt.Q.value = 3.2;
-    starterOsc.connect(stFilt); stFilt.connect(starterGain); starterGain.connect(master); starterOsc.start();
-
-    squealFilt = ctx.createBiquadFilter();
-    squealFilt.type = 'bandpass'; squealFilt.frequency.value = 2000;
-    squealFilt.Q.value = 9;
-    squealGain = ctx.createGain(); squealGain.value = 0; squealGain.gain.value = 0;
-    squealFilt.connect(squealGain); squealGain.connect(master);
-    for (const f0 of [1690, 2350]) {
-      const o = ctx.createOscillator(); o.type = 'sawtooth';
-      o.frequency.value = f0;
-      const g = ctx.createGain(); g.gain.value = 0.5;
-      o.connect(g); g.connect(squealFilt); o.start();
-      squealOscs.push(o);
-    }
-    turboOsc = ctx.createOscillator(); turboOsc.type = 'sine';
-    turboOsc.frequency.value = 1350;
-    turboGain = ctx.createGain(); turboGain.gain.value = 0;
-    turboOsc.connect(turboGain); turboGain.connect(master); turboOsc.start();
-
-    intakeFilt = ctx.createBiquadFilter();
-    intakeFilt.type = 'bandpass'; intakeFilt.frequency.value = 340; intakeFilt.Q.value = 1.1;
-    intakeGain = ctx.createGain(); intakeGain.gain.value = 0;
-    const isrc = noiseSource();
-    isrc.connect(intakeFilt); intakeFilt.connect(intakeGain); intakeGain.connect(master);
-
-    roadSrc = noiseSource();
-    roadFilt = ctx.createBiquadFilter(); roadFilt.type = 'lowpass';
-    roadFilt.frequency.value = 260;
-    roadGain = ctx.createGain(); roadGain.gain.value = 0;
-    roadSrc.connect(roadFilt); roadFilt.connect(roadGain); roadGain.connect(master);
-
-    windSrc = noiseSource();
-    windFilt = ctx.createBiquadFilter(); windFilt.type = 'bandpass';
-    windFilt.frequency.value = 780; windFilt.Q.value = 0.6;
-    windGain = ctx.createGain(); windGain.gain.value = 0;
-    windSrc.connect(windFilt); windFilt.connect(windGain); windGain.connect(master);
-
-    skidSrc = noiseSource();
-    skidFilt = ctx.createBiquadFilter(); skidFilt.type = 'bandpass';
-    skidFilt.frequency.value = 920; skidFilt.Q.value = 6;
-    skidGain = ctx.createGain(); skidGain.gain.value = 0;
-    skidSrc.connect(skidFilt); skidFilt.connect(skidGain); skidGain.connect(master);
-
-    // Layered environmental ambience: wind, rain, river, forest, city, market, snow
-    const ambFreqs = [520, 1100, 380, 640, 880, 1300, 720];
-    const ambQs = [0.5, 0.7, 0.6, 0.8, 0.6, 0.9, 0.7];
-    for (let ai = 0; ai < 7; ai++) {
-      const src = noiseSource();
-      const filt = ctx.createBiquadFilter();
-      filt.type = 'bandpass'; filt.frequency.value = ambFreqs[ai]; filt.Q.value = ambQs[ai];
-      const g = ctx.createGain(); g.gain.value = 0;
-      src.connect(filt); filt.connect(g); g.connect(master);
-      ambSrcs.push(src); ambFilts.push(filt); ambGains.push(g);
-    }
-    // Retain the legacy oscillator graph as a fallback if worklets are unavailable.
-    if (ctx.audioWorklet && typeof AudioWorkletNode !== 'undefined') {
-      ctx.audioWorklet.addModule('/dsp-worklet.js').then(() => {
-        engineWorklet = new AudioWorkletNode(ctx, 'aura-engine');
-        const gain = ctx.createGain(); gain.gain.value = 0.35;
-        engineWorklet.connect(gain); gain.connect(master);
-        exhaustLow.disconnect(master); subGain.disconnect(master); turboGain.disconnect(master);
-      }).catch(err => console.warn('Audio worklet unavailable; using oscillator fallback', err));
-    }
-  }
-  function burst(freq, q, dur, vol, type, delayS) {
-    if (!ctx) return;
-    const t0 = ctx.currentTime + (delayS || 0);
-    const src = ctx.createBufferSource(); src.buffer = noiseBuf;
-    src.loop = true;
-    const f = ctx.createBiquadFilter(); f.type = type || 'bandpass';
-    f.frequency.value = freq; f.Q.value = q;
-    const g = ctx.createGain();
-    g.gain.setValueAtTime(Math.max(0.0001, vol), t0);
-    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-    src.connect(f); f.connect(g); g.connect(master);
-    src.onended=()=>{src.disconnect();f.disconnect();g.disconnect();};
-    src.start(t0); src.stop(t0 + dur + 0.05);
-  }
-  function tone(freq, dur, vol, type, slide, delayS, lpHz) {
-    if (!ctx) return;
-    const t0 = ctx.currentTime + (delayS || 0);
-    const o = ctx.createOscillator(); o.type = type || 'sawtooth';
-    o.frequency.setValueAtTime(freq, t0);
-    if (slide) o.frequency.exponentialRampToValueAtTime(
-        Math.max(28, freq * slide), t0 + dur);
-    const g = ctx.createGain();
-    g.gain.setValueAtTime(0.0001, t0);
-    g.gain.linearRampToValueAtTime(vol, t0 + Math.min(0.03, dur * 0.25));
-    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-    if (lpHz) {
-      const lp = ctx.createBiquadFilter();
-      lp.type = 'lowpass'; lp.frequency.value = lpHz;
-      o.connect(lp); lp.connect(g);
-    } else {
-      o.connect(g);
-    }
-    g.connect(master);
-    o.start(t0); o.stop(t0 + dur + 0.05);
-  }
-  function activeHornStyle() {
-    const drv = state && state.drive;
-    if (drv && drv.hornIdx !== undefined && drv.hornIdx >= 0 && drv.hornIdx < HORN_STYLE_IDS.length) {
-      return HORN_STYLE_IDS[drv.hornIdx];
-    }
-    return (state && state.rig && state.rig.horn) || (state && state.class === 'car' ? 'mercedes_dual_disc' : 'hadley_train_triple');
-  }
-  function horn(forceStyle) {
-    init();
-    if (!ctx) return;
-    const style = forceStyle || activeHornStyle();
-    if (style === 'hadley_train_triple') {
-      burst(1800, 2.0, 0.09, 0.09); // pneumatic valve attack chuff
-      tone(185, 0.82, 0.14, 'sawtooth', 1.0, 0, 1150);
-      tone(233, 0.82, 0.13, 'sawtooth', 1.0, 0.01, 1200);
-      tone(277, 0.82, 0.11, 'sawtooth', 1.0, 0.015, 1300);
-    } else if (style === 'scania_twin_pneumatic') {
-      burst(1400, 1.8, 0.08, 0.08);
-      tone(156, 0.85, 0.16, 'sawtooth', 0.995, 0, 920);
-      tone(196, 0.85, 0.14, 'sawtooth', 0.995, 0.01, 980);
-      tone(78, 0.80, 0.10, 'triangle', 1.0, 0, 420);
-    } else if (style === 'mercedes_dual_disc') {
-      tone(405, 0.56, 0.13, 'sawtooth', 1.0, 0, 1850);
-      tone(506, 0.56, 0.12, 'sawtooth', 1.0, 0, 1950);
-    } else if (style === 'isuzu_safari_air') {
-      burst(2100, 2.2, 0.07, 0.08);
-      tone(311, 0.72, 0.13, 'sawtooth', 1.01, 0, 1650);
-      tone(392, 0.72, 0.12, 'sawtooth', 1.01, 0.01, 1750);
-      tone(466, 0.72, 0.10, 'triangle', 1.0, 0.02, 1850);
-    } else if (style === 'marco_melodic_fanfare') {
-      const notes = [330, 440, 554, 659];
-      notes.forEach((hz, idx) => {
-        tone(hz, idx === 3 ? 0.56 : 0.22, 0.14, 'sawtooth', 1.0, idx * 0.14, 1750);
-        tone(hz * 0.5, idx === 3 ? 0.54 : 0.20, 0.07, 'triangle', 1.0, idx * 0.14, 900);
-      });
-    } else { // industrial_klaxon
-      tone(138, 0.78, 0.17, 'sawtooth', 0.97, 0, 820);
-      tone(277, 0.78, 0.13, 'square', 0.98, 0, 1050);
-    }
-  }
-  let fireS = 28;
-  function apply(a, stFull, dt) {
-    if (!ctx) return;
-    const rig = (stFull && stFull.rig) || {};
-    const drv = (stFull && stFull.drive) || {};
-    const engState = drv.engState !== undefined ? drv.engState : 2;
-    if (engineWorklet) {
-      const p = stFull.player || {};
-      const doors = stFull.doors || {};
-      const inside = (camMode === 'cockpit' || camMode === 'cabin' || camMode === 'dash') ? 1 : 0;
-      engineWorklet.port.postMessage({ running: engState === 2, firingHz: p.firingHz || 0,
-        load: p.engineLoad || 0, throttle: (stFull.input || {}).th || 0,
-        turbo: p.turboRpm || 0, backpressure: p.backpressure || 0,
-        bump: p.bump || 0, cabin: inside * (1 - 0.72 * Math.max(doors.wl || 0, doors.wr || 0)) });
-    }
-    const engVoice = rig.engVoice || 'om470_i6';
-    const brkVoice = rig.brkVoice || 'knorr_ebs_aquatarder';
-    const cyl = rig.cyl || 6;
-    const isV8 = (rig.engConfig || '').indexOf('V8') >= 0 || cyl === 8 || engVoice.indexOf('v8') >= 0;
-    const isCar = a.cls === 'car';
-    const isRearEng = rig.engPos === 'rear';
-    const rpm = (stFull && stFull.dash && stFull.dash.rpm) || 0;
-    const muffle = (isRearEng && camMode === 'cockpit') ? 0.56 : (camMode === 'cabin' ? 0.62 : 1.0);
-
-    // 1. Starter Cranking / Engine Off / Running Combustion States
-    if (engState === 0) {
-      for (let k = 0; k < 4; k++) engGain[k].gain.setTargetAtTime(0, ctx.currentTime, 0.06);
-      v8Gain.gain.setTargetAtTime(0, ctx.currentTime, 0.06);
-      subGain.gain.setTargetAtTime(0, ctx.currentTime, 0.06);
-      turboGain.gain.setTargetAtTime(0, ctx.currentTime, 0.06);
-      intakeGain.gain.setTargetAtTime(0, ctx.currentTime, 0.06);
-      starterGain.gain.setTargetAtTime(0, ctx.currentTime, 0.04);
-    } else if (engState === 1) {
-      // Rhythmic starter motor compression cranking!
-      const pulse = 0.5 + 0.5 * Math.sin(performance.now() * 0.032);
-      starterOsc.frequency.setTargetAtTime(440 + 115 * pulse, ctx.currentTime, 0.03);
-      starterGain.gain.setTargetAtTime(0.065 * (0.55 + 0.45 * pulse), ctx.currentTime, 0.03);
-      engOsc[0].frequency.setTargetAtTime(16 + 6 * pulse, ctx.currentTime, 0.03);
-      engGain[0].gain.setTargetAtTime(0.075 * pulse, ctx.currentTime, 0.03);
-      for (let k = 1; k < 4; k++) engGain[k].gain.setTargetAtTime(0, ctx.currentTime, 0.04);
-      subOsc.frequency.setTargetAtTime(26 + 5 * pulse, ctx.currentTime, 0.03);
-      subGain.gain.setTargetAtTime(0.09 * pulse, ctx.currentTime, 0.03);
-    } else {
-      starterGain.gain.setTargetAtTime(0, ctx.currentTime, 0.04);
-      const stopScale = engState === 3 ? 0.42 : 1.0;
-      const trueFireHz = Math.max(14, (rpm / 60) * (cyl * 0.5));
-      fireS += (trueFireHz - fireS) * Math.min(1, (dt || 0.016) * 16);
-      const f = fireS;
-      const load = Math.max(0.06, a.load || 0);
-
-      // Per-engine harmonic voicing (OM470 deep, Scania V8 burble, Isuzu DI clatter, Volvo/MAN crisp I6, AMG V8 howl)
-      let w0 = 0.115, w1 = 0.095, w2 = isCar ? 0.068 : 0.044, w3 = isV8 ? 0.078 : 0.026;
-      let formBase = isCar ? 195 : 122, lpBase = isCar ? 520 : 300;
-      if (engVoice === 'isuzu_di') { w2 = 0.072; w3 = 0.055; formBase = 215; lpBase = 460; }
-      else if (engVoice === 'scania_v8') { w1 = 0.125; w3 = 0.092; formBase = 108; lpBase = 340; }
-      else if (engVoice === 'volvo_d11' || engVoice === 'man_d26') { w0 = 0.122; formBase = 134; lpBase = 330; }
-      else if (engVoice === 'cummins_isl') { w0 = 0.128; w2 = 0.058; formBase = 148; lpBase = 390; }
-      else if (engVoice === 'amg_m177_v8') { w0 = 0.130; w2 = 0.088; w3 = 0.095; formBase = 220; lpBase = 760; }
-      else if (engVoice === 'vintage_om352') { w2 = 0.082; w3 = 0.064; formBase = 175; lpBase = 510; }
-
-      const ratios = [1.0, 0.5, 2.0, 1.5];
-      const weights = [w0, w1, w2, w3];
-      for (let k = 0; k < 4; k++) {
-        engOsc[k].frequency.setTargetAtTime(f * ratios[k], ctx.currentTime, 0.035);
-        engGain[k].gain.setTargetAtTime(weights[k] * (0.36 + 0.88 * load) * muffle * stopScale, ctx.currentTime, 0.05);
-      }
-      v8Osc.frequency.setTargetAtTime(Math.max(18, f * 0.375), ctx.currentTime, 0.045);
-      v8Gain.gain.setTargetAtTime(isV8 ? 0.12 * (0.45 + 0.78 * load) * muffle * stopScale : 0.0, ctx.currentTime, 0.06);
-
-      manifoldBand.frequency.setTargetAtTime(formBase + rpm * 0.052, ctx.currentTime, 0.07);
-      exhaustLow.frequency.setTargetAtTime(lpBase + (isCar ? 2100 : 820) * load, ctx.currentTime, 0.07);
-
-      subOsc.frequency.setTargetAtTime(Math.max(22, f * 0.5), ctx.currentTime, 0.045);
-      subGain.gain.setTargetAtTime(0.115 * (0.35 + 0.68 * load) * muffle * stopScale, ctx.currentTime, 0.07);
-
-      spool += ((a.turbo || 0) - spool) * Math.min(1, (dt || 0.016) * 5.0);
-      if (prevLoad - load > 0.42 && spool > 0.30) {
-        if (engVoice === 'amg_m177_v8') {
-          // AMG V8 overrun exhaust burble pops!
-          burst(190, 1.8, 0.09, 0.14, 'lowpass', 0.02);
-          burst(165, 1.6, 0.10, 0.12, 'lowpass', 0.11);
-        } else {
-          burst(1950, 4.5, 0.22, 0.09 * spool); // wastegate / compressor flutter
-        }
-      }
-      prevLoad = load;
-      const turboBase = engVoice === 'isuzu_di' ? 1480 : 1120;
-      turboOsc.frequency.setTargetAtTime(turboBase + 2550 * spool, ctx.currentTime, 0.06);
-      turboGain.gain.setTargetAtTime(0.048 * spool * muffle * stopScale, ctx.currentTime, 0.09);
-
-      const clatBoost = (engVoice === 'isuzu_di' || engVoice === 'vintage_om352') ? 1.35 : 0.65;
-      intakeFilt.frequency.setTargetAtTime(isCar ? 540 : (engVoice === 'isuzu_di' ? 1120 : 860), ctx.currentTime, 0.09);
-      intakeGain.gain.setTargetAtTime((isCar ? 0.048 : 0.075) * ((a.intake || 0) + (a.clat || 0) * clatBoost) * muffle * stopScale, ctx.currentTime, 0.07);
-    }
-
-    // 2. Per-Vehicle Brake & Retarder Acoustic Voices
-    const spdAbs = Math.abs((stFull && stFull.player && stFull.player.u) || 0);
-    const brIn = (stFull && stFull.input && stFull.input.br) || 0;
-    const retLvl = drv.retarder || 0;
-    if (brIn > 0.18 && prevBrakeIn <= 0.18 && !isCar && spdAbs > 1.0) {
-      // Initial pneumatic treadle application hiss on heavy vehicles
-      burst(brkVoice === 'wabco_retarder' ? 1650 : 2150, 2.2, 0.16, 0.07 * brIn);
-    }
-    prevBrakeIn = brIn;
-    const retActive = (!isCar && spdAbs > 2.2) ? Math.max(retLvl, brIn * 0.72) : 0;
-    if (brkVoice === 'knorr_ebs_aquatarder' || brkVoice === 'zf_intarder' || brkVoice === 'wabco_retarder') {
-      retarderOsc.frequency.setTargetAtTime(340 + spdAbs * 22, ctx.currentTime, 0.07);
-      retarderGain.gain.setTargetAtTime(0.042 * retActive * muffle, ctx.currentTime, 0.08);
-    } else if (brkVoice === 'isuzu_exhaust_brake') {
-      retarderOsc.frequency.setTargetAtTime(118 + spdAbs * 5.5, ctx.currentTime, 0.07);
-      retarderGain.gain.setTargetAtTime(0.055 * retActive * muffle, ctx.currentTime, 0.08);
-    } else {
-      retarderGain.gain.setTargetAtTime(0, ctx.currentTime, 0.08);
-    }
-
-    // 3. Road, Wet Rain Tire Spray Hiss, Wind, Skid & Reverse Beeper
-    const rainWet = (stFull && stFull.weather && stFull.weather.wetness) || 0;
-    roadFilt.frequency.setTargetAtTime(160 + 1100 * (a.rough || 0) + 950 * rainWet, ctx.currentTime, 0.12);
-    roadGain.gain.setTargetAtTime((0.28 + 0.16 * rainWet) * (a.road || 0), ctx.currentTime, 0.1);
-    windGain.gain.setTargetAtTime(0.18 * (a.wind || 0), ctx.currentTime, 0.12);
-
-    // Layered environmental ambience driven by sim-side AmbienceState
-    const ambArr = (stFull && stFull.amb) || [];
-    for (let ai = 0; ai < ambGains.length; ai++) {
-      const lvl = ambArr[ai] || 0;
-      ambGains[ai].gain.setTargetAtTime(0.10 * lvl, ctx.currentTime, 0.15);
-    }
-    skidGain.gain.setTargetAtTime(0.28 * (a.skid || 0), ctx.currentTime, 0.05);
-
-    const sq = a.brake || 0;
-    squealGain.gain.setTargetAtTime((brkVoice === 'vintage_air_drum' ? 0.18 : 0.10) * sq, ctx.currentTime, 0.06);
-
-    if (!isCar && engState === 2 && stFull && stFull.dash && stFull.dash.gear === -1) {
-      revBeepT += (dt || 0.016);
-      if (revBeepT >= 0.68) {
-        revBeepT = 0;
-        tone(1260, 0.24, 0.055, 'sine');
-      }
-    } else {
-      revBeepT = 0.6;
-    }
-  }
-  function event(n, i) {
-    if (!ctx) return;
-    if (n === 'air_brake_release') burst(1550, 1.5, 0.52, 0.22 * i);
-    else if (n === 'jake_brake') { burst(210, 1.3, 0.72, 0.26 * i); tone(76, 0.62, 0.11 * i, 'sawtooth', 0.65, 0, 380); }
-    else if (n === 'gear_shift') { burst(620, 2.2, 0.08, 0.12 * i); tone(145, 0.07, 0.08 * i, 'triangle', 0.7); }
-    else if (n === 'turbo_flutter') {
-      // Blow-off flutter: amplitude-modulated air pulse (synthesized).
-      for (let k = 0; k < 7; k++) burst(1750 - k * 90, 1.6, 0.045, 0.10 * i * (1 - k * 0.09), 'bandpass', k * 0.038);
-    }
-    else if (n === 'handbrake_ratchet') {
-      // Spring-brake ratchet: three quick pawl clicks + latch clunk.
-      for (let k = 0; k < 3; k++) burst(1150, 2.4, 0.055, 0.14, 'bandpass', k * 0.10);
-      tone(95, 0.16, 0.10 * i, 'triangle', 0.5, 0.30, 300);
-      burst(1500, 1.4, 0.30, 0.10 * i, 'lowpass', 0.34);
-    }
-    else if (n === 'handbrake_release') {
-      burst(1350, 1.7, 0.42, 0.20 * i, 'lowpass');
-      tone(72, 0.20, 0.07 * i, 'triangle', 0.5, 0.12, 260);
-    }
-    else if (n === 'door_air') burst(2450, 1.4, 0.46, 0.17 * i);
-    else if (n === 'engine_crank') { tone(920, 0.05, 0.09, 'square'); }
-    else if (n === 'engine_start_catch') {
-      tone(92, 0.34, 0.20, 'sawtooth', 1.35, 0, 580);
-      burst(420, 1.1, 0.28, 0.18, 'bandpass');
-    }
-    else if (n === 'engine_stop') {
-      tone(84, 0.42, 0.18, 'triangle', 0.38, 0, 320);
-      burst(190, 1.2, 0.35, 0.14, 'lowpass');
-    }
-    else if (n === 'vehicle_hit') {
-      tone(62, 0.32, 0.38 * i, 'triangle', 0.48, 0, 360);
-      burst(520, 0.7, 0.38, 0.36 * i, 'bandpass');
-    }
-    else if (n === 'pax_fare_beep') {
-      tone(1046, 0.09, 0.065, 'sine', 1.0, 0);
-      tone(1318, 0.12, 0.065, 'sine', 1.0, 0.09);
-    }
-    else if (n === 'water_splash') burst(500, 0.7, 0.9, 0.36 * i, 'lowpass');
-    else if (n === 'mud_splash') burst(260, 0.8, 0.7, 0.4 * i, 'lowpass');
-    else if (n === 'ford_cross') burst(420, 0.9, 1.1, 0.28 * i, 'lowpass');
-    else if (n === 'tree_impact') {
-      burst(180, 0.8, 0.4, 0.45 * i, 'lowpass');
-      tone(65, 0.32, 0.3 * i, 'triangle', 0.5);
-    }
-    else if (n === 'building_hit') {
-      tone(44, 0.45, 0.5 * i, 'sine', 0.8);
-      burst(700, 0.25, 0.8, 0.45 * i, 'lowpass');
-    }
-    else if (n === 'pothole_thud') {
-      tone(78, 0.16, 0.42 * i, 'sine', 0.7);
-      burst(280, 0.9, 0.22, 0.26 * i, 'lowpass');
-    }
-    else if (n === 'rail_graze') burst(2200, 8, 0.45, 0.16 * i);
-    else if (n === 'tire_blowout') { burst(300, 0.6, 1.1, 0.55 * i, 'lowpass'); tone(88, 0.8, 0.18 * i, 'sawtooth', 0.4); }
-  }
-  function thunder({distance=1000,energy=.5}={}){
-    if(!ctx||ctx.state!=='running')return;
-    const attenuation=1/(1+Math.max(0,distance)/800);
-    burst(110+attenuation*140,.55,2.4+Math.min(3,distance/1000),Math.min(.16,energy*attenuation*.20),'lowpass');
-  }
-  return { init, apply, event, horn, activeHornStyle, thunder, get ctx(){ return ctx; } };
+  return {init,apply,horn,activeHornStyle:()=>style,setHorn:id=>{if(HORN_STYLE_IDS.includes(id))style=id;},setVolume:v=>volume=Math.max(0,Math.min(1,v)),setMute:v=>muted=!!v,loadEngineRecording:(...args)=>sound.loadEngineRecording(...args),clearEngineRecording:()=>sound.clearEngineRecording(),
+    event:(name,intensity)=>sound.event(name,intensity),thunder:event=>sound.event('thunder',event?.strength??.5),
+    get ctx(){return sound.context;},get debug(){return {...sound.debug,hornActivations};}};
 })();
+document.addEventListener('visibilitychange',()=>{const c=AudioSys.ctx;if(c){if(document.hidden)c.suspend().catch(()=>{});else c.resume().catch(()=>{});}});
 
 // ============================== THREE SETUP ================================
 let renderer, scene, camera, sunLight, hemi, fog;
 let world = null, state = null, vehGroup = null, vehParts = null;
 let animClock = 0;
-let wheelSpinFront = 0, wheelSpinRear = 0, wheelSpinAngleF = 0, wheelSpinAngleR = 0;
-let propShaftAngle = 0, fanSpinAngle = 0;
-let sprungPitch = 0, sprungRoll = 0, sprungHeave = 0, wiperPhase = 0;
+
+const playedAudioSnapshots = new WeakSet();
 let xrayMode = false, explodedMode = false, explodeLerp = 0;
 let starPts = null, boulevardLights = [];
 let cityLighting = null;
@@ -1084,81 +659,6 @@ const windTrees = [];
 let siteGeometry=null,siteTerrain=null,siteSample=null,treeLibrary=null;
 const groundedObjects=[],channelBanks=[],outsideGround=[];
 let tlPosts = [];
-let agentMeshes = [];
-const AGENT_COLS = [0xd6453a, 0x2b6cb0, 0x2f855a, 0xd8dee9, 0x6b46c1,
-                    0xdd6b20, 0x0d9488, 0xd69e2e, 0x3182ce, 0xe53e3e,
-                    0x4a5568, 0x38a169];
-
-// FIXED AI TRAFFIC: +X is forward, +Z is right, with 4 rolling wheels & lamps!
-function ensureAgents(n) {
-  const wheelGeo = new THREE.CylinderGeometry(0.34, 0.34, 0.24, 12);
-  wheelGeo.rotateX(Math.PI / 2);
-  const wheelMat = new THREE.MeshStandardMaterial({ color: 0x16191f, roughness: 0.9 });
-  const glassM = new THREE.MeshStandardMaterial({ color: 0x18283a, metalness: 0.7, roughness: 0.2 });
-  const headM = new THREE.MeshBasicMaterial({ color: 0xfff3c4 });
-  const tailM = new THREE.MeshBasicMaterial({ color: 0xe53935 });
-
-  while (agentMeshes.length < n) {
-    const i = agentMeshes.length;
-    const col = AGENT_COLS[i % AGENT_COLS.length];
-    const m = new THREE.MeshStandardMaterial({ color: col, metalness: 0.3, roughness: 0.42 });
-    const g = new THREE.Group();
-    const wheels = [];
-    const kind = i % 4;
-    let L = 4.4, W = 1.84;
-    if (kind === 0) {
-      L = 4.5; W = 1.84;
-      const body = new THREE.Mesh(new THREE.BoxGeometry(L, 0.54, W), m);
-      body.position.y = 0.58; g.add(body);
-      const cab = new THREE.Mesh(new THREE.BoxGeometry(2.15, 0.48, 1.62), m);
-      cab.position.set(-0.2, 1.04, 0); g.add(cab);
-      const gl = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.38, 1.65), glassM);
-      gl.position.set(-0.2, 1.04, 0); g.add(gl);
-    } else if (kind === 1) {
-      L = 5.4; W = 2.02;
-      const body = new THREE.Mesh(new THREE.BoxGeometry(L, 1.68, W), m);
-      body.position.y = 1.16; g.add(body);
-      const gl = new THREE.Mesh(new THREE.BoxGeometry(L * 0.82, 0.56, W + 0.03), glassM);
-      gl.position.set(0.15, 1.52, 0); g.add(gl);
-    } else if (kind === 2) {
-      L = 11.4; W = 2.50;
-      const body = new THREE.Mesh(new THREE.BoxGeometry(L, 2.55, W), m);
-      body.position.y = 1.62; g.add(body);
-      const gl = new THREE.Mesh(new THREE.BoxGeometry(L * 0.88, 0.86, W + 0.03), glassM);
-      gl.position.set(0.2, 2.22, 0); g.add(gl);
-    } else {
-      L = 8.4; W = 2.42;
-      const cab = new THREE.Mesh(new THREE.BoxGeometry(2.2, 2.25, 2.34), m);
-      cab.position.set(2.9, 1.48, 0); g.add(cab);
-      const ws = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.78, 2.15), glassM);
-      ws.position.set(4.01, 1.88, 0); g.add(ws);
-      const box = new THREE.Mesh(new THREE.BoxGeometry(5.8, 2.62, W),
-          new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.65 }));
-      box.position.set(-1.25, 1.72, 0); g.add(box);
-    }
-    const axX = L * 0.33, axZ = W * 0.46;
-    for (const [wx, wz] of [[axX, axZ], [axX, -axZ], [-axX, axZ], [-axX, -axZ]]) {
-      const wm = new THREE.Mesh(wheelGeo, wheelMat);
-      wm.position.set(wx, 0.34, wz);
-      g.add(wm);
-      wheels.push(wm);
-    }
-    for (const sz of [-W * 0.34, W * 0.34]) {
-      const hl = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.14, 0.28), headM);
-      hl.position.set(L / 2 + 0.02, 0.62, sz); g.add(hl);
-      const tl = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.14, 0.28), tailM);
-      tl.position.set(-L / 2 - 0.02, 0.66, sz); g.add(tl);
-    }
-    g.userData.wheels = wheels;
-    g.userData.prevX = null;
-    g.userData.prevY = null;
-    g.userData.spin = 0;
-    scene.add(g);
-    agentMeshes.push(g);
-  }
-  for (let i = 0; i < agentMeshes.length; i++)
-    agentMeshes[i].visible = i < n;
-}
 let sunOrb = null, moonOrb = null, rainSys = null, naturalWeather = null, snowSys = null, sprayPool = [];
 let terrainMesh = null, terrainSig = '';
 let cabinLightMode = 'auto'; // 'auto' | 'on' | 'off'
@@ -1406,6 +906,7 @@ function init3d() {
     else sceneStatus('Graphics restored; finishing city loading…');
   });
   document.getElementById('gl').appendChild(renderer.domElement);
+  installCityPointerControls();
   scene = new THREE.Scene();
   fog = new THREE.Fog(0x9fc6ff, 75, 1050);
   scene.fog = fog;
@@ -1493,6 +994,7 @@ function ribbon(pts, width, color, y, opts) {
 }
 
 function buildWorld(w) {
+  if(!w.sourceDraft)throw new Error('Retired environment: load a current source-city build.');
   window._terminalWorld = w.terminals || [];
   window._roadStdMats = [];
   const roadEnvironment = AuraRoadSurface.createEnvironment(THREE, renderer);
@@ -2412,20 +1914,15 @@ function buildWorld(w) {
       const elev0 = a0[3] || 0;
       const term = buildNairobiCoachTerminal(a0, tx2, ty2, nx2, ny2, depYaw, elev0);
       scene.add(term.group);
-      const parkMats = (typeof AuraVehicleParts !== 'undefined' && AuraVehicleParts.brandPacks)
-          ? AuraVehicleParts.makeMaterials(THREE, {}) : null;
-      const parkLens = { mercedes_tourismo: 13.115, scania_touring: 13.7, man_lions_coach: 13.901 };
-      const parkHeights = { mercedes_tourismo: 3.68, scania_touring: 3.80, man_lions_coach: 3.87 };
-      ['mercedes_tourismo', 'scania_touring', 'man_lions_coach'].forEach((cas, i) => {
-        const bay = term.bays[i % term.bays.length];
-        if (parkMats) {
-          const coach = AuraVehicleParts.buildBrandDisplayCoach(THREE, parkMats, cas,
-              { L: parkLens[cas] || 13.115, W: 2.55, H: parkHeights[cas] || 3.68 });
-          coach.group.position.set(bay[0], elev0 + 0.13, -bay[1]);
-          coach.group.rotation.y = depYaw + Math.PI; // nose-in against the stop
-          scene.add(coach.group);
-        }
-      });
+      // Park the current garage assembly, not the old brand-display shells.
+      const bay=term.bays[0];
+      if(bay){
+        const parked=AuraCoachDrive.create(THREE,AuraVehicleParts,AuraCoachSystems,{vehicle:'mercedes_tourismo',trafficSide:w.trafficSide||'left'});
+        parked.update({player:{},dash:{handbrake:true},drive:{mode:0,engState:0},doors:{}},0);
+        parked.group.userData.parkedCurrentVehicle=true;
+        parked.group.position.set(bay[0],elev0+.13,-bay[1]);
+        parked.group.rotation.y=depYaw+Math.PI;scene.add(parked.group);
+      }
       // Heavy service garage stays behind the terminal (engineering row).
       buildHeavyServiceGarage(a0[0], a0[1], depYaw, 15.5);
     } catch (e) { /* decorative terminal must never break the boot */ }
@@ -2817,2124 +2314,17 @@ function buildWorld(w) {
 
 }
 
-// ---------------- procedural UV wraps, casings, cabins & live clusters -----
-function rgbStr(c, k = 1) {
-  return `rgb(${Math.min(255, Math.round(c[0] * k))},${Math.min(255, Math.round(c[1] * k))},${Math.min(255, Math.round(c[2] * k))})`;
-}
-
-function makeCabFrontTexture(casing, rgb, acc, company) {
-  const cv = document.createElement('canvas');
-  cv.width = 512; cv.height = 512;
-  const x = cv.getContext('2d');
-  x.fillStyle = rgbStr(rgb);
-  x.fillRect(0, 0, 512, 512);
-  // Top visor header band
-  x.fillStyle = '#141920';
-  x.fillRect(0, 0, 512, 68);
-  x.fillStyle = rgbStr(acc);
-  x.fillRect(0, 62, 512, 7);
-  x.fillStyle = '#eef4fb';
-  x.font = 'bold 24px ui-monospace, sans-serif';
-  x.textAlign = 'center';
-  x.fillText((company || casing.toUpperCase()).slice(0, 22), 256, 42);
-
-  if (casing === 'scania_s_nextgen') {
-    // Deep V-shaped 880S Super multi-rib radiator cascade
-    x.fillStyle = '#15181e';
-    x.beginPath();
-    x.moveTo(64, 170); x.lineTo(448, 170);
-    x.lineTo(398, 492); x.lineTo(114, 492); x.closePath();
-    x.fill();
-    for (let y = 205; y <= 455; y += 48) {
-      const inset = (y - 170) * 0.14;
-      x.fillStyle = '#2c333d';
-      x.fillRect(80 + inset, y, 352 - inset * 2, 16);
-      x.fillStyle = '#aeb8c4';
-      x.fillRect(80 + inset, y, 352 - inset * 2, 3);
-    }
-    x.fillStyle = '#e2e8f0';
-    x.font = 'bold 34px sans-serif';
-    x.fillText('SCANIA', 256, 200);
-    x.fillStyle = '#d62828';
-    x.font = 'bold 18px sans-serif';
-    x.fillText('880S · SUPER V8', 256, 244);
-  } else if (casing === 'daf_xf_space') {
-    // DAF XF Super Space brushed-silver & blue grille slats
-    x.fillStyle = '#cdd5df';
-    x.fillRect(76, 195, 360, 120);
-    x.fillStyle = '#1b222c';
-    x.fillRect(92, 332, 328, 140);
-    for (let y = 212; y <= 300; y += 26) {
-      x.fillStyle = '#1d5aa6';
-      x.fillRect(92, y, 328, 8);
-    }
-    for (let y = 348; y <= 452; y += 26) {
-      x.fillStyle = '#b9c4d0';
-      x.fillRect(108, y, 296, 7);
-    }
-    x.fillStyle = '#10151c';
-    x.font = 'bold 34px sans-serif';
-    x.fillText('DAF  XF', 256, 270);
-  } else if (casing === 'renault_t_high') {
-    // Renault T-High dark trapezoidal motorsport intake + diamond badge
-    x.fillStyle = rgbStr(acc);
-    x.beginPath();
-    x.moveTo(0, 160); x.lineTo(140, 260); x.lineTo(0, 310); x.fill();
-    x.beginPath();
-    x.moveTo(512, 160); x.lineTo(372, 260); x.lineTo(512, 310); x.fill();
-    x.fillStyle = '#161920';
-    x.beginPath();
-    x.moveTo(108, 205); x.lineTo(404, 205);
-    x.lineTo(446, 488); x.lineTo(66, 488); x.closePath();
-    x.fill();
-    // Chrome Renault diamond lozenge
-    x.strokeStyle = '#dce4ee'; x.lineWidth = 8;
-    x.beginPath();
-    x.moveTo(256, 224); x.lineTo(286, 268);
-    x.lineTo(256, 312); x.lineTo(226, 268); x.closePath();
-    x.stroke();
-    for (let y = 336; y <= 462; y += 28) {
-      x.fillStyle = '#323946';
-      x.fillRect(94, y, 324, 10);
-    }
-  } else if (casing === 'man_tgx_euro6') {
-    // MAN TGX black lion mask + chrome wing bar
-    x.fillStyle = rgbStr(acc);
-    x.beginPath();
-    x.moveTo(0, 120); x.lineTo(210, 210); x.lineTo(0, 260); x.fill();
-    x.fillStyle = '#11151b';
-    x.fillRect(72, 195, 368, 130);
-    x.fillStyle = '#d8e0ea';
-    x.fillRect(72, 195, 368, 12);
-    x.font = 'bold 42px sans-serif';
-    x.fillText('M A N', 256, 282);
-    x.fillStyle = '#181d24';
-    x.fillRect(96, 352, 320, 122);
-    for (let y = 370; y <= 448; y += 26) {
-      x.fillStyle = '#9aa6b4';
-      x.fillRect(112, y, 288, 6);
-    }
-  } else if (casing === 'actros_mp4_giga') {
-    // Mercedes Actros MP4 4-blade perforated grille + central chrome star ring
-    x.fillStyle = '#1c222b';
-    x.fillRect(74, 196, 364, 274);
-    for (let y = 214; y <= 430; y += 54) {
-      x.fillStyle = '#aeb9c6';
-      x.fillRect(90, y, 332, 22);
-      x.fillStyle = '#252d38';
-      for (let gx = 104; gx < 406; gx += 26) x.fillRect(gx, y + 6, 14, 10);
-    }
-    x.fillStyle = '#181e26';
-    x.beginPath(); x.arc(256, 298, 48, 0, Math.PI * 2); x.fill();
-    x.strokeStyle = '#eef4fb'; x.lineWidth = 7;
-    x.beginPath(); x.arc(256, 298, 44, 0, Math.PI * 2); x.stroke();
-    for (let a = -Math.PI / 2; a < Math.PI * 1.5; a += (Math.PI * 2) / 3) {
-      x.beginPath(); x.moveTo(256, 298);
-      x.lineTo(256 + Math.cos(a) * 40, 298 + Math.sin(a) * 40); x.stroke();
-    }
-  } else if (casing === 'mercedes_tourismo') {
-    // Mercedes-Benz Tourismo RHD black diamond fascia + chrome Star & twin spears
-    x.fillStyle = '#0f141c';
-    x.beginPath();
-    x.moveTo(40, 210); x.quadraticCurveTo(256, 250, 472, 210);
-    x.lineTo(452, 430); x.quadraticCurveTo(256, 462, 60, 430); x.closePath();
-    x.fill();
-    x.strokeStyle = '#dce6f2'; x.lineWidth = 7;
-    x.beginPath(); x.moveTo(86, 326); x.lineTo(202, 326); x.stroke();
-    x.beginPath(); x.moveTo(310, 326); x.lineTo(426, 326); x.stroke();
-    x.beginPath(); x.arc(256, 326, 42, 0, Math.PI * 2); x.stroke();
-    for (let a = -Math.PI / 2; a < Math.PI * 1.5; a += (Math.PI * 2) / 3) {
-      x.beginPath(); x.moveTo(256, 326);
-      x.lineTo(256 + Math.cos(a) * 38, 326 + Math.sin(a) * 38); x.stroke();
-    }
-  } else if (casing === 'scania_touring') {
-    // Scania Touring HD V-contoured dark grille + chrome Griffin crown bar
-    x.fillStyle = '#131821';
-    x.beginPath();
-    x.moveTo(64, 215); x.lineTo(448, 215);
-    x.lineTo(404, 448); x.lineTo(108, 448); x.closePath();
-    x.fill();
-    for (let y = 258; y <= 412; y += 38) {
-      x.fillStyle = '#9aa8b8';
-      x.fillRect(108, y, 296, 8);
-    }
-    x.fillStyle = '#eef4fb'; x.font = 'bold 34px sans-serif';
-    x.fillText('SCANIA', 256, 248);
-  } else if (casing === 'volvo_9900') {
-    // Volvo 9900 6x2 theatre-floor flagship: Volvo diagonal iron-mark slash + V-shaped DRL mask
-    x.fillStyle = '#0e131b';
-    x.beginPath();
-    x.moveTo(46, 205); x.lineTo(466, 205);
-    x.lineTo(442, 446); x.lineTo(70, 446); x.closePath();
-    x.fill();
-    x.strokeStyle = '#dce6f2'; x.lineWidth = 9;
-    x.beginPath(); x.moveTo(112, 418); x.lineTo(400, 232); x.stroke();
-    x.fillStyle = '#141b26';
-    x.beginPath(); x.arc(256, 325, 38, 0, Math.PI * 2); x.fill();
-    x.strokeStyle = '#eef4fb'; x.lineWidth = 7;
-    x.beginPath(); x.arc(256, 325, 36, 0, Math.PI * 2); x.stroke();
-    x.fillStyle = '#eef4fb'; x.font = 'bold 20px sans-serif';
-    x.fillText('VOLVO', 256, 332);
-  } else if (casing === 'man_lions_coach') {
-    // MAN Lion's Coach 6x2: gloss black lion shield + chrome crest bar
-    x.fillStyle = '#0d1118';
-    x.beginPath();
-    x.moveTo(54, 208); x.quadraticCurveTo(256, 238, 458, 208);
-    x.lineTo(436, 448); x.lineTo(76, 448); x.closePath();
-    x.fill();
-    x.fillStyle = '#e2e8f0';
-    x.fillRect(74, 212, 364, 14);
-    x.font = 'bold 42px sans-serif';
-    x.fillText('M A N', 256, 312);
-    x.strokeStyle = rgbStr(acc); x.lineWidth = 6;
-    x.strokeRect(96, 344, 320, 78);
-  } else if (casing === 'double_decker_coach') {
-    // Marcopolo Paradiso G8 1800 DD 8x2: panoramic upper & lower black glass mask + Scania badge
-    x.fillStyle = '#0b1017';
-    x.fillRect(36, 78, 440, 388);
-    x.fillStyle = rgbStr(acc);
-    x.fillRect(36, 236, 440, 22);
-    x.fillStyle = '#eef4fb'; x.font = 'bold 28px sans-serif';
-    x.fillText('PARADISO 1800 DD', 256, 222);
-    x.font = 'bold 22px sans-serif'; x.fillStyle = '#93c5fd';
-    x.fillText('SCANIA  8x2  TWIN-STEER', 256, 334);
-  } else if (casing === 'yutong_express') {
-    // Yutong ZK6122H9: chrome V-wing intake + LED route header
-    x.fillStyle = '#111722';
-    x.fillRect(58, 216, 396, 228);
-    x.strokeStyle = '#e2e8f0'; x.lineWidth = 8;
-    x.beginPath(); x.moveTo(76, 266); x.lineTo(256, 346); x.lineTo(436, 266); x.stroke();
-    x.beginPath(); x.arc(256, 292, 30, 0, Math.PI * 2); x.stroke();
-    x.fillStyle = '#f8fafc'; x.font = 'bold 26px sans-serif';
-    x.fillText('Y U T O N G', 256, 408);
-  } else if (casing === 'isuzu_bus' || casing === 'safari_midibus' || casing === 'isuzu_shuttle') {
-    // Isuzu MV123 / FRR Shuttle / NQR front-engine radiator grille + twin chrome bars
-    x.fillStyle = '#171c24';
-    x.fillRect(72, 238, 368, 206);
-    x.fillStyle = '#dce4ee';
-    x.fillRect(92, 272, 328, 22);
-    x.fillRect(92, 312, 328, 22);
-    for (let y = 356; y <= 424; y += 22) {
-      x.fillStyle = '#2d3748';
-      x.fillRect(96, y, 320, 11);
-    }
-    x.fillStyle = '#e53e3e'; x.font = 'bold 34px sans-serif';
-    x.fillText('I S U Z U', 256, 226);
-  } else if (casing === 'sport_fastback') {
-    // AMG Panamericana vertical chrome-slat grille
-    x.fillStyle = '#0d1117';
-    x.beginPath();
-    x.moveTo(84, 250); x.lineTo(428, 250);
-    x.lineTo(462, 420); x.lineTo(50, 420); x.closePath();
-    x.fill();
-    x.strokeStyle = '#d6e0ec'; x.lineWidth = 5;
-    for (let gx = 90; gx <= 422; gx += 22) {
-      x.beginPath(); x.moveTo(gx, 260); x.lineTo(gx, 410); x.stroke();
-    }
-    x.beginPath(); x.arc(256, 334, 38, 0, Math.PI * 2); x.fill(); x.stroke();
-  } else if (casing === 'suv_4x4') {
-    // Isuzu MU-X dual-fang 4x4 grille + silver bash plate
-    x.fillStyle = '#151a22';
-    x.fillRect(74, 218, 364, 178);
-    x.strokeStyle = '#cbd5e1'; x.lineWidth = 10;
-    x.strokeRect(86, 232, 340, 148);
-    x.fillStyle = '#94a3b8';
-    x.fillRect(108, 416, 296, 68);
-    x.fillStyle = '#e2e8f0'; x.font = 'bold 30px sans-serif';
-    x.fillText('ISUZU 4X4', 256, 298);
-  } else if (casing === 'city_transit' || casing === 'mercedes_citaro') {
-    // Mercedes Citaro urban transit bus: black swooping mask + amber LED route sign
-    x.fillStyle = '#11161d';
-    x.beginPath();
-    x.moveTo(0, 0); x.lineTo(512, 0);
-    x.lineTo(512, 300); x.quadraticCurveTo(256, 365, 0, 300);
-    x.closePath(); x.fill();
-    x.fillStyle = '#1c2026';
-    x.fillRect(86, 18, 340, 48);
-    x.fillStyle = '#ffb830';
-    x.font = 'bold 26px ui-monospace, monospace';
-    x.fillText('14 · CBD EXPRESS', 256, 50);
-    x.strokeStyle = '#e2e8f0'; x.lineWidth = 6;
-    x.beginPath(); x.arc(256, 392, 34, 0, Math.PI * 2); x.stroke();
-  } else {
-    // Coach / Sleeper / Generic front mask
-    x.fillStyle = '#161c24';
-    x.fillRect(60, 220, 392, 220);
-    x.strokeStyle = rgbStr(acc); x.lineWidth = 10;
-    x.strokeRect(66, 226, 380, 208);
-  }
-  const tex = new THREE.CanvasTexture(cv);
-  tex.needsUpdate = true;
-  return tex;
-}
-
-function makeSideWrapTexture(casing, pattern, rgb, acc, company) {
-  const cv = document.createElement('canvas');
-  cv.width = 1024; cv.height = 512;
-  const x = cv.getContext('2d');
-  x.fillStyle = rgbStr(rgb);
-  x.fillRect(0, 0, 1024, 512);
-
-  const ac = rgbStr(acc);
-  const acLight = rgbStr([
-    Math.min(255, acc[0] + 65),
-    Math.min(255, acc[1] + 65),
-    Math.min(255, acc[2] + 65)]);
-
-  if (pattern === 'v_spear') {
-    // Scania 880S L.VAD sweeping V-spears + racing #4 + crest
-    x.fillStyle = ac;
-    x.beginPath();
-    x.moveTo(60, 512); x.lineTo(470, 90); x.lineTo(590, 90); x.lineTo(200, 512);
-    x.closePath(); x.fill();
-    x.fillStyle = acLight;
-    x.beginPath();
-    x.moveTo(230, 512); x.lineTo(630, 120); x.lineTo(680, 120); x.lineTo(290, 512);
-    x.closePath(); x.fill();
-    x.fillStyle = ac;
-    x.fillRect(0, 430, 1024, 52);
-    // Griffin-style crown emblem circle + #4
-    x.strokeStyle = acLight; x.lineWidth = 6;
-    x.beginPath(); x.arc(195, 195, 68, 0, Math.PI * 2); x.stroke();
-    x.fillStyle = '#ffffff';
-    x.font = 'italic bold 92px sans-serif';
-    x.fillText('4', 760, 365);
-  } else if (pattern === 'geo_spear') {
-    // DAF XF TRD angular cobalt + ice-blue geometric chevrons + 5 YEARS crest
-    x.fillStyle = ac;
-    x.beginPath();
-    x.moveTo(40, 440); x.lineTo(620, 130); x.lineTo(940, 130); x.lineTo(420, 440);
-    x.closePath(); x.fill();
-    x.fillStyle = '#5ec4ff';
-    x.beginPath();
-    x.moveTo(240, 470); x.lineTo(760, 190); x.lineTo(980, 190); x.lineTo(520, 470);
-    x.closePath(); x.fill();
-    x.strokeStyle = '#d4af37'; x.lineWidth = 5;
-    x.beginPath(); x.arc(790, 355, 48, 0, Math.PI * 2); x.stroke();
-    x.fillStyle = '#d4af37'; x.font = 'bold 22px sans-serif';
-    x.textAlign = 'center'; x.fillText('5 YRS', 790, 362);
-  } else if (pattern === 'motorsport_diag') {
-    // Renault T Redspeed / Apex GP diagonal silver + crimson racing wrap
-    x.fillStyle = '#cfd6df';
-    x.beginPath();
-    x.moveTo(0, 512); x.lineTo(390, 0); x.lineTo(690, 0); x.lineTo(310, 512);
-    x.closePath(); x.fill();
-    x.fillStyle = ac;
-    x.beginPath();
-    x.moveTo(330, 512); x.lineTo(710, 0); x.lineTo(870, 0); x.lineTo(500, 512);
-    x.closePath(); x.fill();
-    x.fillStyle = '#151922';
-    x.fillRect(0, 446, 1024, 66);
-    x.fillStyle = '#ffcf33';
-    x.font = 'italic bold 44px sans-serif';
-    x.fillText('GP MOTORSPORT', 520, 492);
-  } else if (pattern === 'curve_wave') {
-    // MAN TGX / Metro Aqua flowing two-tone wave
-    x.fillStyle = ac;
-    x.beginPath();
-    x.moveTo(0, 420);
-    x.bezierCurveTo(310, 410, 520, 120, 1024, 95);
-    x.lineTo(1024, 512); x.lineTo(0, 512); x.closePath();
-    x.fill();
-    x.strokeStyle = '#ffffff'; x.lineWidth = 10;
-    x.beginPath();
-    x.moveTo(0, 412);
-    x.bezierCurveTo(310, 402, 520, 112, 1024, 87);
-    x.stroke();
-  } else if (pattern === 'eagle_wing') {
-    // Mercedes Actros Die Macher ice-cloud gradient + stylized spread wings
-    const grd = x.createLinearGradient(0, 0, 1024, 512);
-    grd.addColorStop(0, rgbStr(rgb, 1.05));
-    grd.addColorStop(1, rgbStr(acc, 0.85));
-    x.fillStyle = grd;
-    x.fillRect(0, 0, 1024, 512);
-    x.fillStyle = 'rgba(255,255,255,0.78)';
-    for (let w = 0; w < 6; w++) {
-      x.beginPath();
-      x.moveTo(210 + w * 45, 360 - w * 26);
-      x.quadraticCurveTo(540 + w * 42, 220 - w * 24, 880 - w * 25, 120 + w * 22);
-      x.quadraticCurveTo(580 + w * 30, 275 - w * 18, 210 + w * 45, 392 - w * 26);
-      x.fill();
-    }
-  } else if (pattern === 'crimson_night') {
-    const grd = x.createLinearGradient(0, 0, 1024, 512);
-    grd.addColorStop(0, rgbStr(rgb));
-    grd.addColorStop(1, '#4a0e1c');
-    x.fillStyle = grd; x.fillRect(0, 0, 1024, 512);
-    x.fillStyle = ac;
-    x.fillRect(0, 330, 1024, 24);
-    x.fillRect(0, 366, 1024, 8);
-  } else if (pattern === 'classic_two_tone') {
-    x.fillStyle = ac;
-    x.fillRect(0, 290, 1024, 115);
-    x.fillStyle = '#d9dee4';
-    x.fillRect(0, 284, 1024, 6);
-    x.fillRect(0, 405, 1024, 6);
-  } else {
-    // touring_sweep or stripe
-    x.fillStyle = ac;
-    x.beginPath();
-    x.moveTo(0, 360); x.quadraticCurveTo(480, 340, 1024, 210);
-    x.lineTo(1024, 290); x.quadraticCurveTo(480, 405, 0, 420);
-    x.closePath(); x.fill();
-  }
-
-  if (company) {
-    x.textAlign = 'center';
-    x.font = 'bold 42px ui-monospace, sans-serif';
-    x.strokeStyle = 'rgba(10,14,20,0.85)';
-    x.lineWidth = 9;
-    x.strokeText(company, 512, 265);
-    x.fillStyle = '#f5f8fc';
-    x.fillText(company, 512, 265);
-  }
-  const tex = new THREE.CanvasTexture(cv);
-  tex.needsUpdate = true;
-  return tex;
-}
-
-// 6 Passenger Bus/Coach Interior Flavours (visible from exterior & [8] Cabin!)
-const CABIN_THEMES = {
-  continental_teal: { // Image 11: teal plush + navy bolsters + red piping + blue curtains
-    floor: 0x262d38, aisle: 0x1d3554, seat: 0x0e7c8b, bolster: 0x162842,
-    headrest: 0x126675, piping: 0xd92b3a, curtain: 0x1848a0, rack: 0xd8dde4,
-    cove: 0xd8ecff, coveI: 0.55, woodArm: false
-  },
-  executive_blue: { // Image 7: bright cyan seats + grey headrests + white racks + TV + blue curtains
-    floor: 0x2f3640, aisle: 0x434d5b, seat: 0x1b8ae0, bolster: 0x156bb5,
-    headrest: 0xc2cbd4, piping: 0x8fa0b2, curtain: 0x1a56b8, rack: 0xf0f4f8,
-    cove: 0xf4f9ff, coveI: 0.9, woodArm: true, bulkheadTv: true
-  },
-  safari_shuttle: { // Image 8: espresso brown leather + cream brocade + wood floor + neon coves
-    floor: 0x4b2e1b, aisle: 0x5d3a22, seat: 0xd8cbb2, bolster: 0x3b2215,
-    headrest: 0x3b2215, piping: 0x8c5832, curtain: 0x5c3c24, rack: 0x2c2523,
-    cove: 0xd946ef, coveI: 0.95, woodArm: true, rearBench5: true
-  },
-  crimson_lounge: { // Image 9: deep crimson/oxblood leather + red curtains + chrome rails + warm/magenta LEDs
-    floor: 0x3a1219, aisle: 0x581622, seat: 0x921423, bolster: 0x680d18,
-    headrest: 0xa81c2d, piping: 0xe05263, curtain: 0x9e1929, rack: 0xc8cfd8,
-    cove: 0xff6b9d, coveI: 0.95, woodArm: false
-  },
-  vip_onyx: { // Image 10: contoured black leather + warm amber cove + wood floor + blue aisle LED
-    floor: 0x4e321d, aisle: 0x5e3d24, seat: 0x1b1e24, bolster: 0x121418,
-    headrest: 0x232730, piping: 0x464d59, curtain: 0x181b20, rack: 0x20242c,
-    cove: 0xffa638, coveI: 1.0, aisleLed: 0x298dff, woodArm: false
-  },
-  urban_transit: { // Image 13: sky-blue molded shell + black pads + blue/yellow floor + CCTV dome
-    floor: 0x1868b2, aisle: 0x1d74c4, seat: 0x22262c, bolster: 0x2994d8,
-    headrest: 0x2994d8, piping: 0xf2c922, curtain: null, rack: 0xd8dfe6,
-    cove: 0xeef6ff, coveI: 0.75, transitPoles: true, cctvDome: true
-  }
-};
-
-function buildSaloonDeck(grp, th, flavour, xBack, xFront, W, floorY, ceilY, vp, seatSeedOffset) {
-  const salLen = Math.max(3.2, xFront - xBack);
-  const cx = (xBack + xFront) * 0.5;
-  const floorM = new THREE.Mesh(
-      new THREE.BoxGeometry(salLen, 0.07, W - 0.16),
-      new THREE.MeshStandardMaterial({ color: th.floor, roughness: 0.65 }));
-  floorM.position.set(cx, floorY, 0);
-  grp.add(floorM);
-  const aisleM = new THREE.Mesh(
-      new THREE.BoxGeometry(salLen, 0.08, 0.54),
-      new THREE.MeshStandardMaterial({ color: th.aisle, roughness: 0.55 }));
-  aisleM.position.set(cx, floorY + 0.008, 0);
-  grp.add(aisleM);
-  if (th.aisleLed) {
-    const ledMat = new THREE.MeshBasicMaterial({ color: th.aisleLed });
-    for (const s of [-1, 1]) {
-      const strip = new THREE.Mesh(new THREE.BoxGeometry(salLen, 0.02, 0.03), ledMat);
-      strip.position.set(cx, floorY + 0.055, s * 0.27);
-      grp.add(strip);
-    }
-  }
-  if (flavour === 'urban_transit') {
-    const stepTrim = new THREE.Mesh(
-        new THREE.BoxGeometry(salLen, 0.025, 0.08),
-        new THREE.MeshBasicMaterial({ color: 0xf2c922 }));
-    stepTrim.position.set(cx, floorY + 0.052, W * 0.34);
-    grp.add(stepTrim);
-  }
-  const rackMat = new THREE.MeshStandardMaterial({ color: th.rack, roughness: 0.5 });
-  const coveMat = new THREE.MeshStandardMaterial({
-    color: th.cove, emissive: th.cove, emissiveIntensity: th.coveI });
-  if (vp && vp.cabinLightMats) vp.cabinLightMats.push({ mat: coveMat, baseI: th.coveI });
-  for (const s of [-1, 1]) {
-    const rack = new THREE.Mesh(new THREE.BoxGeometry(salLen, 0.08, 0.56), rackMat);
-    rack.position.set(cx, ceilY - 0.22, s * (W / 2 - 0.36));
-    grp.add(rack);
-    const cove = new THREE.Mesh(new THREE.BoxGeometry(salLen, 0.032, 0.06), coveMat);
-    cove.position.set(cx, ceilY - 0.17, s * (W / 2 - 0.64));
-    grp.add(cove);
-  }
-  if (th.curtain) {
-    const curMat = new THREE.MeshStandardMaterial({ color: th.curtain, roughness: 0.85 });
-    for (let rx = xBack + 0.4; rx < xFront - 0.2; rx += 1.35) {
-      for (const s of [-1, 1]) {
-        const cur = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.72, 0.04), curMat);
-        cur.position.set(rx, floorY + 1.12, s * (W / 2 - 0.08));
-        grp.add(cur);
-      }
-    }
-  }
-  if (th.bulkheadTv) {
-    const tv = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.38, 0.72),
-        new THREE.MeshStandardMaterial({ color: 0x0b121c, emissive: 0x2a7de1, emissiveIntensity: 0.75 }));
-    tv.position.set(xFront + 0.05, ceilY - 0.28, 0);
-    grp.add(tv);
-  }
-  const seatMat = new THREE.MeshStandardMaterial({ color: th.seat, roughness: 0.7 });
-  const bolMat = new THREE.MeshStandardMaterial({ color: th.bolster, roughness: 0.65 });
-  const headMat = new THREE.MeshStandardMaterial({ color: th.headrest, roughness: 0.65 });
-  const pipeMat = new THREE.MeshStandardMaterial({ color: th.piping, roughness: 0.5 });
-  const armMat = new THREE.MeshStandardMaterial({
-    color: th.woodArm ? 0x6b3e20 : 0x1e222a, roughness: 0.55 });
-  const poleMat = new THREE.MeshStandardMaterial({ color: 0xeab308, metalness: 0.4, roughness: 0.4 });
-  const seatZ = [-0.88, -0.46, 0.46, 0.88];
-  const pitch = flavour === 'safari_shuttle' ? 0.84 : 0.88;
-  let pIdx = seatSeedOffset || 0;
-  for (let rx = xBack + 0.55; rx <= xFront - 0.35; rx += pitch) {
-    for (let si = 0; si < 4; si++) {
-      const sz = seatZ[si];
-      const sg = new THREE.Group();
-      sg.position.set(rx, floorY, sz);
-      const ped = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.26, 0.18), bolMat);
-      ped.position.y = 0.13; sg.add(ped);
-      const cush = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.11, 0.38), seatMat);
-      cush.position.set(0.05, 0.30, 0); sg.add(cush);
-      const back = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.62, 0.37),
-          flavour === 'urban_transit' ? bolMat : seatMat);
-      back.position.set(-0.14, 0.64, 0);
-      back.rotation.z = 0.12;
-      sg.add(back);
-      const head = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.17, 0.31), headMat);
-      head.position.set(-0.19, 0.98, 0); sg.add(head);
-      const trim = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.035, 0.38), pipeMat);
-      trim.position.set(-0.18, 0.88, 0); sg.add(trim);
-      if (si === 1 || si === 2) {
-        const arm = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.045, 0.045), armMat);
-        arm.position.set(0.02, 0.46, si === 1 ? 0.20 : -0.20);
-        sg.add(arm);
-      }
-      // Seated 3D Passenger figure (visibility driven live by state.pax.onboard!)
-      if (vp && vp.seatedPassengers) {
-        const px = new THREE.Group();
-        const shM = new THREE.MeshStandardMaterial({ color: PED_SHIRTS[pIdx % PED_SHIRTS.length], roughness: 0.75 });
-        const skM = new THREE.MeshStandardMaterial({ color: SKIN_TONES[pIdx % SKIN_TONES.length], roughness: 0.68 });
-        const trM = new THREE.MeshStandardMaterial({ color: TROUSER_COLS[pIdx % TROUSER_COLS.length], roughness: 0.85 });
-        const pTorso = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.44, 0.30), shM);
-        pTorso.position.set(-0.02, 0.58, 0);
-        pTorso.rotation.z = 0.08;
-        px.add(pTorso);
-        const pLap = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.12, 0.28), trM);
-        pLap.position.set(0.12, 0.38, 0);
-        px.add(pLap);
-        const pHead = new THREE.Mesh(new THREE.SphereGeometry(0.105, 8, 8), skM);
-        pHead.position.set(-0.04, 0.92, 0);
-        px.add(pHead);
-        px.visible = false;
-        sg.add(px);
-        vp.seatedPassengers.push(px);
-        pIdx++;
-      }
-      grp.add(sg);
-    }
-    if (th.transitPoles && Math.round(rx * 10) % 2 === 0) {
-      for (const s of [-0.3, 0.3]) {
-        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, ceilY - floorY, 6), poleMat);
-        pole.position.set(rx, (ceilY + floorY) * 0.5, s);
-        grp.add(pole);
-      }
-    }
-  }
-}
-
-function buildPassengerSaloon(grp, flavour, L, W, H, floorY, vp) {
-  const th = CABIN_THEMES[flavour] || CABIN_THEMES.continental_teal;
-  if (H >= 3.95) {
-    // Double-Decker Coach (Marcopolo Paradiso G8 1800 DD): Lower Lounge + Internal Staircase + Full Upper Observation Deck!
-    const lowerFloorY = 0.54, lowerCeilY = 2.18;
-    const upperFloorY = 2.26, upperCeilY = H - 0.18;
-    buildSaloonDeck(grp, th, flavour, -L / 2 + 2.2, L / 2 - 2.6, W, lowerFloorY, lowerCeilY, vp, 0);
-    buildSaloonDeck(grp, th, flavour, -L / 2 + 0.65, L / 2 - 0.85, W, upperFloorY, upperCeilY, vp, 24);
-    // Internal stepped staircase linking lower & upper decks on left side
-    const stairMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.35, roughness: 0.55 });
-    for (let st = 0; st < 7; st++) {
-      const step = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.06, 0.62), stairMat);
-      step.position.set(L / 2 - 3.35 + st * 0.20, lowerFloorY + 0.22 + st * 0.22, -W * 0.28);
-      grp.add(step);
-    }
-  } else {
-    buildSaloonDeck(grp, th, flavour, -L / 2 + 0.55, L / 2 - 2.25, W, floorY, H - 0.22, vp, 0);
-  }
-  if (vp) {
-    const salLight = new THREE.PointLight(th.cove || 0xfff4dc, 0.0, L * 0.95, 1.5);
-    salLight.position.set(0, H - 0.42, 0);
-    grp.add(salLight);
-    vp.cabinLights.push(salLight);
-  }
-}
-
-// Live dynamic 1024x384 Instrument Cluster Canvas renderer (5 styles!)
-function drawDashCluster(vp, st) {
-  if (!vp || !vp.clusterCtx || !st) return;
-  const x = vp.clusterCtx;
-  const W = 1024, H = 384;
-  const d = st.dash || {};
-  const style = (st.rig && st.rig.dash) || 'heavy_truck_midi';
-  const spd = Math.max(0, d.speed || 0);
-  const rpm = Math.max(0, d.rpm || 600);
-  const fuel = Math.max(0, Math.min(1, d.fuel !== undefined ? d.fuel : 0.8));
-  const drv = st.drive || {};
-  const maxRpm = drv.maxRpm || 2500;
-  const gearNum = d.gear !== undefined ? d.gear : 1;
-  const gearStr = d.handbrake ? 'P'
-      : (gearNum < 0 || drv.mode === -1) ? 'R'
-      : (gearNum === 0 || drv.mode === 0) ? 'N'
-      : ((drv.mode === 2 ? 'M' : 'D') + gearNum);
-  const odoKm = Math.round(112474 + ((st.job && st.job.dist) || 0) / 1000);
-  const rangeKm = Math.round(fuel * 685);
-
-  x.clearRect(0, 0, W, H);
-
-  if (style === 'modern_blue_mfd') {
-    // Images 1 & 2: Cobalt-blue dual circular dials + central MFD!
-    x.fillStyle = '#070b12';
-    x.fillRect(0, 0, W, H);
-    const drawBlueDial = (cx, cy, R, maxV, val, step, unitTop, subLblL, subLblR, subFrac) => {
-      // Glowing outer cobalt-blue bezel
-      const grad = x.createRadialGradient(cx, cy, R * 0.72, cx, cy, R * 1.04);
-      grad.addColorStop(0, '#0a1628');
-      grad.addColorStop(0.86, '#1464ff');
-      grad.addColorStop(0.95, '#6ec3ff');
-      grad.addColorStop(1, '#08111f');
-      x.fillStyle = grad;
-      x.beginPath(); x.arc(cx, cy, R * 1.04, 0, Math.PI * 2); x.fill();
-      x.fillStyle = '#080d16';
-      x.beginPath(); x.arc(cx, cy, R * 0.87, 0, Math.PI * 2); x.fill();
-      const a0 = Math.PI * 0.75, aSpan = Math.PI * 1.5;
-      for (let v = 0; v <= maxV; v += step) {
-        const f = v / maxV, a = a0 + f * aSpan;
-        const redZone = (unitTop.indexOf('1000') >= 0 && v >= maxV * 0.75);
-        x.strokeStyle = redZone ? '#ff3b3b' : '#dceeff';
-        x.lineWidth = 3.5;
-        x.beginPath();
-        x.moveTo(cx + Math.cos(a) * (R * 0.74), cy + Math.sin(a) * (R * 0.74));
-        x.lineTo(cx + Math.cos(a) * (R * 0.85), cy + Math.sin(a) * (R * 0.85));
-        x.stroke();
-        x.fillStyle = redZone ? '#ff6464' : '#e8f3ff';
-        x.font = 'bold 20px sans-serif';
-        x.textAlign = 'center'; x.textBaseline = 'middle';
-        x.fillText(String(v), cx + Math.cos(a) * (R * 0.60), cy + Math.sin(a) * (R * 0.60));
-      }
-      x.fillStyle = '#8ec5ff'; x.font = '14px sans-serif';
-      x.fillText(unitTop, cx, cy - R * 0.28);
-      // Lower sub-dial (C..H coolant or E..F fuel)
-      const sy = cy + R * 0.44, sr = R * 0.26;
-      x.strokeStyle = '#388bff'; x.lineWidth = 3;
-      x.beginPath(); x.arc(cx, sy, sr, Math.PI * 1.1, Math.PI * 1.9); x.stroke();
-      x.fillStyle = '#9fc8ff'; x.font = 'bold 13px sans-serif';
-      x.fillText(subLblL, cx - sr - 8, sy + 2);
-      x.fillText(subLblR, cx + sr + 8, sy + 2);
-      const sa = Math.PI * 1.1 + Math.max(0, Math.min(1, subFrac)) * Math.PI * 0.8;
-      x.strokeStyle = '#ffffff'; x.lineWidth = 3;
-      x.beginPath(); x.moveTo(cx, sy);
-      x.lineTo(cx + Math.cos(sa) * (sr * 0.85), sy + Math.sin(sa) * (sr * 0.85));
-      x.stroke();
-      // Main white needle + blue center cap
-      const na = a0 + Math.min(1, val / maxV) * aSpan;
-      x.strokeStyle = '#ffffff'; x.lineWidth = 5;
-      x.beginPath(); x.moveTo(cx - Math.cos(na) * 16, cy - Math.sin(na) * 16);
-      x.lineTo(cx + Math.cos(na) * (R * 0.78), cy + Math.sin(na) * (R * 0.78));
-      x.stroke();
-      x.fillStyle = '#1d7bff';
-      x.beginPath(); x.arc(cx, cy, 15, 0, Math.PI * 2); x.fill();
-      x.fillStyle = '#0b1220';
-      x.beginPath(); x.arc(cx, cy, 8, 0, Math.PI * 2); x.fill();
-    };
-    drawBlueDial(220, 196, 162, 8, rpm / 1000, 1, 'x1000 r/min', 'C', 'H', 0.52);
-    drawBlueDial(804, 196, 162, 240, spd, 20, 'km/h', 'E', 'F', fuel);
-    // Central LCD MFD (Outside 33°C, blue [P]/[D] box, After Start, Range, ODO)
-    x.fillStyle = '#0c1524';
-    x.strokeStyle = '#24569c'; x.lineWidth = 2;
-    x.fillRect(408, 42, 208, 300); x.strokeRect(408, 42, 208, 300);
-    x.fillStyle = '#d8ecff'; x.font = 'bold 20px ui-monospace, sans-serif';
-    x.textAlign = 'left'; x.fillText('Outside', 422, 74);
-    x.textAlign = 'right'; x.fillText('33°C', 562, 74);
-    x.fillStyle = '#1b6ef3';
-    x.fillRect(570, 52, 34, 30);
-    x.fillStyle = '#fff'; x.textAlign = 'center';
-    x.fillText(gearStr, 587, 73);
-    x.strokeStyle = '#224477'; x.beginPath();
-    x.moveTo(418, 92); x.lineTo(606, 92); x.stroke();
-    x.fillStyle = '#8fb8e8'; x.font = '17px sans-serif';
-    x.fillText('After Start', 512, 122);
-    x.fillStyle = '#f2f8ff'; x.font = 'bold 46px ui-monospace, monospace';
-    x.fillText(String(Math.round(spd)), 495, 176);
-    x.font = '18px sans-serif'; x.fillText('km/h', 572, 180);
-    x.strokeStyle = '#224477'; x.beginPath();
-    x.moveTo(418, 212); x.lineTo(606, 212); x.stroke();
-    x.textAlign = 'left'; x.fillStyle = '#9ec4f0'; x.font = '19px ui-monospace, monospace';
-    x.fillText('Range', 422, 248);
-    x.textAlign = 'right'; x.fillStyle = '#fff'; x.fillText(rangeKm + ' km', 602, 248);
-    x.textAlign = 'left'; x.fillStyle = '#9ec4f0'; x.fillText('ODO', 422, 314);
-    x.textAlign = 'right'; x.fillStyle = '#fff'; x.fillText(odoKm + ' km', 602, 314);
-    if (d.handbrake || d.doorAjar || d.warn) {
-      x.fillStyle = '#ff3b3b'; x.font = 'bold 16px sans-serif'; x.textAlign = 'center';
-      x.fillText(d.handbrake ? '((!)) PARK' : '! CHECK', 804, 108);
-    }
-  } else if (style === 'crane_dual_ecos') {
-    // Image 3: Dual industrial ECOS + EKS-5 rugged crane displays + bezel keys!
-    x.fillStyle = '#1c2026';
-    x.fillRect(0, 0, W, H);
-    const drawPod = (px, py, pw, ph, title) => {
-      x.fillStyle = '#2b3038';
-      x.fillRect(px, py, pw, ph);
-      x.strokeStyle = '#454d58'; x.lineWidth = 3;
-      x.strokeRect(px, py, pw, ph);
-      // Yellow/grey tactile softkeys around bezel
-      for (let k = 0; k < 6; k++) {
-        x.fillStyle = k === 5 ? '#f59e0b' : '#9aa3ae';
-        x.fillRect(px + 28 + k * 54, py + ph - 26, 34, 16);
-      }
-      x.fillStyle = '#d4e6d9'; // Sunlight-readable industrial LCD
-      x.fillRect(px + 26, py + 34, pw - 52, ph - 72);
-      x.fillStyle = '#e5e9f0'; x.font = 'bold 18px ui-monospace, monospace';
-      x.textAlign = 'left'; x.fillText(title, px + 26, py + 24);
-    };
-    drawPod(28, 18, 390, 348, 'ECOS · CRANE CONTROL');
-    drawPod(446, 18, 390, 348, 'EKS 5 · LOAD MOMENT');
-    // Left LCD: Polar slewing / outrigger load chart
-    const lcx = 223, lcy = 182;
-    x.strokeStyle = '#1f3a2e'; x.lineWidth = 2;
-    for (const r of [34, 68, 102]) { x.beginPath(); x.arc(lcx, lcy, r, 0, Math.PI * 2); x.stroke(); }
-    const boomA = -Math.PI / 2 + (st.player ? st.player.steer : 0) * 0.8;
-    x.strokeStyle = '#c92a2a'; x.lineWidth = 5;
-    x.beginPath(); x.moveTo(lcx, lcy);
-    x.lineTo(lcx + Math.cos(boomA) * 96, lcy + Math.sin(boomA) * 96); x.stroke();
-    x.fillStyle = '#10241b'; x.font = 'bold 17px ui-monospace, monospace';
-    x.fillText('BOOM 14.2m · 8x4 CARRIER', 66, 70);
-    x.fillText(`SPD ${Math.round(spd)} km/h  GEAR ${gearStr}`, 66, 298);
-    // Right LCD: EKS 5 telemetry bars
-    x.fillStyle = '#10241b'; x.font = 'bold 20px ui-monospace, monospace';
-    x.fillText(`ENGINE  ${Math.round(rpm)} r/min`, 484, 82);
-    x.fillText(`HYD PR  245 bar   OK`, 484, 122);
-    x.fillText(`LOAD    ${Math.round(((st.job && st.job.cargo) || 0) / 100) / 10} t / 60.0 t`, 484, 162);
-    x.fillText(`FUEL    ${Math.round(fuel * 100)}%   RANGE ${rangeKm}km`, 484, 202);
-    x.fillStyle = '#1e7e48';
-    x.fillRect(484, 232, Math.max(18, 310 * Math.min(1, rpm / 2200)), 24);
-    // Right-side rocker switch bank
-    for (let r = 0; r < 6; r++) {
-      x.fillStyle = '#12151a';
-      x.fillRect(862, 28 + r * 56, 134, 42);
-      x.fillStyle = r % 2 === 0 ? '#38bdf8' : '#f59e0b';
-      x.fillRect(872, 38 + r * 56, 18, 22);
-      x.fillStyle = '#cbd5e1'; x.font = 'bold 13px monospace';
-      x.fillText(['BEACON', 'OUTRIG', 'DIFF 8x4', 'WORK LT', 'RETARD', 'PTO ON'][r], 900, 54 + r * 56);
-    }
-  } else if (style === 'luxury_walnut_chrono') {
-    // Image 4: Burled walnut wood fascia + chrome-ringed warm ivory/amber chronographs!
-    const wgrd = x.createLinearGradient(0, 0, W, H);
-    wgrd.addColorStop(0, '#4b230d'); wgrd.addColorStop(0.5, '#6e3616'); wgrd.addColorStop(1, '#3d1b09');
-    x.fillStyle = wgrd; x.fillRect(0, 0, W, H);
-    x.strokeStyle = '#c89b62'; x.lineWidth = 6; x.strokeRect(10, 10, W - 20, H - 20);
-    const drawChrono = (cx, cy, R, maxV, val, step, lbl) => {
-      x.fillStyle = '#d6dde6';
-      x.beginPath(); x.arc(cx, cy, R + 12, 0, Math.PI * 2); x.fill();
-      x.fillStyle = '#181410';
-      x.beginPath(); x.arc(cx, cy, R, 0, Math.PI * 2); x.fill();
-      const a0 = Math.PI * 0.75, aSpan = Math.PI * 1.5;
-      for (let v = 0; v <= maxV; v += step) {
-        const a = a0 + (v / maxV) * aSpan;
-        x.strokeStyle = '#f5deb3'; x.lineWidth = 3;
-        x.beginPath();
-        x.moveTo(cx + Math.cos(a) * (R * 0.76), cy + Math.sin(a) * (R * 0.76));
-        x.lineTo(cx + Math.cos(a) * (R * 0.90), cy + Math.sin(a) * (R * 0.90));
-        x.stroke();
-        x.fillStyle = '#ffebc2'; x.font = 'bold 19px serif';
-        x.textAlign = 'center'; x.textBaseline = 'middle';
-        x.fillText(String(v), cx + Math.cos(a) * (R * 0.58), cy + Math.sin(a) * (R * 0.58));
-      }
-      x.fillStyle = '#e6c288'; x.font = 'italic 16px serif';
-      x.fillText(lbl, cx, cy + R * 0.42);
-      const na = a0 + Math.min(1, val / maxV) * aSpan;
-      x.strokeStyle = '#f59e0b'; x.lineWidth = 5;
-      x.beginPath(); x.moveTo(cx, cy);
-      x.lineTo(cx + Math.cos(na) * (R * 0.8), cy + Math.sin(na) * (R * 0.8)); x.stroke();
-      x.fillStyle = '#d6dde6'; x.beginPath(); x.arc(cx, cy, 11, 0, Math.PI * 2); x.fill();
-    };
-    drawChrono(240, 192, 146, 160, spd, 20, 'KM / H');
-    drawChrono(784, 192, 146, 30, rpm / 100, 5, 'RPM x100');
-    x.fillStyle = '#14110e'; x.fillRect(422, 74, 180, 236);
-    x.strokeStyle = '#c8cfd8'; x.lineWidth = 4; x.strokeRect(422, 74, 180, 236);
-    x.fillStyle = '#ffdca8'; x.font = 'bold 42px serif'; x.textAlign = 'center';
-    x.fillText(gearStr, 512, 142);
-    x.font = '19px ui-monospace, monospace';
-    x.fillText(Math.round(spd) + ' km/h', 512, 194);
-    x.fillText('FUEL ' + Math.round(fuel * 100) + '%', 512, 238);
-    x.fillText(odoKm + ' km', 512, 278);
-  } else {
-    // coach_glass_cockpit & heavy_truck_midi: Green Eco RPM band + Dual Air Bars!
-    x.fillStyle = '#0a0f16'; x.fillRect(0, 0, W, H);
-    const drawHeavyDial = (cx, cy, R, maxV, val, step, lbl, ecoLo, ecoHi) => {
-      x.strokeStyle = '#2d3d52'; x.lineWidth = 8;
-      x.beginPath(); x.arc(cx, cy, R, 0, Math.PI * 2); x.stroke();
-      const a0 = Math.PI * 0.75, aSpan = Math.PI * 1.5;
-      if (ecoLo && ecoHi) {
-        x.strokeStyle = '#22c55e'; x.lineWidth = 14;
-        x.beginPath();
-        x.arc(cx, cy, R * 0.82, a0 + (ecoLo / maxV) * aSpan, a0 + (ecoHi / maxV) * aSpan);
-        x.stroke();
-      }
-      for (let v = 0; v <= maxV; v += step) {
-        const a = a0 + (v / maxV) * aSpan;
-        x.strokeStyle = '#dbe7f5'; x.lineWidth = 3;
-        x.beginPath();
-        x.moveTo(cx + Math.cos(a) * (R * 0.74), cy + Math.sin(a) * (R * 0.74));
-        x.lineTo(cx + Math.cos(a) * (R * 0.88), cy + Math.sin(a) * (R * 0.88));
-        x.stroke();
-        x.fillStyle = '#d0dfef'; x.font = 'bold 18px sans-serif';
-        x.textAlign = 'center'; x.textBaseline = 'middle';
-        x.fillText(String(v), cx + Math.cos(a) * (R * 0.58), cy + Math.sin(a) * (R * 0.58));
-      }
-      x.fillStyle = '#7fa6cc'; x.font = '15px sans-serif'; x.fillText(lbl, cx, cy + R * 0.42);
-      const na = a0 + Math.min(1, val / maxV) * aSpan;
-      x.strokeStyle = '#ff5a36'; x.lineWidth = 5;
-      x.beginPath(); x.moveTo(cx, cy);
-      x.lineTo(cx + Math.cos(na) * (R * 0.8), cy + Math.sin(na) * (R * 0.8)); x.stroke();
-      x.fillStyle = '#cbd5e1'; x.beginPath(); x.arc(cx, cy, 11, 0, Math.PI * 2); x.fill();
-    };
-    const rpmTop = Math.max(25, Math.ceil(maxRpm / 500) * 5);
-    const rpmStep = rpmTop > 40 ? 10 : 5;
-    drawHeavyDial(216, 194, 154, rpmTop, rpm / 100, rpmStep, 'r/min x100',
-                  rpmTop * 0.42, rpmTop * 0.64);
-    drawHeavyDial(808, 194, 154, maxRpm > 4500 ? 260 : 140, spd, maxRpm > 4500 ? 40 : 20, 'km/h', 0, 0);
-    // Central MIDI / Coach Glass Cockpit MFD
-    x.fillStyle = '#111a26'; x.fillRect(396, 38, 232, 308);
-    x.strokeStyle = '#2d4663'; x.lineWidth = 2; x.strokeRect(396, 38, 232, 308);
-    x.fillStyle = '#7ddc8a'; x.font = 'bold 44px ui-monospace, monospace';
-    x.textAlign = 'center'; x.fillText(gearStr, 452, 92);
-    x.fillStyle = '#eef6ff'; x.font = 'bold 42px ui-monospace, monospace';
-    x.fillText(String(Math.round(spd)), 556, 92);
-    x.font = '14px sans-serif'; x.fillStyle = '#8fa8c4';
-    x.fillText(vp.brandLabel || (style === 'coach_glass_cockpit' ? 'COACH GLASS COCKPIT' : 'FLEET TELEMETRY'), 512, 124);
-    const barRow = (y, lbl, frac, col) => {
-      x.fillStyle = '#9bb2ca'; x.font = '15px ui-monospace, monospace';
-      x.textAlign = 'left'; x.fillText(lbl, 412, y);
-      x.fillStyle = '#1d2b3d'; x.fillRect(488, y - 12, 124, 14);
-      x.fillStyle = col; x.fillRect(488, y - 12, 124 * Math.max(0.05, Math.min(1, frac)), 14);
-    };
-    barRow(166, 'AIR 1', 0.88, '#38bdf8');
-    barRow(198, 'AIR 2', 0.86, '#38bdf8');
-    barRow(230, 'FUEL', fuel, fuel < 0.2 ? '#ef4444' : '#22c55e');
-    barRow(262, 'BOOST', (st.audio && st.audio.turbo) || 0.15, '#c084fc');
-    x.textAlign = 'center'; x.fillStyle = d.doorAjar ? '#fbbf24' : '#8fa8c4';
-    x.fillText(d.doorAjar ? 'DOORS OPEN' : `RANGE ${rangeKm} km · ${st.rig.seats} SEATS`, 512, 316);
-  }
-  if (drv.engState === 0) {
-    x.fillStyle = 'rgba(6, 10, 18, 0.72)';
-    x.fillRect(0, 0, W, H);
-    x.fillStyle = '#fbbf24';
-    x.font = 'bold 28px ui-monospace, monospace';
-    x.textAlign = 'center';
-    x.fillText('ENGINE OFF  ·  PRESS [ENTER] TO START', 512, 198);
-  } else if (drv.engState === 1) {
-    x.fillStyle = 'rgba(245, 158, 11, 0.24)';
-    x.fillRect(390, 8, 244, 30);
-    x.fillStyle = '#fde68a';
-    x.font = 'bold 17px ui-monospace, monospace';
-    x.textAlign = 'center';
-    x.fillText('STARTER CRANKING...', 512, 27);
-  }
-  vp.clusterTex.needsUpdate = true;
-  // Mirror to optional 2D bottom-center gauge HUD when open
-  const hudEl = document.getElementById('clusterhud');
-  if (hudEl && hudEl.style.display !== 'none') {
-    const mcv = document.getElementById('clusterMirror');
-    if (mcv) mcv.getContext('2d').drawImage(vp.clusterCanvas, 0, 0);
-    const cap = document.getElementById('clusterTitle');
-    if (cap) cap.textContent = `${st.rig.title || st.vehicle} · ${style.replace(/_/g, ' ').toUpperCase()}`;
-  }
-}
-
 function buildVehicle(rig, paint, cls) {
+  if (vehParts?.cityCoach) vehParts.cityCoach.dispose();
   if (vehGroup) scene.remove(vehGroup);
-  vehGroup = new THREE.Group();
-  const unsprungGroup = new THREE.Group();
-  const sprungGroup = new THREE.Group();
-  vehGroup.add(unsprungGroup);
-  vehGroup.add(sprungGroup);
-
-  const subGroups = {
-    chassis: new THREE.Group(),
-    suspension: new THREE.Group(),
-    axles: new THREE.Group(),
-    engine: new THREE.Group(),
-    drivetrain: new THREE.Group(),
-    body: new THREE.Group(),
-    cockpit: new THREE.Group()
-  };
-  unsprungGroup.add(subGroups.axles);
-  sprungGroup.add(subGroups.chassis);
-  sprungGroup.add(subGroups.suspension);
-  sprungGroup.add(subGroups.engine);
-  sprungGroup.add(subGroups.drivetrain);
-  sprungGroup.add(subGroups.body);
-  sprungGroup.add(subGroups.cockpit);
-
-  vehParts = {
-    unsprungGroup,
-    sprungGroup,
-    subGroups,
-    bodyShellMaterials: [],
-    wheels: [],
-    doors: [],
-    mirrors: [],
-    holds: [],
-    screens: [],
-    beacons: [],
-    wipers: [],
-    seatedPassengers: [],
-    cabinLights: [],
-    cabinLightMats: [],
-    driverHands: null,
-    lamps: {},
-    hoodAnim: 0,
-    bootAnim: 0
-  };
-
-  const L = rig.len || 12.0, W = rig.wid || 2.55, H = rig.hgt || 3.6;
-  const casing = rig.casing || (cls === 'coach' ? 'mercedes_tourismo' : cls === 'bus' ? 'city_transit' : 'actros_mp4_giga');
-  const isTourismoM3 = casing === 'mercedes_tourismo';
-  const liv = (state && state.liv) || { rgb: [paint.r, paint.g, paint.b], accent: [40, 44, 52], pattern: 'stripe' };
-  const cabinFlavour = liv.cabin || rig.cabin || 'standard';
-  const pattern = liv.pattern || 'stripe';
-  const dirtK = state ? (state.player.dirt || 0) : 0;
-  const engPos = rig.engPos || (cls === 'coach' || cls === 'bus' ? 'rear' : 'cab_over');
-  const engCfg = rig.engConfig || 'I6';
-  const isV8Eng = engCfg.indexOf('V8') >= 0 || rig.cyl === 8;
-  const cylCount = rig.cyl || (isV8Eng ? 8 : engCfg.indexOf('I4') >= 0 ? 4 : 6);
-  const suspKind = rig.susp || (cls === 'car' ? 'coil' : cls === 'coach' ? 'air' : 'leaf');
-
-  const isCar = cls === 'car' || casing === 'luxury_sedan' || casing === 'sport_fastback' || casing === 'suv_4x4';
-  const isSuv = casing === 'suv_4x4';
-  const isFastback = casing === 'sport_fastback';
-  const isCoach = cls === 'coach' || cls === 'bus' ||
-      ['mercedes_tourismo', 'scania_touring', 'isuzu_bus', 'touring_coach',
-       'stealth_coach', 'city_transit', 'safari_midibus', 'volvo_9900',
-       'man_lions_coach', 'double_decker_coach', 'yutong_express', 'isuzu_shuttle'].includes(casing);
-  const isCabOver = engPos === 'cab_over' && !isCoach && !isCar && casing !== 'crane_mobile' && casing !== 'retro_classic';
-
-  const bodyCol = new THREE.Color(paint.r / 255, paint.g / 255, paint.b / 255)
-      .multiplyScalar(1 - dirtK * 0.45);
-  const accentCol = new THREE.Color(
-      (liv.accent ? liv.accent[0] : 40) / 255,
-      (liv.accent ? liv.accent[1] : 44) / 255,
-      (liv.accent ? liv.accent[2] : 52) / 255);
-
-  const trackBodyMat = (m) => { vehParts.bodyShellMaterials.push(m); return m; };
-  // Mercedes solid paint uses a restrained clearcoat; lighting/environment
-  // reflections are renderer effects, not a measured factory finish.
-  const bodyMat = trackBodyMat(isTourismoM3 ? new THREE.MeshPhysicalMaterial({
-    color: bodyCol, metalness: 0.34, roughness: 0.30, clearcoat: 0.55, clearcoatRoughness: 0.22 }) :
-    new THREE.MeshStandardMaterial({ color: bodyCol, metalness: isCar ? 0.55 : 0.36, roughness: isCar ? 0.24 : 0.36 }));
-  const accMat = trackBodyMat(new THREE.MeshStandardMaterial({
-    color: accentCol, metalness: 0.34, roughness: 0.42 }));
-  const darkMat = new THREE.MeshStandardMaterial({
-    color: 0x171b22, metalness: 0.25, roughness: 0.72 });
-  const frameSteelMat = new THREE.MeshStandardMaterial({
-    color: 0x262c35, metalness: 0.62, roughness: 0.44 });
-  const castIronMat = new THREE.MeshStandardMaterial({
-    color: 0x38414d, metalness: 0.72, roughness: 0.38 });
-  const alloyMat = new THREE.MeshStandardMaterial({
-    color: 0xcbd5e1, metalness: 0.85, roughness: 0.2 });
-  const chromeMat = new THREE.MeshStandardMaterial({
-    color: 0xe6edf5, metalness: 0.92, roughness: 0.14 });
-  const copperMat = new THREE.MeshStandardMaterial({
-    color: 0xb45309, metalness: 0.68, roughness: 0.34 });
-  const springMat = new THREE.MeshStandardMaterial({
-    color: suspKind === 'coil' ? 0xeab308 : 0x1e242d, metalness: 0.5, roughness: 0.45 });
-  const glassMat = new THREE.MeshStandardMaterial({
-    color: 0x14283c, metalness: 0.65, roughness: 0.12, transparent: true, opacity: 0.46 });
-  const saloonGlassMat = new THREE.MeshStandardMaterial({
-    color: 0x102234, metalness: 0.65, roughness: 0.12, transparent: true, opacity: 0.38 });
-  vehParts.saloonGlass = saloonGlassMat;
-
-  // A plain factory-style finish uses the exact same paint material on each
-  // panel; no invented operator name or mirrored generic graphic on the side.
-  const sideWrapMat = pattern === 'solid' ? bodyMat : trackBodyMat(new THREE.MeshStandardMaterial({
-    map: makeSideWrapTexture(casing, pattern, [paint.r, paint.g, paint.b],
-      liv.accent || [40, 44, 52], liv.company || rig.title), metalness: 0.3, roughness: 0.38 }));
-  const cabFrontTex = makeCabFrontTexture(
-      casing, [paint.r, paint.g, paint.b], liv.accent || [40, 44, 52], liv.company || rig.title);
-  const cabFrontMat = trackBodyMat(new THREE.MeshStandardMaterial({
-    map: cabFrontTex, metalness: 0.28, roughness: 0.38 }));
-
-  const lampMatH = new THREE.MeshStandardMaterial({
-    color: 0xf8fafc, emissive: 0x000000, roughness: 0.2 });
-  const lampMatB = new THREE.MeshStandardMaterial({
-    color: 0x7f1d1d, emissive: 0x000000, roughness: 0.3 });
-  // Real-parts catalogue materials (vehicle_parts.js): shared with the garage
-  // showrooms; head/brake lamp materials stay shared with the lights-on system.
-  const partMats = (typeof AuraVehicleParts !== 'undefined')
-    ? AuraVehicleParts.makeMaterials(THREE, { paint: bodyCol.getHex(), headMat: lampMatH, brakeMat: lampMatB, clearcoat: isTourismoM3 })
-    : null;
-
-  const parts = (rig.parts && rig.parts.length) ? rig.parts : [
-    { k: 'wheel', n: 'wheel_front_left', x: L - 1.9, y: W * 0.41, w: 0.28 },
-    { k: 'wheel', n: 'wheel_front_right', x: L - 1.9, y: -W * 0.41, w: 0.28 },
-    { k: 'wheel', n: 'wheel_rear_left', x: 2.3, y: W * 0.41, w: 0.46 },
-    { k: 'wheel', n: 'wheel_rear_right', x: 2.3, y: -W * 0.41, w: 0.46 },
-    { k: 'door', n: 'door_front', x: L - 1.25, y: -W * 0.5, w: 0.95, h: 2.0 },
-    { k: 'mirror', n: 'mirror_left', x: L - 0.4, y: W * 0.58, w: 0.3, h: 0.22 },
-    { k: 'mirror', n: 'mirror_right', x: L - 0.4, y: -W * 0.58, w: 0.3, h: 0.22 },
-    { k: 'windscreen', n: 'windscreen', x: L - 0.15, y: 0, w: 0.1, h: W * 0.88 }
-  ];
-  const dx = (x) => x - L / 2;
-  const wheelR = isTourismoM3 ? 0.52175 : isFastback ? 0.35 : (isCar ? (isSuv ? 0.41 : 0.36) : (casing === 'crane_mobile' ? 0.58 : 0.52));
-  const frameY = wheelR + (isCar ? 0.14 : 0.28);
-
-  // =========================================================================
-  // 1. MODULAR CHASSIS SUBSYSTEM (Blueprint 14: Ladder Rails, Crossmembers, Tanks)
-  // =========================================================================
-  const railSep = isCar ? W * 0.52 : W * 0.40;
-  const railH = isCar ? 0.11 : 0.22;
-  const railLen = L * (isCar ? 0.84 : 0.93);
-  for (const sz of [-railSep * 0.5, railSep * 0.5]) {
-    const rail = new THREE.Mesh(new THREE.BoxGeometry(railLen, railH, 0.08), frameSteelMat);
-    rail.position.set(0, frameY, sz);
-    subGroups.chassis.add(rail);
-  }
-  const nCross = Math.max(5, Math.round(railLen / 1.45));
-  for (let ci = 0; ci < nCross; ci++) {
-    const cx = -railLen * 0.46 + (ci / (nCross - 1)) * (railLen * 0.92);
-    const cm = new THREE.Mesh(new THREE.BoxGeometry(0.11, railH * 0.82, railSep), frameSteelMat);
-    cm.position.set(cx, frameY, 0);
-    subGroups.chassis.add(cm);
-  }
-  if (!isCar) {
-    const fuelTank = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 1.35, 14), alloyMat);
-    fuelTank.rotation.z = Math.PI / 2;
-    fuelTank.position.set(0.15, frameY - 0.02, railSep * 0.5 + 0.32);
-    subGroups.chassis.add(fuelTank);
-    const adBlue = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.42, 0.36),
-        new THREE.MeshStandardMaterial({ color: 0x1d4ed8, roughness: 0.4 }));
-    adBlue.position.set(-0.82, frameY, railSep * 0.5 + 0.26);
-    subGroups.chassis.add(adBlue);
-    const battBox = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.38, 0.44), darkMat);
-    battBox.position.set(0.2, frameY, -railSep * 0.5 - 0.28);
-    subGroups.chassis.add(battBox);
-    for (const axOff of [-0.45, -0.82]) {
-      const airTank = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.62, 10), darkMat);
-      airTank.rotation.x = Math.PI / 2;
-      airTank.position.set(axOff, frameY - 0.14, 0);
-      subGroups.chassis.add(airTank);
-    }
-  }
-
-  const wheelParts = parts.filter(p => p.k === 'wheel');
-  const axleMap = new Map();
-  for (const wp of wheelParts) {
-    const xLoc = isTourismoM3 ? Math.round(dx(wp.x) * 10000) / 10000 : Math.round(dx(wp.x) * 20) / 20;
-    if (!axleMap.has(xLoc)) axleMap.set(xLoc, []);
-    axleMap.get(xLoc).push(wp);
-  }
-  const sortedAxleXs = Array.from(axleMap.keys()).sort((a, b) => b - a);
-  // The rearmost M/3 axle is an unpowered tag, not the drive axle.
-  const driveWheel = isTourismoM3 ? wheelParts.find(p => p.n.startsWith('wheel_rear_')) : null;
-  const rearAxleX = driveWheel ? dx(driveWheel.x) :
-    (sortedAxleXs.length ? sortedAxleXs[sortedAxleXs.length - 1] : (-L * 0.30));
-
-  // =========================================================================
-  // 2 & 3. AXLES, STEERING TIE-ROD, SUSPENSION & DECOUPLED WHEELS (Blueprint 14)
-  // =========================================================================
-  for (const axX of sortedAxleXs) {
-    const wps = axleMap.get(axX);
-    const isSteerAxle = wps.some(w => w.n.indexOf('front') >= 0 || w.n.indexOf('steer') >= 0) ||
-                        (axX > 0.5 && casing === 'crane_mobile');
-    const halfSpan = Math.max(...wps.map(w => Math.abs(w.y)), W * 0.40);
-
-    const isTagAxle = isTourismoM3 && wps.some(w => w.n.startsWith('wheel_tag_'));
-    // The M/3's front and tag have independent suspension; do not draw a
-    // continuous rigid drive axle or differential through those wheels.
-    if (!(isTourismoM3 && (isSteerAxle || isTagAxle))) {
-      const axleBeam = new THREE.Mesh(
-          new THREE.CylinderGeometry(isCar ? 0.042 : 0.068, isCar ? 0.042 : 0.068, halfSpan * 1.92, 10),
-          castIronMat);
-      axleBeam.rotation.x = Math.PI / 2;
-      axleBeam.position.set(axX, wheelR, 0);
-      subGroups.axles.add(axleBeam);
-    }
-
-    if ((!isSteerAxle && !isTagAxle) || isSuv) {
-      const diff = new THREE.Mesh(new THREE.SphereGeometry(isCar ? 0.14 : 0.23, 12, 10), castIronMat);
-      diff.position.set(axX, wheelR, 0);
-      subGroups.axles.add(diff);
-    }
-    if (isSteerAxle && !vehParts.tieRod) {
-      const tieRod = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.024, 0.024, halfSpan * 1.78, 8), alloyMat);
-      tieRod.rotation.x = Math.PI / 2;
-      tieRod.position.set(axX - 0.18, wheelR - 0.04, 0);
-      subGroups.axles.add(tieRod);
-      vehParts.tieRod = tieRod;
-    }
-
-    for (const szSign of [-1, 1]) {
-      const sz = szSign * (railSep * 0.5 + 0.06);
-      if (suspKind === 'leaf') {
-        for (let lf = 0; lf < 3; lf++) {
-          const leaf = new THREE.Mesh(
-              new THREE.BoxGeometry(0.95 - lf * 0.22, 0.026, 0.085), springMat);
-          leaf.position.set(axX, wheelR + 0.13 + lf * 0.028, sz);
-          subGroups.suspension.add(leaf);
-        }
-      } else if (suspKind === 'air') {
-        const bag = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.16, 0.26, 12), darkMat);
-        bag.position.set(axX, wheelR + 0.19, sz);
-        subGroups.suspension.add(bag);
-        const tArm = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.05, 0.07), frameSteelMat);
-        tArm.position.set(axX + 0.24, wheelR + 0.06, sz);
-        subGroups.suspension.add(tArm);
-      } else {
-        for (let rg = 0; rg < 5; rg++) {
-          const coil = new THREE.Mesh(new THREE.TorusGeometry(0.068, 0.016, 6, 12), springMat);
-          coil.rotation.x = Math.PI / 2;
-          coil.position.set(axX, wheelR + 0.09 + rg * 0.045, sz);
-          subGroups.suspension.add(coil);
-        }
-      }
-      const damper = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.038, 0.38, 8),
-          new THREE.MeshStandardMaterial({ color: 0x0284c7, metalness: 0.5, roughness: 0.35 }));
-      damper.position.set(axX - 0.14, wheelR + 0.20, sz * 1.08);
-      damper.rotation.z = 0.24;
-      subGroups.suspension.add(damper);
-    }
-  }
-
-  // Build every Wheel with DECOUPLED `steerKnuckle` (Y-yaw) -> `wheelHub` (Z-roll)!
-  for (const p of wheelParts) {
-    const z = -p.y;
-    const x = dx(p.x);
-    const tireW = Math.max(isCar ? 0.24 : 0.29, p.w || 0.30);
-    const isFront = p.n.indexOf('front') >= 0 || p.n.indexOf('steer') >= 0 ||
-                    (x > 0.5 && casing === 'crane_mobile');
-    const outSign = z >= 0 ? 1 : -1;
-
-    const steerKnuckle = new THREE.Group();
-    steerKnuckle.position.set(x, wheelR, z);
-    if (isTourismoM3) {
-      steerKnuckle.userData.type = 'tourismoAxleWheel';
-      steerKnuckle.userData.axle = p.n.startsWith('wheel_tag_') ? 'tag' : isFront ? 'front' : 'drive';
-    }
-
-    const caliper = new THREE.Mesh(
-        new THREE.BoxGeometry(wheelR * 0.34, wheelR * 0.22, 0.09),
-        new THREE.MeshStandardMaterial({
-          color: isFastback ? 0xdc2626 : 0xd97706, metalness: 0.55, roughness: 0.32 }));
-    caliper.position.set(wheelR * 0.42, wheelR * 0.28, -outSign * (tireW * 0.18));
-    steerKnuckle.add(caliper);
-
-    const wheelHub = new THREE.Group();
-    steerKnuckle.add(wheelHub);
-
-    const deformCarrier = new THREE.Group();
-    const tyreSpinner = new THREE.Group();
-    steerKnuckle.add(deformCarrier);
-    deformCarrier.add(tyreSpinner);
-    const tyre = new THREE.Mesh(
-        new THREE.CylinderGeometry(wheelR, wheelR, tireW, 28),
-        new THREE.MeshStandardMaterial({ color: 0x15181e, roughness: 0.88, metalness: 0.08 }));
-    tyre.rotation.x = Math.PI / 2;
-    tyreSpinner.add(tyre);
-
-    const treadMat = new THREE.MeshStandardMaterial({ color: 0x222730, roughness: 0.92 });
-    for (let ti = 0; ti < 18; ti++) {
-      const a = (ti / 18) * Math.PI * 2;
-      const lug = new THREE.Mesh(
-          new THREE.BoxGeometry(0.016, wheelR * 0.11, tireW * 0.92), treadMat);
-      lug.position.set(Math.cos(a) * (wheelR - wheelR * 0.056), Math.sin(a) * (wheelR - wheelR * 0.056), 0);
-      lug.rotation.z = a + Math.PI / 2;
-      tyreSpinner.add(lug);
-    }
-
-    const rotor = new THREE.Mesh(
-        new THREE.CylinderGeometry(wheelR * 0.62, wheelR * 0.62, 0.032, 20),
-        new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.82, roughness: 0.28 }));
-    rotor.rotation.x = Math.PI / 2;
-    rotor.position.z = -outSign * (tireW * 0.18);
-    wheelHub.add(rotor);
-
-    const rimR = wheelR * (isFastback ? 0.68 : 0.60);
-    const rim = new THREE.Mesh(
-        new THREE.CylinderGeometry(rimR, rimR, tireW * 0.96, 22),
-        isFastback ? darkMat : alloyMat);
-    rim.rotation.x = Math.PI / 2;
-    wheelHub.add(rim);
-
-    const hubCap = new THREE.Mesh(
-        new THREE.CylinderGeometry(rimR * 0.30, rimR * 0.34, tireW + 0.03, 14),
-        isCar ? chromeMat : castIronMat);
-    hubCap.rotation.x = Math.PI / 2;
-    wheelHub.add(hubCap);
-
-    const nSpokes = isCar ? 10 : 8;
-    const zOuter = outSign * (tireW * 0.48 + 0.008);
-    for (let si = 0; si < nSpokes; si++) {
-      const a = (si / nSpokes) * Math.PI * 2;
-      const spkLen = rimR * 0.72;
-      const spk = new THREE.Mesh(
-          new THREE.BoxGeometry(spkLen, isCar ? 0.032 : 0.052, 0.024),
-          chromeMat);
-      spk.position.set(Math.cos(a) * (rimR * 0.54), Math.sin(a) * (rimR * 0.54), zOuter);
-      spk.rotation.z = a;
-      wheelHub.add(spk);
-
-      const lugNut = new THREE.Mesh(new THREE.BoxGeometry(0.026, 0.026, 0.028), chromeMat);
-      lugNut.position.set(Math.cos(a) * (rimR * 0.38), Math.sin(a) * (rimR * 0.38), zOuter + outSign * 0.01);
-      lugNut.rotation.z = a;
-      wheelHub.add(lugNut);
-    }
-
-    subGroups.axles.add(steerKnuckle);
-    const isSecondSteer = isFront && (p.n.indexOf('2') >= 0 || (casing === 'double_decker_coach' && x < L * 0.28));
-    vehParts.wheels.push({
-      knuckle: steerKnuckle,
-      hub: wheelHub,
-      deformCarrier, tyreSpinner, radius: wheelR,
-      corner: (isFront ? 0 : 2) + (p.y < 0 ? 1 : 0),
-      front: isFront,
-      steerScale: (x < 0 && casing === 'crane_mobile') ? -0.4 : (isSecondSteer ? 0.72 : 1.0),
-      steerA: 0
-    });
-  }
-
-  // =========================================================================
-  // 4. ENGINE, TURBOCHARGER & SPINNING COOLING FAN SUBSYSTEM (Blueprint 14/16)
-  // =========================================================================
-  const engScale = isCar ? 0.72 : 1.0;
-  const engX = engPos === 'rear' ? (-L / 2 + 1.35)
-             : engPos === 'mid' ? (-0.25)
-             : (L / 2 - (isCar ? 1.12 : 1.48));
-  const engY = frameY + (isCar ? 0.16 : 0.24);
-  const engAssembly = new THREE.Group();
-  engAssembly.position.set(engX, engY, 0);
-
-  const blockLen = (isV8Eng ? 0.92 : (cylCount === 4 ? 0.74 : 1.18)) * engScale;
-  const sump = new THREE.Mesh(new THREE.BoxGeometry(blockLen * 0.95, 0.24 * engScale, 0.46 * engScale), darkMat);
-  sump.position.y = -0.18 * engScale;
-  engAssembly.add(sump);
-  const crankcase = new THREE.Mesh(new THREE.BoxGeometry(blockLen, 0.38 * engScale, 0.48 * engScale), castIronMat);
-  engAssembly.add(crankcase);
-
-  if (isV8Eng) {
-    for (const s of [-1, 1]) {
-      const bank = new THREE.Group();
-      bank.position.set(0, 0.18 * engScale, s * 0.14 * engScale);
-      bank.rotation.x = s * 0.52;
-      const head = new THREE.Mesh(new THREE.BoxGeometry(blockLen * 0.96, 0.28 * engScale, 0.26 * engScale), alloyMat);
-      bank.add(head);
-      const cover = new THREE.Mesh(
-          new THREE.BoxGeometry(blockLen * 0.94, 0.09 * engScale, 0.24 * engScale),
-          new THREE.MeshStandardMaterial({ color: isFastback ? 0xb91c1c : 0x991b1b, metalness: 0.55, roughness: 0.3 }));
-      cover.position.y = 0.18 * engScale;
-      bank.add(cover);
-      for (let c = 0; c < 4; c++) {
-        const cx = -blockLen * 0.34 + (c / 3) * (blockLen * 0.68);
-        const runner = new THREE.Mesh(new THREE.CylinderGeometry(0.028 * engScale, 0.028 * engScale, 0.22 * engScale, 8), copperMat);
-        runner.position.set(cx, 0.06 * engScale, s * 0.15 * engScale);
-        runner.rotation.x = s * 0.8;
-        bank.add(runner);
-      }
-      engAssembly.add(bank);
-    }
-  } else {
-    const head = new THREE.Mesh(new THREE.BoxGeometry(blockLen * 0.98, 0.30 * engScale, 0.42 * engScale), alloyMat);
-    head.position.y = 0.32 * engScale;
-    engAssembly.add(head);
-    const vCover = new THREE.Mesh(new THREE.BoxGeometry(blockLen * 0.94, 0.12 * engScale, 0.38 * engScale),
-        new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.45, roughness: 0.38 }));
-    vCover.position.y = 0.52 * engScale;
-    engAssembly.add(vCover);
-    const nCyl = Math.max(4, cylCount);
-    for (let c = 0; c < nCyl; c++) {
-      const cx = -blockLen * 0.40 + (c / (nCyl - 1)) * (blockLen * 0.80);
-      const inj = new THREE.Mesh(new THREE.CylinderGeometry(0.032 * engScale, 0.032 * engScale, 0.12 * engScale, 8), chromeMat);
-      inj.position.set(cx, 0.60 * engScale, 0);
-      engAssembly.add(inj);
-    }
-  }
-
-  const turboSnail = new THREE.Mesh(new THREE.TorusGeometry(0.11 * engScale, 0.048 * engScale, 10, 16), alloyMat);
-  turboSnail.rotation.y = Math.PI / 2;
-  turboSnail.position.set(0.08 * engScale, 0.34 * engScale, 0.30 * engScale);
-  engAssembly.add(turboSnail);
-  const hotTurbine = new THREE.Mesh(new THREE.CylinderGeometry(0.09 * engScale, 0.09 * engScale, 0.12 * engScale, 12), copperMat);
-  hotTurbine.rotation.z = Math.PI / 2;
-  hotTurbine.position.set(-0.04 * engScale, 0.34 * engScale, 0.30 * engScale);
-  engAssembly.add(hotTurbine);
-
-  const fanDir = engPos === 'rear' ? -1 : 1;
-  const radX = fanDir * (blockLen * 0.66 + 0.16 * engScale);
-  const radiator = new THREE.Mesh(
-      new THREE.BoxGeometry(0.09 * engScale, 0.68 * engScale, 0.74 * engScale),
-      new THREE.MeshStandardMaterial({ color: 0x1f2937, metalness: 0.7, roughness: 0.4 }));
-  radiator.position.set(radX, 0.16 * engScale, 0);
-  engAssembly.add(radiator);
-
-  const fanGroup = new THREE.Group();
-  fanGroup.position.set(radX - fanDir * 0.08 * engScale, 0.16 * engScale, 0);
-  const fanHub = new THREE.Mesh(new THREE.CylinderGeometry(0.07 * engScale, 0.07 * engScale, 0.05 * engScale, 10), alloyMat);
-  fanHub.rotation.z = Math.PI / 2;
-  fanGroup.add(fanHub);
-  for (let fb = 0; fb < 7; fb++) {
-    const a = (fb / 7) * Math.PI * 2;
-    const blade = new THREE.Mesh(
-        new THREE.BoxGeometry(0.015 * engScale, 0.26 * engScale, 0.065 * engScale),
-        new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.45 }));
-    blade.position.set(0, Math.sin(a) * 0.16 * engScale, Math.cos(a) * 0.16 * engScale);
-    blade.rotation.x = a;
-    blade.rotation.y = 0.35;
-    fanGroup.add(blade);
-  }
-  engAssembly.add(fanGroup);
-  vehParts.engineFan = fanGroup;
-  subGroups.engine.add(engAssembly);
-
-  // =========================================================================
-  // 5. GEARBOX & SPINNING PROPSHAFT SUBSYSTEM (Blueprint 14)
-  // =========================================================================
-  const gbDir = engPos === 'rear' ? 1 : -1;
-  const gbX = engX + gbDir * (blockLen * 0.68 + 0.24 * engScale);
-  const gearbox = new THREE.Mesh(
-      new THREE.BoxGeometry(0.58 * engScale, 0.36 * engScale, 0.38 * engScale), alloyMat);
-  gearbox.position.set(gbX, engY - 0.04 * engScale, 0);
-  subGroups.drivetrain.add(gearbox);
-
-  const pStart = new THREE.Vector3(gbX + gbDir * 0.28 * engScale, engY - 0.06 * engScale, 0);
-  const pEnd = new THREE.Vector3(rearAxleX, wheelR + 0.04, 0);
-  const pVec = pEnd.clone().sub(pStart);
-  const pLen = Math.max(0.35, pVec.length());
-  const propPivot = new THREE.Group();
-  propPivot.position.copy(pStart.clone().add(pEnd).multiplyScalar(0.5));
-  propPivot.quaternion.setFromUnitVectors(new THREE.Vector3(1, 0, 0), pVec.clone().normalize());
-  const propSpin = new THREE.Group();
-  const shaftTube = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.048, pLen, 10), frameSteelMat);
-  shaftTube.rotation.z = Math.PI / 2;
-  propSpin.add(shaftTube);
-  for (const endS of [-pLen * 0.46, pLen * 0.46]) {
-    const yoke = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.13, 0.13), alloyMat);
-    yoke.position.x = endS;
-    propSpin.add(yoke);
-  }
-  propPivot.add(propSpin);
-  subGroups.drivetrain.add(propPivot);
-  vehParts.propshaft = propSpin;
-
-  // =========================================================================
-  // 6. DISTINCT EXTERIOR BODY CASINGS FOR ALL 19 VEHICLES + OPENING HATCHES
-  // =========================================================================
-  const bodyRoot = subGroups.body;
-
-  if (isCar) {
-    const groundY = wheelR * 0.62;
-    if (isSuv) {
-      const lower = new THREE.Mesh(new THREE.BoxGeometry(L * 0.96, 0.72, W),
-          [bodyMat, cabFrontMat, bodyMat, darkMat, sideWrapMat, sideWrapMat]);
-      lower.position.set(0, groundY + 0.36, 0);
-      bodyRoot.add(lower);
-      const cabinBox = new THREE.Mesh(new THREE.BoxGeometry(L * 0.64, 0.64, W * 0.90), bodyMat);
-      cabinBox.position.set(-L * 0.11, groundY + 1.02, 0);
-      bodyRoot.add(cabinBox);
-      const sideGlass = new THREE.Mesh(new THREE.BoxGeometry(L * 0.58, 0.46, W * 0.92), saloonGlassMat);
-      sideGlass.position.set(-L * 0.10, groundY + 1.03, 0);
-      bodyRoot.add(sideGlass);
-      for (const sz of [-W * 0.38, W * 0.38]) {
-        const rRail = new THREE.Mesh(new THREE.BoxGeometry(L * 0.54, 0.045, 0.05), alloyMat);
-        rRail.position.set(-L * 0.12, groundY + 1.37, sz);
-        bodyRoot.add(rRail);
-        const stepBar = new THREE.Mesh(new THREE.BoxGeometry(L * 0.48, 0.05, 0.14), darkMat);
-        stepBar.position.set(-0.05, wheelR * 0.72, sz * 1.30);
-        bodyRoot.add(stepBar);
-      }
-      const hoodPivot = new THREE.Group();
-      hoodPivot.position.set(L * 0.18, groundY + 0.73, 0);
-      const hoodPanel = new THREE.Mesh(new THREE.BoxGeometry(L * 0.30, 0.06, W * 0.92), bodyMat);
-      hoodPanel.position.set(L * 0.15, 0.02, 0);
-      hoodPivot.add(hoodPanel);
-      bodyRoot.add(hoodPivot);
-      vehParts.engineCover = { pivot: hoodPivot, axis: 'z', angle: 0.68 };
-      const bootPivot = new THREE.Group();
-      bootPivot.position.set(-L * 0.43, groundY + 1.32, 0);
-      const bootDoor = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.78, W * 0.88), bodyMat);
-      bootDoor.position.set(-0.03, -0.39, 0);
-      bootPivot.add(bootDoor);
-      bodyRoot.add(bootPivot);
-      vehParts.trunkLid = { pivot: bootPivot, axis: 'z', angle: -0.95 };
-    } else if (isFastback) {
-      const tub = new THREE.Mesh(new THREE.BoxGeometry(L * 0.97, 0.54, W),
-          [bodyMat, cabFrontMat, bodyMat, darkMat, sideWrapMat, sideWrapMat]);
-      tub.position.set(0, groundY + 0.28, 0);
-      bodyRoot.add(tub);
-      const coupeRoof = new THREE.Mesh(new THREE.BoxGeometry(L * 0.48, 0.44, W * 0.84), bodyMat);
-      coupeRoof.position.set(-L * 0.06, groundY + 0.74, 0);
-      bodyRoot.add(coupeRoof);
-      const fastGlass = new THREE.Mesh(new THREE.BoxGeometry(L * 0.44, 0.34, W * 0.86), saloonGlassMat);
-      fastGlass.position.set(-L * 0.06, groundY + 0.74, 0);
-      bodyRoot.add(fastGlass);
-      const rearSlope = new THREE.Mesh(new THREE.BoxGeometry(L * 0.24, 0.06, W * 0.82), glassMat);
-      rearSlope.position.set(-L * 0.34, groundY + 0.74, 0);
-      rearSlope.rotation.z = 0.34;
-      bodyRoot.add(rearSlope);
-      const wing = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.035, W * 0.86), darkMat);
-      wing.position.set(-L * 0.46, groundY + 0.68, 0);
-      wing.rotation.z = -0.10;
-      bodyRoot.add(wing);
-      for (const sz of [-0.62, -0.48, 0.48, 0.62]) {
-        const tip = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.042, 0.16, 10), chromeMat);
-        tip.rotation.z = Math.PI / 2;
-        tip.position.set(-L * 0.49, groundY + 0.12, sz);
-        bodyRoot.add(tip);
-      }
-      const hoodPivot = new THREE.Group();
-      hoodPivot.position.set(L * 0.16, groundY + 0.56, 0);
-      const hoodPanel = new THREE.Mesh(new THREE.BoxGeometry(L * 0.32, 0.055, W * 0.92), bodyMat);
-      hoodPanel.position.set(L * 0.16, 0.01, 0);
-      hoodPivot.add(hoodPanel);
-      bodyRoot.add(hoodPivot);
-      vehParts.engineCover = { pivot: hoodPivot, axis: 'z', angle: 0.65 };
-      const bootPivot = new THREE.Group();
-      bootPivot.position.set(-L * 0.30, groundY + 0.92, 0);
-      const bootLid = new THREE.Mesh(new THREE.BoxGeometry(L * 0.18, 0.05, W * 0.84), bodyMat);
-      bootLid.position.set(-L * 0.09, -0.06, 0);
-      bootPivot.add(bootLid);
-      bodyRoot.add(bootPivot);
-      vehParts.trunkLid = { pivot: bootPivot, axis: 'z', angle: -0.72 };
-    } else {
-      const lower = new THREE.Mesh(new THREE.BoxGeometry(L * 0.97, 0.60, W),
-          [bodyMat, cabFrontMat, bodyMat, darkMat, sideWrapMat, sideWrapMat]);
-      lower.position.set(0, groundY + 0.30, 0);
-      bodyRoot.add(lower);
-      const greenhouse = new THREE.Mesh(new THREE.BoxGeometry(L * 0.50, 0.48, W * 0.86), bodyMat);
-      greenhouse.position.set(-0.18, groundY + 0.82, 0);
-      bodyRoot.add(greenhouse);
-      const sideGlass = new THREE.Mesh(new THREE.BoxGeometry(L * 0.46, 0.38, W * 0.88), saloonGlassMat);
-      sideGlass.position.set(-0.18, groundY + 0.82, 0);
-      bodyRoot.add(sideGlass);
-      const hoodPivot = new THREE.Group();
-      hoodPivot.position.set(L * 0.20, groundY + 0.61, 0);
-      const hoodPanel = new THREE.Mesh(new THREE.BoxGeometry(L * 0.28, 0.05, W * 0.92), bodyMat);
-      hoodPanel.position.set(L * 0.14, 0.01, 0);
-      hoodPivot.add(hoodPanel);
-      bodyRoot.add(hoodPivot);
-      vehParts.engineCover = { pivot: hoodPivot, axis: 'z', angle: 0.65 };
-      const bootPivot = new THREE.Group();
-      bootPivot.position.set(-L * 0.32, groundY + 0.61, 0);
-      const bootLid = new THREE.Mesh(new THREE.BoxGeometry(L * 0.16, 0.05, W * 0.88), bodyMat);
-      bootLid.position.set(-L * 0.08, 0.01, 0);
-      bootPivot.add(bootLid);
-      bodyRoot.add(bootPivot);
-      vehParts.trunkLid = { pivot: bootPivot, axis: 'z', angle: -0.75 };
-    }
-  } else if (casing === 'crane_mobile') {
-    const deck = new THREE.Mesh(new THREE.BoxGeometry(L, 0.56, W), [accMat, accMat, darkMat, darkMat, sideWrapMat, sideWrapMat]);
-    deck.position.y = 1.05;
-    bodyRoot.add(deck);
-    const cab = new THREE.Mesh(new THREE.BoxGeometry(2.35, 1.55, W * 0.96),
-        [bodyMat, cabFrontMat, bodyMat, darkMat, bodyMat, bodyMat]);
-    cab.position.set(L / 2 - 1.22, 1.92, 0);
-    bodyRoot.add(cab);
-    for (const ox of [-L * 0.34, L * 0.18]) {
-      const outB = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.34, W * 1.16), darkMat);
-      outB.position.set(ox, 0.82, 0);
-      bodyRoot.add(outB);
-    }
-    const turret = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.15, 1.85), bodyMat);
-    turret.position.set(-1.3, 1.88, 0);
-    bodyRoot.add(turret);
-    const cw = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.82, W * 0.92), darkMat);
-    cw.position.set(-L / 2 + 0.95, 1.72, 0);
-    bodyRoot.add(cw);
-    const boomGrp = new THREE.Group();
-    boomGrp.position.set(-1.9, 2.38, 0);
-    boomGrp.rotation.z = 0.085;
-    const b1 = new THREE.Mesh(new THREE.BoxGeometry(L * 0.88, 0.74, 0.76), bodyMat);
-    b1.position.x = L * 0.36; boomGrp.add(b1);
-    const b2 = new THREE.Mesh(new THREE.BoxGeometry(L * 0.32, 0.54, 0.56), accMat);
-    b2.position.x = L * 0.84; boomGrp.add(b2);
-    const hook = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.58, 0.28), accMat);
-    hook.position.set(L * 0.98, -0.68, 0); boomGrp.add(hook);
-    bodyRoot.add(boomGrp);
-  } else if (casing === 'retro_classic') {
-    const snoutPivot = new THREE.Group();
-    snoutPivot.position.set(L / 2 - 1.72, 1.74, 0);
-    const snout = new THREE.Mesh(new THREE.BoxGeometry(1.75, 1.18, W * 0.72), bodyMat);
-    snout.position.set(0.86, -0.44, 0);
-    snoutPivot.add(snout);
-    const grille = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.88, W * 0.58), chromeMat);
-    grille.position.set(1.74, -0.46, 0);
-    snoutPivot.add(grille);
-    bodyRoot.add(snoutPivot);
-    vehParts.engineCover = { pivot: snoutPivot, axis: 'z', angle: 0.58 };
-
-    for (const s of [-1, 1]) {
-      const fender = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.38, 0.44), accMat);
-      fender.position.set(L / 2 - 0.95, 0.86, s * (W * 0.42));
-      bodyRoot.add(fender);
-      const pod = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.16, 14), chromeMat);
-      pod.rotation.z = Math.PI / 2;
-      pod.position.set(L / 2 - 0.12, 1.12, s * (W * 0.36));
-      bodyRoot.add(pod);
-    }
-    const dayCab = new THREE.Mesh(new THREE.BoxGeometry(1.65, 1.72, W * 0.92), bodyMat);
-    dayCab.position.set(L / 2 - 2.55, 1.78, 0);
-    bodyRoot.add(dayCab);
-    const bedLen = L - 3.65;
-    const bed = new THREE.Mesh(new THREE.BoxGeometry(bedLen, 1.38, W * 0.98),
-        [accMat, accMat, darkMat, darkMat, sideWrapMat, sideWrapMat]);
-    bed.position.set(-L / 2 + bedLen * 0.5 + 0.12, 1.56, 0);
-    bodyRoot.add(bed);
-  } else if (isCoach) {
-    if (casing === 'double_decker_coach') {
-      // Marcopolo Paradiso G8 1800 DD 8x2: Lower Skirt + Lower Saloon Glass + Mid-Deck Belt + Panoramic Upper Observation Deck!
-      const lowSkirtH = 1.02;
-      const lowerSkirt = new THREE.Mesh(
-          new THREE.BoxGeometry(L, lowSkirtH, W),
-          [bodyMat, cabFrontMat, bodyMat, darkMat, sideWrapMat, sideWrapMat]);
-      lowerSkirt.position.y = 0.34 + lowSkirtH * 0.5;
-      bodyRoot.add(lowerSkirt);
-
-      const lowGlassH = 0.78;
-      const lowGlass = new THREE.Mesh(
-          new THREE.BoxGeometry(L * 0.94, lowGlassH, W * 0.988), saloonGlassMat);
-      lowGlass.position.set(-0.18, 0.34 + lowSkirtH + lowGlassH * 0.5, 0);
-      bodyRoot.add(lowGlass);
-
-      const beltBandH = 0.38;
-      const beltBand = new THREE.Mesh(
-          new THREE.BoxGeometry(L * 0.995, beltBandH, W * 0.996), accMat);
-      beltBand.position.y = 0.34 + lowSkirtH + lowGlassH + beltBandH * 0.5;
-      bodyRoot.add(beltBand);
-
-      const upGlassH = 1.16;
-      const upGlassY = 0.34 + lowSkirtH + lowGlassH + beltBandH + upGlassH * 0.5;
-      const upGlass = new THREE.Mesh(
-          new THREE.BoxGeometry(L * 0.975, upGlassH, W * 0.988), saloonGlassMat);
-      upGlass.position.set(0.04, upGlassY, 0);
-      bodyRoot.add(upGlass);
-      // Panoramic front upper observation windscreen!
-      const upFrontWs = new THREE.Mesh(
-          new THREE.BoxGeometry(0.08, upGlassH * 0.92, W * 0.92), saloonGlassMat);
-      upFrontWs.position.set(L / 2 - 0.04, upGlassY, 0);
-      upFrontWs.rotation.z = 0.14;
-      bodyRoot.add(upFrontWs);
-
-      const roofCapH = Math.max(0.24, H - (0.34 + lowSkirtH + lowGlassH + beltBandH + upGlassH));
-      const roofCap = new THREE.Mesh(new THREE.BoxGeometry(L * 0.985, roofCapH, W * 0.97), bodyMat);
-      roofCap.position.y = H - roofCapH * 0.5;
-      bodyRoot.add(roofCap);
-      const hvac = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.18, W * 0.72), darkMat);
-      hvac.position.set(-1.2, H + 0.08, 0);
-      bodyRoot.add(hvac);
-      buildPassengerSaloon(bodyRoot, cabinFlavour, L, W, H, 0.54, vehParts);
-    } else if (casing === 'mercedes_tourismo' || casing === 'touring_coach' ||
-               casing === 'scania_touring' || casing === 'man_lions_coach') {
-      // REAL per-part assembly (vehicle_parts.js — the same builders the garage
-      // showrooms display): shaped nose, roof dome, rear module and REAL
-      // underbody (ladder frame, fuel tank, batteries, air tanks, exhaust + SCR,
-      // driveshaft with U-joints) replace the box shell. Brand packs give each
-      // coach its own mask, lamps and glazing per the reference photos.
-      const pack = AuraVehicleParts.brandPacks[casing] || AuraVehicleParts.brandPacks.mercedes_tourismo;
-      vehParts.brandLabel = pack.label.toUpperCase();
-      // The side/roof assembly omits the front 2.15 m. Install the shared
-      // Mercedes nose here instead of skipping the generic screen and lamps
-      // without replacing them. Other coach packs are left unchanged here.
-      if (casing === 'mercedes_tourismo' || casing === 'touring_coach') {
-        const nose = pack.nose(THREE, partMats, { L, W, H });
-        bodyRoot.add(nose.group);
-        vehParts.wipers.push(...nose.wipers);
-        vehParts.windscreen = nose.windscreen;
-      }
-      const noseLen = 2.15, rearLen = 1.0;
-      const sideLen = L - noseLen - rearLen;
-      const sideCx = (L / 2 - noseLen + -L / 2 + rearLen) / 2;
-      const skirtH = H * 0.53;
-      const lowerSkirt = new THREE.Mesh(
-          new THREE.BoxGeometry(sideLen, skirtH, W),
-          [bodyMat, bodyMat, bodyMat, darkMat, sideWrapMat, sideWrapMat]);
-      lowerSkirt.userData.type = 'coachSideSkin';
-      lowerSkirt.position.set(sideCx, 0.36 + skirtH * 0.5, 0);
-      bodyRoot.add(lowerSkirt);
-      const winBandH = H * 0.33;
-      const winBand = new THREE.Mesh(
-          new THREE.BoxGeometry(sideLen * 0.985, winBandH, W * 0.988), saloonGlassMat);
-      winBand.position.set(sideCx, 0.36 + skirtH + winBandH * 0.5, 0);
-      bodyRoot.add(winBand);
-      // Window pillars along the side band (T-quality glazing, not one strip).
-      const nPillars = Math.floor(sideLen / 1.32);
-      for (let pi = 0; pi <= nPillars; pi++) {
-        const px = sideCx - sideLen * 0.5 + pi * (sideLen / nPillars);
-        for (const s of [-1, 1]) {
-          const pil = new THREE.Mesh(new THREE.BoxGeometry(0.075, winBandH + 0.03, W * 0.995 - W * 0.988), bodyMat);
-          pil.position.set(px, 0.36 + skirtH + winBandH * 0.5, s * (W * 0.4935));
-          bodyRoot.add(pil);
-        }
-      }
-      // Chrome beltline spears (Tourismo signature); the Scania carries its
-      // darkened glazing and the MAN its black mask trim instead.
-      for (const s of [-1, 1]) {
-        const mbSpear = casing === 'mercedes_tourismo' || casing === 'touring_coach';
-        const spear = new THREE.Mesh(new THREE.BoxGeometry(sideLen, 0.075, 0.02), mbSpear ? chromeMat : darkMat);
-        spear.position.set(sideCx, 0.36 + skirtH + 0.02, s * (W * 0.502));
-        bodyRoot.add(spear);
-      }
-      if (casing === 'mercedes_tourismo' || casing === 'touring_coach') {
-        bodyRoot.add(AuraVehicleParts.buildTourismoSideDetail(THREE, partMats, {L, W, H}).group);
-      }
-      // Roof dome + climate pod + service hatches (parts module); Scania
-      // carries the glossy black dome per the brand references.
-      const roof = AuraVehicleParts.buildRoofModule(THREE, partMats, { L, W, H },
-        casing === 'scania_touring' ? 'scania' : casing === 'man_lions_coach' ? 'man' : 'mercedes');
-      bodyRoot.add(roof.group);
-      // Exterior decorative lighting: amber side markers along the skirt
-      // edges (lit), and the twin roof air-horn trumpets on the Scania.
-      const markers = AuraVehicleParts.buildSideMarkers(THREE, partMats, { L, W, H });
-      bodyRoot.add(markers.group);
-      if (casing === 'scania_touring') {
-        const horns = AuraVehicleParts.buildRoofHorns(THREE, partMats);
-        horns.group.position.set(L / 2 - 1.2, H + 0.14, 0);
-        bodyRoot.add(horns.group);
-      }
-      // Rear module — the BRAND's own tail (Scania LED blades / MAN chrome
-      // band + corner clusters / Mercedes louvres).
-      const rear = AuraVehicleParts.buildRearModule(THREE, partMats, { L, W, H },
-        casing === 'scania_touring' ? 'scania' : casing === 'man_lions_coach' ? 'man' : 'mercedes');
-      bodyRoot.add(rear.group);
-      // Wheel-arch flares + REAL underbody, both anchored to the rig wheels
-      // (tag axle 1.35 m behind the drive axle per the researched spec).
-      let wxFront = null, wxRear = null, wxTag = null;
-      for (const p of parts) {
-        if (p.k !== 'wheel') continue;
-        if (isTourismoM3 && p.n.startsWith('wheel_tag_')) { wxTag = p.x; continue; }
-        if (wxFront === null || p.x > wxFront) wxFront = p.x;
-        if (wxRear === null || p.x < wxRear) wxRear = p.x;
-      }
-      if (wxTag === null && wxRear !== null) wxTag = wxRear - 1.35;
-      const archXs = [wxFront, wxRear, wxTag].filter(v => v !== null).map(v => dx(v));
-      const under = AuraVehicleParts.buildUnderbody(THREE, partMats, {
-        L, W, wheelR,
-        frontX: wxFront !== null ? dx(wxFront) : L * 0.31,
-        driveX: wxRear !== null ? dx(wxRear) : -L * 0.155,
-        tagX: wxTag !== null ? dx(wxTag) : -L * 0.155 - 1.35,
-        fuelSide: pack.fuelSide, exhaustSide: -pack.fuelSide
-      });
-      bodyRoot.add(under.group);
-      for (const ax of archXs) {
-        for (const s of [-1, 1]) {
-          const arch = new THREE.Mesh(
-            new THREE.TorusGeometry(wheelR + 0.10, 0.045, 8, 16, Math.PI), darkMat);
-          arch.position.set(ax, wheelR + 0.06, s * (W / 2 + (isTourismoM3 ? 0.004 : -0.02)));
-          if (isTourismoM3) arch.userData.type = 'tourismoWheelArch';
-          arch.rotation.y = isTourismoM3 ? 0 : Math.PI / 2;
-          bodyRoot.add(arch);
-        }
-      }
-      buildPassengerSaloon(bodyRoot, cabinFlavour, L, W, H, 0.36 + skirtH - 0.34, vehParts);
-    } else {
-      const skirtH = casing === 'city_transit' ? H * 0.46 : H * 0.53;
-      const lowerSkirt = new THREE.Mesh(
-          new THREE.BoxGeometry(L, skirtH, W),
-          [bodyMat, cabFrontMat, bodyMat, darkMat, sideWrapMat, sideWrapMat]);
-      lowerSkirt.position.y = 0.36 + skirtH * 0.5;
-      bodyRoot.add(lowerSkirt);
-
-      const winBandH = H * 0.33;
-      const winBandY = 0.36 + skirtH + winBandH * 0.5;
-      const winBand = new THREE.Mesh(
-          new THREE.BoxGeometry(L * 0.965, winBandH, W * 0.988), saloonGlassMat);
-      winBand.position.set(-0.04, winBandY, 0);
-      bodyRoot.add(winBand);
-
-      const roofCapH = Math.max(0.24, H - (0.36 + skirtH + winBandH));
-      const roofCap = new THREE.Mesh(
-          new THREE.BoxGeometry(L * 0.985, roofCapH, W * 0.97), bodyMat);
-      roofCap.position.y = H - roofCapH * 0.5;
-      bodyRoot.add(roofCap);
-
-      if (casing === 'mercedes_tourismo' || casing === 'man_lions_coach') {
-        for (const sz of [-W * 0.502, W * 0.502]) {
-          const spear = new THREE.Mesh(new THREE.BoxGeometry(L * 0.86, 0.075, 0.02), chromeMat);
-          spear.position.set(-0.22, 0.36 + skirtH + 0.02, sz);
-          bodyRoot.add(spear);
-        }
-        for (const hx of [1.4, -1.8]) {
-          const hvac = new THREE.Mesh(new THREE.BoxGeometry(2.35, 0.22, W * 0.68), casing === 'man_lions_coach' ? darkMat : bodyMat);
-          hvac.position.set(hx, H + 0.10, 0);
-          bodyRoot.add(hvac);
-        }
-      } else if (casing === 'volvo_9900') {
-        // Signature sloped theatre-floor Z-beltline chrome trim + integrated aero roof pod
-        for (const sz of [-W * 0.503, W * 0.503]) {
-          const zTrim = new THREE.Mesh(new THREE.BoxGeometry(L * 0.88, 0.085, 0.025), chromeMat);
-          zTrim.position.set(-0.1, 0.36 + skirtH + 0.04, sz);
-          zTrim.rotation.z = -0.028;
-          bodyRoot.add(zTrim);
-        }
-        const pod = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.24, W * 0.74), bodyMat);
-        pod.position.set(-0.5, H + 0.10, 0);
-        bodyRoot.add(pod);
-      } else if (casing === 'yutong_express') {
-        const brow = new THREE.Mesh(new THREE.BoxGeometry(1.65, 0.26, W * 0.95), accMat);
-        brow.position.set(L / 2 - 0.82, H + 0.08, 0);
-        bodyRoot.add(brow);
-        const hvac = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.24, W * 0.72), bodyMat);
-        hvac.position.set(-0.6, H + 0.11, 0);
-        bodyRoot.add(hvac);
-      } else if (casing === 'scania_touring') {
-        const brow = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.28, W * 0.94), accMat);
-        brow.position.set(L / 2 - 0.85, H + 0.08, 0);
-        bodyRoot.add(brow);
-        const hvac = new THREE.Mesh(new THREE.BoxGeometry(3.1, 0.24, W * 0.72), darkMat);
-        hvac.position.set(-0.4, H + 0.11, 0);
-        bodyRoot.add(hvac);
-      } else if (casing === 'isuzu_bus' || casing === 'safari_midibus' || casing === 'isuzu_shuttle') {
-        const bumper = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.34, W * 1.01), frameSteelMat);
-        bumper.position.set(L / 2 + 0.06, 0.64, 0);
-        bodyRoot.add(bumper);
-        const rack = new THREE.Mesh(new THREE.BoxGeometry(L * 0.68, 0.16, W * 0.84), alloyMat);
-        rack.position.set(-0.35, H + 0.09, 0);
-        bodyRoot.add(rack);
-      } else if (casing === 'stealth_coach') {
-        const brow = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.42, W * 0.98), bodyMat);
-        brow.position.set(L / 2 - 0.55, H - 0.16, 0);
-        brow.rotation.z = -0.18;
-        bodyRoot.add(brow);
-      } else if (casing === 'city_transit') {
-        const destPod = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.24, W * 0.88), darkMat);
-        destPod.position.set(L / 2 - 0.95, H + 0.08, 0);
-        bodyRoot.add(destPod);
-      }
-      buildPassengerSaloon(bodyRoot, cabinFlavour, L, W, H, 0.36 + skirtH - 0.34, vehParts);
-    }
-
-    const hatchPivot = new THREE.Group();
-    if (engPos === 'front') {
-      hatchPivot.position.set(L / 2 + 0.01, 1.38, 0);
-      const flap = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.78, W * 0.68), cabFrontMat);
-      flap.position.set(0.02, -0.39, 0);
-      hatchPivot.add(flap);
-      vehParts.engineCover = { pivot: hatchPivot, axis: 'z', angle: 0.85 };
-    } else {
-      hatchPivot.position.set(-L / 2 - 0.01, 1.66, 0);
-      const rearDoor = new THREE.Mesh(new THREE.BoxGeometry(0.07, 1.08, W * 0.78), accMat);
-      rearDoor.position.set(-0.02, -0.54, 0);
-      hatchPivot.add(rearDoor);
-      vehParts.engineCover = { pivot: hatchPivot, axis: 'z', angle: -0.92 };
-    }
-    bodyRoot.add(hatchPivot);
-  } else {
-    const isRigidCargo = L > 7.4;
-    const cabLen = isRigidCargo ? 2.45 : Math.min(L * 0.60, 3.65);
-    const cabX = L / 2 - cabLen * 0.5 - 0.08;
-    const cabH = Math.min(H - 0.92, 2.78);
-
-    const cabTiltPivot = new THREE.Group();
-    const pivotX = L / 2 - 0.25, pivotY = 0.96;
-    cabTiltPivot.position.set(pivotX, pivotY, 0);
-
-    const cab = new THREE.Mesh(
-        new THREE.BoxGeometry(cabLen, cabH, W),
-        [cabFrontMat, bodyMat, bodyMat, darkMat,
-         isRigidCargo ? bodyMat : sideWrapMat,
-         isRigidCargo ? bodyMat : sideWrapMat]);
-    cab.position.set(cabX - pivotX, 0.94 + cabH * 0.5 - pivotY, 0);
-    cabTiltPivot.add(cab);
-
-    const sideWin = new THREE.Mesh(new THREE.BoxGeometry(cabLen * 0.56, 0.72, W * 1.01), glassMat);
-    sideWin.position.set(cabX - pivotX + cabLen * 0.12, 2.28 - pivotY, 0);
-    cabTiltPivot.add(sideWin);
-
-    if (casing === 'actros_mp4_giga') {
-      const giga = new THREE.Mesh(new THREE.BoxGeometry(cabLen * 0.9, 0.42, W * 0.95), bodyMat);
-      giga.position.set(cabX - pivotX - 0.05, 0.94 + cabH + 0.20 - pivotY, 0);
-      cabTiltPivot.add(giga);
-      for (const s of [-1, 1]) {
-        const bcn = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.11, 0.18, 10),
-            new THREE.MeshStandardMaterial({ color: 0xff9a00, emissive: 0xff7b00, emissiveIntensity: 1.3 }));
-        bcn.position.set(L / 2 - 0.55 - pivotX, 0.94 + cabH + 0.48 - pivotY, s * (W * 0.34));
-        cabTiltPivot.add(bcn);
-        vehParts.beacons.push(bcn);
-      }
-    } else if (casing === 'daf_xf_space') {
-      const skyCap = new THREE.Mesh(new THREE.BoxGeometry(cabLen * 0.88, 0.38, W * 0.94), bodyMat);
-      skyCap.position.set(cabX - pivotX, 0.94 + cabH + 0.18 - pivotY, 0);
-      cabTiltPivot.add(skyCap);
-    } else if (casing === 'scania_s_nextgen') {
-      const brow = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.24, W * 0.98), darkMat);
-      brow.position.set(L / 2 - 0.06 - pivotX, 0.94 + cabH - 0.14 - pivotY, 0);
-      cabTiltPivot.add(brow);
-    } else if (casing === 'sleeper_6x4') {
-      for (const s of [-1, 1]) {
-        const stack = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 2.5, 10), chromeMat);
-        stack.position.set(cabX - cabLen * 0.52 - pivotX, 2.35 - pivotY, s * (W * 0.48));
-        cabTiltPivot.add(stack);
-      }
-    }
-    bodyRoot.add(cabTiltPivot);
-    if (isCabOver || casing === 'sleeper_6x4') {
-      vehParts.engineCover = { pivot: cabTiltPivot, axis: 'z', angle: -0.62 };
-    }
-
-    if (!isRigidCargo) {
-      const fWheel = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.50, 0.10, 16), castIronMat);
-      fWheel.position.set(rearAxleX + 0.25, frameY + 0.18, 0);
-      subGroups.chassis.add(fWheel);
-      for (const s of [-1, 1]) {
-        const skirt = new THREE.Mesh(new THREE.BoxGeometry(L * 0.42, 0.52, 0.08), accMat);
-        skirt.position.set(-0.22, 0.78, s * (W * 0.47));
-        bodyRoot.add(skirt);
-      }
-    } else {
-      const cargoLen = L - cabLen - 0.35;
-      const cargo = new THREE.Mesh(new THREE.BoxGeometry(cargoLen, 2.52, W * 0.98),
-          [bodyMat, bodyMat, accMat, darkMat, sideWrapMat, sideWrapMat]);
-      cargo.position.set(-L / 2 + cargoLen * 0.5 + 0.06, 2.24, 0);
-      bodyRoot.add(cargo);
-    }
-  }
-
-  for (const p of parts) {
-    if (p.k === 'wheel') continue;
-    const z = -p.y;
-    const x = dx(p.x);
-    // The Tourismo nose module builds the illustrative split windscreen + wipers;
-    // the generic flat screen would z-fight inside it.
-    if (p.k === 'windscreen' && partMats &&
-        (casing === 'mercedes_tourismo' || casing === 'touring_coach' ||
-         casing === 'scania_touring' || casing === 'man_lions_coach')) continue;
-    if (p.k === 'door') {
-      const doorH = isCar ? 0.82 : (casing === 'crane_mobile' ? 1.45 : 2.05);
-      const doorY = isCar ? 0.78 : (casing === 'crane_mobile' ? 1.45 : 1.48);
-      const isTransitBiFold = casing === 'city_transit' || casing === 'isuzu_shuttle' || casing === 'safari_midibus';
-      const isCoachPlug = isCoach && !isTransitBiFold && p.y < 0;
-      const pivot = new THREE.Group();
-      pivot.position.set(x + p.w / 2, doorY, z);
-      const door = new THREE.Mesh(new THREE.BoxGeometry(p.w, doorH, 0.06),
-          (isTransitBiFold || isCoachPlug) ? glassMat : bodyMat);
-      door.position.set(-p.w / 2, 0, 0);
-      // Chrome / yellow entry grab-handle bar on bus doors
-      if (isCoach) {
-        const bar = new THREE.Mesh(new THREE.BoxGeometry(p.w * 0.72, 0.04, 0.08), chromeMat);
-        bar.position.set(-p.w / 2, -0.05, 0);
-        pivot.add(bar);
-      }
-      pivot.add(door);
-      bodyRoot.add(pivot);
-      vehParts.doors.push({
-        pivot,
-        baseX: x + p.w / 2,
-        baseZ: z,
-        width: p.w,
-        kind: isCoachPlug ? 'plug' : (isTransitBiFold ? 'bifold' : 'hinge'),
-        side: p.y < 0 ? 'r' : 'l',
-        open: 0
-      });
-    } else if (p.k === 'mirror') {
-      const pivot = new THREE.Group();
-      const my = isCar ? (isSuv ? 1.18 : 0.98) : (['stealth_coach', 'mercedes_tourismo', 'scania_touring', 'volvo_9900', 'man_lions_coach', 'double_decker_coach'].includes(casing) ? Math.min(3.15, H - 0.42) : (isCoach ? 2.52 : 2.35));
-      const mx = ['stealth_coach', 'mercedes_tourismo', 'scania_touring', 'volvo_9900', 'man_lions_coach', 'double_decker_coach'].includes(casing) ? L / 2 + 0.18 : x;
-      pivot.position.set(mx, my, z * 1.05);
-      if (partMats && casing === 'scania_touring' && AuraVehicleParts.buildScaniaMirrors) {
-        // BRAND mirrors: Scania Touring high-mount arms with main +
-        // wide-angle glass + LED indicator strip (per the press photos).
-        const side = p.y > 0 ? 1 : -1;
-        const brand = AuraVehicleParts.buildScaniaMirrors(THREE, partMats, { W });
-        brand.group.scale.z = side;
-        brand.group.position.x = 0.06;
-        pivot.add(brand.group);
-      } else if (partMats && casing === 'man_lions_coach' && AuraVehicleParts.buildManMirrors) {
-        // BRAND mirrors: MAN Lion's Coach angular arms from the window line.
-        const side = p.y > 0 ? 1 : -1;
-        const brand = AuraVehicleParts.buildManMirrors(THREE, partMats, { W });
-        brand.group.scale.z = side;
-        brand.group.position.x = 0.06;
-        pivot.add(brand.group);
-      } else if (partMats && casing === 'mercedes_tourismo' && AuraVehicleParts.buildMercedesMirrors) {
-        // BRAND mirrors: Tourismo low-mount arms rising from the front mask.
-        const side = p.y > 0 ? 1 : -1;
-        const brand = AuraVehicleParts.buildMercedesMirrors(THREE, partMats, { W });
-        brand.group.scale.z = side;
-        brand.group.position.x = 0.06;
-        pivot.add(brand.group);
-      } else {
-      const arm = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.055, 0.38),
-          casing === 'retro_classic' ? chromeMat : (isCoach ? bodyMat : darkMat));
-      arm.position.z = z > 0 ? 0.16 : -0.16;
-      pivot.add(arm);
-      const head = new THREE.Mesh(new THREE.BoxGeometry(0.12, isCar ? 0.13 : 0.34, isCar ? 0.22 : 0.34),
-          new THREE.MeshStandardMaterial({ color: p.brk ? 0x1c1f24 : 0x222933 }));
-      head.position.z = z > 0 ? 0.34 : -0.34;
-      pivot.add(head);
-      }
-      bodyRoot.add(pivot);
-      vehParts.mirrors.push({ pivot, side: p.y > 0 ? 1 : -1, brk: p.brk });
-    } else if (p.k === 'hold') {
-      const pivot = new THREE.Group();
-      pivot.position.set(x, isCar ? 0.88 : 0.76, z);
-      const hatch = new THREE.Mesh(new THREE.BoxGeometry(p.w, 0.08, Math.min(0.75, p.h)), accMat);
-      hatch.position.set(0, 0, (p.y > 0 ? 1 : -1) * 0.04);
-      pivot.add(hatch);
-      bodyRoot.add(pivot);
-      vehParts.holds.push({ pivot, out: p.y >= 0 ? 1 : -1 });
-    } else if (p.k === 'windscreen') {
-      const wsH = isCar ? 0.44 : (casing === 'crane_mobile' ? 1.02 : (casing === 'double_decker_coach' ? 1.05 : 1.16));
-      const wsY = isCar ? (isSuv ? 1.24 : 1.02) : (casing === 'crane_mobile' ? 1.62 : (casing === 'double_decker_coach' ? 1.72 : (isCoach ? H * 0.56 + 0.42 : 2.36)));
-      const wsX = isCar ? (L * 0.11) : (casing === 'retro_classic' ? L / 2 - 1.54 : L / 2 - 0.09);
-      const ws = new THREE.Mesh(new THREE.BoxGeometry(0.07, wsH, W * 0.86),
-          new THREE.MeshStandardMaterial({ color: 0x18324a, metalness: 0.55, roughness: 0.10, transparent: true, opacity: 0.48 }));
-      ws.position.set(wsX, wsY, 0);
-      if (isCar || casing === 'stealth_coach') ws.rotation.z = isFastback ? 0.48 : 0.34;
-      bodyRoot.add(ws);
-      vehParts.windscreen = ws;
-      for (const wz of [-W * 0.22, W * 0.18]) {
-        const wPiv = new THREE.Group();
-        wPiv.position.set(wsX + 0.05, wsY - wsH * 0.42, wz);
-        const blade = new THREE.Mesh(new THREE.BoxGeometry(0.025, wsH * 0.68, 0.025), darkMat);
-        blade.position.y = wsH * 0.34;
-        wPiv.add(blade);
-        bodyRoot.add(wPiv);
-        vehParts.wipers.push(wPiv);
-      }
-    } else if (p.k === 'screen') {
-      const sc = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.26, 0.40),
-          new THREE.MeshStandardMaterial({ color: 0x0c1218, emissive: 0x1c5fa8, emissiveIntensity: 0.45 }));
-      sc.position.set(x, isCar ? 0.92 : (isCoach ? 2.55 : 1.95), z * 0.55);
-      bodyRoot.add(sc);
-      vehParts.screens.push(sc);
-    }
-  }
-
-  function textTexture(text, bg, fg) {
-    const cv = document.createElement('canvas');
-    cv.width = 512; cv.height = 96;
-    const x = cv.getContext('2d');
-    x.fillStyle = bg; x.fillRect(0, 0, 512, 96);
-    x.strokeStyle = '#1a1e24'; x.lineWidth = 6; x.strokeRect(3, 3, 506, 90);
-    x.font = 'bold 54px ui-monospace, monospace';
-    x.textAlign = 'center'; x.textBaseline = 'middle';
-    x.fillStyle = fg; x.fillText(text, 256, 50);
-    return new THREE.CanvasTexture(cv);
-  }
-  if (liv.plate) {
-    const pmR = new THREE.Mesh(new THREE.PlaneGeometry(0.52, 0.12),
-        new THREE.MeshBasicMaterial({ map: textTexture(liv.plate, '#f4c430', '#111') }));
-    pmR.position.set(-L / 2 - 0.03, isCar ? 0.54 : 0.66, 0);
-    pmR.rotation.y = -Math.PI / 2;
-    bodyRoot.add(pmR);
-    const pmF = new THREE.Mesh(new THREE.PlaneGeometry(0.52, 0.12),
-        new THREE.MeshBasicMaterial({ map: textTexture(liv.plate, '#f2f4f6', '#111') }));
-    pmF.position.set(L / 2 + 0.04, isCar ? 0.46 : 0.58, 0);
-    pmF.rotation.y = Math.PI / 2;
-    bodyRoot.add(pmF);
-  }
-  if (casing !== 'retro_classic' && !(partMats &&
-      (casing === 'mercedes_tourismo' || casing === 'touring_coach' ||
-       casing === 'scania_touring' || casing === 'man_lions_coach'))) {
-    for (const s of [-1, 1]) {
-      const hy = isCar ? (isSuv ? 0.84 : 0.62) : (isCoach ? 0.86 : 0.96);
-      const hl = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.18, 0.40), lampMatH);
-      hl.position.set(L / 2 - 0.02, hy, s * (W / 2 - 0.34));
-      bodyRoot.add(hl);
-    }
-  }
-  for (const s of [-1, 1]) {
-    if (partMats && (casing === 'mercedes_tourismo' || casing === 'touring_coach' ||
-        casing === 'scania_touring' || casing === 'man_lions_coach')) break;
-    const bl = new THREE.Mesh(new THREE.BoxGeometry(0.10, isFastback ? 0.10 : 0.18, isFastback ? 0.56 : 0.40), lampMatB);
-    bl.position.set(-L / 2 + 0.02, isCar ? (isSuv ? 0.92 : 0.68) : 0.88, s * (W / 2 - 0.34));
-    bodyRoot.add(bl);
-  }
-  vehParts.headMat = lampMatH;
-  vehParts.brakeMat = lampMatB;
-  const spot = new THREE.SpotLight(0xfff2cf, 0, 85, 0.50, 0.5, 1.2);
-  spot.position.set(L / 2 - 0.15, 1.0, 0);
-  bodyRoot.add(spot);
-  const spotTarget = new THREE.Object3D();
-  spotTarget.position.set(L / 2 + 36, 0, 0);
-  bodyRoot.add(spotTarget);
-  spot.target = spotTarget;
-  vehParts.spot = spot;
-
-  // =========================================================================
-  // 7. ANIMATED COCKPIT SUBSYSTEM (Steering, Pedals, Live Gauge Cluster, Seats)
-  // =========================================================================
-  const seatSide = casing === 'crane_mobile' ? 0.0 : (isCar ? -0.38 : -0.48);
-  const dashX = isCar ? (L * 0.08) : (casing === 'retro_classic' ? (L / 2 - 1.85)
-      : (casing === 'crane_mobile' ? (L / 2 - 0.62) : (L / 2 - 0.72)));
-  const dashY = isCar ? (isSuv ? 0.98 : 0.78) : (casing === 'crane_mobile' ? 1.18 : (casing === 'double_decker_coach' ? 1.32 : 1.72));
-  vehParts.cockpitPose = {
-    eyeX: dashX - (isCar ? 0.56 : 0.68),
-    eyeY: dashY + (isCar ? 0.34 : 0.54),
-    seatSide,
-    dashX,
-    dashY
-  };
-
-  const isLuxWood = cabinFlavour === 'luxury_wood_leather';
-  const dashBaseCol = isLuxWood ? 0x9c6234 : (cabinFlavour === 'crane_ecos' ? 0x16191f : 0x1b2028);
-  const dash = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.30, W * 0.82),
-      new THREE.MeshStandardMaterial({ color: dashBaseCol, roughness: 0.72 }));
-  dash.position.set(dashX, dashY, 0);
-  subGroups.cockpit.add(dash);
-  // Backlit Cockpit Switch Bank + Illuminated Engine Start/Stop Button!
-  const switchEmissive = new THREE.MeshStandardMaterial({
-    color: 0x1e293b, emissive: 0x38bdf8, emissiveIntensity: 0.85, roughness: 0.4 });
-  const ignBtnMat = new THREE.MeshStandardMaterial({
-    color: 0x14532d, emissive: 0x22c55e, emissiveIntensity: 1.1, roughness: 0.35 });
-  vehParts.cabinLightMats.push({ mat: switchEmissive, baseI: 0.95 });
-  for (let bi = 0; bi < 5; bi++) {
-    const sw = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.032, 0.042), switchEmissive);
-    sw.position.set(dashX - 0.255, dashY + 0.08, seatSide + 0.34 + bi * 0.065);
-    subGroups.cockpit.add(sw);
-  }
-  const ignBtn3d = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.02, 12), ignBtnMat);
-  ignBtn3d.rotation.z = Math.PI / 2;
-  ignBtn3d.position.set(dashX - 0.255, dashY + 0.08, seatSide + 0.25);
-  subGroups.cockpit.add(ignBtn3d);
-  vehParts.ignBtnMat = ignBtnMat;
-
-  // Cockpit Overhead Dome PointLight ([O] Cabin Light toggle / Night Auto)
-  const cabDomeLight = new THREE.PointLight(0xffe8c2, 0.0, 4.2, 1.6);
-  cabDomeLight.position.set(dashX - 0.42, dashY + 0.82, seatSide * 0.5);
-  subGroups.cockpit.add(cabDomeLight);
-  vehParts.cabinLights.push(cabDomeLight);
-
-  if (isLuxWood) {
-    const walnut = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.10, W * 0.80),
-        new THREE.MeshStandardMaterial({ color: 0x5c2b10, roughness: 0.28, metalness: 0.15 }));
-    walnut.position.set(dashX - 0.24, dashY + 0.06, 0);
-    subGroups.cockpit.add(walnut);
-  }
-  const drvSeat = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.70, 0.48),
-      new THREE.MeshStandardMaterial({ color: isLuxWood ? 0xa86838 : (isFastback ? 0x7f1d1d : 0x222730), roughness: 0.68 }));
-  drvSeat.position.set(dashX - 0.78, dashY - 0.08, seatSide);
-  subGroups.cockpit.add(drvSeat);
-
-  const thPed = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.16, 0.07), alloyMat);
-  thPed.position.set(dashX - 0.10, dashY - 0.34, seatSide + 0.10);
-  thPed.rotation.z = 0.35;
-  subGroups.cockpit.add(thPed);
-  vehParts.thPedal = thPed;
-  const brPed = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.14, 0.10), darkMat);
-  brPed.position.set(dashX - 0.10, dashY - 0.33, seatSide - 0.04);
-  brPed.rotation.z = 0.35;
-  subGroups.cockpit.add(brPed);
-  vehParts.brPedal = brPed;
-
-  const clCanvas = document.createElement('canvas');
-  clCanvas.width = 1024; clCanvas.height = 384;
-  const clTex = new THREE.CanvasTexture(clCanvas);
-  vehParts.clusterCanvas = clCanvas;
-  vehParts.clusterCtx = clCanvas.getContext('2d');
-  vehParts.clusterTex = clTex;
-
-  const clW = cabinFlavour === 'crane_ecos' ? 0.80 : 0.58;
-  const clH = cabinFlavour === 'crane_ecos' ? 0.30 : 0.22;
-  const cluster = new THREE.Mesh(new THREE.PlaneGeometry(clW, clH),
-      new THREE.MeshBasicMaterial({ map: clTex }));
-  cluster.position.set(dashX - 0.23, dashY + 0.22, seatSide);
-  cluster.rotation.y = -Math.PI / 2;
-  subGroups.cockpit.add(cluster);
-  const clHood = new THREE.Mesh(new THREE.BoxGeometry(0.20, clH + 0.04, clW + 0.04),
-      new THREE.MeshStandardMaterial({ color: 0x11151c, roughness: 0.8 }));
-  clHood.position.set(dashX - 0.12, dashY + 0.22, seatSide);
-  subGroups.cockpit.add(clHood);
-  vehParts.cluster = cluster;
-
-  const steerGrp = new THREE.Group();
-  steerGrp.position.set(dashX - 0.36, dashY + 0.15, seatSide);
-  const rimRad = isCar ? 0.18 : 0.23;
-  const sRim = new THREE.Mesh(new THREE.TorusGeometry(rimRad, 0.024, 10, 24),
-      new THREE.MeshStandardMaterial({ color: isLuxWood ? 0x8f5328 : 0x1e2229, roughness: 0.55 }));
-  sRim.rotation.y = Math.PI / 2;
-  steerGrp.add(sRim);
-  const sHub = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.04, 12),
-      isLuxWood ? chromeMat : darkMat);
-  sHub.rotation.z = Math.PI / 2;
-  steerGrp.add(sHub);
-  for (const sa of [-0.6, 0.6, Math.PI]) {
-    const spk = new THREE.Mesh(new THREE.BoxGeometry(0.02, rimRad * 0.9, 0.028),
-        isLuxWood ? chromeMat : darkMat);
-    spk.rotation.x = sa;
-    steerGrp.add(spk);
-  }
-  // Articulated 3D Driver Hands & Forearms gripping the steering wheel at 9-and-3!
-  const handsGrp = new THREE.Group();
-  const handSkinM = new THREE.MeshStandardMaterial({ color: 0x9c6d4c, roughness: 0.65 });
-  const cuffSleeveM = new THREE.MeshStandardMaterial({ color: 0x1e3a5f, roughness: 0.78 });
-  for (const sgn of [-1, 1]) {
-    const hz = sgn * (rimRad * 0.95);
-    const palm = new THREE.Mesh(new THREE.BoxGeometry(0.065, 0.072, 0.058), handSkinM);
-    palm.position.set(-0.01, 0.02, hz);
-    handsGrp.add(palm);
-    const thumb = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.052, 6), handSkinM);
-    thumb.position.set(0.005, 0.045, hz - sgn * 0.028);
-    thumb.rotation.x = sgn * 0.55;
-    handsGrp.add(thumb);
-    const forearm = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.052, 0.34, 8), cuffSleeveM);
-    forearm.rotation.z = Math.PI / 2 + 0.22;
-    forearm.rotation.y = -sgn * 0.16;
-    forearm.position.set(-0.19, -0.045, hz * 1.08);
-    handsGrp.add(forearm);
-  }
-  steerGrp.add(handsGrp);
-  vehParts.driverHands = handsGrp;
-
-  subGroups.cockpit.add(steerGrp);
-  vehParts.steerWheel = steerGrp;
-
-  // BRAND cockpit identity (vehicle_parts.js research): Mercedes keeps a
-  // two-spoke wheel with a chrome star-hub ring; Scania a dark four-spoke
-  // with a round badge; MAN a four-spoke with silver spokes + shield badge.
-  if (partMats && ['mercedes_tourismo', 'touring_coach', 'scania_touring', 'man_lions_coach'].includes(casing)) {
-    for (const ch of [...steerGrp.children]) {
-      if (ch.isMesh && ch.geometry && ch.geometry.type === 'BoxGeometry') steerGrp.remove(ch);
-    }
-    const isMB = casing === 'mercedes_tourismo' || casing === 'touring_coach';
-    const spokes = isMB ? [-Math.PI / 2, Math.PI / 2]
-      : (casing === 'scania_touring' ? [0, Math.PI / 2, Math.PI, -Math.PI / 2]
-      : [Math.PI / 4, 3 * Math.PI / 4, -3 * Math.PI / 4, -Math.PI / 4]);
-    for (const sa of spokes) {
-      const spk = new THREE.Mesh(new THREE.BoxGeometry(0.02, rimRad * 0.9, 0.028),
-        casing === 'man_lions_coach' ? partMats.alloy : darkMat);
-      spk.rotation.x = sa;
-      steerGrp.add(spk);
-    }
-    const hubRing = new THREE.Mesh(new THREE.TorusGeometry(0.045, 0.011, 8, 18), chromeMat);
-    hubRing.rotation.y = Math.PI / 2;
-    steerGrp.add(hubRing);
-    const hubDot = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.05, 12), chromeMat);
-    hubDot.rotation.z = Math.PI / 2;
-    steerGrp.add(hubDot);
-  }
-
-  if (cabinFlavour === 'crane_ecos') {
-    const joy = new THREE.Group();
-    joy.position.set(dashX - 0.34, dashY + 0.14, seatSide + 0.34);
-    const boot = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.12, 10), darkMat);
-    boot.position.y = 0.04; joy.add(boot);
-    const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.022, 0.20, 8), darkMat);
-    grip.position.y = 0.16; joy.add(grip);
-    const trig = new THREE.Mesh(new THREE.SphereGeometry(0.03, 8, 8), accMat);
-    trig.position.y = 0.26; joy.add(trig);
-    subGroups.cockpit.add(joy);
-    vehParts.joystick = joy;
-  }
-
-  applyXrayAndSubsystems();
-  if (state) drawDashCluster(vehParts, state);
-  vehGroup.visible = true;
-  scene.add(vehGroup);
+  // No generic truck/chassis fallback: the garage owns the complete assembly.
+  const cityCoach=AuraCoachDrive.create(THREE,AuraVehicleParts,AuraCoachSystems,{
+    vehicle:state?.vehicle,trafficSide:state?.trafficSide,cgFront:state?.player?.cgFront,
+    paint:state?.liv?.i?new THREE.Color(paint.r,paint.g,paint.b).getHex():undefined});
+  vehGroup=cityCoach.group;
+  vehParts={cityCoach,sprungGroup:cityCoach.experience.ride.body,subGroups:cityCoach.subGroups,
+    bodyShellMaterials:[],wheels:[],doors:[],seatedPassengers:[]};
+  scene.add(vehGroup);applyXrayAndSubsystems();
 }
 
 // Subsystem Visibility + X-Ray Cutaway + Exploded View Controls
@@ -4943,7 +2333,7 @@ const SUBSYSTEM_META = [
   { key: 'cockpit', label: 'Cockpit, Pedals & Dash' },
   { key: 'engine', label: 'Engine, Turbo & Fan' },
   { key: 'drivetrain', label: 'Gearbox & Propshaft' },
-  { key: 'chassis', label: 'Chassis Ladder Frame' },
+  { key: 'chassis', label: 'Manufactured Underfloor Structure' },
   { key: 'suspension', label: 'Springs & Dampers' },
   { key: 'axles', label: 'Axles, Brakes & Wheels' }
 ];
@@ -4954,6 +2344,7 @@ const subsysVisible = {
 
 function applyXrayAndSubsystems() {
   if (!vehParts || !vehParts.subGroups) return;
+  if(vehParts.cityCoach){vehParts.cityCoach.inspect(subsysVisible,xrayMode,explodedMode);return;}
   for (const k of Object.keys(subsysVisible)) {
     if (vehParts.subGroups[k]) vehParts.subGroups[k].visible = subsysVisible[k];
   }
@@ -5078,7 +2469,7 @@ function updateTerminalPassengers(stateNow, rx, ry, ryaw, dt) {
   const activeTi = (pax && pax.activeTerm !== undefined) ? pax.activeTerm : -1;
   const isBoard = pax && pax.boarding;
   const isAlight = pax && pax.alighting;
-  const boardingLeft = stateNow.trafficSide === 'left';
+  const boardingLeft = false; // fixed right-side passenger entrance
   const doorOpen = (stateNow.doors && (boardingLeft ? stateNow.doors.dl : stateNow.doors.dr)) || 0;
 
   // Front boarding door on the traffic-side curb.
@@ -5185,223 +2576,13 @@ function update(stateNow, pose, dt) {
   vehGroup.rotation.z = p.slope || 0;
   vehGroup.rotation.x = p.terrainRoll || 0;
 
-  // 2. 6-DOF Sprung Chassis Pitch / Roll / Heave + Starter Cranking / Shutdown Shudder!
-  const drv = stateNow.drive || {};
-  const engState = drv.engState !== undefined ? drv.engState : 2;
-  const crankRock = engState === 1 ? Math.sin(animClock * 34.0) * 0.011
-                  : (engState === 3 ? Math.sin(animClock * 22.0) * 0.008 : 0);
-  const ax = p.ax || 0;
-  const yawRate = p.yawRate || 0;
-  const jolt = p.jolt || 0;
-  const roughSurf = (p.surf || 0) >= 2 ? 2.8 : 1.0;
-  const uVel = p.u || 0;
-  const targetPitch = Math.max(-0.048, Math.min(0.038, ax * 0.0040)) + (p.roadPitch || 0);
-  const targetRoll = Math.max(-0.062, Math.min(0.062, yawRate * uVel * 0.0042)) + crankRock;
-  const roadRipple = Math.sin(animClock * 10.5) * Math.min(0.014, Math.abs(uVel) * 0.00035 * roughSurf);
-  const targetHeave = Math.max(-0.055, Math.min(0.055, -jolt * 0.0028)) + roadRipple;
-  const suspRate = Math.min(1, dt * 9.0);
-  sprungPitch += (targetPitch - sprungPitch) * suspRate;
-  sprungRoll += (targetRoll - sprungRoll) * suspRate;
-  sprungHeave += (targetHeave - sprungHeave) * suspRate;
-  vehParts.sprungGroup.rotation.z = sprungPitch;
-  vehParts.sprungGroup.rotation.x = sprungRoll;
-  vehParts.sprungGroup.position.y = sprungHeave + (p.roadHeave || 0);
-
-  // 3. Exploded Assembly View smooth animation (`[Y]`)
-  const expTarget = explodedMode ? 1 : 0;
-  explodeLerp += (expTarget - explodeLerp) * Math.min(1, dt * 5.5);
-  if (vehParts.subGroups) {
-    const e = explodeLerp;
-    const ep = rig.engPos === 'rear' ? -1.9 : 1.9;
-    vehParts.subGroups.body.position.set(0, e * 2.25, 0);
-    vehParts.subGroups.cockpit.position.set(e * 0.75, e * 1.15, 0);
-    vehParts.subGroups.engine.position.set(e * ep, e * 0.55, 0);
-    vehParts.subGroups.drivetrain.position.set(0, -e * 0.30, e * 0.95);
-    vehParts.subGroups.suspension.position.set(0, -e * 0.18, 0);
+  const drv=stateNow.drive||{},engState=drv.engState??2,uVel=p.u||0;
+  const rainAmt=stateNow.weather?.rain||0,tod=stateNow.tod||{};
+  if(vehParts.cityCoach){
+    vehParts.cityCoach.inspect(subsysVisible,xrayMode,explodedMode);
+    vehParts.cityCoach.update(stateNow,dt,{camera:camMode,cabinLights:cabinLightMode==='on'||(cabinLightMode==='auto'&&((tod.dark||0)>.28||stateNow.dash.doorAjar))});
   }
 
-  // 4. Decoupled Front & Rear Wheel Rolling + Smooth Ackermann Steering + Fan & Propshaft!
-  const omegaRear = (p.wSpin !== undefined) ? p.wSpin : ((p.wRoll !== undefined) ? p.wRoll : 0);
-  const omegaFront = (p.wSpinF !== undefined) ? p.wSpinF : ((p.wRoll !== undefined) ? p.wRoll : omegaRear);
-  wheelSpinFront = (wheelSpinFront - omegaFront * dt) % (Math.PI * 2);
-  wheelSpinRear = (wheelSpinRear - omegaRear * dt) % (Math.PI * 2);
-
-  const rawSteerIn = (p.stSt !== undefined) ? p.stSt : (p.steer || 0);
-  smoothPose.steer += (rawSteerIn - smoothPose.steer) * Math.min(1, dt * 16.0);
-  const targetSteerAngle = Math.max(-0.62, Math.min(0.62, smoothPose.steer * 0.56));
-  for (const w of vehParts.wheels) {
-    w.hub.rotation.z = w.front ? wheelSpinFront : wheelSpinRear;
-    w.tyreSpinner.rotation.z = w.hub.rotation.z;
-    const deflect = Math.min(w.radius * 0.38, Math.max(0, ((p.tireDeflection || [])[w.corner] || 0) * w.radius / Math.max(0.01, p.wheelR || w.radius)));
-    w.knuckle.position.y = w.radius - deflect + ((p.roadWheelHeight || [])[w.corner] || 0);
-    w.deformCarrier.scale.y = (w.radius - deflect) / w.radius;
-    w.deformCarrier.scale.z = 1 + 0.48 * deflect / (0.44 * w.radius);
-    if (w.front) {
-      w.steerA += (targetSteerAngle * w.steerScale - w.steerA) * Math.min(1, dt * 16);
-      w.knuckle.rotation.y = w.steerA;
-    }
-  }
-  if (vehParts.tieRod) {
-    vehParts.tieRod.position.z = -Math.sin(targetSteerAngle) * 0.16;
-  }
-  if (vehParts.propshaft) {
-    vehParts.propshaft.rotation.x = (vehParts.propshaft.rotation.x + omegaRear * 3.4 * dt) % (Math.PI * 2);
-  }
-  if (vehParts.engineFan && engState !== 0) {
-    const fanOmega = ((stateNow.dash.rpm || 0) / 60) * 0.65;
-    vehParts.engineFan.rotation.x = (vehParts.engineFan.rotation.x + fanOmega * dt) % (Math.PI * 2);
-  }
-
-  // 5. Opening Engine Cover / Cab-Tilt (`[H]`) & Trunk (`[B]`) + Wipers (`[V]`) + Pedals!
-  const bodySt = stateNow.body || {};
-  const hoodTgt = (bodySt.hood || stateNow.dash.hoodOpen) ? 1 : 0;
-  const bootTgt = bodySt.boot ? 1 : 0;
-  vehParts.hoodAnim += (hoodTgt - vehParts.hoodAnim) * Math.min(1, dt * 5.0);
-  vehParts.bootAnim += (bootTgt - vehParts.bootAnim) * Math.min(1, dt * 5.5);
-  if (vehParts.engineCover) {
-    vehParts.engineCover.pivot.rotation[vehParts.engineCover.axis] =
-        vehParts.engineCover.angle * vehParts.hoodAnim;
-  }
-  if (vehParts.trunkLid) {
-    vehParts.trunkLid.pivot.rotation[vehParts.trunkLid.axis] =
-        vehParts.trunkLid.angle * vehParts.bootAnim;
-  }
-  const rainAmt = (stateNow.weather && stateNow.weather.rain) || 0;
-  const wiperActive = stateNow.dash.wiper || rainAmt > 0.25;
-  if (vehParts.wipers && vehParts.wipers.length) {
-    if (wiperActive) {
-      wiperPhase += dt * (4.2 + rainAmt * 3.2);
-    } else {
-      wiperPhase = 0;
-    }
-    const wAng = wiperActive ? Math.sin(wiperPhase) * 0.68 : -0.68;
-    for (const wp of vehParts.wipers) wp.rotation.x = wAng;
-  }
-  if (vehParts.thPedal) vehParts.thPedal.rotation.z = 0.35 - (stateNow.input.th || 0) * 0.24;
-  if (vehParts.brPedal) vehParts.brPedal.rotation.z = 0.35 - (stateNow.input.br || 0) * 0.22;
-
-  // 6. AI Traffic Agents (smooth lane-disciplined 60 FPS poses + rolling wheels!)
-  const agentsList = (pose && pose.agents) || stateNow.agents || [];
-  if (agentsList.length) {
-    ensureAgents(agentsList.length);
-    agentsList.forEach((ag, i) => {
-      const g = agentMeshes[i];
-      const nx = ag[0], nz = -ag[1];
-      if (g.userData.prevX !== undefined) {
-        const moveD = Math.hypot(nx - g.userData.prevX, nz - g.userData.prevZ);
-        if (moveD < 15) {
-          g.userData.spin = (g.userData.spin - (moveD / 0.33)) % (Math.PI * 2);
-          for (const aw of g.userData.wheels || []) aw.rotation.z = g.userData.spin;
-        }
-      }
-      g.userData.prevX = nx;
-      g.userData.prevZ = nz;
-      g.position.set(nx, ag[3] || 0, nz);
-      g.rotation.y = ag[2];
-      g.rotation.z = ag[4] || 0;
-    });
-  }
-
-  // 7. Traffic Lights, Articulated Pedestrians & Terminal Passenger Boarding/Alighting Workflow!
-  if (tlPosts.length && stateNow.tl) {
-    for (const p2 of tlPosts) {
-      const ph = stateNow.tl[p2.group] || 0;
-      p2.mats.forEach((m, li) => { m.emissiveIntensity = li === ph ? 1.4 : 0.05; });
-    }
-  }
-  const pedsList = (pose && pose.peds) || stateNow.peds || [];
-  if (pedsList.length) {
-    ensurePeds(pedsList.length);
-    pedsList.forEach((pd, i) => {
-      const g = pedMeshes[i];
-      const strideAmp = (pd[4] === 0) ? 0.04 : 0.52;
-      g.position.set(pd[0], Math.abs(Math.sin(pd[3])) * 0.03 * strideAmp, -pd[1]);
-      g.rotation.y = pd[2];
-      animateHumanGait(g, pd[3], strideAmp);
-    });
-  }
-  updateTerminalPassengers(stateNow, rx, ry, ryaw, dt);
-
-  // 8. Multi-Mechanism Doors (Coach Pantograph Plug, Transit Bi-Fold & Hinged Cab Doors!)
-  for (const d of vehParts.doors) {
-    const target = (d.side === 'r' ? stateNow.doors.dr : stateNow.doors.dl);
-    d.open += (target - d.open) * Math.min(1, dt * 6.5);
-    const outSgn = d.side === 'r' ? 1 : -1;
-    if (d.kind === 'plug') {
-      // Pantograph outward swing + forward parallel slide along coach body!
-      const swingOut = Math.min(1, d.open * 2.4) * 0.19 * outSgn;
-      const slideFwd = Math.max(0, (d.open - 0.18) / 0.82) * (d.width * 0.88);
-      d.pivot.position.set(d.baseX + slideFwd, d.pivot.position.y, d.baseZ + swingOut);
-      d.pivot.rotation.y = 0;
-    } else if (d.kind === 'bifold') {
-      // Rapid transit bi-fold leaf fold + slide
-      d.pivot.position.set(d.baseX + d.open * d.width * 0.42, d.pivot.position.y, d.baseZ + d.open * 0.06 * outSgn);
-      d.pivot.rotation.y = -d.open * (Math.PI * 0.46) * outSgn;
-    } else {
-      d.pivot.rotation.y = -d.open * (Math.PI * 0.42) * outSgn;
-    }
-  }
-  for (const m of vehParts.mirrors) {
-    m.pivot.rotation.y = stateNow.rig.fold * 0.9 * m.side;
-    // Brand-specific mirrors are a nested group, not the legacy arm/head pair.
-    // Their authored materials must survive animation; only recolour legacy heads.
-    const legacyHead=m.pivot.children[1];
-    if(legacyHead?.isMesh&&legacyHead.material?.color)
-      legacyHead.material.color.setHex(m.brk ? 0x1c1f24 : 0x222933);
-  }
-  for (const h of vehParts.holds) {
-    const hOpen = stateNow.rig.hold0;
-    h.pivot.children[0].rotation.x = -hOpen * 0.9;
-  }
-
-  // Unobstructed crystal-clear windscreen in Cockpit view (`[C]`), tinted from exterior!
-  if (vehParts.windscreen && !xrayMode) {
-    const c = rig.crack || 0;
-    vehParts.windscreen.material.opacity = (camMode === 'cockpit' ? 0.11 : 0.48) + c * 0.22;
-    vehParts.windscreen.material.roughness = 0.10 + c * 0.5;
-  }
-  if (vehParts.driverHands) {
-    vehParts.driverHands.visible = (camMode !== 'dash');
-  }
-
-  // Cabin & Saloon Interior Lighting (`[O]`: AUTO / ON / OFF) + Engine Start/Stop Button LED
-  const tod = stateNow.tod || {};
-  const wantCabinOn = cabinLightMode === 'on' ||
-      (cabinLightMode === 'auto' && ((tod.dark || 0) > 0.28 || stateNow.dash.doorAjar));
-  for (const cl of vehParts.cabinLights || []) {
-    cl.intensity = wantCabinOn ? 1.35 : 0.0;
-  }
-  for (const cm of vehParts.cabinLightMats || []) {
-    cm.mat.emissiveIntensity = wantCabinOn ? cm.baseI * 1.15 : cm.baseI * 0.18;
-  }
-  if (vehParts.ignBtnMat) {
-    vehParts.ignBtnMat.emissive.setHex(engState === 2 ? 0x22c55e : (engState === 1 ? 0xf59e0b : 0xef4444));
-    vehParts.ignBtnMat.emissiveIntensity = engState === 0 ? 0.55 : 1.25;
-  }
-
-  const lightsOn = stateNow.dash.lights && engState !== 0;
-  vehParts.headMat.emissive.setHex(lightsOn ? 0xfff2c2 : 0x000000);
-  vehParts.headMat.emissiveIntensity = 1.7;
-  const brLightK = (vehParts.pedals && vehParts.pedals.brakeLight) || 0.08;
-  vehParts.brakeMat.emissive.setHex(stateNow.input.br > brLightK ? 0xff2a1a : (lightsOn ? 0x440808 : 0x000000));
-  vehParts.brakeMat.emissiveIntensity = stateNow.input.br > brLightK ? 1.9 : 0.8;
-  vehParts.spot.intensity = lightsOn ? (3.8 + (tod.dark || 0) * 4.5) : 0;
-  if (vehParts.beacons && vehParts.beacons.length) {
-    const pulse = engState === 0 ? 0.1 : (0.7 + 0.8 * Math.abs(Math.sin(performance.now() * 0.007)));
-    for (const bc of vehParts.beacons) bc.material.emissiveIntensity = pulse;
-  }
-  for (const sc of vehParts.screens)
-    sc.material.emissiveIntensity = engState === 0 ? 0.05 : (0.35 + (tod.dark || 0) * 0.9);
-  if (vehParts.steerWheel) vehParts.steerWheel.rotation.x = -smoothPose.steer * 2.2;
-  if (vehParts.joystick) {
-    vehParts.joystick.rotation.x = -smoothPose.steer * 0.45;
-    vehParts.joystick.rotation.z = -(stateNow.input.th - stateNow.input.br) * 0.28;
-  }
-  dashTick += dt;
-  if (dashTick >= 0.045) {
-    dashTick = 0;
-    drawDashCluster(vehParts, stateNow);
-  }
 
   // 9. 5-Phase Atmosphere: Sun, Illuminated Moon, Stars, Shaded 3D Clouds & Wet-Road Specular!
   const skyC = new THREE.Color(
@@ -5586,7 +2767,7 @@ function update(stateNow, pose, dt) {
     camera.position.copy(busPos)
         .addScaledVector(fwd, cpPose.eyeX)
         .addScaledVector(right, cpPose.seatSide + headLean)
-        .add(new THREE.Vector3(0, cpPose.eyeY + (sprungHeave + (p.roadHeave || 0)) * 0.85, 0));
+        .add(new THREE.Vector3(0, cpPose.eyeY + ((vehParts.cityCoach?.response.pose.heave||0) + (p.roadHeave || 0)) * 0.85, 0));
     const look = busPos.clone()
         .addScaledVector(fwd, cpPose.dashX + 6.5)
         .addScaledVector(right, cpPose.seatSide - Math.tan(stateNow.cam.look || 0) * 5.0 + smoothPose.steer * 0.55)
@@ -5602,12 +2783,20 @@ function update(stateNow, pose, dt) {
       camera.position.y=floor;camera.lookAt(target);
     }
   }
+
+  const coachCamera=vehParts.cityCoach?.camera(camMode,stateNow.cam.look||0,camMode==='cabin'?interiorNav:['cockpit','dash'].includes(camMode)?driverLook:null);
+  if(coachCamera&&!rmbDown){camera.position.copy(coachCamera.eye);camera.lookAt(coachCamera.look);camera.fov=camMode==='dash'?52:camMode==='cabin'?interiorNav.pose.fov:driverLook.pose.fov;}
   camera.updateProjectionMatrix();
   updateRain(dt, rx, ry, ryaw, uVel);
   updateSnow(dt, rx, ry);
 
-  AudioSys.apply(stateNow.audio, stateNow, dt);
-  for (const e of stateNow.audio.events || []) AudioSys.event(e.n, e.i);
+  // Audio modulation runs on the independent control timer, not render FPS.
+  // A polled snapshot can render several times. One-shots belong to the
+  // snapshot, not to the render loop (otherwise impacts/hisses stack at 60 Hz).
+  if (stateNow.audio && !playedAudioSnapshots.has(stateNow.audio)) {
+    playedAudioSnapshots.add(stateNow.audio);
+    if(!document.hidden)for(const e of stateNow.audio.events||[]) AudioSys.event(e.n,Math.max(0,Math.min(1,e.i||0)));
+  }
   try {
     updateHud();
   } catch (hudErr) {
@@ -5736,48 +2925,11 @@ const $ = (id) => document.getElementById(id);
 let showroomMode = true;
 let showGaugeHud = false;
 let activeCat = 'all';
-let catalogue = [
-  // pedals = client-mirrored ControlFeel press/release rates per vehicle
-  // (matches the sim's controls JSON: smooth progressive MB vs crisp
-  // Opticruise Scania vs TipMatic MAN).
-  { slug: 'mercedes_tourismo', name: 'Mercedes-Benz Tourismo RHD', cls: 'coach', casing: 'mercedes_tourismo', axle: '6x2', engCfg: 'I6_turbodiesel', engPos: 'rear', price: 41000,
-    pedals: { thUp: 4.2, thDown: 7.6, brUp: 7.0, brDown: 11.5, hardBrake: 0.50, brakeLight: 0.08 } },
-  { slug: 'volvo_9900', name: 'Volvo 9900 Theatre Coach 6x2', cls: 'coach', casing: 'volvo_9900', axle: '6x2', engCfg: 'I6_turbodiesel', engPos: 'rear', price: 44000 },
-  { slug: 'man_lions_coach', name: "MAN Lion's Coach L 6x2", cls: 'coach', casing: 'man_lions_coach', axle: '6x2', engCfg: 'I6_turbodiesel', engPos: 'rear', price: 43000,
-    pedals: { thUp: 5.0, thDown: 8.6, brUp: 8.0, brDown: 12.5, hardBrake: 0.55, brakeLight: 0.07 } },
-  { slug: 'marcopolo_dd', name: 'Marcopolo Paradiso G8 1800 DD 8x2', cls: 'coach', casing: 'double_decker_coach', axle: '8x2', engCfg: 'I6_turbodiesel', engPos: 'rear', price: 54000 },
-  { slug: 'scania_touring', name: 'Scania Touring HD 6x2', cls: 'coach', casing: 'scania_touring', axle: '6x2', engCfg: 'I6_turbodiesel', engPos: 'rear', price: 40000,
-    pedals: { thUp: 5.8, thDown: 9.6, brUp: 9.0, brDown: 13.5, hardBrake: 0.55, brakeLight: 0.06 } },
-  { slug: 'yutong_zk6122', name: 'Yutong ZK6122H9 Express Coach', cls: 'coach', casing: 'yutong_express', axle: '4x2', engCfg: 'I6_turbodiesel', engPos: 'rear', price: 33000 },
-  { slug: 'isuzu_mv123', name: 'Isuzu MV123 Safari Bus', cls: 'bus', casing: 'isuzu_bus', axle: '4x2', engCfg: 'I6_turbodiesel', engPos: 'front', price: 25000 },
-  { slug: 'isuzu_frr_shuttle', name: 'Isuzu FRR90 Regional Shuttle', cls: 'bus', casing: 'isuzu_shuttle', axle: '4x2', engCfg: 'I4_turbodiesel', engPos: 'front', price: 21500 },
-  { slug: 'coach', name: 'Intercity Coach 18t', cls: 'coach', casing: 'touring_coach', axle: '6x2', engCfg: 'I6_turbodiesel', engPos: 'rear', price: 36000 },
-  { slug: 'speed_coach', name: 'Stealth Speed Coach 6x2', cls: 'coach', casing: 'stealth_coach', axle: '6x2', engCfg: 'V8_turbodiesel', engPos: 'rear', price: 42000 },
-  { slug: 'city_bus', name: 'Mercedes-Benz Citaro 12m', cls: 'bus', casing: 'city_transit', axle: '4x2', engCfg: 'I6_turbodiesel', engPos: 'rear', price: 22000 },
-  { slug: 'midibus', name: 'Isuzu NQR Journey Midibus', cls: 'bus', casing: 'safari_midibus', axle: '4x2', engCfg: 'I4_turbodiesel', engPos: 'front', price: 18000 },
-  { slug: 'actros', name: 'Mercedes-Benz Actros 1851', cls: 'truck', casing: 'actros_mp4_giga', axle: '4x2', engCfg: 'I6_turbodiesel', engPos: 'cab_over', price: 39000 },
-  { slug: 'scania', name: 'Scania 880S Super V8', cls: 'truck', casing: 'scania_s_nextgen', axle: '4x2', engCfg: 'V8_turbodiesel', engPos: 'cab_over', price: 45000 },
-  { slug: 'daf', name: 'DAF XF Super Space 530', cls: 'truck', casing: 'daf_xf_space', axle: '4x2', engCfg: 'I6_turbodiesel', engPos: 'cab_over', price: 32000 },
-  { slug: 'man', name: 'MAN TGX 18.510 Euro 6', cls: 'truck', casing: 'man_tgx_euro6', axle: '4x2', engCfg: 'I6_turbodiesel', engPos: 'cab_over', price: 21000 },
-  { slug: 'renault', name: 'Renault T-High 520', cls: 'truck', casing: 'renault_t_high', axle: '4x2', engCfg: 'I6_turbodiesel', engPos: 'cab_over', price: 26000 },
-  { slug: 'truck', name: 'Mercedes Actros Rigid 19t', cls: 'truck', casing: 'actros_mp4_giga', axle: '4x2', engCfg: 'I6_turbodiesel', engPos: 'front', price: 28000 },
-  { slug: 'tractor', name: 'Scania R580 6x4', cls: 'truck', casing: 'sleeper_6x4', axle: '6x4', engCfg: 'I6_turbodiesel', engPos: 'cab_over', price: 24000 },
-  { slug: 'retro', name: 'Mercedes L-1113 1968', cls: 'truck', casing: 'retro_classic', axle: '4x2', engCfg: 'I6_turbodiesel', engPos: 'front', price: 34000 },
-  { slug: 'crane', name: 'Liebherr LTM 1090 8x4', cls: 'truck', casing: 'crane_mobile', axle: '8x4', engCfg: 'V8_turbodiesel', engPos: 'mid', price: 52000 },
-  { slug: 'mercedes_amg', name: 'Mercedes-AMG GT 63 S V8', cls: 'car', casing: 'sport_fastback', axle: '4x2', engCfg: 'V8_biturbo', engPos: 'front', price: 48000 },
-  { slug: 'cruiser', name: 'Mercedes-Benz S 500 W223', cls: 'car', casing: 'luxury_sedan', axle: '4x2', engCfg: 'I6_biturbo', engPos: 'front', price: 31000 },
-  { slug: 'isuzu_mux', name: 'Isuzu MU-X 3.0TD 4x4', cls: 'car', casing: 'suv_4x4', axle: '4x2', engCfg: 'I4_turbodiesel', engPos: 'front', price: 27000 }
-];
+let catalogue = [{slug:'mercedes_tourismo',name:'Garage assembled Tourismo · 55 seats / 8 tyres',
+  cls:'coach',casing:'mercedes_tourismo',axle:'6x2',engCfg:'I6_turbodiesel',engPos:'rear',price:38500,
+  pedals:AuraCoachSystems.pedals}];
 
-function vehSvgIcon(v) {
-  if (v.casing === 'double_decker_coach' || v.slug === 'marcopolo_dd') return svgIcon('double_decker');
-  if (v.casing === 'safari_midibus' || v.casing === 'isuzu_shuttle') return svgIcon('shuttle');
-  if (v.cls === 'coach' || v.cls === 'bus') return svgIcon('coach');
-  if (v.casing === 'crane_mobile' || v.slug === 'crane') return svgIcon('crane');
-  if (v.casing === 'suv_4x4' || v.slug === 'isuzu_mux') return svgIcon('suv');
-  if (v.cls === 'car') return svgIcon('car');
-  return svgIcon('truck');
-}
+function vehSvgIcon(v) { return svgIcon('coach'); }
 
 const BLUEPRINT_LIST = [
   ['01_urban_transit_bus_and_brt_station.jpg', '01 · Urban Transit Bus & BRT Station', 'vehicles'],
@@ -5829,25 +2981,12 @@ const BLUEPRINT_LIST = [
   ['47_coach_intercape_skin_reference.jpg', 'Intercape livery layout', 'coach', 'skin template red sunset']
 ];
 
-function vehCategoryMatches(v, cat) {
-  if (cat === 'all') return true;
-  if (cat === 'all_bus') return v.cls === 'coach' || v.cls === 'bus';
-  if (cat === 'flagship_coach') {
-    return ['mercedes_tourismo', 'volvo_9900', 'man_lions_coach', 'marcopolo_dd',
-            'scania_touring', 'yutong_zk6122', 'coach', 'speed_coach'].includes(v.slug) || v.cls === 'coach';
-  }
-  if (cat === 'isuzu_bus') {
-    return ['isuzu_mv123', 'isuzu_frr_shuttle', 'midibus'].includes(v.slug);
-  }
-  if (cat === 'car') return v.cls === 'car';
-  if (cat === 'truck') return v.cls === 'truck';
-  return true;
-}
+function vehCategoryMatches(v, cat) { return v.slug===AuraVehicleParts.currentVehicle.id; }
 
 function syncGaugeHudVisibility() {
   const open = showGaugeHud || camMode === 'dash';
   $('clusterhud').style.display = open ? 'block' : 'none';
-  if (open && vehParts && state) drawDashCluster(vehParts, state);
+
 }
 
 function cycleCabinLight() {
@@ -5979,6 +3118,8 @@ function buildLiveryBar() {
 }
 
 function renderMechSubsystems() {
+  const coach=state?.vehicle==='mercedes_tourismo',left=true;
+  for(const side of ['l','r']){const driver=side==='l';const label=document.querySelector('[data-act="door_'+side+'"] span');if(label)label.textContent=coach?(driver?'Driver access · stop / N / park':'Middle passenger entry'):(side==='l'?'Left door':'Right door');}
   const el = $('mechSubsystems');
   if (!el) return;
   el.innerHTML = '';
@@ -6061,12 +3202,12 @@ function updateHud() {
     if (state.car) $('money').textContent = moneyV;
   }
 
-  if ($('vehQuickBadge')) $('vehQuickBadge').textContent = `${r.title || state.vehicle} · ${r.engConfig || 'I6'} ${r.disp ? r.disp.toFixed(1) + 'L' : ''}`;
+  if ($('vehQuickBadge')) $('vehQuickBadge').textContent = `GARAGE · ${r.title || state.vehicle} · ${r.engConfig || 'I6'} ${r.disp ? r.disp.toFixed(1) + 'L' : ''}`;
 
   // Ignition button status — quick strip via the typed HudActions bridge
   // (B2b remainder) when present; panel-side controls stay direct.
   const ignLbl = engState === 2 ? 'ENG ON [Enter]' : (engState === 1 ? 'STARTING...' : 'START ENG [Enter]');
-  const camLabels = { cockpit: 'COCKPIT [C]', chase: 'CHASE [C]', free360: '360 ORBIT [C]', cabin: 'SALOON [C]', dash: 'GAUGES [C]', mech: 'UNDERBODY [C]', orbit: 'ORBIT [C]' };
+  const camLabels = { cockpit: 'COCKPIT [C]', chase: 'CHASE [C]', free360: '360 ORBIT [C]', cabin: 'CABIN 360 [F8]', dash: 'GAUGES [C]', mech: 'UNDERBODY [C]', orbit: 'ORBIT [C]' };
   const modeLbl = state.auto ? 'AI CRUISE [G]' : 'MANUAL DRIVE [G]';
   const actionsBridge = window._hudActions;
   if (actionsBridge) {
@@ -6103,7 +3244,7 @@ function updateHud() {
       let paxState = `Next: ${pax.nextName || 'Terminal'}`;
       if (pax.boarding) paxState = `BOARDING @ ${pax.nextName || 'Terminal'}`;
       else if (pax.alighting) paxState = `ALIGHTING @ ${pax.nextName || 'Terminal'}`;
-      else if (pax.activeTerm >= 0 && !(state.trafficSide === 'left' ? state.doors.dl : state.doors.dr)) paxState = `STOPPED — [${state.trafficSide === 'left' ? 'Q' : 'E'}] DOORS`;
+      else if (pax.activeTerm >= 0 && !(state.doors.dr)) paxState = `STOPPED — [E] DOORS`;
       paxBridge.setPax({ countText: `${pax.onboard || 0}/${pax.cap || r.seats || 45} PAX`, stateText: paxState });
     }
   } else if (paxBarEl) {
@@ -6114,18 +3255,19 @@ function updateHud() {
       if ($('paxStateTxt')) {
         if (pax.boarding) $('paxStateTxt').textContent = `BOARDING @ ${pax.nextName || 'Terminal'}`;
         else if (pax.alighting) $('paxStateTxt').textContent = `ALIGHTING @ ${pax.nextName || 'Terminal'}`;
-        else if (pax.activeTerm >= 0 && !(state.trafficSide === 'left' ? state.doors.dl : state.doors.dr)) $('paxStateTxt').textContent = `STOPPED — [${state.trafficSide === 'left' ? 'Q' : 'E'}] DOORS`;
+        else if (pax.activeTerm >= 0 && !(state.doors.dr)) $('paxStateTxt').textContent = `STOPPED — [E] DOORS`;
         else $('paxStateTxt').textContent = `Next: ${pax.nextName || 'Terminal'}`;
       }
     }
   }
 
   // Horn Style UI sync
-  const hIdx = drv.hornIdx !== undefined ? drv.hornIdx : -1;
+  const hIdx = HORN_STYLE_IDS.indexOf(AudioSys.activeHornStyle());
   document.querySelectorAll('#hornStyleGrid button[data-horn]').forEach(b => {
     b.classList.toggle('on', +b.dataset.horn === hIdx);
   });
 
+  const pedalStatus=$('coachPedalStatus');if(pedalStatus){const reason=drv.engState!==2?'Engine not running':d.doorAjar?'Close both doors':d.handbrake?'Release park to drive':drv.mode===0?'Select D or R':'Drive ready';pedalStatus.textContent=reason+' · applied throttle '+Math.round((state.input?.th||0)*100)+'% / brake '+Math.round((state.input?.br||0)*100)+'% · road '+((state.player?.steer||0)*180/Math.PI).toFixed(1)+'° / wheel '+Math.round((state.player?.steer||0)/.516876*180)+'°';}
   const flags = [];
   if (engState === 0) flags.push('IGNITION OFF [Enter]');
   if (d.handbrake) flags.push('PARK BRAKE [Space]');
@@ -6163,7 +3305,7 @@ function updateHud() {
     sp.innerHTML =
       `<b>${r.title || state.vehicle}</b> · Casing: <b>${r.casing}</b> (${r.axle})<br>` +
       `Engine: <b>${r.engModel}</b> (${r.disp.toFixed(1)}L ${r.engConfig || 'I6'} · ${r.cyl || 6}-cyl · ${r.engPos}) · Redline: <b>${maxRpm} RPM</b><br>` +
-      `Voice: <b>${r.engVoice || 'om470_i6'}</b> · Retarder: <b>${r.brkVoice || 'knorr_ebs'}</b> · Horn: <b>${HORN_STYLE_LABELS[AudioSys.activeHornStyle()] || AudioSys.activeHornStyle()}</b>`;
+      `Sound: <b>Garage shared coach system</b> · Engine / road / brakes / retarder · Horn: <b>Coach dual-air</b>`;
   }
   const envEl = $('envReadout');
   if (envEl) {
@@ -6229,17 +3371,47 @@ function drawMini() {
 
 // ============================== PROGRESSIVE INPUT CONTROLLER ===============
 function post(url, body) {
-  fetch(url, { method: 'POST', body: body || '{}' }).catch(() => {});
+  return fetch(url, { method: 'POST', body: body || '{}' }).catch(() => null);
 }
+let vehicleControlNoticeTimer=0;
 function act(name, extra) {
   AudioSys.init();
-  post('/action', JSON.stringify(Object.assign({ name }, extra || {})));
+  post('/action', JSON.stringify(Object.assign({ name }, extra || {}))).then(async response=>{
+    if(!response)return;const result=await response.json();
+    if(result.ok===false){const notice=$('vehicleControlStatus');notice.textContent=result.err||'Control unavailable in the current vehicle state.';notice.hidden=false;clearTimeout(vehicleControlNoticeTimer);vehicleControlNoticeTimer=setTimeout(()=>notice.hidden=true,6000);}
+  }).catch(()=>{});
 }
 $('tirePressure').addEventListener('input', e => post('/cockpit', JSON.stringify({ tirePressureScale: Number(e.target.value) })));
 function postEnv(payload) {
   post('/env', JSON.stringify(payload));
 }
 
+const interiorNav=AuraCoachSystems.cabin();
+const driverLook=AuraCoachSystems.cabin();
+const mouseDrive={th:0,br:0,st:0};
+let cabinPointer=null,citySteeringPointer=null;
+function coachNotice(text){$('coachClickStatus').textContent=text;}
+function walkAllowed(){return state&&Math.abs(state.player.u)<.1&&state.drive.mode===0&&state.dash.handbrake;}
+function cityControl(hit){
+ const e=vehParts?.cityCoach?.experience;if(!e)return;
+ const key=hit.object===e.driverDeck.mediaFace?AuraCoachSystems.touchKey(hit.uv):AuraCoachSystems.controlKey(hit.object,e.group,hit.uv);
+ if(!key)return;
+ const mapped={engine:'engine_toggle',headlights:'lights',doors:'door_r',driverDoor:'door_l',parkingBrake:'handbrake',wipers:'wiper',engineBay:'hood',luggage:'hold',mirrorFold:'mirror',retarder:'retarder'};
+ if(mapped[key])act(mapped[key]);
+ else if(key==='gear')act(({N:'gear_d',D:'gear_r',R:'gear_n'})[e.getState().gear]);
+ else if(key==='horn')AudioSys.horn();
+ else if(key==='cabinLights')cycleCabinLight();
+ else if(key==='volume'||key==='volumeUp'||key==='volumeDown'){e.interact(hit.object,hit.uv);const v=e.getState().volume;AudioSys.setVolume(v);$('driveVolume').value=Math.round(v*100);}
+ else if(key==='mute'){e.interact(hit.object,hit.uv);AudioSys.setMute(e.getState().mute);$('driveMute').checked=e.getState().mute;}
+ else if(key==='steering')return;
+ else {e.interact(hit.object,hit.uv);}
+ coachNotice(key+' · control requested');
+}
+function cityPick(event){
+ const e=vehParts?.cityCoach?.experience;if(!e)return null;
+ const r=renderer.domElement.getBoundingClientRect(),ray=new THREE.Raycaster();ray.setFromCamera(new THREE.Vector2((event.clientX-r.left)/r.width*2-1,-(event.clientY-r.top)/r.height*2+1),camera);
+ return ray.intersectObjects([e.driverDeck.group,e.cockpit.wheel,e.ergonomics.group,e.driverDoor.group,e.driverDeck.mediaFace].filter(Boolean),true).find(h=>h.object===e.driverDeck.mediaFace||AuraCoachSystems.controlKey(h.object,e.group,h.uv));
+}
 let manualInputActive = false;
 let smoothedTh = 0, smoothedBr = 0, smoothedSteer = 0;
 let lastSentTh = 0, lastSentBr = 0, lastSentSt = 0;
@@ -6252,34 +3424,26 @@ function readDriveKeys() {
 }
 
 function flushInputImmediate(dt) {
-  const { th: rawTh, br: rawBr, rawSt } = readDriveKeys();
+  const raw=readDriveKeys();
+  if(camMode==='cabin')raw.th=raw.br=raw.rawSt=0;
+  const rawTh=Math.max(raw.th,mouseDrive.th),rawBr=Math.max(raw.br,mouseDrive.br),rawSt=raw.rawSt||mouseDrive.st;
   const spdMps = state && state.player ? Math.abs(state.player.u || 0) : 0;
 
   // Per-vehicle pedal press rates (Phase 9.7 ControlFeel variants): the
   // catalogue entry mirrors the sim's controls JSON — smooth progressive
   // Mercedes EBS vs crisp Scania Opticruise vs TipMatic MAN.
   const myCat = catalogue.find(v => v.slug === (state && state.vehicle)) || {};
-  const ped = myCat.pedals ||
+  const ped = myCat.pedals || AuraCoachSystems.vehiclePedals(state?.vehicle) ||
     (state?.class === 'car' ? { thUp: 9.5, thDown: 16, brUp: 11.0, brDown: 16.0, hardBrake: 0.6, brakeLight: 0.10 }
     : { thUp: 4.8, thDown: 8.4, brUp: 7.6, brDown: 12.0, hardBrake: 0.55, brakeLight: 0.08 });
   if (vehParts) vehParts.pedals = ped;
 
-  // Progressive analog throttle, brake & speed-sensitive Ackermann self-centering steering!
-  smoothedTh += (rawTh - smoothedTh) * Math.min(1, dt * (rawTh ? ped.thUp : ped.thDown));
-  smoothedBr += (rawBr - smoothedBr) * Math.min(1, dt * (rawBr ? ped.brUp : ped.brDown));
-  if (!rawTh && smoothedTh < 0.015) smoothedTh = 0;
-  if (!rawBr && smoothedBr < 0.015) smoothedBr = 0;
-
-  const maxSteerGain = Math.max(0.36, 1.0 / (1.0 + spdMps * 0.042));
-  const targetSt = rawSt * maxSteerGain;
-  const steerRate = rawSt === 0 ? (10.5 + spdMps * 0.35) : 7.8;
-  smoothedSteer += (targetSt - smoothedSteer) * Math.min(1, dt * steerRate);
-  if (rawSt === 0 && Math.abs(smoothedSteer) < 0.012) smoothedSteer = 0;
-
-  const th = Math.round(smoothedTh * 1000) / 1000;
-  const br = Math.round(smoothedBr * 1000) / 1000;
-  const st = Math.round(smoothedSteer * 1000) / 1000;
-
+  // Send raw bounded demand immediately. The authoritative bridge owns
+  // the only pedal/steering response layer (not browser + server + bridge).
+  const th=rawBr>.08?0:Math.max(0,Math.min(1,rawTh));
+  const br=Math.max(0,Math.min(1,rawBr));
+  const st=Math.max(-1,Math.min(1,rawSt));
+  smoothedTh=th;smoothedBr=br;smoothedSteer=st;
   const anyActive = (th !== 0 || br !== 0 || st !== 0 || rawTh !== 0 || rawBr !== 0 || rawSt !== 0);
   if (anyActive) {
     if (state && state.auto && (rawTh !== 0 || rawBr !== 0 || rawSt !== 0)) {
@@ -6287,7 +3451,7 @@ function flushInputImmediate(dt) {
       act('autopilot');
     }
     manualInputActive = true;
-    if (Math.abs(th - lastSentTh) > 0.015 || Math.abs(br - lastSentBr) > 0.015 || Math.abs(st - lastSentSt) > 0.008) {
+    if (Math.abs(th - lastSentTh) > 0.015 || Math.abs(br - lastSentBr) > 0.015 || Math.abs(st - lastSentSt) > 0.002) {
       lastSentTh = th; lastSentBr = br; lastSentSt = st;
       post('/input', JSON.stringify({ th, br, st }));
     }
@@ -6299,6 +3463,11 @@ function flushInputImmediate(dt) {
 }
 
 addEventListener('keydown', (e) => {
+  if(e.target instanceof Element&&e.target.closest('input,select,textarea,[contenteditable=true]'))return;
+  if(e.target instanceof Element&&e.target.closest('button,summary')&&['Enter','Space'].includes(e.code))return;
+  if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();
+  if(['Home','End','PageUp','PageDown'].includes(e.code)&&camMode==='cabin'){e.preventDefault();interiorNav.look(e.code==='Home'?-40:e.code==='End'?40:0,e.code==='PageUp'?-30:e.code==='PageDown'?30:0);return;}
+  if(e.code==='F8'){e.preventDefault();setView(camMode==='cabin'?'cockpit':'cabin');return;}
   // Typing/filtering or keyboard-activating a menu control must not steer the
   // vehicle, toggle systems, or prevent normal focus navigation.
   if (e.target instanceof Element &&
@@ -6310,6 +3479,8 @@ addEventListener('keydown', (e) => {
     return;
   }
   keys[e.code] = true;
+  if(['KeyW','KeyS','KeyA','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))flushInputImmediate(0);
+  if(['KeyA','KeyD','ArrowLeft','ArrowRight'].includes(e.code)&&camMode!=='cabin'){mouseDrive.st=0;$('driveSteering').value=0;}
   if (e.repeat) return;
 
   if (e.code === 'Enter' || e.code === 'NumpadEnter') {
@@ -6330,10 +3501,7 @@ addEventListener('keydown', (e) => {
 
   if (e.code === 'KeyO') cycleCabinLight();
   if (e.code === 'KeyU') {
-    const curIdx = (state && state.drive && state.drive.hornIdx !== undefined) ? state.drive.hornIdx : -1;
-    const nextIdx = curIdx >= HORN_STYLE_IDS.length - 1 ? -1 : curIdx + 1;
-    act('horn_style', { i: nextIdx });
-    setTimeout(() => AudioSys.horn(nextIdx >= 0 ? HORN_STYLE_IDS[nextIdx] : null), 40);
+    const next=(HORN_STYLE_IDS.indexOf(AudioSys.activeHornStyle())+1)%HORN_STYLE_IDS.length;AudioSys.setHorn(HORN_STYLE_IDS[next]);$('coachHornType').value=HORN_STYLE_IDS[next];AudioSys.horn();
   }
   if (e.code === 'KeyX') {
     xrayMode = !xrayMode;
@@ -6349,7 +3517,7 @@ addEventListener('keydown', (e) => {
     mw.style.display = mw.style.display === 'none' ? '' : 'none';
   }
   if (e.code === 'KeyC') {
-    const order = ['cockpit', 'chase', 'free360', 'cabin', 'dash', 'mech'];
+    const order = ['cockpit', 'chase', 'free360', ...(walkAllowed()?['cabin']:[]), 'dash', 'mech'];
     setView(order[(order.indexOf(camMode) + 1) % order.length]);
   }
   if (e.code === 'KeyI') {
@@ -6368,9 +3536,11 @@ addEventListener('keydown', (e) => {
 
 addEventListener('keyup', (e) => {
   keys[e.code] = false;
+  if(['KeyW','KeyS','KeyA','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))flushInputImmediate(0);
 });
 
 addEventListener('blur', () => {
+  mouseDrive.th=mouseDrive.br=mouseDrive.st=0;cabinPointer=citySteeringPointer=null;rmbDown=lmbOrbitDrag=false;
   for (const k of Object.keys(keys)) keys[k] = false;
   if (manualInputActive) {
     smoothedTh = 0; smoothedBr = 0; smoothedSteer = 0;
@@ -6381,6 +3551,10 @@ addEventListener('blur', () => {
 });
 
 function setView(preset) {
+  if(preset==='cabin'&&!walkAllowed()){coachNotice('Stop, select N and apply park to walk the cabin.');return;}
+  if(preset==='cabin'){interiorNav.jump('front');post('/input',JSON.stringify({th:0,br:0,st:0}));}
+  if(preset==='cockpit')driverLook.jump('driver');
+  for(const k of Object.keys(keys))keys[k]=false;mouseDrive.th=mouseDrive.br=mouseDrive.st=0;
   document.querySelectorAll('#viewpoints button').forEach(b => b.classList.remove('on'));
   document.querySelectorAll('#cambar button').forEach(b =>
       b.classList.toggle('on', b.dataset.cam === preset));
@@ -6407,6 +3581,8 @@ function dragOrbit(dx, dy) {
   orbit.pitch = Math.min(1.48, Math.max(0.03, orbit.pitch + dy * 0.0045));
 }
 addEventListener('mousedown', (e) => {
+  if(e.target!==renderer?.domElement)return;
+  if(camMode==='cabin'||(e.button===0&&['cockpit','dash'].includes(camMode)))return;
   if (e.button === 2) { rmbDown = true; e.preventDefault(); }
   else if (e.button === 0 && (camMode === 'free360' || camMode === 'orbit') &&
            !e.target.closest('#menuDrawer') && !e.target.closest('#topLeftBar') && !e.target.closest('#displayMenu') && !e.target.closest('#routeStudy') &&
@@ -6422,6 +3598,8 @@ addEventListener('mousemove', (e) => {
   if (rmbDown || lmbOrbitDrag) dragOrbit(e.movementX || 0, e.movementY || 0);
 });
 addEventListener('wheel', (e) => {
+  if(e.target.closest('#coachAccess'))return;
+  if(['cockpit','dash','cabin'].includes(camMode)){const nav=camMode==='cabin'?interiorNav:driverLook;nav.pose.fov=Math.max(40,Math.min(95,nav.pose.fov+e.deltaY*.02));return;}
   if (e.target.closest('#menuDrawer') || e.target.closest('#bpModal') || e.target.closest('#displayMenu') || e.target.closest('#routeStudy')) return;
   orbit.dist = Math.min(60, Math.max(4.5, orbit.dist + e.deltaY * 0.012));
 }, { passive: true });
@@ -6457,7 +3635,7 @@ $('vehQuickBadge').addEventListener('click', () => openDrawerTab('fleet'));
 // (boot), clicks flow through its callbacks below; the legacy listeners
 // here are the no-bundle fallback.
 const camCycle = () => {
-  const order = ['cockpit', 'chase', 'free360', 'cabin', 'dash', 'mech'];
+  const order = ['cockpit', 'chase', 'free360', ...(walkAllowed()?['cabin']:[]), 'dash', 'mech'];
   setView(order[(order.indexOf(camMode) + 1) % order.length]);
 };
 const xrayToggle = () => {
@@ -6471,7 +3649,30 @@ if (!window.AuraUIPreact) {
   $('modeQuickBtn').addEventListener('click', () => act('autopilot'));
   $('xrayQuickBtn').addEventListener('click', xrayToggle);
 }
-$('paxBar').addEventListener('click', () => act(state && state.trafficSide === 'left' ? 'door_l' : 'door_r'));
+$('paxBar').addEventListener('click', () => act('door_r'));
+function installCityPointerControls(){
+ const canvas=renderer.domElement;canvas.style.touchAction='none';
+ canvas.addEventListener('pointerdown',event=>{if(!['cockpit','dash','cabin'].includes(camMode)||event.button>0&&camMode!=='cabin')return;
+  const hit=cityPick(event),key=hit&&AuraCoachSystems.controlKey(hit.object,vehParts.cityCoach.experience.group,hit.uv);
+  if(key==='steering'&&camMode!=='cabin')citySteeringPointer={id:event.pointerId,x:event.clientX,value:mouseDrive.st};
+  else cabinPointer={id:event.pointerId,x:event.clientX,y:event.clientY,startX:event.clientX,startY:event.clientY,hit};canvas.setPointerCapture(event.pointerId);});
+ canvas.addEventListener('pointermove',event=>{if(citySteeringPointer){mouseDrive.st=Math.max(-1,Math.min(1,citySteeringPointer.value-(event.clientX-citySteeringPointer.x)/220));$('driveSteering').value=-mouseDrive.st*100;}
+  else if(cabinPointer){(camMode==='cabin'?interiorNav:driverLook).look(event.clientX-cabinPointer.x,event.clientY-cabinPointer.y);cabinPointer.x=event.clientX;cabinPointer.y=event.clientY;}});
+ canvas.addEventListener('pointerup',event=>{if(cabinPointer&&Math.hypot(event.clientX-cabinPointer.startX,event.clientY-cabinPointer.startY)<6&&cabinPointer.hit)cityControl(cabinPointer.hit);cabinPointer=null;citySteeringPointer=null;});
+ canvas.addEventListener('pointercancel',()=>{cabinPointer=null;citySteeringPointer=null;mouseDrive.th=mouseDrive.br=0;});
+}
+// Mouse use returns shortcut focus to the game; keyboard activation keeps native button focus.
+document.addEventListener('click',event=>{const b=event.target.closest?.('#coachAccess button');if(b&&event.detail>0)b.blur();});
+$('walkCabin').onclick=()=>setView(camMode==='cabin'?'cockpit':'cabin');
+for(const b of document.querySelectorAll('[data-interior-jump]'))b.onclick=()=>{if(b.dataset.interiorJump==='driver'){setView('cockpit');return;}setView('cabin');if(camMode==='cabin')interiorNav.jump(b.dataset.interiorJump);};
+for(const h of AuraCoachSystems.horns){const o=document.createElement('option');o.value=h.id;o.textContent=h.label;$('coachHornType').append(o);}
+$('coachHornType').onchange=()=>{AudioSys.setHorn($('coachHornType').value);AudioSys.horn();};$('coachHornTest').onclick=()=>AudioSys.horn();
+$('driveVolume').oninput=()=>{AudioSys.init();AudioSys.setVolume(Number($('driveVolume').value)/100);};$('driveMute').onchange=()=>AudioSys.setMute($('driveMute').checked);$('enableCoachAudio').onclick=()=>AudioSys.init();
+$('driveEngineFile').onchange=async()=>{try{const file=$('driveEngineFile').files[0];if(!file)return;await AudioSys.loadEngineRecording(await file.arrayBuffer(),Number($('driveEngineRpm').value));$('driveEngineStatus').textContent='Local engine recording active (this session only)';}catch(e){$('driveEngineStatus').textContent=e.message;}};
+$('driveEngineReset').onclick=()=>{AudioSys.clearEngineRecording();$('driveEngineFile').value='';$('driveEngineStatus').textContent='Six-cylinder combustion synthesis · not an OEM recording';};
+$('driveSteering').oninput=()=>{mouseDrive.st=-Number($('driveSteering').value)/100;flushInputImmediate(0);};$('driveCentre').onclick=()=>{mouseDrive.st=0;$('driveSteering').value=0;flushInputImmediate(0);};
+for(const b of document.querySelectorAll('[data-drive-gear]'))b.onclick=()=>act('gear_'+b.dataset.driveGear.toLowerCase());
+for(const [id,key]of [['mouseThrottle','th'],['mouseBrake','br']]){const b=$(id);b.onpointerdown=e=>{e.preventDefault();if(camMode==='cabin'){coachNotice('Return to driver view before driving');return;}mouseDrive[key]=1;flushInputImmediate(0);b.setPointerCapture(e.pointerId);};for(const type of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(type,()=>{mouseDrive[key]=0;flushInputImmediate(0);});}
 $('horn').addEventListener('click', () => AudioSys.horn());
 if ($('testHornBtn')) $('testHornBtn').addEventListener('click', () => AudioSys.horn());
 if ($('btnCabinLight')) $('btnCabinLight').addEventListener('click', cycleCabinLight);
@@ -6480,7 +3681,7 @@ if ($('cabinLightBtn2')) $('cabinLightBtn2').addEventListener('click', cycleCabi
 document.querySelectorAll('#hornStyleGrid button[data-horn]').forEach(b => {
   b.addEventListener('click', () => {
     const idx = +b.dataset.horn;
-    act('horn_style', { i: idx });
+    AudioSys.setHorn(HORN_STYLE_IDS[idx]||HORN_STYLE_IDS[0]);$('coachHornType').value=AudioSys.activeHornStyle();
     setTimeout(() => AudioSys.horn(idx >= 0 ? HORN_STYLE_IDS[idx] : null), 30);
   });
 });
@@ -6534,7 +3735,7 @@ $('showroomToggle').addEventListener('click', () => {
   showroomMode = !showroomMode;
   const btn = $('showroomToggle');
   btn.innerHTML = showroomMode
-      ? `${svgIcon('check')} <span>Showroom Test-Drive (All 24 Unlocked)</span>`
+      ? `${svgIcon('check')} <span>Garage fleet · current assemblies only</span>`
       : `${svgIcon('lock')} <span>Career Owned Only</span>`;
   btn.classList.toggle('good', showroomMode);
   livBuilt = '';
@@ -6575,11 +3776,13 @@ try {
 // when the bundle is present; without it the static HTML stays (updateHud
 // keeps its legacy write path via the _hudTelemetry check).
 if (window.AuraUIPreact && $('podMain')) {
+  $('podMain').replaceChildren();
   window._hudTelemetry = window.AuraUIPreact.mountTelemetryPod($('podMain'));
 }
 // B2b remainder: the typed HudActions strip owns the four quick buttons;
 // clicks call the same handlers the legacy listeners used.
 if (window.AuraUIPreact && $('quickMain')) {
+  $('quickMain').replaceChildren();
   window._hudActions = window.AuraUIPreact.mountHudActions($('quickMain'), {
     onIgnition: () => act('engine_toggle'),
     onMode: () => act('autopilot'),
@@ -6590,6 +3793,7 @@ if (window.AuraUIPreact && $('quickMain')) {
 // B2b remainder: the typed PaxStrip owns the passenger bar's content; the
 // container's legacy click (door toggle) keeps working via bubbling.
 if (window.AuraUIPreact && $('paxBar')) {
+  $('paxBar').replaceChildren();
   window._hudPax = window.AuraUIPreact.mountHudPassenger($('paxBar'));
 }
 renderMechSubsystems();
@@ -6597,7 +3801,7 @@ renderBlueprintGallery();
 
 fetch('/catalogue').then(r => r.json()).then(c => {
   if (c && c.vehicles && c.vehicles.length) {
-    catalogue = c.vehicles;
+    catalogue = c.vehicles.filter(v=>v.slug===AuraVehicleParts.currentVehicle.id);
     renderVehicleBar();
     lastCarJson = '';
   }
@@ -6801,16 +4005,14 @@ startCityScene();
 
 let prevFrameT = performance.now();
 let inputSendAccum = 0;
+let lastControlTime=performance.now();
+setInterval(()=>{const now=performance.now(),dt=Math.min(.1,Math.max(0,(now-lastControlTime)/1000));lastControlTime=now;if(!document.hidden){if(camMode==='cabin'&&walkAllowed())interiorNav.move(keys,dt);flushInputImmediate(dt);if(state)AudioSys.apply(state.audio,state,dt);}},25);
 function frame(now) {
   if(window._graphicsLost||!renderer){requestAnimationFrame(frame);return;}
   const dt = Math.min(0.05, Math.max(0.001, (now - prevFrameT) / 1000));
   prevFrameT = now;
   try {
-    inputSendAccum += dt;
-    if (inputSendAccum >= 0.025) {
-      flushInputImmediate(inputSendAccum);
-      inputSendAccum = 0;
-    }
+    // Input has its own wall-clock cadence; low rendering FPS must not slow steering.
     if (state && worldLoad.status==='ready') {
       const pose = stepDeadReckonedPoses(now, dt);
       update(state, pose, dt);

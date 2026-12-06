@@ -288,7 +288,7 @@
   const imgs={mercedes_tourismo:'mercedes-benz-tourismo-coach-front-fasci-1.jpg',
     scania_touring:'scania-touring-front-fasci-1.jpg',
     man_lions_coach:'man-lions-coach-front-fasci-1.jpg'};
-  const packList=['mercedes_tourismo','scania_touring','man_lions_coach'];
+  const packList=[partsCatalogue.currentVehicle.id];
   packList.forEach((casing,i)=>{
    const pack=partsCatalogue.brandPacks[casing];
    if(!pack)return;
@@ -297,9 +297,7 @@
    pad.position.set(px,0.02,bz);if(casing==='mercedes_tourismo')pad.userData.type='coachExperiencePad';group.add(pad);
    let experience=null,coachGroup=null;
    try{
-    const mats=partsCatalogue.makeMaterials(THREE,{clearcoat:casing==='mercedes_tourismo'});
-    const dims={mercedes_tourismo:{L:13.115,W:2.55,H:3.68},scania_touring:{L:13.7,W:2.55,H:3.8},man_lions_coach:{L:13.901,W:2.55,H:3.87}};
-    const coach=casing==='mercedes_tourismo'&&partsCatalogue.buildCoachExperience?partsCatalogue.buildCoachExperience(THREE):partsCatalogue.buildBrandDisplayCoach(THREE,mats,casing,dims[casing]);
+    const coach=partsCatalogue.buildCurrentVehicle(THREE,casing);
     experience=coach.set?coach:null;coachGroup=coach.group;
     coach.group.position.set(px,0.11,bz);
     group.add(coach.group);

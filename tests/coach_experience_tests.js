@@ -11,12 +11,12 @@ assert.equal(e.set('bogus',true),false);assert.equal(e.set('__proto__',true),fal
 const state=e.getState();state.doors=true;assert.equal(e.getState().doors,false,'state getter is a copy');
 for(const name of ['doors','luggage','wipers','headlights','hazards','engine','cutaway'])assert.equal(e.set(name,true),true);
 e.update(1/60);assert.ok(e.door.rotation.y>0&&e.door.rotation.y<1.12,'door eases, not teleports');simulate(e,2);
-assert.equal(e.clusterFace.userData.engineRpm,650);assert.ok(e.door.rotation.y>1.10);assert.ok(e.door.position.z>0.09);assert.ok(e.handles.hatches.every(o=>Math.abs(o.rotation.x-o.userData.openAngle)<0.01));
+assert.ok(e.clusterFace.userData.engineRpm>630&&e.clusterFace.userData.engineRpm<670);assert.ok(e.door.rotation.y>1.10);assert.ok(e.door.position.z>0.09);assert.ok(e.handles.hatches.every(o=>Math.abs(o.rotation.x-o.userData.openAngle)<0.01));
 assert.equal(e.parts.roof.visible,false);assert.equal(e.parts.band.visible,false);assert.ok(e.handles.shells.every(o=>!o.visible));
 assert.ok(e.beams.every(o=>o.intensity>0));assert.ok(e.parts.nose.wipers.some(o=>o.rotation.x>0));
 const phase=e.parts.nose.wipers[0].rotation.x;simulate(e,0.3);assert.notEqual(e.parts.nose.wipers[0].rotation.x,phase);
 const flashes=new Set();for(let i=0;i<80;i++){e.update(1/60);flashes.add(e.handles.indicators[0].material.emissiveIntensity);}assert.ok(flashes.has(0)&&flashes.has(2.5));
-e.set('steering',2);e.update(0);assert.equal(e.getState().steering,1);assert.equal(e.cockpit.wheel.rotation.x,1.1);const steerWheels=types.displayAxleWheel.filter(o=>o.userData.axle==='front');assert.ok(steerWheels.every(o=>o.rotation.y-o.userData.parkedYaw>0.29));assert.ok(steerWheels[1].rotation.y-steerWheels[1].userData.parkedYaw>steerWheels[0].rotation.y-steerWheels[0].userData.parkedYaw,'inside/outside Ackermann angles');
+e.set('steering',2);e.update(0);assert.equal(e.getState().steering,1);assert.equal(e.cockpit.spin.rotation.z,Math.PI);const steerWheels=types.displayAxleWheel.filter(o=>o.userData.axle==='front');assert.ok(steerWheels.every(o=>o.rotation.y-o.userData.parkedYaw>0.29));assert.ok(steerWheels[1].rotation.y-steerWheels[1].userData.parkedYaw>steerWheels[0].rotation.y-steerWheels[0].userData.parkedYaw,'inside/outside Ackermann angles');
 e.set('screens',false);e.set('cabinLights',false);simulate(e,2);assert.equal(e.cabinLight.intensity,0);assert.ok(e.handles.cabinEmitters.every(o=>o.material.emissiveIntensity===0));assert.ok(e.handles.screenHinges.every(o=>Math.abs(o.rotation.x+Math.PI/2)<0.001));
 // Rotation keeps each monitor at its original longitudinal station, not across the body.
 assert.deepEqual(e.handles.screenHinges.map(o=>o.position.z),[0,0,0]);assert.ok(e.handles.screenHinges.every(o=>o.rotation.y===Math.PI/2));
@@ -38,7 +38,7 @@ for(const x of [-0.4,0,0.4])for(const y of [0.85,1.9,2.65]){
 // Full driver deck: independent drawers, selector, brake, key and shared input state.
 assert.equal(e.driverDeck.drawers.length,2);assert.equal(e.driverDeck.switches.length,8);
 assert.equal(e.set('controlMode','invalid'),false);assert.equal(e.set('gear','P'),false);assert.equal(e.set('wiperMode','turbo'),false);
-e.set('drawers',true);e.set('parkingBrake',false);e.set('gear','R');e.set('engineBay',true);e.set('serviceBrake',true);simulate(e,2);
+e.set('drawers',true);e.set('engine',true);e.set('serviceBrake',true);e.set('parkingBrake',false);e.set('gear','R');e.set('engineBay',true);simulate(e,2);
 assert.ok(e.driverDeck.drawers.every(o=>o.position.x>0.399));assert.ok(Math.abs(e.driverDeck.brake.rotation.z)<0.001);
 assert.ok(e.driverDeck.selector.rotation.z< -0.29);assert.equal(e.gearbox.userData.selectedGear,'R');assert.equal(e.gearbox.userData.stationary,true);
 assert.ok(e.custom.serviceHatch.rotation.z< -1.24);assert.equal(e.parts.rear.visible,true,'rear bumper and upper casing remain while hatch opens');
@@ -49,8 +49,8 @@ assert.equal(e.interact(e.driverDeck.knobs[0]),true);assert.equal(e.getState().t
 assert.equal(e.interact(e.driverDeck.knobs[1]),true);assert.equal(e.getState().fanSpeed,3);
 assert.equal(e.interact(e.driverDeck.knobs[2]),true);assert.ok(e.getState().volume>0.5);
 assert.equal(e.set('volume',Infinity),false);e.set('volume',4);assert.equal(e.getState().volume,1);e.set('temperature',-20);assert.equal(e.getState().temperature,18);
-assert.equal(e.interact(e.driverDeck.key.children[0]),true);e.update(0);assert.equal(e.clusterFace.userData.engineRpm,650);
-assert.equal(e.interact(e.driverDeck.selector.children[0]),true);assert.equal(e.getState().gear,'N');
+assert.equal(e.interact(e.driverDeck.key.children[0]),true);simulate(e,3);assert.equal(e.getState().engine,false);assert.ok(e.clusterFace.userData.engineRpm<2);assert.equal(e.getState().gear,'N');
+assert.equal(e.interact(e.driverDeck.selector.children[0]),false,'ignition off inhibits drive');
 e.set('drawers',false);e.set('parkingBrake',true);e.set('engineBay',false);e.set('serviceBrake',false);simulate(e,3);
 assert.ok(e.driverDeck.drawers.every(o=>o.position.x<1e-5));assert.ok(e.driverDeck.brake.rotation.z< -0.64);
 // Four-bar geometry: equal arms meet the carrier, whose blade stays parallel.

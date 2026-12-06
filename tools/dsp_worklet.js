@@ -1,8 +1,17 @@
 // Physics-driven procedural engine. Runs at the AudioContext's actual sample rate.
+// Procedural harmonic voicings, not recorded engines. Kept outside the render
+// callback so selecting a vehicle does not allocate per audio sample/block.
+const AURA_ENGINE_VOICES={
+  om470_i6:[0.56,0.26,0.15,0,1.0,1.0],man_d26:[0.61,0.23,0.17,0,0.93,0.95],
+  volvo_d11:[0.53,0.29,0.13,0,1.10,0.91],scania_v8:[0.48,0.22,0.16,0.20,0.86,0.93],
+  isuzu_di:[0.48,0.33,0.24,0,1.30,1.25],vintage_om352:[0.52,0.29,0.25,0,1.14,1.20],
+  amg_m177_v8:[0.47,0.30,0.25,0.13,1.6,0.8],cummins_isl:[0.59,0.27,0.13,0,1.08,1.05]
+};
 class AuraEngineProcessor extends AudioWorkletProcessor {
   constructor() {
     super();
     this.p = { running: false, firingHz: 30, load: 0, throttle: 0, turbo: 0, backpressure: 0, cabin: 0, bump: 0 };
+    this.profile=AURA_ENGINE_VOICES.om470_i6;this.subPhase=0;
     this.phase = 0; this.turboPhase = 0; this.bumpPhase = 0;
     this.hz = 30; this.spool = 0; this.ic1 = 0; this.ic2 = 0; this.cabinLow = 0;
     this.table = new Float32Array(Math.max(48000, Math.ceil(sampleRate * 2)));
@@ -20,7 +29,7 @@ class AuraEngineProcessor extends AudioWorkletProcessor {
     this.spawn = 0;
     this.delay = new Float32Array(Math.ceil(sampleRate * 0.008)); this.idx = 0;
     this.env = 0; this.lastBump = 0; this.noise = 0x12345678;
-    this.port.onmessage = e => { this.p = Object.assign(this.p, e.data); };
+    this.port.onmessage = e => { this.p = Object.assign(this.p, e.data);this.profile=AURA_ENGINE_VOICES[this.p.voice]||AURA_ENGINE_VOICES.om470_i6; };
   }
   process(inputs, outputs) {
     const out = outputs[0][0]; if (!out) return true;
@@ -29,7 +38,8 @@ class AuraEngineProcessor extends AudioWorkletProcessor {
     const throttle = Math.max(0, Math.min(1, p.throttle));
     const choke = Math.max(0, Math.min(1, p.backpressure));
     const insulation = Math.max(0, Math.min(1, p.cabin));
-    const cutoff = 280 + 4520 * Math.pow(load, 1.2);
+    const voice=this.profile;
+    const cutoff = (280 + 4520 * Math.pow(load, 1.2))*voice[4];
     const g = Math.tan(Math.PI * Math.min(cutoff, sr * 0.44) / sr), k = 1 / (0.82 + 0.68 * load);
     const a1 = 1 / (1 + g * (g + k)), a2 = g * a1, a3 = g * a2;
     const grainLen = Math.max(128, Math.floor((46 - 20 * Math.min(1, Math.max(0, p.firingHz / 120))) * 0.001 * sr));
@@ -40,8 +50,8 @@ class AuraEngineProcessor extends AudioWorkletProcessor {
       this.hz += ((p.running ? Math.max(1, p.firingHz) : 0) - this.hz) * Math.min(1, 1 / (sr * 0.006));
       this.spool += ((p.running ? Math.max(0, Math.min(1, p.turbo / 120000)) : 0) - this.spool) / (sr * 0.02);
       this.phase = (this.phase + this.hz / sr) % 1;
-      const ph = this.phase * tau;
-      let v = p.running ? (Math.sin(ph) * 0.56 + Math.sin(ph * 2) * 0.26 + Math.sin(ph * 3) * 0.15 * load) * (0.3 + 0.36 * load) : 0;
+      const ph = this.phase * tau;this.subPhase=(this.subPhase+this.hz/(2*sr))%1;
+      let v = p.running ? (Math.sin(ph) * voice[0] + Math.sin(ph * 2) * voice[1] + Math.sin(ph * 3) * voice[2] * load + Math.sin(this.subPhase*tau)*voice[3]) * (0.3 + 0.36 * load) : 0;
       this.noise ^= this.noise << 13; this.noise ^= this.noise >>> 17; this.noise ^= this.noise << 5;
       const noise = ((this.noise >>> 0) / 2147483648) - 1;
       if (p.running && this.spawn-- <= 0) {
@@ -50,7 +60,7 @@ class AuraEngineProcessor extends AudioWorkletProcessor {
           grain.active = true; grain.age = 0; grain.len = grainLen;
           grain.pos = ((this.noise >>> 0) / 4294967296) * this.table.length * 0.75;
           grain.rate = Math.max(0.2, Math.min(4.8, p.firingHz / 60));
-          grain.amp = 0.28 + 0.34 * load; break;
+          grain.amp = (0.28 + 0.34 * load)*voice[5]; break;
         }
       }
       for (const grain of this.grains) if (grain.active) {

@@ -73,9 +73,19 @@ inline AudioMix computeAudioMix(const sim::VehicleState& st,
     for (const auto& [rpmPt, tqPt] : p.drivetrain.torqueCurve) {
         peakTq = std::max(peakTq, tqPt);
     }
-    m.engine.load = std::clamp(std::fabs(st.drivetrain.wheelTorque) /
-                                   (peakTq * p.drivetrain.finalDrive + 1.0),
-                               0.0, 1.0);
+    // Recover crankshaft load from delivered AXLE torque. Dividing only by
+    // final drive makes every low-gear launch sound like full load, and abs()
+    // incorrectly voices engine braking as combustion. Neutral/clutch-open
+    // shifts have no torque path.
+    const int gear = st.drivetrain.gear;
+    const bool forward = gear >= 1 &&
+        static_cast<std::size_t>(gear) <= p.drivetrain.gearRatios.size();
+    const double ratio = forward ? p.drivetrain.gearRatios[static_cast<std::size_t>(gear - 1)]
+                                : (gear < 0 ? p.drivetrain.reverseRatio : 1.0);
+    const double driveTorque = gear < 0 ? -st.drivetrain.wheelTorque : st.drivetrain.wheelTorque;
+    m.engine.load = (gear == 0 || st.drivetrain.shifting) ? 0.0 :
+        std::clamp(driveTorque / std::max(1.0, peakTq * std::fabs(ratio) *
+                         p.drivetrain.finalDrive * p.drivetrain.efficiency), 0.0, 1.0);
     // Harmonic bank: deeper under load (combustion pressure excites the
     // exhaust resonances), scaled by the exhaust timbre flavour.
     const double depth = 0.55 + 0.45 * m.engine.load;
@@ -98,15 +108,11 @@ inline AudioMix computeAudioMix(const sim::VehicleState& st,
     // Mechanical clatter: rpm-proportional, present even at idle.
     m.clatterGain = std::clamp(0.10 + 0.20 * revFrac, 0.0, 1.0);
     // Gear whine: mesh frequency of the driven gear pair (teeth proxy 18).
-    const double ratio = st.drivetrain.gear >= 1
-                             ? p.drivetrain.gearRatios[static_cast<
-                                   std::size_t>(st.drivetrain.gear - 1)]
-                             : p.drivetrain.reverseRatio;
     m.gearWhineHz = std::fabs(st.omega[1]) * ratio * p.drivetrain.finalDrive *
                     18.0 / (2.0 * 3.14159265358979323846);
     m.gearWhineGain =
         std::clamp(0.15 + 0.45 * m.engine.load, 0.0, 1.0) *
-        (std::fabs(st.u) > 0.5 ? 1.0 : 0.0); // no whine standing still
+        (gear != 0 && !st.drivetrain.shifting && std::fabs(st.u) > 0.5 ? 1.0 : 0.0); // no mesh whine with the clutch open
     // Skid: combined slip beyond the grip envelope (per axle, worst wins).
     const double slip = std::max(std::fabs(st.lastKappa[0]),
                                  std::fabs(st.lastKappa[1]));
@@ -117,13 +123,13 @@ inline AudioMix computeAudioMix(const sim::VehicleState& st,
     // Brake squeal (9.3): hard deceleration while rolling — the pad/ring
     // resonance layer. Decel-driven (physics), gated by speed so standing
     // on the pedal at a stop stays quiet.
-    const double decel = std::max(0.0, -st.ax);
+    const double decel = std::max(0.0, -st.ax * (st.u < 0.0 ? -1.0 : 1.0));
     m.brakeGain =
         std::clamp((decel - 1.2) / 5.0, 0.0, 1.0) *
         std::clamp((std::fabs(st.u) - 2.0) / 6.0, 0.0, 1.0);
     // Wind: dynamic pressure proxy * open-window area.
     const double open = std::clamp((c.windowLeft + c.windowRight) * 0.5, 0.0, 1.0);
-    m.windGain = std::clamp(open * std::min(st.u / 28.0, 1.0), 0.0, 1.0);
+    m.windGain = std::clamp(open * std::min(std::fabs(st.u) / 28.0, 1.0), 0.0, 1.0);
     // Wiper cadence per level (sweeps per second).
     constexpr double kWiperHz[4] = {0.0, 0.42, 0.95, 1.55};
     m.wiperHz = kWiperHz[std::clamp(c.wiper, 0, 3)];

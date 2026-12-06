@@ -31,9 +31,12 @@ void stepVehicle(const VehicleParams& p, VehicleState& s,
     const double L = p.a + p.b;
 
     // --- 1. steering with rate limit -------------------------------------
-    const double steerTarget = in.steer * p.maxSteerAngle;
+    const double roadLock = std::clamp(p.maxSteerAngle, 0.0, 1.2);
+    const double demand = std::isfinite(in.steer) ? std::clamp(in.steer, -1.0, 1.0) : 0.0;
+    const double steerTarget = demand * roadLock;
     const double maxDSteer = p.steerRate * dt;
     s.steerAngle += std::clamp(steerTarget - s.steerAngle, -maxDSteer, maxDSteer);
+    s.steerAngle = std::clamp(s.steerAngle, -roadLock, roadLock);
     const double delta = s.steerAngle;
     const double cosD = std::cos(delta);
     const double sinD = std::sin(delta);
@@ -54,14 +57,19 @@ void stepVehicle(const VehicleParams& p, VehicleState& s,
     double alpha[2];
     double slipVelLong[2];
     double slipVelLat[2];
-    kappa[0] = (s.omega[0] * R - u) / uSafe;
-    kappa[1] = (s.omega[1] * R - u) / uSafe;
-    alpha[0] = std::atan2(s.v + p.a * s.r, uSafe) - delta;
-    alpha[1] = std::atan2(s.v - p.b * s.r, uSafe);
-    slipVelLong[0] = s.omega[0] * R - u;
-    slipVelLong[1] = s.omega[1] * R - u;
-    slipVelLat[0] = std::fabs(u) * std::tan(alpha[0]);
-    slipVelLat[1] = std::fabs(u) * std::tan(alpha[1]);
+    // Resolve each contact patch in its own wheel frame. The old
+    // atan2(v, |u|)-delta applied cornering force even when parked, and
+    // turned a reversing coach in the wrong yaw direction.
+    const double lateralFront = s.v + p.a * s.r;
+    const double patchU[2] = {u * cosD + lateralFront * sinD, u};
+    const double patchV[2] = {lateralFront * cosD - u * sinD, s.v - p.b * s.r};
+    const double patchSafe[2] = {std::max(std::fabs(patchU[0]), 0.8), uSafe};
+    for (int i = 0; i < 2; ++i) {
+        slipVelLong[i] = s.omega[i] * R - patchU[i];
+        slipVelLat[i] = patchV[i];
+        kappa[i] = slipVelLong[i] / patchSafe[i];
+        alpha[i] = std::atan2(patchV[i], patchSafe[i]);
+    }
     for (int i = 0; i < 2; ++i) {
         s.lastKappa[i] = kappa[i];
         s.lastAlpha[i] = alpha[i];
@@ -203,11 +211,11 @@ void stepVehicle(const VehicleParams& p, VehicleState& s,
     const double FyFb = FyF * cosD + FxF * sinD;
 
     const double Fdrag = 0.5 * kAirRho * p.CdA * u * std::fabs(u);
-    double Frr = 0.0;
-    if (std::fabs(u) > 0.2) {
-        Frr = p.rollResist * s.rollResistScale * (Fz[0] + Fz[1]) *
-              core::signOf(u);
-    }
+    // Continuous resistance through zero: no 0.2 m/s force step or
+    // artificial reversal from rolling resistance during the final stop.
+    const double rolling = p.rollResist * s.rollResistScale * (Fz[0] + Fz[1]);
+    const double Frr = std::min(rolling, p.mass * std::fabs(u) / dt) *
+                       std::tanh(u / 0.08);
 
     // Gravity projected along the strip: climbing decelerates, descending
     // accelerates (slope set by the world adapter from Jolt raycasts).
@@ -251,7 +259,7 @@ void stepVehicle(const VehicleParams& p, VehicleState& s,
     const double h = dt / static_cast<double>(nSub);
     for (int k = 0; k < nSub; ++k) {
         for (int i = 0; i < 2; ++i) {
-            const double kap = (s.omega[i] * R - u) / uSafe;
+            const double kap = (s.omega[i] * R - patchU[i]) / patchSafe[i];
             TireInput tw;
             tw.kappa = kap;
             tw.slipAngle = alphaCache[i];
@@ -267,9 +275,16 @@ void stepVehicle(const VehicleParams& p, VehicleState& s,
             const double axleTq = (i == 1) ? driveTorque : 0.0;
             const double ret =
                 (i == 1) ? retTorque * core::signOf(s.omega[1]) : 0.0;
-            const double net = axleTq - brakeTorque[i] - ow.Fx * R - ret;
-            const double D = (h / Iw) * slope * R * R / uSafe;
-            s.omega[i] += (net / Iw * h) / (1.0 + std::max(D, 0.0));
+            const double net = axleTq - ow.Fx * R - ret;
+            const double D = (h / Iw) * slope * R * R / patchSafe[i];
+            const double damping = 1.0 + std::max(D, 0.0);
+            const double freeOmega = s.omega[i] + (net / Iw * h) / damping;
+            // Friction braking always opposes wheel motion (including R).
+            // Apply as a bounded angular impulse so brake pressure cannot
+            // spin a stopped wheel through zero and propel it backwards.
+            const double brakeStep = brakeTorque[i] / Iw * h / damping;
+            s.omega[i] = core::signOf(freeOmega) *
+                         std::max(0.0, std::fabs(freeOmega) - brakeStep);
         }
     }
 

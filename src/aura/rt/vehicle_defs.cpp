@@ -62,14 +62,14 @@ constexpr const char* kValidSuspensionTypes[] = {
 };
 
 constexpr const char* kValidCabinFlavours[] = {
-    "standard",         "continental_teal", "executive_blue",
+    "obsidian_cognac",   "standard",         "continental_teal", "executive_blue",
     "safari_shuttle",   "crimson_lounge",   "vip_onyx",
     "urban_transit",    "truck_ergonomic",  "crane_ecos",
     "luxury_wood_leather",
 };
 
 constexpr const char* kValidDashFlavours[] = {
-    "standard",          "modern_blue_mfd",   "crane_dual_ecos",
+    "assembled_coach_live", "standard",          "modern_blue_mfd",   "crane_dual_ecos",
     "luxury_walnut_chrono", "coach_glass_cockpit", "heavy_truck_midi",
 };
 

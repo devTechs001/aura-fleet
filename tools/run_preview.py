@@ -22,6 +22,8 @@ def source_inputs(root):
 
 def prepare(root=ROOT, *, offline=False, jobs=4, env=None, run=subprocess.run):
     root=Path(root);env=dict(os.environ if env is None else env)
+    if env.get('AURA_WORLD','nairobi') not in ('','nairobi'):
+        raise ValueError('Retired world selection: use Nairobi or AURA_WORLD_FILE with a current source-city build.')
     def command(args):
         print('[preview] '+ ' '.join(map(str,args)),flush=True)
         run(list(map(str,args)),cwd=root,env=env,check=True)
@@ -81,6 +83,8 @@ def prepare_cities(root=ROOT, *, offline=False, env=None, run=subprocess.run,
     Never silently substitute a synthetic map for missing or corrupt inputs.
     """
     root=Path(root);env=dict(os.environ if env is None else env)
+    if env.get('AURA_WORLD','nairobi') not in ('','nairobi'):
+        raise ValueError('Retired world selection: use Nairobi or AURA_WORLD_FILE with a current source-city build.')
     def command(args):
         print('[preview] '+ ' '.join(map(str,args)),flush=True)
         run(list(map(str,args)),cwd=root,env=env,check=True)

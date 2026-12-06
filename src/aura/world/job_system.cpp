@@ -132,7 +132,8 @@ void JobSystem::step(const RoadNetwork& net, Weather& weather,
 
     // --- cockpit effects on the inputs -------------------------------------
     const sim::VehicleInputs in =
-        applyCockpitToInputs(cockpit, cockpitView, rawInputs, st.u);
+        applyCockpitToInputs(cockpit, cockpitView, rawInputs, st.u,
+                             st.drivetrain.gear == 0);
 
     // --- fuel burn from engine power ---------------------------------------
     const double rpm = std::max(st.drivetrain.rpm, 0.0);

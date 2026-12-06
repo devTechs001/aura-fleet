@@ -282,7 +282,7 @@ road network. Start source-based construction with the new offline pipeline:
   extracts → repeatable, provenance-tracked 1:1 local road graphs.
 - [Nairobi / Mombasa build plan](data/worlds/kenya_build_plan.json): initial
   authoring areas and expansion priorities (not surveyed boundaries).
-- **World lab:** run `AURA_WORLD=kenya_cities ./build/aura_web_preview`, then open
+- **World lab:** run the current Nairobi preview, then open
   `/survey` on the preview host. Inspect roads, source footprints, city anchors,
   uncertainty and connectivity; open another compiled JSON without uploading it.
 - The 3D command menu (`Tab`) offers opt-in **Kenya Regional Climate** presets:
@@ -739,3 +739,43 @@ The [continuous-styling pass 07](docs/research/coach_continuous_styling_07.md) a
 The [Obsidian exterior-fit pass 08](docs/research/coach_exterior_fit_08.md) adds shared dense curved windscreen/side-window/roof joins, a raised cowl, enclosed cockpit and stair undersides, six wheel wells, installed reflective mirrors and grounded wheel-brake/retaining hardware. Heavy exhaust now exits at the side; lamp sockets are closed, wipers fold onto the lower divider, and animated roof lighting complements the graphite/champagne AURA OBSIDIAN finish. Twelve manufacture-first kits, 55 passenger places, eight tyres and the single middle entry are retained.
 
 The [reference-led driver-lounge pass 09](docs/research/coach_driver_lounge_09.md) rebuilds the cockpit around a curved dark dashboard with hooded instruments and an integrated right media/control panel. Driver-deck glass is removed; inlaid flooring and cognac upholstery replace the pale treatment. It adds clickable technology keys and a separate pneumatic door lever, varied animated passenger programmes/eight speakers, fold/aim/heater logic for roof-hung mirrors, gold nut covers and a wrapped rear lower edge. Fourteen actual manufacture-first kits; existing 55 seats, eight tyres, middle entry and Production/saved-state protections retained.
+
+### Coach driver systems / pass 10
+
+Explore coach now includes adjustable driver fit and attached steering controls, supported leather door keys, inhibited gear/door/park actions, simulated live instruments, independent lighting, Wi-Fi/HVAC equipment controls, an assembled complete-interior view and slow interior/exterior camera tours. The passenger TVs play a user-selected local video or direct CORS video URL through a shared player (explicit play, opt-in audio). See [experience guide](docs/COACH_EXPERIENCE.md) and [reference/implementation notes](docs/research/coach_driver_systems_10.md). Fourteen replacement kits, 55 passengers plus driver, eight tyres and the single middle passenger entry remain; Production/saved data is unchanged.
+
+Driver access now also opens: **Driver door / access** → **Driver door**, or click the exterior handle / inside pull. Real body/glass aperture, attached leather trim and switches, and N/park/closure safeguards; the middle passenger entry remains independent.
+
+Coach showcase pass 11 adds door-linked driver steps, opt-in instrumental music and vehicle effects, assembled interior/exterior tours, rounded rear screen/glass and a sealed lower engine apron/belly. Driving gets damped coach body response, frame-independent controls and once-per-snapshot sound effects; see [experience guide](docs/COACH_EXPERIENCE.md).
+
+
+### Updated coach in the main Nairobi scene
+
+The assembled Obsidian coach now also drives in **Nairobi**, using the same model as Explore coach, live simulation instruments, wheel/road response and engine/brake/gearbox audio. Driver stairs are recessed inside the shell, not an external ladder. Nairobi controls: **E driver door** (stop + N + park), **Q middle passenger entry**. The manufacturing yard is a separate workshop. The fictional four-biome circuit is retired from the live app (offline regression fixtures only). See [pass-12 integration notes](docs/COACH_EXPERIENCE.md#nairobi-driving-integration-and-access-alignment--pass-12).
+
+
+### Current garage fleet only (pass 13)
+
+City driving, the terminal's parked coach and the garage now use one `buildCurrentVehicle` factory, one Obsidian configuration and the same `AuraCoachSystems` sound graph. The independently built truck/coach bodies, old dashboard/skin builders, separate driving synthesizer and selectable old fleet are removed from the city client. Replaced underbody/tank/trim geometry is detached, not merely hidden. Only the current garage-assembled Tourismo is selectable; old IDs are rejected rather than falling back to a truck.
+
+Nairobi remains the main scene. `AURA_WORLD=legacy` / `kenya_cities` no longer selects an old driving world; use `/cities` for the newer city viewer or `AURA_WORLD_FILE` for a georeferenced source-city compiler output. Old AI car/truck traffic is disabled until a current model has matching traffic physics. Historical datasets and part studies remain available to offline tests and the reference workshop, not the live fleet. See [current-only runtime notes](docs/COACH_EXPERIENCE.md#current-only-garagecity-runtime--pass-13).
+
+
+### Current coach handling (pass 14)
+
+The custom coach stays **left-hand drive (driver and steering wheel on the left)** in the garage and city; Nairobi road traffic still keeps left. Q opens driver access, E the right-side middle passenger entrance. Stop, select N and apply park before opening; wait for physical closure before engaging drive. Direction is explicit D/R—holding the brake no longer selects reverse. Neutral throttle free-revs without axle torque.
+
+Garage controls now include a ±450° steering-wheel test with matching front road wheels, centre/automatic lock-to-lock buttons, A/D in driver view, rim dragging and independent seat/column adjustments. See [handling and retained-physics notes](docs/COACH_EXPERIENCE.md#fixed-lhd-garage-steering-and-explicit-direction-controls--pass-14). The existing C++ tyre/brake/drivetrain simulation remains authoritative; the legacy live visual/sound alternatives do not.
+
+
+### Cabin, city mouse controls and sound (pass 15)
+
+Use **F8 / Walk cabin** when stopped in N with park applied: WASD/arrows move, mouse drag looks 360°, Home/End/PageUp/PageDown look with the keyboard, and front/middle/rear buttons navigate the full cabin. **2 / Driver** returns to driving. Garage: **Free cabin 360°**. Physical city dashboard keys/levers now accept mouse clicks; a lower-left strip also offers mouse driving, gears, horn and sound controls. Steering is eased, and control/audio timing no longer depends on rendering FPS.
+
+Sound gain is raised with volume/mute and bounded output. **U** cycles four researched horn profiles; **N** sounds one. The engine uses new combustion-based I6 synthesis, not an OEM recording. To hear a genuine recorded engine, load a local steady clip and specify its recorded RPM; it stays in memory and can be reset. See [research and controls](docs/research/coach_cabin_controls_sound_15.md).
+
+### Movement and response revision (pass 16)
+
+Movement now resolves tyre contact in the wheel frame, fixes parked/reverse steering forces, and uses continuous low-speed rolling resistance. The handwheel has **±180° hard stops (360° total)**, separate from nominal ±29.6° road-wheel steering and 360° cabin head look. Mouse/keyboard press and release send demand immediately; one authoritative actuator replaces the browser/server ramp cascade. The control strip shows applied pedals and explains N/park/engine/door inhibition.
+
+Ignition has sustained cranking, combustion catch and shutdown run-down; braking uses friction noise plus distinct stopping/pedal-release air exhaust. Critical cues follow persistent vehicle state so another observer cannot consume them before the driver hears them. Built-in audio remains procedural, not an authentic Mercedes recording. See [pass 16 movement and audio details](docs/COACH_EXPERIENCE.md#movementcontact-rewrite-and-prompt-controls--pass-16).

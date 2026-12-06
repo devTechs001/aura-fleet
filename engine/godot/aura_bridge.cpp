@@ -367,8 +367,9 @@ void SimLoopBridge::stepFrame(double frameDt) {
                 const double steerRate =
                     1.6 * (1.0 - 0.62 * std::min(1.0, uAbs / 22.0));
                 const double dSt = rawSt_ - smSt_;
-                smSt_ += std::clamp(dSt, -steerRate * dt, steerRate * dt);
-                if (std::fabs(rawSt_) < 0.01 && std::fabs(smSt_) < 0.02)
+                const double easedSt = dSt * (1.0 - std::exp(-10.0 * dt));
+                smSt_ += std::clamp(easedSt, -steerRate * dt, steerRate * dt);
+                if (std::fabs(rawSt_) < 0.0001 && std::fabs(smSt_) < 0.001)
                     smSt_ = 0.0; // kill the dither around center
                 playerInputs_.throttle = smTh_;
                 playerInputs_.brake = smBr_;
@@ -583,15 +584,14 @@ void SimLoopBridge::stepFrame(double frameDt) {
                     playerFiringHz_ =
                         (std::max(0.0, rpm) / 60.0) *
                         (static_cast<double>(cyl) * 0.5);
-                    // Engine load 0..1: throttle demand weighted by how far
-                    // up the rev range the engine is working (intake
-                    // filling lag ~160 ms). Drives the exhaust LPF cutoff.
-                    const double loadTarget =
-                        std::clamp(thr * (0.55 + 0.45 * std::clamp(
-                                                     rpm / rpmMax, 0.0, 1.0)),
-                                   0.0, 1.0);
-                    engineLoad01_ +=
-                        6.0 * dt * (loadTarget - engineLoad01_);
+                    // Use the same gear-ratio-normalized crank load as the
+                    // fallback mixer; do not let a low gear saturate the DSP.
+                    const double transmittedLoad = world::computeAudioMix(
+                        player_, cockpit_, playerParams_).engine.load;
+                    const double loadTarget = player_.drivetrain.gear == 0
+                        ? 0.20 * thr : transmittedLoad;
+                    engineLoad01_ += (1.0 - std::exp(-10.0 * dt)) *
+                                     (loadTarget - engineLoad01_);
                     // Turbocharger compressor shaft: spool-up lags throttle
                     // (exhaust energy), decays faster on lift (blow-off).
                     const double spoolTarget =
@@ -1199,6 +1199,20 @@ void SimLoopBridge::stepFrame(double frameDt) {
         ai.cityDist = world::nearestBuildingDist(env_, player_.x, player_.y);
         ai.marketDist = world::nearestMarketDist(env_, player_.x, player_.y);
         ambience_ = world::computeAmbience(ai);
+    }
+    // Publish height/grade for the final integrated pose, not a pre-step
+    // sample. A faster launch must not expose stale contact at road ends.
+    if (withPlayer_ && net_.laneCount()>0) {
+        const auto pr=net_.projectToLane(playerLane_,player_.x,player_.y);
+        if(pr.distance<=net_.lane(playerLane_).width*.5+2.2){
+            playerElevation_=world::roadElevationAt(env_,net_,playerLane_,pr.s,&playerSlopeRad_);
+            playerTerrainRollRad_=0.0;
+        }else{
+            playerElevation_=terrain_.contactHeightAt(player_.x,player_.y);
+            const double dx=std::cos(player_.yaw),dy=std::sin(player_.yaw),half=playerParams_.trackWidth*.5;
+            playerSlopeRad_=std::atan2(terrain_.contactHeightAt(player_.x+dx,player_.y+dy)-terrain_.contactHeightAt(player_.x-dx,player_.y-dy),2.0);
+            playerTerrainRollRad_=std::atan2(terrain_.contactHeightAt(player_.x-dy*half,player_.y+dx*half)-terrain_.contactHeightAt(player_.x+dy*half,player_.y-dx*half),playerParams_.trackWidth);
+        }
     }
     playerInputs_ = sim::VehicleInputs{};
 }

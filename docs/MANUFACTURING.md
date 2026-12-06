@@ -243,3 +243,20 @@ Pass 07 adds manufacture-first **entry shields/driver divider** and **adaptive c
 Pass 08 adds the **cockpit enclosure/wheel wells**, **fitted mirrors** and **grounded wheel-brake/retaining hardware** kits (twelve total). The enclosure guards follow Open belly guards; hardware remains grounded through suspension changes and replaces through the same actual-part workflow. Side-exit exhaust and closed rear sockets refine the existing kits. [Research, implementation and checks](research/coach_exterior_fit_08.md).
 
 Pass 09 adds **curved dashboard mouldings** and **driver lounge trim/speakers** kits (fourteen total). Dashboard moulding replacement leaves its working electronics/controls mounted. The mirror kit now uses roof-hung fold/aim/heater assemblies; gold covers belong to the grounded running-gear kit. Driver-deck glass is removed from both entry-guard and partition assemblies, retaining the protective middle-entry screens. [References, functionality and validation](research/coach_driver_lounge_09.md).
+
+### Driver systems / pass 10
+
+The Explore coach gains an adjustable air-seat/steering station and attached stalks; supported leather door keys; brake/entry/gear inhibits; dynamic simulated instruments; independent lighting circuits; Wi-Fi/HVAC equipment controls; an assembled complete interior and slow 90-second interior/exterior camera tours. Real passenger video accepts a local file or direct browser-playable CORS URL, synchronized through one player with explicit Play and opt-in audio. Fourteen manufacture-first replacement kits, 55 passengers plus driver, eight tyres and one middle passenger entry remain unchanged. See [experience guide](COACH_EXPERIENCE.md) and [research/implementation](research/coach_driver_systems_10.md).
+
+The driver-access follow-up adds a real hinged driver door and matching body/glazing aperture, with attached leather card/controls and park/neutral interlocks. It does not add a second passenger entry. Replacement deck/partition trim preserves the opening; the fourteen-kit workflow is retained.
+
+Coach showcase pass 11 adds door-linked driver steps, opt-in instrumental music and vehicle effects, assembled interior/exterior tours, rounded rear screen/glass and a sealed lower engine apron/belly. Driving gets damped coach body response, frame-independent controls and once-per-snapshot sound effects; see [experience guide](COACH_EXPERIENCE.md).
+
+Pass 12 reuses the assembled coach in the main Nairobi driving scene through `tools/coach_drive.js`. It consumes authoritative driving telemetry without advancing any manufacturing state. Driver stairs are a recessed well with a hinge-attached lower plug, shared between yard and city; no new kit or saved-data format is introduced.
+
+Pass 13 makes the current garage assembly the sole live fleet source: yard, parked terminal coach and city driver share `buildCurrentVehicle`, and garage/city use `AuraCoachSystems` audio. Old live vehicle/world selectors and mixed generic parts/sound fallbacks are retired. Historical part studies and simulation fixtures remain offline/reference-only; Production gates, saved progress and lots are unchanged.
+
+
+Pass 14 keeps the factory unmirrored and explicitly LHD (driver left / middle passenger entrance right) regardless of road traffic side. Garage steering is a visible ±450° rim/±29.6° nominal front-wheel bench test with independent seat/column adjustment; it cannot drive the exhibit. Door closure interlocks follow the physical animation. The city still uses the existing authoritative C++ tyre/brake/drivetrain model, with explicit direction selection and neutral free-rev corrections—not a wholesale physics replacement. Historical fixtures remain offline and no lot/save schema changes are required.
+
+Pass 16 changes road contact/input response and audio, not factory gates or saved lots. The current factory revision is `assembled-coach-v16`; the visual handwheel has ±180° hard stops, while front road-wheel steering retains the configured nominal ±29.6° Ackermann geometry. Fixed LHD, 55 passenger places plus driver, eight tyres and fourteen replacement kits are unchanged.

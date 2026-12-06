@@ -103,8 +103,10 @@ class PreviewLauncherTests(unittest.TestCase):
 
     @patch('run_preview.shutil.which',side_effect=lambda x,**k:'/usr/bin/cmake' if x=='cmake' else None)
     def test_explicit_world_does_not_fetch_nairobi(self,_):
-        for env in [{'AURA_WORLD':'legacy'},{'AURA_WORLD_FILE':'local/custom.json'}]:
+        for env in [{'AURA_WORLD_FILE':'local/custom.json'}]:
             self.calls=[];prepare(self.root,offline=True,env=env,run=self.runner);self.assertEqual(len(self.calls),2)
+        with self.assertRaisesRegex(ValueError,'Retired world'):
+            prepare(self.root,offline=True,env={'AURA_WORLD':'legacy'},run=self.runner)
         self.assertTrue(needs_nairobi({}));self.assertFalse(needs_nairobi({'AURA_WORLD':'kenya'}))
 
 if __name__=='__main__':unittest.main()

@@ -107,7 +107,7 @@ assert.ok(yard.group.children.length<900,'bounded plant prop budget (training ya
 // Brand showcase row: the three manufactured coaches displayed full-size with
 // reference-photo stands, plus the inspection pit with real tools.
 assert.ok(yard.brandShowcase,'brand showcase present');
-assert.equal(yard.brandShowcase.pads.length,3,'three brand pads (Mercedes, Scania, MAN)');
+assert.equal(yard.brandShowcase.pads.length,1,'only the current manufactured garage coach, no legacy brand bodies');
 assert.ok(yard.brandShowcase.tools.length>=8,'real underbody tools in the pit ('+yard.brandShowcase.tools.length+')');
 for(const pad of yard.brandShowcase.pads){
  assert.ok(pad.id&&pad.label&&pad.image,'brand pad fields');

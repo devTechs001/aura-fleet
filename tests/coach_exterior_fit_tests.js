@@ -6,9 +6,12 @@ e.group.traverse(o=>{if(o.userData.type)(types[o.userData.type]??=[]).push(o);})
 const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-5,`${a} != ${b}`);
 assert.equal(types.linkedFrontSideWindow.length,2);
 for(const pane of types.linkedFrontSideWindow){const {rows,cols,side}=pane.userData,p=pane.geometry.attributes.position;
- for(let j=0;j<=rows;j++){const expected=P.coachGlazingPoint(dims,j/rows,side),k=j*(cols+1)+cols;expected.forEach((v,i)=>near(p.array[k*3+i],v));}
+ const contains=(attr,q)=>{for(let i=0;i<attr.count;i++)if(Math.abs(attr.getX(i)-q[0])<1e-5&&Math.abs(attr.getY(i)-q[1])<1e-5&&Math.abs(attr.getZ(i)-q[2])<1e-5)return true;return false;};
+ for(let j=0;j<=rows;j++)assert.ok(contains(p,P.coachGlazingPoint(dims,j/rows,side)),'front glazing datum survives the driver-door cut');
  const body=types.fixedCockpitQuarter.find(o=>o.userData.side===side).geometry.attributes.position;
- for(let i=0;i<=cols;i++){const f=i/cols,k=12*33+Math.round(f*32);if(Number.isInteger(f*32)){near(p.getX(i),body.getX(k));near(p.getY(i),body.getY(k));near(p.getZ(i),body.getZ(k));}}
+ const end=P.coachGlazingPoint(dims,0,side);
+ for(let i=0;i<=cols;i++){const f=i/cols;if(!Number.isInteger(f*32))continue;const q=[4.33+(end[0]-4.33)*f,2.31+(end[1]-2.31)*f,side*1.26*(1-f)+end[2]*f];
+  if(side<0&&q[0]<4.96&&q[1]>1.16)continue;assert.ok(contains(p,q)&&contains(body,q),'fixed waist join outside the opening');}
 }
 for(const pane of types.tintedSplitPane){assert.ok(pane.geometry.attributes.position.count>2500,'denser curved front panes');assert.ok(pane.material.opacity>0.7);}
 const rp=e.roofCrown.frontBlend.geometry.attributes.position;
@@ -27,7 +30,7 @@ for(const side of [-1,1])for(const y of [0.5,0.9,1.3]){const fit=e.finalFit.grou
 // Looking through each lens reaches an opaque backing instead of the coach interior.
 for(const side of [-1,1]){const origin=r.localToWorld(new T.Vector3(-0.2,1.03,side*1.025)),dir=new T.Vector3(1,0,0).transformDirection(r.matrixWorld);const hits=new T.Raycaster(origin,dir,0,0.5).intersectObject(r,true);assert.ok(hits.some(h=>!h.object.material.transparent),'closed lamp backs stop an inward ray');}
 const exhaust=kit('exhaust').group;let outlet;exhaust.traverse(o=>{if(o.userData.type==='hollowPolishedExhaustOutlet')outlet=o;});assert.ok(outlet);assert.equal(outlet.userData.exit,'left side');near(Math.abs(outlet.rotation.x),Math.PI/2);near(outlet.position.z,-0.69);
-assert.ok(types.lowerSkirtRubStrip.every(o=>!o.visible),'obsolete straight line no longer crosses rear tyres');
+assert.equal(types.lowerSkirtRubStrip,undefined,'obsolete straight trim is removed, not just hidden');
 assert.equal(kit('running_gear').slots.length,6);assert.equal(kit('running_gear').rotors.count,6);
 assert.equal(e.fabrication.records.get('running_gear').mount.parent,e.group,'wheel fastenings stay grounded while body moves');
 e.set('steering',0.8);e.set('rideMode','raised');run(1);const hardware=kit('running_gear');const matrix=new T.Matrix4();hardware.rotors.getMatrixAt(0,matrix);near(new T.Vector3().setFromMatrixPosition(matrix).y,0.52175);
