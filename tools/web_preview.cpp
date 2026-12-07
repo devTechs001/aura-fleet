@@ -1886,6 +1886,9 @@ void handle(int fd, const std::string& req) {
     } else if (route == "/scania-driver.js") {
         payload = readFileOr("tools/scania_driver.js", "");
         type = "application/javascript";
+    } else if (route == "/touring-driver.js") {
+        payload = readFileOr("tools/touring_driver.js", "");
+        type = "application/javascript";
     } else if (route == "/scania-smart-controls.js") {
         payload = readFileOr("tools/scania_smart_controls.js", "");
         type = "application/javascript";
