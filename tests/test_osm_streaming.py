@@ -73,8 +73,11 @@ class OSMStreamingTests(unittest.TestCase):
         def observed(reader, size):
             calls.append(size)
             self.assertGreaterEqual(size, 0)
-            self.assertLessEqual(size, osm.READ_CHUNK)
-            return original(reader, size)
+            data = original(reader, size)
+            # Gzip may request larger buffers on other Python versions; our
+            # wrapper must still return at most one bounded underlying read.
+            self.assertLessEqual(len(data), osm.READ_CHUNK)
+            return data
         with patch.object(Path, 'read_bytes', side_effect=AssertionError('whole-file read')), \
              patch.object(osm._InputReader, 'read', observed):
             world = compile_file(path)
