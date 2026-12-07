@@ -13,13 +13,13 @@ const base=process.env.AURA_ENV_URL||'http://127.0.0.1:8080';
   const out='data/generated/streetscape_refinement';fs.mkdirSync(out,{recursive:true});
   await page.goto(base+'/streetscape-lab');await page.waitForFunction(()=>window.streetStudio?.ready);
   assert.equal(await page.evaluate(()=>streetStudio.mapPlacement),false);assert.ok(await page.evaluate(()=>streetStudio.batches<=7));
-  await page.locator('#wind').fill('100');await page.waitForFunction(()=>streetStudio.wind>.3);
+  await page.locator('#wind').evaluate(e=>{e.value='100';e.dispatchEvent(new Event('input',{bubbles:true}));});await page.waitForFunction(()=>streetStudio.wind>.3);
   for(const view of ['street','tree','boundary','utility','facade']){
    await page.selectOption('#viewSelect',view);await page.waitForFunction(v=>streetStudio.view===v,view);
    await page.screenshot({path:out+'/'+view+'.png',timeout:90000});
   }
   await page.locator('#pause').click();await page.waitForFunction(()=>streetStudio.paused);const time=await page.evaluate(()=>streetStudio.time);await page.waitForTimeout(250);assert.equal(await page.evaluate(()=>streetStudio.time),time);
-  await page.locator('#wet').fill('100');await page.waitForFunction(()=>streetStudio.wet===1);assert.equal(await page.evaluate(()=>streetStudio.time),time);
+  await page.locator('#wet').evaluate(e=>{e.value='100';e.dispatchEvent(new Event('input',{bubbles:true}));});await page.waitForFunction(()=>streetStudio.wet===1);assert.equal(await page.evaluate(()=>streetStudio.time),time);
   await page.locator('#night').click();await page.waitForFunction(()=>streetStudio.dark);await page.screenshot({path:out+'/night.png',timeout:90000});
   await page.setViewportSize({width:390,height:844});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await page.screenshot({path:out+'/mobile.png',timeout:90000});
   await page.emulateMedia({reducedMotion:'reduce'});await page.reload();await page.waitForFunction(()=>window.streetStudio?.ready&&streetStudio.paused);assert.equal(await page.evaluate(()=>streetStudio.time),0);

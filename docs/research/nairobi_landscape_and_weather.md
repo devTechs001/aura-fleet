@@ -193,3 +193,13 @@ culvert suppression and the first Kasarani Stadium source-outline model. These
 replace part of the earlier “river geometry unacquired” gap, **not** the remaining
 unknown river grades, flow/width measurements or flyover profiles. Batch-12 counts
 and verification above remain the historical results for that batch.
+
+## Batch43 fine-tuning follow-up
+
+Ground-clipped streaks, short-lived bounded local impacts, shared material
+moisture response, source-foliage dampness and improved generic-tree motion are
+implemented in the existing preview/modules. Existing unplaced flyover-kit
+geometry receives the shared concrete finish; no surveyed flyover plans or new
+mapped ramps are claimed. Ground sampling is not roof/deck shelter occlusion.
+Lightning stays nonscripted, opt-in and reduced-motion safe. Full boundaries and
+observed checks: [environment43 ledger](environment_realism_43.md).

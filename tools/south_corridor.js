@@ -246,7 +246,7 @@
    const allRoads=renderRoads.concat(data.bulk?.approaches||[],data.airtelRoutes?.approaches||[],data.neighborhoods?.regions.flatMap(r=>r.approaches)||[]);
    const keepOut=[...data.buildings,...(cbd?.buildings||[]),...(data.bulk?.buildings||[]),...(group.userData.neighborhoods?.renderedBuildings||[])].map(b=>({id:b.sourceId,polygon:b.footprint,kind:'source-building'}))
     .concat([{id:'nyayo-stadium',polygon:data.stadium.footprint}],group.userData.sameerFrontage.assets.map(a=>({id:a.name,polygon:a.polygon})),(group.userData.district?.audit||[]).concat(group.userData.bulk?.audit||[]).filter(a=>a.polygon).map(a=>({id:a.id,polygon:a.polygon})));
-   const l=L.create(T,expansion,{frame:data.frame,layers,roads:allRoads,keepOut,buildRoads,roadProfile,ribbon,cube,tag,mat,facade,roof});Object.assign(targets,l.targets);group.userData.expansion=l;
+   const l=L.create(T,expansion,{frame:data.frame,layers,roads:allRoads,keepOut,buildRoads,roadProfile,ribbon,cube,tag,mat,facade,roof,structuralConcrete:concrete});Object.assign(targets,l.targets);group.userData.expansion=l;
    inventory.expansionRoads=l.constructedRoads;inventory.expansionWithheldRoads=l.withheldRoads;inventory.expansionReferences=l.artisticReferences;inventory.parkTrees=l.treePositions.length;
   }
   if(thika){

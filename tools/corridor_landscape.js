@@ -7,7 +7,7 @@
  function box(poly){return [Math.min(...poly.map(p=>p[0])),Math.min(...poly.map(p=>p[1])),Math.max(...poly.map(p=>p[0])),Math.max(...poly.map(p=>p[1]))];}
  function overlaps(a,b,g=.4){return a[0]<=b[2]+g&&b[0]<=a[2]+g&&a[1]<=b[3]+g&&b[1]<=a[3]+g;}
  function inside(p,poly){let hit=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const a=poly[i],b=poly[j];if((a[1]>p[1])!==(b[1]>p[1])&&p[0]<(b[0]-a[0])*(p[1]-a[1])/(b[1]-a[1])+a[0])hit=!hit;}return hit;}
- function create(T,p,{frame,layers,roads,keepOut,buildRoads,roadProfile,ribbon,cube,tag,mat,facade,roof}){
+ function create(T,p,{frame,layers,roads,keepOut,buildRoads,roadProfile,ribbon,cube,tag,mat,facade,roof,structuralConcrete=null}){
   if(p?.schemaVersion!==1||p.mapPlacement!==false||p.navigationReady!==false||p.collision!==false||p.connectionPolicy!=='none-no-inferred-joins'||JSON.stringify(p.frame)!==JSON.stringify(frame)||!p.park?.footprint||p.references?.length!==5||p.cbdRoads?.length>300||p.airportRoads?.length>40||p.kit?.mapPlacement!==false||JSON.stringify(p.kit.point)!=='[18000,1000]')throw Error('Invalid landscape expansion');
   const targets={},audit=[],treePositions=[],constructed=[],seen=new Set(roads.map(r=>r.sourceId));
   const obstacles=keepOut.map(o=>({...o,bounds:box(o.polygon)}));
@@ -105,8 +105,10 @@
   cube(kit,16,.04,230,95,.025,0,water);for(const side of [-1,1])cube(kit,4,.14,230,95+side*10,.07,0,ochre);
   // A generic grade-separated deck crosses a generic channel. This is NOT a
   // surveyed Thika bridge, road profile or river path.
-  for(let j=0;j<40;j++){const px=25+j*3.5,h=j<10?j*.8:j>30?(40-j)*.8:8;cube(kit,3.6,.6,9,px,h+.3,38,concrete);for(const side of [-1,1])cube(kit,3.6,.7,.28,px,h+1,38+side*4.5,paint);}
-  for(const px of [67,95,123])cube(kit,1.2,7.9,2,px,4,38,concrete);
+  // Reuse the parent-owned shared finish; do not allocate an untracked material.
+  const bridgeConcrete=structuralConcrete||concrete;
+  for(let j=0;j<40;j++){const px=25+j*3.5,h=j<10?j*.8:j>30?(40-j)*.8:8;cube(kit,3.6,.6,9,px,h+.3,38,bridgeConcrete);for(const side of [-1,1])cube(kit,3.6,.7,.28,px,h+1,38+side*4.5,paint);}
+  for(const px of [67,95,123])cube(kit,1.2,7.9,2,px,4,38,bridgeConcrete);
   targets[p.kit.id]={point:[18000,-1000],distance:340,elevation:.8,name:p.kit.name,status:'Detached artistic engineering kit: 3.66 m / 76 mm half-cosine hump, 6 m / 100 mm example, planted roundabout island, generic channel and grade-separated flyover. Not mapped placements, legal traffic layouts or new drive physics. Named Thika river geometry and current flyover plans remain pending.',url:p.pending[0].url};
   targets['hump-kit']={...targets[p.kit.id],point:[18000,-1065],distance:24,elevation:.28,name:'UNPLACED · 76 mm speed hump detail'};
   tag('UNPLACED ENGINEERING KIT · NOT NAIROBI MAP GEOMETRY',18000,8,-1120,170,layers.expansionLabels);

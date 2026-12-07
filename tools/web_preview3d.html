@@ -1351,7 +1351,7 @@ function buildWorld(w) {
     if (fly) {
       const deck = elevated.filter(p => p[2] >= fly[5] - fly[7] && p[2] <= fly[6] + fly[7]);
       if (deck.length >= 2) {
-        const concrete = new THREE.MeshStandardMaterial({ color: 0x858d93, roughness: 0.88 });
+        const concrete = AuraNairobiDetail.streetMaterial(THREE,'concrete');
         // Underside follows the deck; side barriers are continuous raised walls.
         for(let i=1;i<deck.length;i++){
           const slab=AuraWorldGeometry.beam(THREE,deck[i-1],deck[i],ln.w+0.8,0.65,concrete,-0.335);
@@ -1540,7 +1540,7 @@ function buildWorld(w) {
   }
 
   // Branch skeleton + cutout foliage. Shared variants, bounded leaf density/LOD.
-  const bark=new THREE.MeshStandardMaterial({map:environmentTexture('wood01_c.jpg',true,1,3),color:0x77634f,roughness:1});
+  const bark=AuraNairobiDetail.linearMaterial(new THREE.MeshStandardMaterial({map:environmentTexture('wood01_c.jpg',true,1,3),color:0x77634f,roughness:1}));
   treeLibrary=AuraTreeMesh.library(THREE,bark);
   const rockMat=new THREE.MeshStandardMaterial({map:environmentTexture('rocks01_c.jpg',true),roughness:1});
   const rockGeo=new THREE.IcosahedronGeometry(1,1);
@@ -2419,7 +2419,7 @@ function buildWorld(w) {
   const lampMat = new THREE.MeshLambertMaterial({ color: 0xb8b6a8, emissive: 0x000000 });
   window._lampMat = lampMat;
   const poleG = new THREE.CylinderGeometry(0.09, 0.12, 6.0, 8);
-  const poleM = new THREE.MeshStandardMaterial({ color: 0x667078, metalness: 0.5, roughness: 0.55 });
+  const poleM = AuraNairobiDetail.streetMaterial(THREE,'metal');
   for (const l of w.lights) {
     let closest = null, best = Infinity;
     for (const lane of w.lanes) for (const p of lane.pts) {
@@ -2670,7 +2670,8 @@ function update(stateNow, pose, dt) {
       flow.userData.floodMat.opacity = Math.min(0.7, rFlood * 0.7);
     }
   }
-  if(treeLibrary)treeLibrary.update(animClock,(stateNow.weather||{}).wind||0);
+  AuraNairobiDetail.setWeather(stateNow.weather?.wetness||0);
+  if(treeLibrary)treeLibrary.update(animClock,(stateNow.weather||{}).wind||0,stateNow.weather?.wetness||0,{moving:ambientSettings.moving&&!document.hidden});
   if(window._streetContext)window.AuraNairobiDetail?.updateStreetscape?.(_streetContext,{dt,wind:(stateNow.weather||{}).wind||0,moving:ambientSettings.moving&&!document.hidden});
   if (natureGrass) natureGrass.update(camera, animClock, (stateNow.weather || {}).wind || 0, 0.26);
   const buildKey = [stateNow.class, stateNow.vehicle, stateNow.liv.i,

@@ -1,5 +1,23 @@
 # Kenya city construction — Mombasa source draft
 
+## Weather and environment refinement (batch43)
+
+The existing driving preview gains ground-clipped variable rain with bounded local
+impacts, broken wet-road sheen, damp mineral-wall/pole finishes and wet foliage.
+These are **presentation only**, driven by simulation moisture; no new grip,
+terrain, route, source building or tree location is created. Lightning remains
+stochastic, opt-in and reduced-motion safe. Roof/deck rain occlusion is not modeled.
+
+Existing mapped/source-aware street trees retain their envelopes. Generic game
+vegetation gains phased, damped wind where used. Existing flyover rendering and
+the explicitly **unplaced engineering kit** gain filtered concrete finish; no
+missing mapped flyovers or new ramps have been invented.
+
+The current `/road-lab` and `/streetscape-lab` moisture controls exercise shared
+materials. These are existing separate demonstrators, not surveyed roads or a new
+city inventory. Research, exact scope and validation are recorded in
+[the environment43 ledger](research/environment_realism_43.md).
+
 ## Mombasa coastal polish (batch42)
 
 `/mombasa` keeps its source-derived street-eye/aerial scene and gains a
