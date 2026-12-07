@@ -49,6 +49,8 @@ jobs:
           node tests/passenger_flow_tests.js
           node tests/transit_economics_tests.js
           node tests/transit_scene_tests.js
+          node tests/traffic_fleet_tests.js
+          node tests/traffic_ai_tests.js
           node tests/scania_human_assets_tests.js
           node tests/driver_life_tests.js
           node tests/man_coach_tests.js

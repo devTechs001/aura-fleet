@@ -30,6 +30,9 @@ struct VehicleTelemetryRow {
     // Passenger flow (boarding/dwell model; mirrors tools/passenger_flow.js)
     int pax;      // onboard passengers
     double dwellS; // remaining stop-dwell seconds
+    // Traffic (IDM car-following; mirrors tools/traffic_ai.js)
+    double leadGapM;  // bumper gap to the lead vehicle, m
+    double trafficKmh; // mean traffic-stream speed, km/h
 };
 
 class CsvTelemetryWriter {

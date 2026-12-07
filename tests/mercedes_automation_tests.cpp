@@ -16,6 +16,7 @@
 #include "aura/rt/vehicle_defs.hpp"
 #include "aura/sim/drivetrain.hpp"
 #include "aura/sim/passenger_flow.hpp"
+#include "aura/sim/traffic_flow.hpp"
 #include "aura/sim/telemetry.hpp"
 #include "aura/sim/vehicle_sim.hpp"
 #include "aura/world/cockpit.hpp"
@@ -260,7 +261,7 @@ AURA_TEST(telemetry_schema_carries_shiftmode_and_parkbrake_columns) {
     // shiftMode/parkBrake are followed by the passenger-flow columns
     // (pax=0, dwell_s=0.000).
     EXPECT_TRUE(row.size() > 15);
-    EXPECT_TRUE(row.substr(row.size() - 15) == ",0,1.0,0,0.000\n");
+    EXPECT_TRUE(row.substr(row.size() - 25) == ",0,1.0,0,0.000,0.000,0.0\n");
     std::fclose(f);
     std::remove(path.c_str());
 }
@@ -273,6 +274,8 @@ AURA_TEST(telemetry_schema_carries_passenger_flow_columns) {
         sim::VehicleTelemetryRow row{};
         row.pax = 27;
         row.dwellS = 12.5;
+        row.leadGapM = 23.75;
+        row.trafficKmh = 64.2;
         w.write(row);
     }
     std::FILE* f = std::fopen(path.c_str(), "r");
@@ -284,9 +287,49 @@ AURA_TEST(telemetry_schema_carries_passenger_flow_columns) {
     EXPECT_TRUE(header.find("dwell_s") != std::string::npos);
     EXPECT_TRUE(std::fgets(line, sizeof(line), f) != nullptr);
     const std::string row(line);
-    EXPECT_TRUE(row.find(",27,12.500") != std::string::npos);
+    EXPECT_TRUE(row.find(",27,12.500,23.750,64.2") != std::string::npos);
     std::fclose(f);
     std::remove(path.c_str());
+}
+
+AURA_TEST(traffic_flow_idm_physical_bounds) {
+    using TF = sim::TrafficFlow;
+    // IDM free-road and equilibrium bounds (Treiber benchmark).
+    sim::TrafficVehicleParams p{};
+    EXPECT_TRUE(std::fabs(TF::accel(0.0, 0.0, 1000.0, p) - p.a) < 1e-4);
+    EXPECT_TRUE(std::fabs(TF::accel(p.v0, 0.0, 1000.0, p)) < 0.01);
+    EXPECT_TRUE(std::fabs(TF::sStar(0.0, 0.0, p) - p.s0) < 1e-9);
+    EXPECT_TRUE(std::fabs(TF::accel(0.0, 0.0, p.s0, p)) < 1e-6); // standstill
+    EXPECT_TRUE(TF::accel(0.0, 0.0, p.s0 * 0.5, p) < -p.a);     // below s0
+    EXPECT_TRUE(TF::accel(20.0, 0.0, 200.0, p) >
+                TF::accel(20.0, 0.0, 40.0, p)); // closer gap brakes harder
+    EXPECT_TRUE(TF::accel(0.0, 0.0, 0.3, p) < -p.b * 2.0); // hard brake
+    // Researched class parameters.
+    const auto car = TF::carHighway(), truck = TF::truckHighway();
+    EXPECT_TRUE(std::fabs(car.v0 - 33.333) < 0.01); // 120 km/h
+    EXPECT_TRUE(std::fabs(truck.v0 - 22.222) < 0.01); // 80 km/h
+    EXPECT_TRUE(truck.T > car.T && truck.s0 > car.s0);
+    // ETS2 time-of-day: peaks 08:30/17:00, night truck share 3.5x.
+    EXPECT_TRUE(TF::densityAt(8.5) > 0.8 && TF::densityAt(17.0) > 0.85);
+    EXPECT_TRUE(TF::densityAt(2.0) < 0.25);
+    EXPECT_TRUE(TF::truckShareAt(23.0) / TF::truckShareAt(12.0) > 3.4);
+    // Ring platoon converges without collisions.
+    TF flow;
+    flow.roadLength = 300.0;
+    for (int i = 0; i < 14; ++i) {
+        TF::Vehicle v;
+        v.x = i * 300.0 / 14.0;
+        v.v = 15.0;
+        v.v0 = 30.0 + (i % 3) * 1.5;
+        v.length = (i % 5 == 0) ? 9.5 : 4.7;
+        v.isTruck = (i % 5 == 0);
+        flow.vehicles.push_back(v);
+    }
+    for (int i = 0; i < 2400; ++i) flow.step(0.05);
+    const auto t = flow.telemetry();
+    EXPECT_TRUE(t.minGapEver > 0.5);          // no collisions
+    EXPECT_TRUE(t.meanKmh > 10.0 && t.meanKmh < 130.0);
+    EXPECT_TRUE(std::isfinite(t.meanSpeed));
 }
 
 AURA_TEST(passenger_flow_dwell_physical_bounds) {

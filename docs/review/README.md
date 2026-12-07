@@ -56,3 +56,15 @@ boarding walker moving at the researched 1.2 m/s, and kerb pedestrians in the
 door hiss/motor/beep sounds (`transit_sfx`), and the economy panel uses
 `transit_economics` — 2026 Kenya coach fares (Nairobi–Mombasa KSh 1,200
 Regular / 2,500 VIP, KSh 450 minimum).
+
+`gle_front34.png` / `gle_rear34.png` show the Mercedes-Benz GLE 450 4MATIC
+(W167) built from researched dimensions — 4924 x 1947 x 1797 mm, wheelbase
+2995, tracks 1680/1726, ground clearance 205, wheels 275/50 R20, M256 I6
+376 hp / 500 Nm, 9G-Tronic, 4MATIC — with the three-pointed star, LED
+signature, panoramic roof and five-twin-spoke wheels. `traffic_lineup.png`
+shows the civilian traffic fleet (compact, sedan, SUV, GLE hero, pickup, van,
+minibus, truck) at researched class proportions with BASF 2024 global paint
+colours (white 34 / black 22 / gray 17 / silver 8 / blue 7 / red 4 %) and
+ETS2-style per-vehicle variety. Traffic behaviour follows the researched IDM
+(Treiber): class speeds 120/80/50 km/h, time-gap 1.0-1.8 s, and density peaks
+at 08:30 / 17:00 with 3.5x night truck share.

@@ -205,3 +205,34 @@ console.log('done');
   for (const o of hidden2) o.visible = true;
 }
 console.log('passengers done');
+
+// Mercedes-Benz GLE (W167): researched dimensions, front 3/4 hero shot.
+{
+  const Gle = require('./gle_benz.js');
+  const gle = Gle.build(T, {});
+  const gleTris = collect(gle.group);
+  render(gleTris, [5.6, 2.35, 4.3], [0.1, 0.95, 0], 34, W, H, path.join(outDir, 'gle_front34.png'), 'Mercedes-Benz GLE 450 4MATIC (W167) · front 3/4');
+  render(gleTris, [-5.2, 2.1, -4.6], [-0.1, 1.0, 0], 34, 960, 720, path.join(outDir, 'gle_rear34.png'), 'GLE rear 3/4');
+}
+console.log('gle done');
+
+// Traffic lineup: the researched civilian fleet with the GLE hero (ETS2-style
+// spread: class variety + BASF 2024 colours).
+{
+  const Fleet = require('./traffic_fleet.js');
+  const yard = new T.Group();
+  const order = ['gle','sedan','suv','compact','pickup','van','minibus','truck'];
+  const showColors = [undefined, 0xe9eaeb, 0x8f1d22, 0x1d3f76, 0x6f747b, 0xe9eaeb, 0xd8b428, 0xe9eaeb];
+  const built = [];
+  order.forEach((name, i) => {
+    const v = Fleet.build(T, { class: name, seed: 41 + i * 7, color: showColors[i] });
+    v.group.position.x = (i % 4) * 7.6 - 11.4;
+    v.group.position.z = Math.floor(i / 4) * 9.0 - 4.5;
+    v.group.rotation.y = 0.5;
+    yard.add(v.group); built.push(v);
+  });
+  const lineTris = collect(yard);
+  render(lineTris, [15, 11.5, 21], [-1.5, 1.2, -1], 27, W, H, path.join(outDir, 'traffic_lineup.png'), 'traffic fleet · researched classes + BASF 2024 colours');
+  for (const v of built) v.dispose();
+}
+console.log('traffic lineup done');
