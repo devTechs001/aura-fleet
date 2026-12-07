@@ -511,7 +511,7 @@
 
   // -------------------------------------------------------------------------
   // Wheel assembly — radial-ply coach tyre (tread shoulders) on a polished
-  // 10-spoke alloy with hub cap and valve stem (295/80 R 22.5 proportions).
+  // 8-hole heavy alloy with hub cap and valve stem (295/80 R 22.5 proportions).
   // -------------------------------------------------------------------------
   function buildWheel(THREE, mats, dims) {
     const r = (dims&&dims.r)||0.522, g=new THREE.Group();
@@ -4373,7 +4373,7 @@
         build: (m, d) => buildCockpit(THREE, m, d).group },
       { id: 'passenger_seat', label: 'Leather passenger seat', caption: 'Sample-informed teal leather-look study: rounded pads, panel stitching, static belt and buckle, folded tray. Generic geometry, not OEM upholstery; M/3 remains 55 seats', image: SHOWROOM_IMAGES.saloon,
         build: (m) => buildSeat(THREE, m) },
-      { id: 'wheel_tyre', label: 'Wheel & tyre', caption: '295/80 R 22.5 radial on polished 10-spoke alloy (1.0435 m rolling)', image: SHOWROOM_IMAGES.wheel,
+      { id: 'wheel_tyre', label: 'Wheel & tyre', caption: '295/80 R 22.5 radial on polished 8-hole heavy alloy (1.0435 m rolling)', image: SHOWROOM_IMAGES.wheel,
         build: (m) => buildWheel(THREE, m, { r: 0.522 }).group },
       { id: 'engine_om470', label: 'OM 470 engine', caption: '10.7 L in-line six — 2,200 Nm @1,100 rpm, 335 kW @1,600 rpm (dyno-verified)', image: SHOWROOM_IMAGES.engine,
         build: (m) => buildEngineOM470(THREE, m) },
