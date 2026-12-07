@@ -286,21 +286,42 @@
   const steelMat=materials&&materials.steel?materials.steel:new THREE.MeshStandardMaterial({color:0x556870,metalness:0.6,roughness:0.4});
   const pads=[];const bz=20,pzSpan=18;
   const imgs={mercedes_tourismo:'mercedes-benz-tourismo-coach-front-fasci-1.jpg',
-    scania_touring:'scania-touring-front-fasci-1.jpg',
-    man_lions_coach:'man-lions-coach-front-fasci-1.jpg'};
-  const packList=[partsCatalogue.currentVehicle.id];
-  packList.forEach((casing,i)=>{
-   const pack=partsCatalogue.brandPacks[casing];
+    man_lions_coach:'man-lions-coach-front-fasci-1.jpg',
+    scania_irizar:'03_scania_irizar_6x2_stealth_touring_coach.jpg'};
+  // The three manufactured brand studies, each on its pad: the current garage
+  // assembly plus the ENHANCED MAN Lion's Coach and Scania / Irizar builds.
+  // Legacy brand-display shells must never return to this row.
+  const packList=[
+   {casing:partsCatalogue.currentVehicle.id,kind:'garage'},
+   {casing:'man_lions_coach',kind:'man'},
+   {casing:'scania_irizar',kind:'scania'}
+  ];
+  packList.forEach((spec,i)=>{
+   const casing=spec.casing;
+   const pack=partsCatalogue.brandPacks[casing]||(casing==='man_lions_coach'
+    ?{label:"MAN Lion's Coach study",engineLabel:'D2676 LOH · 480 hp'}
+    :casing==='scania_irizar'?{label:'Scania / Irizar i8-class study',engineLabel:'DC13 · 500 hp'}:null);
    if(!pack)return;
    const px=-12+i*pzSpan;
    const pad=new THREE.Mesh(new THREE.BoxGeometry(14.4,0.18,5.2),padMat);
    pad.position.set(px,0.02,bz);if(casing==='mercedes_tourismo')pad.userData.type='coachExperiencePad';group.add(pad);
    let experience=null,coachGroup=null;
    try{
-    const coach=partsCatalogue.buildCurrentVehicle(THREE,casing);
-    experience=coach.set?coach:null;coachGroup=coach.group;
-    coach.group.position.set(px,0.11,bz);
-    group.add(coach.group);
+    if(spec.kind==='garage'){
+     const coach=partsCatalogue.buildCurrentVehicle(THREE,casing);
+     experience=coach.set?coach:null;coachGroup=coach.group;
+     coach.group.position.set(px,0.11,bz);
+     group.add(coach.group);
+    }else if(spec.kind==='man'&&root.AuraManCoach){
+     const man=root.AuraManCoach.build(THREE,group,partsCatalogue);
+     experience=man;coachGroup=man.group;
+     man.group.position.set(px,0.11,bz);
+    }else if(spec.kind==='scania'&&root.AuraScaniaIrizar){
+     const sc=root.AuraScaniaIrizar.build(THREE,partsCatalogue);
+     experience=sc;coachGroup=sc.group;
+     sc.group.position.set(px,0.11,bz);
+     group.add(sc.group);
+    }
    }catch(e){/* decorative; never break the yard */}
    // Reference-photo stand behind the pad.
    const post=new THREE.Mesh(new THREE.BoxGeometry(0.14,2.3,0.14),steelMat);
@@ -308,7 +329,7 @@
    const panel=new THREE.Mesh(new THREE.PlaneGeometry(3.2,1.15),
     new THREE.MeshStandardMaterial({color:0x1a2a33,roughness:0.4,emissive:0x2a4a55,emissiveIntensity:0.25}));
    panel.position.set(px,2.15,bz+3.1);group.add(panel);
-   if(typeof document!=='undefined'&&root.THREE){
+   if(typeof document!=='undefined'&&root.THREE&&imgs[casing]){
     try{
      const tex=new root.THREE.TextureLoader().load('/blueprints/parts/'+casing+'/'+imgs[casing]);
      panel.material=new THREE.MeshBasicMaterial({map:tex});
