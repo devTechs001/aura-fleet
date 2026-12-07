@@ -564,3 +564,103 @@ pump/ratchet/chime one-shots. Petrol filling is the metered fuel-zone loop
 render rate: steering-wheel/rim springs now stay active during live driving
 (they were short-circuited), cockpit lean blends the smoothed pose, and the
 cluster rpm/speed needles glide between polls.
+
+## 24. Researched Sound Library, Contact Authority & Garage Upgrades (Phase 8)
+
+**Research-grounded frequencies (sound engine v4).** The synthesis is tuned
+to verified published ranges (HELLA commercial catalogue Europe 2023; NVH
+engine-order literature; brake-noise taxonomy (Ferodo/SAE J2521); door-slam
+time-frequency studies; pneumatic-system descriptions; tyre/road noise
+literature):
+
+| Family | Verified range | Where it lives |
+| --- | --- | --- |
+| Engine firing | rpm/60 x cyl/2; I6 = 3rd/6th/9th order, I4 = 2nd + 1st-order imbalance, crossplane V8 bank burble at half-order; half orders 2.5x/3.5x firing = throat | `engineLayouts` + `buildCombustionWave` |
+| Injector clatter / turbo | 500-2000 Hz / 2-6 kHz | mechanical + turbo layers |
+| Horns (HELLA) | S92 335/435, TE30 410/510, CA30 370, CA32 370/415, CA34 300/350, DL50 310/380, S92E 300/400 Hz | `horns` + `hornFor(voiceId)` |
+| Brakes | judder 10-100 Hz, creep groan 15-500 Hz (near standstill), moan ~100 Hz, squeal 1-5 kHz, squeak >5 kHz | `groan`/`squeal` layers + pedal events |
+| Door close | impact 500 Hz-10 kHz in first ~100 ms, body/cavity 30-40 Hz, panel 60-70 Hz, ~100 Hz decay; tinny 1.7-3.2 kHz band rolled off; ~0.5 s | `door_close`/`door_open`/`door_air` |
+| Pneumatics | quick-release hiss 100-500 Hz core + pop, AMT vent hiss per shift, air-suspension dump valves | `air_brake_release`, `gear_shift`, `air_suspension` |
+| Tyre/road | asphalt peak 700-1300 Hz (air pumping 1-3 kHz); rough surfaces shift to 200-1000 Hz snap-out + 20-500 Hz megatexture thumps | `offroad` layers (snap-out + gravel crackle) |
+| UI / economy | tactile clicks 2-5 kHz (~10-20 ms), coin two-partial bell 988/1319 Hz | `button`, `menu_*`, `money*` |
+
+All 16 bridge event names now resolve to researched transients
+(`tree_impact`, `building_hit`, `vehicle_hit`, `rail_graze`, `tire_blowout`,
+`water_splash`, `mud_splash`, `ford_cross`, `jake_brake`,
+`handbrake_ratchet/release`, `door_air`, ...), plus client-side pedal press
+length (tap vs held) and wallet chimes. Tests: `tests/engine_voice_tests.js`,
+`tests/sound_layers_tests.js` (CI), browser smoke per-voice rendering.
+
+**Swept contact authority (no interpenetration).** `polygon.hpp` gains
+`sweepCircleDisc` (exact quadratic time-of-impact) and `sweepCirclePolygon`
+(capsule path test + bracket/bisect TOI). `environment.hpp` exposes
+`sweepObstaclesAt` (trunk discs + building footprints over the whole step
+displacement); the bridge clamps movement at the time of impact and applies
+the impulse there — fast motion can no longer tunnel through trees or
+buildings. Physical bounds tests (`tests/contact_tests.cpp`), a `contact`
+CLI scenario (90 km/h tree, 130 km/h corner, 20 Hz frames: penM = 0.0000,
+byte-stable, CSV columns `penM`/`impactVn`), and the discrete probes remain
+as spawn-overlap safety nets. Player-vs-AI multi-disc OBB contact already
+exchanged momentum; unchanged.
+
+**Chase camera = physics.** `AuraCoachSystems.chaseRig()` is a second-order
+spring-damper boom (velocity-continuous, bounded overshoot, fov glide);
+`tests/chase_rig_tests.js` asserts convergence, travel/overshoot bounds and
+dt robustness. The client's scripted exponential lerp is gone.
+
+**Garage upgrades.** `job_system` sells three priced bolt-ons in the garage
+zone (brakes €320, tyres €1100, engine tune €2400; one per id): they raise
+the wear-model view-function floors (pad torque 0.75→0.85 + fade resilience,
+worn-tyre grip 0.82→0.88, worn-engine torque 0.70→0.80) — real physics
+effects through `WearParams`. `/action upgrade_*`, dash `upgrades` bitmask,
+client buy bar. Tests: `garage_upgrades_purchase_apply_and_charge`.
+
+**Tour narration.** Original generated guide speech (`data/audio/tour/*.mp3`,
+served locally from `/audio/tour/` — no remote downloads, no autoplay)
+covers the five SHA-verified southern landmarks plus a welcome line. The
+client projects `data/sources/southern_landmarks.json` (`/tour.json`) through
+the world's `geo` frame, plays each line once per proximity visit behind the
+`TOUR GUIDE` toggle, and respects the volume/mute state.
+Tests: `tests/tour_voice_tests.js` (CI).
+
+## 25. Menus HUD, Route Narrator, Motion Glide & Manufacturing Launch (Phase 8)
+
+**Connected menu HUD.** The drawer gains Guide, Tours, Showcase, Motion,
+Display and Info panes with linked sub-menus (`data-goto` navigation),
+pane slide-in effects, a guide shimmer bar and rotating loading tips.
+The loading screen sweeps with an animated gloss; the Guide pane is a live
+route screen (route name, shimmering progress bar, distance to destination,
+pulsing note).
+
+**Route-adaptive narrator.** Choosing a route announces it from composed
+clips (`route_0..4` = the five scenario routes), landmark lines adapt to
+the route corridor (within 900 m of the polyline) and get an approach
+prefix when ahead of the vehicle, and arrival plays a completion line.
+`routeProgress()` computes nearest-polyline progress entirely client-side
+from the world's `scenario.routes` + `lanes`.
+
+**Motion continuity.** `AuraCoachSystems.poseGlider()` — velocity
+feedforward + critically damped residual pursuit — replaces the exponential
+blend in the 60 FPS dead-reckoning, so motion stays continuous through
+stepped 10 Hz polls (bounded frame step/accel, smooth yaw, clean teleport
+snaps). Pure pursuit was rejected: it lags with speed. Chase presets
+(soft/normal/sport) retune the physical boom in Motion ▸.
+
+**Speedometer alignment.** `gaugeLayout()` owns ONE angle mapping (0 at
+0.76π, max at 2.24π, clamped) shared by arc, ticks and needle — the old
+fixed gold arc read as a misaligned speedo. Used by the in-coach cluster
+(`drawModernCoachCluster`) and the `[I]` 2D cluster mirror (previously a
+dead canvas), which now draws live aligned gauges.
+
+**Manufacturing launch system.** The MAN/Scania construction arenas carry
+a LAUNCH panel: `POST /launch` clones the garage assembly template, applies
+the study identity (name, engine, seats, voices), maps the casing to a
+known 3D builder value, self-validates with `loadVehicleDef` (rejecting and
+removing bad defs), and registers the slug in `data/vehicles/launches.json`.
+Launched vehicles appear in the main menus (Fleet catalogue) and are
+selectable without a career purchase. Slug sanitised `a-z0-9_-`, names
+bounded.
+
+Tests: `tests/motion_gauge_tests.js` (pose continuity + gauge alignment
+bounds) and extended `tests/tour_voice_tests.js` (route clips, menu/launch
+wiring) — both in CI.

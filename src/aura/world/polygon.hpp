@@ -84,4 +84,119 @@ inline PolygonContact circlePolygonContact(const Polygon2& p,double x,double y,d
     }
     return out;
 }
+
+// ---------------------------------------------------------- swept contact
+// Fast motion used to tunnel through walls: the discrete probe above only
+// tests the settled position. These sweeps test the whole step displacement
+// (circle = vehicle collision radius) so contact cannot be skipped at any
+// speed. Deterministic pure functions.
+struct SweepContact {
+    bool hit{false};
+    double toi{1.0};        // first contact fraction along (dx,dy), in [0,1]
+    double nx{0},ny{0};     // outward contact normal at the impact point
+    double penetration{0};  // overlap depth when hit
+};
+
+// Exact: circle swept along (dx,dy) against a static disc. Earliest root of
+// |P(t)-C|^2 = (r+cr)^2 in [0,1] (quadratic; no sampling).
+inline SweepContact sweepCircleDisc(double x,double y,double dx,double dy,
+                                    double radius,double cx,double cy,double cr) {
+    SweepContact out;
+    if(!std::isfinite(x)||!std::isfinite(y)||!std::isfinite(dx)||!std::isfinite(dy)||
+       !std::isfinite(radius)||radius<0||!std::isfinite(cx)||!std::isfinite(cy)||
+       !std::isfinite(cr)||cr<0) return out;
+    const double rSum=radius+cr, ex=x-cx, ey=y-cy;
+    const double a=dx*dx+dy*dy, b=2*(ex*dx+ey*dy), c=ex*ex+ey*ey-rSum*rSum;
+    if(c<=0.0){ // already overlapping: contact at t=0 with the centre normal
+        out.hit=true;out.toi=0.0;
+        const double d=std::max(std::sqrt(ex*ex+ey*ey),1e-9);
+        out.nx=ex/d;out.ny=ey/d;out.penetration=rSum-d;
+        return out;
+    }
+    if(a<1e-18) return out; // stationary and clear
+    const double disc=b*b-4*a*c;
+    if(disc<0.0) return out;
+    const double sq=std::sqrt(disc), t1=(-b-sq)/(2*a), t2=(-b+sq)/(2*a);
+    double t=t1;
+    if(t<0.0) t=t2;
+    if(t<0.0||t>1.0) return out;
+    out.hit=true;out.toi=t;
+    const double px=x+t*dx-cx, py=y+t*dy-cy;
+    const double d=std::max(std::sqrt(px*px+py*py),1e-9);
+    out.nx=px/d;out.ny=py/d;out.penetration=0.0;
+    return out;
+}
+
+// Swept circle vs simple solid polygon: capsule motion (start/end overlap OR
+// the path passing within radius of any edge). Earliest time-of-impact is
+// bracketed by a uniform scan and refined by bisection on the exact discrete
+// probe, so concave footprints and edge clips behave the same way.
+inline SweepContact sweepCirclePolygon(const Polygon2& p,double x,double y,
+                                       double dx,double dy,double radius) {
+    SweepContact out;
+    if(p.size()<3||!std::isfinite(x)||!std::isfinite(y)||!std::isfinite(dx)||
+       !std::isfinite(dy)||!std::isfinite(radius)||radius<0) return out;
+    const PolygonContact start=circlePolygonContact(p,x,y,radius);
+    if(start.hit){out.hit=true;out.toi=0;out.nx=start.nx;out.ny=start.ny;
+                  out.penetration=start.penetration;return out;}
+    const PolygonContact end=circlePolygonContact(p,x+dx,y+dy,radius);
+    // Capsule test: does the motion segment pass within radius of any edge
+    // (or cross the boundary)? Segment-segment squared distance, analytic.
+    bool clipped=end.hit;
+    if(!clipped){
+        auto ptSeg=[&](double px,double py,double ax,double ay,double bx,double by){
+            const double ex=bx-ax,ey=by-ay,len2=ex*ex+ey*ey;
+            const double t=len2>1e-18?std::clamp(((px-ax)*ex+(py-ay)*ey)/len2,0.0,1.0):0.0;
+            const double qx=px-(ax+t*ex),qy=py-(ay+t*ey);
+            return qx*qx+qy*qy;
+        };
+        for(std::size_t i=0,j=p.size()-1;i<p.size();j=i++){
+            const double ax=p[j][0],ay=p[j][1],bx=p[i][0],by=p[i][1];
+            // Segment-segment distance covers every closest pair: the four
+            // endpoint-to-segment minima plus the interior-interior solve.
+            double best=ptSeg(x,y,ax,ay,bx,by);
+            best=std::min(best,ptSeg(x+dx,y+dy,ax,ay,bx,by));
+            best=std::min(best,ptSeg(ax,ay,x,y,x+dx,y+dy));
+            best=std::min(best,ptSeg(bx,by,x,y,x+dx,y+dy));
+            const double ex=bx-ax,ey=by-ay,a=ex*ex+ey*ey,b=ex*dx+ey*dy,c=dx*dx+dy*dy;
+            const double d0=ex*(x-ax)+ey*(y-ay),d1=dx*(x-ax)+dy*(y-ay);
+            const double den=a*c-b*b;
+            if(std::fabs(den)>1e-12){
+                const double s=std::clamp((c*d0-b*d1)/den,0.0,1.0);
+                const double t=std::clamp((b*d0-a*d1)/den,0.0,1.0);
+                if(s>0.0&&s<1.0&&t>0.0&&t<1.0){
+                    const double qx=ax+s*ex-(x+t*dx),qy=ay+s*ey-(y+t*dy);
+                    best=std::min(best,qx*qx+qy*qy);
+                }
+            }
+            if(best<radius*radius){clipped=true;break;}
+        }
+    }
+    if(!clipped) return out;
+    out.hit=true;
+    // Bracket the EARLIEST overlap along the motion, then bisect inside it.
+    {
+        constexpr int kScan=64;
+        double lo=0.0, hi=-1.0;
+        for(int k=1;k<=kScan;k++){
+            const double t=static_cast<double>(k)/kScan;
+            if(circlePolygonContact(p,x+t*dx,y+t*dy,radius).hit){hi=t;break;}
+            lo=t;
+        }
+        if(hi<0.0) out.toi=0.0;
+        else{
+            for(int it=0;it<24;it++){
+                const double mid=0.5*(lo+hi);
+                if(circlePolygonContact(p,x+mid*dx,y+mid*dy,radius).hit) hi=mid;
+                else lo=mid;
+            }
+            out.toi=hi;
+        }
+    }
+    const PolygonContact at=circlePolygonContact(p,x+out.toi*dx,y+out.toi*dy,radius);
+    out.nx=at.hit?at.nx:-dx; out.ny=at.hit?at.ny:-dy;
+    if(!at.hit){const double dl=std::max(std::hypot(dx,dy),1e-9);out.nx=-dx/dl;out.ny=-dy/dl;}
+    out.penetration=at.penetration;
+    return out;
+}
 } // namespace aura::world

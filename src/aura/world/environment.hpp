@@ -232,6 +232,21 @@ PolygonContact buildingContact(const Building& b, double x, double y, double rad
 const Building* buildingAt(const EnvironmentWorld& env, double x, double y,
                            double vehicleRadius);
 
+// Swept obstacle probe (no tunneling): earliest contact of the player
+// collision circle travelling from (x,y) by (dx,dy) against trunk discs and
+// building footprints. Fast motion cannot pass through an object in one
+// step. Deterministic pure query; the bridge clamps movement at `toi`.
+struct ObstacleSweep {
+    bool hit{false};
+    double toi{1.0};
+    double nx{0}, ny{0};
+    double penetration{0};
+    const TreeObstacle* tree{nullptr};
+    const Building* building{nullptr};
+};
+ObstacleSweep sweepObstaclesAt(const EnvironmentWorld& env, double x, double y,
+                               double dx, double dy, double vehicleRadius);
+
 // Mud probe: disc test, nullptr when clear.
 const TerrainPatch* terrainPatchAt(const EnvironmentWorld& env, double x, double y);
 

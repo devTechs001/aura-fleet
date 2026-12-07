@@ -468,6 +468,76 @@ AURA_TEST(garage_session_services_bay_pads_and_tires) {
     EXPECT_TRUE(job.sessionPart() < 0);
 }
 
+AURA_TEST(garage_upgrades_purchase_apply_and_charge) {
+    // Garage expansion: priced bolt-on upgrades, garage-zone gated, one
+    // purchase per id, with real wear-model effects (view-function floors).
+    world::RoadNetwork net;
+    std::string err;
+    EXPECT_TRUE(world::loadRoadNetwork(
+        rt::paths::resolveData("worlds/four_biome_loop.json"), net, err));
+    sim::VehicleParams p = truckParams();
+    sim::VehicleState st = sim::makeVehicleState(p);
+    world::JobSystem job;
+    std::vector<world::Zone> zones;
+    EXPECT_TRUE(world::JobSystem::loadZones(
+        rt::paths::resolveData("worlds/four_biome_loop.json"), zones, err));
+    job.setZones(zones);
+    world::JobConfig cfg;
+    job.fuel_start(cfg);
+    job.mutableState().moneyEur = 10000.0;
+    world::CockpitState cockpit{};
+    world::CockpitView view{};
+    world::Weather weather;
+    world::EngineBayState bay{};
+    world::BodyState body{};
+    // Away from the garage: purchases refused.
+    const world::LaneSample depot = net.sampleLane(0, 40.0);
+    st.x = depot.x;
+    st.y = depot.y;
+    st.yaw = depot.heading;
+    st.u = 0.0;
+    {
+        sim::VehicleInputs in;
+        job.step(net, weather, p, st, cockpit, view, body, bay, in, 1.0 / 60.0);
+    }
+    EXPECT_TRUE(!job.buyUpgrade(world::kUpgradeBrakes));
+    // Into the garage zone (lane 2, s 420-480).
+    const world::LaneSample garage = net.sampleLane(2, 450.0);
+    st.x = garage.x;
+    st.y = garage.y;
+    st.yaw = garage.heading;
+    st.u = 0.0;
+    for (int i = 0; i < 8; ++i) {
+        sim::VehicleInputs in;
+        job.step(net, weather, p, st, cockpit, view, body, bay, in, 1.0 / 60.0);
+    }
+    const double moneyBefore = job.state().moneyEur;
+    EXPECT_TRUE(job.buyUpgrade(world::kUpgradeBrakes));
+    EXPECT_TRUE(!job.buyUpgrade(world::kUpgradeBrakes)); // one per id
+    EXPECT_TRUE(job.buyUpgrade(world::kUpgradeTyres));
+    EXPECT_TRUE(job.buyUpgrade(world::kUpgradeEngine));
+    EXPECT_TRUE(!job.buyUpgrade(world::kBayPartCount)); // id bounds
+    // Charged: 320 + 1100 + 2400.
+    EXPECT_TRUE(job.state().moneyEur <= moneyBefore - 3820.0 + 1e-9);
+    EXPECT_TRUE(job.ownsUpgrade(world::kUpgradeBrakes));
+    // Effects: the wear-model floors the sim consumes are raised.
+    const double padFloorBefore = sim::WearParams{}.padTorqueAtWorn;
+    const double tireFloorBefore = sim::WearParams{}.tireGripAtWorn;
+    const double engFloorBefore = sim::WearParams{}.engineTorqueAtWorn;
+    for (int i = 0; i < 8; ++i) {
+        sim::VehicleInputs in;
+        job.step(net, weather, p, st, cockpit, view, body, bay, in, 1.0 / 60.0);
+    }
+    EXPECT_TRUE(p.wear.padTorqueAtWorn > padFloorBefore);
+    EXPECT_TRUE(p.wear.fadeMinFactor > sim::WearParams{}.fadeMinFactor);
+    EXPECT_TRUE(p.wear.tireGripAtWorn > tireFloorBefore);
+    EXPECT_TRUE(p.wear.engineTorqueAtWorn > engFloorBefore);
+    // Physical bounds: floors stay sensible.
+    EXPECT_TRUE(p.wear.padTorqueAtWorn <= 0.95);
+    EXPECT_TRUE(p.wear.tireGripAtWorn <= 0.95);
+    EXPECT_TRUE(p.wear.engineTorqueAtWorn <= 0.95);
+}
+
 AURA_TEST(dashboard_audio_ffb_track_sim_state) {
     const sim::VehicleParams p = truckParams();
     sim::VehicleState st = sim::makeVehicleState(p);

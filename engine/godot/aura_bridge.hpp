@@ -476,6 +476,9 @@ public:
     double jobMoneyEur() const;
     double jobFuelFrac() const;
     int jobEvents() const;
+    // Garage upgrades (priced, garage-zone only): brakes / tyres / tune.
+    bool buyUpgrade(int id);
+    std::uint32_t jobUpgrades() const;
 
     // --- geometry exposure for shell rendering (Phase 6) ---
     int laneCount() const;
@@ -584,6 +587,11 @@ private:
     bool potholeContact_{false};
     double potholeJolt_{0.0}; // decaying suspension jolt -> camera shake
     double lastImpactVn_{0.0}; // normal impact speed of the latest hit
+    // Swept obstacle contact: previous settled position so each step's whole
+    // displacement is tested (no tunneling through trunks/footprints).
+    double contactPrevX_{0.0};
+    double contactPrevY_{0.0};
+    bool contactPrevInit_{false};
     sim::RoadSuspension roadSuspension_{};
     std::array<double, 4> roadWheelHeight_{};
     double playerElevation_{0.0};

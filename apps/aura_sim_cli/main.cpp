@@ -14,6 +14,7 @@
 // Options: --surface MU  --csv FILE  --no-abs  --no-tc  --quiet
 #include <cmath>
 #include <cstdio>
+#include <utility>
 #include <cstring>
 #include <filesystem>
 #include <functional>
@@ -31,6 +32,7 @@
 #include "aura/sim/chassis_6dof.hpp"
 
 #include "aura/rt/ecs.hpp"
+#include "aura/world/environment.hpp"
 #include "aura/rt/traffic_system.hpp"
 #include "aura/world/road_network.hpp"
 #include "aura/world/traffic_ai.hpp"
@@ -1341,6 +1343,130 @@ int runCoach(const Options& opt) {
 
 // Phase 8 wear & fade demo: brake fade on repeated hard stops, tread scrub
 // from raw wheelspin, and stress-ordered engine wear. Physical bounds only.
+// contact: swept obstacle contact authority (Phase 8) — a planar player
+// drives at a trunk disc and a building corner at highway speeds with coarse
+// 20 Hz frames. Telemetry columns: t,x,y,u,penM,impactVn. The invariant:
+// the settled position is ALWAYS outside the obstacles (penM ~ 0) and every
+// hit records its normal closing speed, whatever the frame rate.
+int runContact(const Options& opt) {
+    sim::VehicleParams p = sim::defaultRigidTruck();
+    applySurface(p, opt);
+    if (!opt.quiet) {
+        std::printf("scenario: contact (swept obstacles, no tunneling, mu %.2f)\n",
+                    p.muSurface);
+        std::printf("  tree hit at 90 km/h and building corner at 130 km/h, 20 Hz frames\n");
+    }
+    FILE* csv = std::fopen(opt.csv ? opt.csv : "contact_run.csv", "w");
+    if (csv) std::fprintf(csv, "t,x,y,u,penM,impactVn,obstacle\n");
+    bool ok = true;
+
+    auto oneRun = [&](double vKmh, double spawnX, double spawnY, double spawnYaw,
+                      double obsX, double obsHalf, bool isTree,
+                      bool writeCsv) -> std::pair<double, double> {
+        world::EnvironmentWorld env;
+        if (isTree) {
+            env.trees.push_back({obsX, 0.0, 0.6, 0});
+        } else {
+            world::Building b;
+            b.x = obsX;
+            b.y = 0.0;
+            b.w = obsHalf * 2.0;
+            b.h = obsHalf * 2.0;
+            env.buildings.push_back(b);
+        }
+        sim::VehicleState st = sim::makeVehicleState(p);
+        st.x = spawnX;
+        st.y = spawnY;
+        st.yaw = spawnYaw;
+        st.u = vKmh * kKmh;
+        core::FixedStepClock clock(kSimHz);
+        double prevX = st.x, prevY = st.y, tNow = 0.0;
+        double maxPen = 0.0, maxVn = 0.0;
+        int hits = 0;
+        for (double t = 0.0; t < 8.0; t += 1.0 / 20.0) {
+            clock.advance(1.0 / 20.0);
+            clock.tick([&](double dt) {
+                tNow += dt;
+                sim::VehicleInputs in; // hold speed until the obstacle stops us
+                in.throttle = st.u < vKmh * kKmh * 0.985 ? 0.35 : 0.0;
+                sim::stepVehicle(p, st, in, dt);
+                const double sdx = st.x - prevX, sdy = st.y - prevY;
+                const world::ObstacleSweep sw = world::sweepObstaclesAt(
+                    env, prevX, prevY, sdx, sdy, 2.2);
+                double vnHit = 0.0;
+                const char* kind = "none";
+                if (sw.hit && sw.toi < 1.0) {
+                    kind = sw.tree != nullptr ? "tree" : "building";
+                    const double bounce = sw.tree != nullptr
+                        ? world::kTreeBounce : world::kBuildingBounce;
+                    st.x = prevX + sw.toi * sdx + sw.nx * 0.015;
+                    st.y = prevY + sw.toi * sdy + sw.ny * 0.015;
+                    const double cy = std::cos(st.yaw), sy = std::sin(st.yaw);
+                    const double wx = st.u * cy - st.v * sy;
+                    const double wy = st.u * sy + st.v * cy;
+                    const double vn = wx * sw.nx + wy * sw.ny;
+                    if (vn < 0.0) {
+                        vnHit = -vn;
+                        maxVn = std::max(maxVn, vnHit);
+                        ++hits;
+                        const double j = (1.0 + bounce) * vn;
+                        const double rx = wx - j * sw.nx;
+                        const double ry = wy - j * sw.ny;
+                        st.u = rx * cy + ry * sy;
+                        st.v = -rx * sy + ry * cy;
+                    }
+                }
+                // Invariant: the settled position never overlaps.
+                double penNow = 0.0;
+                if (isTree) {
+                    const world::TreeObstacle* t =
+                        world::treeAt(env, st.x, st.y, 2.2);
+                    if (t != nullptr) {
+                        penNow = (t->trunkR + 2.2) -
+                                 std::hypot(st.x - t->x, st.y - t->y);
+                    }
+                } else {
+                    const world::Building* b = world::buildingAt(env, st.x, st.y, 2.2);
+                    if (b != nullptr) {
+                        const world::PolygonContact c =
+                            world::buildingContact(*b, st.x, st.y, 2.2);
+                        penNow = c.penetration;
+                    }
+                }
+                maxPen = std::max(maxPen, penNow);
+                if (csv && writeCsv) {
+                    std::fprintf(csv, "%.3f,%.3f,%.3f,%.3f,%.4f,%.3f,%s\n",
+                                 tNow, st.x, st.y, st.u, penNow, vnHit, kind);
+                }
+                prevX = st.x;
+                prevY = st.y;
+            });
+        }
+        if (!opt.quiet) {
+            std::printf("  %s @ %.0f km/h: hits %d, impactVnMax %.2f m/s, penMax %.4f m\n",
+                        isTree ? "tree  " : "corner", vKmh, hits, maxVn, maxPen);
+        }
+        if (maxPen > 0.05 || hits == 0) ok = false;
+        if (maxVn > vKmh * kKmh + 1.0) ok = false; // impulse cannot ADD speed
+        return {st.x, st.y};
+    };
+
+    const auto runA1 = oneRun(90.0, 0.0, 0.0, 0.0, 120.0, 0.0, true, true);
+    oneRun(130.0, 0.0, 0.0, 0.0, 140.0, 4.0, false, true);
+    // Determinism: the identical run lands on the identical metre.
+    const auto runA2 = oneRun(90.0, 0.0, 0.0, 0.0, 120.0, 0.0, true, false);
+    const bool determinism = runA1 == runA2;
+    if (csv) {
+        std::fclose(csv);
+    }
+    if (!opt.quiet) {
+        std::printf("  verdict: %s, determinism %s\n",
+                    ok ? "contact authority held (no tunneling)" : "FAILED",
+                    determinism ? "byte-stable" : "FAILED");
+    }
+    return (ok && determinism) ? 0 : 1;
+}
+
 int runWear(const Options& opt) {
     sim::VehicleParams p = sim::defaultRigidTruck();
     applySurface(p, opt);
@@ -1521,6 +1647,7 @@ int main(int argc, char** argv) {
     if (s == "axles") return runAxles(opt);
     if (s == "crash") return runCrash(opt);
     if (s == "wear") return runWear(opt);
+    if (s == "contact") return runContact(opt);
     if (s == "traffic") return runTraffic(opt);
     printHelp();
     return 0;

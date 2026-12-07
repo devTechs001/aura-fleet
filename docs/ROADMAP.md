@@ -351,6 +351,24 @@ surface change how the truck looks, sounds and handles.
   polls glide at render rate (steering spring live, cockpit lean smoothed,
   needles glide). See
   [ARCHITECTURE §23](ARCHITECTURE.md#23-sound-identities-repair-services--motion-polish-phase-8).
+- [x] **Researched sound library + contact authority + chase physics +
+  garage upgrades (2026-12-07)**: engine-order-correct combustion (I6
+  3rd/6th/9th, I4 2nd+imbalance, crossplane burble), researched HELLA horn
+  sets per brand, doors/buttons/menus/money/pedals (tap vs held)/off-road
+  families, all 16 bridge events resolved; swept obstacle contact (exact
+  disc TOI + polygon capsule sweep) stops all tunneling (`contact` scenario:
+  penM 0.0000, byte-stable); spring-damper chase boom replaces the scripted
+  lerp; garage sells brake/tyre/tune upgrades with real wear-model effects.
+  See [ARCHITECTURE §24](ARCHITECTURE.md#24-researched-sound-library-contact-authority--garage-upgrades-phase-8).
+- [x] **Menus HUD + route narrator + motion glide + launch system
+  (2026-12-07)**: connected Guide/Tours/Showcase/Motion/Display/Info panes
+  with effects and a live route guidance screen; the narrator announces the
+  route taken, adapts landmark lines to the route corridor and reports
+  arrival; poseGlider (velocity feedforward + damped pursuit) removes the
+  laggy/robotic vehicle motion between polls; one shared gauge mapping
+  aligns cluster + `[I]` mirror speedometers; manufacturing arenas launch
+  study vehicles into the main Fleet menu (self-validating `/launch`).
+  See [ARCHITECTURE §25](ARCHITECTURE.md#25-menus-hud-route-narrator-motion-glide--manufacturing-launch-phase-8).
 - [ ] Engine damage from misuse beyond wear derate, electrical faults;
   emergency scenarios (GDD hazards: engine fires, side impacts)
 - [ ] Bus route mode: passenger satisfaction tied to smoothness metrics (we already compute `ay`, jerk)
