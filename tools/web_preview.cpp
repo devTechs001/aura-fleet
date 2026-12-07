@@ -1534,6 +1534,12 @@ void handle(int fd, const std::string& req) {
     } else if (route == "/cities.js" || route == "/city-core.js") {
         payload = readFileOr(route == "/cities.js" ? "tools/city_network.js" : "tools/city_network_core.js", "");
         type = "application/javascript";
+    } else if (route == "/nairobi-roadwork.js") {
+        payload = readFileOr("tools/nairobi_roadwork.js", ""); type = "application/javascript";
+    } else if (route == "/nairobi-roadwork.json") {
+        payload = readFileOr("data/generated/nairobi-roadwork.json", "{\"error\":\"Run tools/build_nairobi_roadwork.py first\"}");
+    } else if (route == "/nairobi-roadwork-research") {
+        payload = readFileOr("docs/research/nairobi_roadwork_35.md", ""); type = "text/plain; charset=utf-8";
     } else if (route == "/mombasa-roadwork.js") {
         payload = readFileOr("tools/mombasa_roadwork.js", ""); type = "application/javascript";
     } else if (route == "/mombasa-roadwork.json") {

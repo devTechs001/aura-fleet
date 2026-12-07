@@ -18,7 +18,9 @@ assert.equal(S.mix(S.fromDrivingSnapshot({...snapshot,drive:{engState:0}})).engi
 const html=fs.readFileSync('tools/web_preview3d.html','utf8'),server=fs.readFileSync('tools/web_preview.cpp','utf8');
 for(const old of ['function makeCabFrontTexture','function buildPassengerSaloon','function drawDashCluster','dsp-worklet.js','AuraVehicleParts.buildBrandDisplayCoach','All 24 Unlocked'])assert.ok(!html.includes(old),'retired runtime path: '+old);
 assert.ok(html.includes('AuraCoachSystems.create()'));assert.ok(html.includes('AuraCoachSystems.fromDrivingSnapshot'));
-const roster=server.slice(server.indexOf('static constexpr CatalogueItem kRoster'),server.indexOf('// Fleet catalogue'));
+// Inspect the static initializer only: the intervening launched-vehicle loader
+// legitimately references vehicles/ too, but is not another factory roster entry.
+const roster=server.match(/static constexpr CatalogueItem kRoster\[\]\s*=\s*\{([\s\S]*?)\n    \};/)[1];
 assert.equal((roster.match(/vehicles\//g)||[]).length,1);assert.ok(!server.includes('vehicles/rigid_truck.json'));assert.ok(!server.includes('worlds/four_biome_loop.json'));assert.ok(!server.includes('tools/dsp_worklet.js'));
 const def=JSON.parse(fs.readFileSync('data/vehicles/mercedes_tourismo.json'));assert.equal(def.body.liveries.length,1);assert.equal(def.body.rig.cabinFlavour,'obsidian_cognac');assert.equal(def.body.rig.hornStyle,'coach_dual_air');
 console.log('PASS: single current garage factory, rejected retired IDs, no attached legacy geometry even after inspection toggles, current-only server roster/config, shared authoritative sound inputs and no old city builder/worklet path.');
