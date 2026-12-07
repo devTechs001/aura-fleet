@@ -209,3 +209,18 @@ Loose surfaces retain a weaker patch response. It remains appearance-only:
 metalness0, synthetic sky probe (not reflected scene geometry), no water depth,
 added road defects, geometry displacement or grip changes. Dry reset is exact.
 See [the environment43 ledger](environment_realism_43.md) for scope and tests.
+
+## Batch44 — correcting the carpet-like asphalt finish
+
+Supersedes the ribbon-UV implementation detail **for asphalt/fresh/unknown only**:
+colour and normal maps now use a common world-XZ metric projection on existing
+ribbons and junction caps. Two offset samples suppress the recurring photographic
+motif. Normal derivatives use the same projection, and roughness samples share its
+coordinates. Asphalt photographic contrast and relief are reduced; broad bounded
+colour variation and narrower, irregular dust shading avoid uniform fabric-like
+bands. Surface classification/unknown labels, other surfaces' metric UVs and all
+road geometry/physics are retained. Existing bump overlays inherit the finish;
+no new bump or road-condition evidence is implied.
+
+Diagnosis, validation and pending wider roadside scope:
+[`nairobi_road_finish_44.md`](nairobi_road_finish_44.md).

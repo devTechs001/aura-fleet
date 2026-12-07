@@ -106,6 +106,7 @@ jobs:
           node tests/iconic_landmarks_tests.js
           node tests/coastal_landmarks_tests.js
           node tests/environment_realism_tests.js
+          node tests/road_finish_tests.js
 
       - name: Headless scenario smoke tests
         run: |

@@ -418,3 +418,18 @@ KICC, Britam, Times and Co-operative House models; Farmers is retained. Direct
 links use `/architecture-studies?model=kicc` (or `britam`, `times`, `cooperative`).
 Britam and Co-op are not inserted into guessed parcels. Research and bounds:
 `/iconic-landmarks-research` / `docs/research/iconic_landmarks_41.md`.
+
+### Batch44 — Nairobi asphalt continuity and finish
+
+User correction: the road looked like a fictional carpet. The shared driving
+asphalt material now uses continuous world-projected colour/normal/roughness,
+low-contrast offset-blended aggregate and restrained normal relief. Existing
+junction caps and corners receive the same coordinates rather than restarting a
+photographic motif at graph edges. Edge dust is narrower and spatially varied.
+No road vertices, junction topology, markings, collision, mapped source status or
+approved Sameer geometry changes. Existing unpaved surfaces keep their metric UVs.
+See [road-finish ledger](research/nairobi_road_finish_44.md).
+
+Broader requested roundabout/construction/unfinished-road, grille/light/low-wall,
+planting and speed-bump work remains a separate evidence-bounded follow-up; this
+material pass must not be described as constructing or surveying those features.
