@@ -1,0 +1,163 @@
+{
+  "schemaVersion": 1,
+  "id": "mombasa-links-33",
+  "city": "mombasa",
+  "sourceSha256": "249830ba1226adec68f94bb78be331d7c695c9285eadf34e78a38563b9907158",
+  "originLatLon": [
+    -4.055,
+    39.668
+  ],
+  "mapPlacement": false,
+  "navigationReady": false,
+  "collision": false,
+  "publicAccessVerified": false,
+  "roadIds": [
+    99394534,
+    185943061,
+    185943062,
+    185943064,
+    185943068,
+    185943069,
+    643383111,
+    679798721,
+    679798723,
+    680036035,
+    680036046,
+    680036047,
+    680036048,
+    680036050,
+    680036051,
+    680122168,
+    680122170,
+    680122171,
+    680122173,
+    680122175,
+    680122177,
+    680122179,
+    680122181,
+    680122182,
+    680122184,
+    680284718,
+    680288886,
+    680288887,
+    680288888,
+    680288889,
+    680329979,
+    680329980,
+    680387981,
+    680399302,
+    680399303,
+    680867232,
+    680867234,
+    680867235,
+    702607982,
+    702607983,
+    704437583,
+    713194175,
+    713194176,
+    713194925
+  ],
+  "views": [
+    {
+      "id": "north-west",
+      "name": "North West \u00b7 source links",
+      "roadIds": [
+        680329979,
+        680329980,
+        680867232
+      ],
+      "distanceM": 220
+    },
+    {
+      "id": "north-central",
+      "name": "North Central \u00b7 source links",
+      "roadIds": [
+        680867234,
+        704437583
+      ],
+      "distanceM": 1230
+    },
+    {
+      "id": "north-east",
+      "name": "North East \u00b7 source links",
+      "roadIds": [
+        702607982,
+        702607983
+      ],
+      "distanceM": 220
+    },
+    {
+      "id": "middle-west",
+      "name": "Middle West \u00b7 source links",
+      "roadIds": [
+        643383111,
+        680867235
+      ],
+      "distanceM": 700
+    },
+    {
+      "id": "middle-central",
+      "name": "Middle Central \u00b7 source links",
+      "roadIds": [
+        679798721,
+        679798723,
+        680036035,
+        680036048,
+        680036050,
+        680036051,
+        680122171,
+        680122173,
+        680122175,
+        680122177,
+        680122179,
+        680122181,
+        680122182,
+        680122184,
+        680387981
+      ],
+      "distanceM": 2495
+    },
+    {
+      "id": "middle-east",
+      "name": "Middle East \u00b7 source links",
+      "roadIds": [
+        680036046,
+        680036047,
+        680122168,
+        680122170
+      ],
+      "distanceM": 1425
+    },
+    {
+      "id": "south-central",
+      "name": "South Central \u00b7 source links",
+      "roadIds": [
+        185943061,
+        680399302,
+        680399303
+      ],
+      "distanceM": 1500
+    },
+    {
+      "id": "south-east",
+      "name": "South East \u00b7 source links",
+      "roadIds": [
+        99394534,
+        185943062,
+        185943064,
+        185943068,
+        185943069,
+        680284718,
+        680288886,
+        680288887,
+        680288888,
+        680288889,
+        713194175,
+        713194176,
+        713194925
+      ],
+      "distanceM": 2340
+    }
+  ],
+  "policy": "SOURCE LINKS / ILLUSTRATIVE CROSS-SECTIONS: original source vertices, no new junction fill or legal turns. Widths/materials/flat display datum are estimates, not surveyed carriageways or verified public access. Earlier batch32 reference inventory and all service-road restrictions remain unchanged."
+}

@@ -132,6 +132,8 @@ def main():
         build_loops(a.input.read_bytes())
         from build_mombasa_remaining import build as build_remaining
         build_remaining(a.input.read_bytes())
+        from build_mombasa_links import build as build_links
+        build_links(a.input.read_bytes())
         print(json.dumps(world['geo']['validation'], indent=2))
     except (OSError, ValueError, KeyError, TypeError) as exc:
         p.exit(2, f'Mombasa acquisition failed: {exc}\n')
