@@ -46,6 +46,7 @@
 #include "aura/rt/manufacturing.hpp"
 #include "aura/sim/combo_vehicle.hpp"
 #include "aura/sim/grade_scenario.hpp"
+#include "aura/sim/passenger_flow.hpp"
 #include "aura/sim/telemetry.hpp"
 #include "aura/sim/trailer_params.hpp"
 #include "aura/sim/vehicle_sim.hpp"
@@ -1316,7 +1317,8 @@ void printHelp() {
                 "  axles        4x2/6x2/8x4 settle, split-mu diff lock, 8x4 launch\n"
                 "  crash        6-DOF damage model: wall impact + drive-away check\n"
                 "  wear         tire tread / brake fade / engine wear (Phase 8)\n"
-                "  traffic      5.1 km four-biome loop: AI traffic, lights, rain bound\n\n"
+                "  traffic      5.1 km four-biome loop: AI traffic, lights, rain bound\n"
+                "  boarding     stop dwell: researched board/alight dwell + pax telemetry\n\n"
                 "options:\n"
                 "  --surface MU     override surface friction\n"
                 "  --csv FILE       write telemetry CSV\n"
@@ -1826,6 +1828,67 @@ int runTyres(const Options& opt) {
     return ok ? 0 : 1;
 }
 
+// Passenger boarding / stop-dwell scenario: researched Dueker/TriMet dwell
+// with the passenger-flow telemetry columns (pax, dwell_s). Mirrors
+// tools/passenger_flow.js and src/aura/sim/passenger_flow.hpp.
+int runBoarding(const Options& opt) {
+    engine::SimLoopBridge br;
+    std::string err;
+    if (!br.loadWorld(rt::paths::resolveData("worlds/four_biome_loop.json"),
+                      rt::paths::resolveData("vehicles/mercedes_tourismo.json"),
+                      0, true, err)) {
+        std::fprintf(stderr, "boarding: cannot load world: %s\n", err.c_str());
+        return 1;
+    }
+    for (int i = 0; i < 60; ++i) br.stepFrame(1.0 / 60.0);
+
+    sim::PassengerFlow flow;
+    flow.boarding = 12;
+    flow.alighting = 6;
+    flow.luggageRatio = 0.25; // ASSUMPTION: 1 in 4 boardings carries bags
+    const double dwell = flow.dwellTotal();
+    const double service = dwell - sim::PassengerFlow::kDoorCycleS;
+    const int paxStart = 18;
+
+    int paxMid = paxStart;
+    if (opt.csv) {
+        sim::CsvTelemetryWriter w(opt.csv);
+        if (w.ok()) {
+            const double dt = 1.0 / 60.0;
+            for (double t = 0.0; t <= dwell + 1e-6; t += dt) {
+                br.stepFrame(dt);
+                const double done =
+                    t < sim::PassengerFlow::kDoorOpenS
+                        ? 0.0
+                        : std::min(1.0, (t - sim::PassengerFlow::kDoorOpenS) /
+                                            std::max(1e-6, service));
+                sim::VehicleTelemetryRow row{};
+                row.t = t;
+                row.pax = paxStart + static_cast<int>(std::lround(flow.boarding * done)) -
+                          static_cast<int>(std::lround(flow.alighting * done));
+                row.dwellS = std::max(0.0, dwell - t);
+                if (std::fabs(t - dwell * 0.5) < dt) paxMid = row.pax;
+                w.write(row);
+            }
+        }
+    }
+
+    bool ok = dwell >= sim::PassengerFlow::kDwellMinS &&
+              dwell <= sim::PassengerFlow::kDwellMaxS;
+    ok = ok && dwell > flow.dwellDueker() - 1e-6; // luggage never shortens dwell
+    ok = ok && service > 0.0;
+    if (!opt.quiet) {
+        std::printf("scenario: boarding (stop dwell, Dueker/TriMet researched)\n");
+        std::printf("  B=12 A=6 luggage=0.25 -> dwell %.2f s (Dueker %.2f s, door cycle %.2f s)\n",
+                    dwell, flow.dwellDueker(), sim::PassengerFlow::kDoorCycleS);
+        std::printf("  pax %d -> %d at mid-dwell\n", paxStart, paxMid);
+        std::printf("  verdict: %s\n",
+                    ok ? "dwell within researched bounds (2-300 s)"
+                       : "OUT OF DWELL BOUNDS");
+    }
+    return ok ? 0 : 1;
+}
+
 int runWear(const Options& opt) {
     sim::VehicleParams p = sim::defaultRigidTruck();
     applySurface(p, opt);
@@ -2010,6 +2073,7 @@ int main(int argc, char** argv) {
     if (s == "powershift") return runPowershift(opt);
     if (s == "epbc") return runEpbc(opt);
     if (s == "tyres") return runTyres(opt);
+    if (s == "boarding") return runBoarding(opt);
     if (s == "contact") return runContact(opt);
     if (s == "traffic") return runTraffic(opt);
     printHelp();

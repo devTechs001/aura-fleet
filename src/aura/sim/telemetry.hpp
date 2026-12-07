@@ -27,6 +27,9 @@ struct VehicleTelemetryRow {
     // Phase 8 Mercedes automations (PowerShift program + ePBC park brake)
     int shiftMode;    // 0 E, 1 C, 2 M
     double parkBrake; // effective park-brake state 0/1 (scenario-fed)
+    // Passenger flow (boarding/dwell model; mirrors tools/passenger_flow.js)
+    int pax;      // onboard passengers
+    double dwellS; // remaining stop-dwell seconds
 };
 
 class CsvTelemetryWriter {
