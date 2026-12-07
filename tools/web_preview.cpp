@@ -1554,6 +1554,32 @@ void handle(int fd, const std::string& req) {
         payload = readFileOr("tools/thika_side.js", ""); type = "application/javascript";
     } else if (route == "/thika-side.json") {
         payload = readFileOr("data/generated/nairobi-thika-side.json", "{}"); type = "application/json";
+    } else if (route == "/park-finish.js") {
+        payload = readFileOr("tools/park_finish.js", ""); type = "application/javascript";
+    } else if (route == "/park-finish.json") {
+        payload = readFileOr("data/sources/nairobi_park_finish.json", "{}"); type = "application/json";
+    } else if (route == "/park-finish-research") {
+        payload = readFileOr("docs/research/nairobi_park_finish.md", "Research unavailable"); type = "text/plain; charset=utf-8";
+    } else if (route == "/landmark-guide.js") {
+        payload = readFileOr("tools/landmark_guide.js", ""); type = "application/javascript";
+    } else if (route == "/landmark-guide.json") {
+        payload = readFileOr("data/sources/southern_landmarks.json", "{}"); type = "application/json";
+    } else if (route == "/landmark-guide-research") {
+        payload = readFileOr("docs/research/southern_landmark_guide.md", "Research unavailable"); type = "text/plain; charset=utf-8";
+    } else if (route == "/southern-ecosystem.js") {
+        payload = readFileOr("tools/southern_ecosystem.js", ""); type = "application/javascript";
+    } else if (route == "/southern-ecosystem.json") {
+        payload = readFileOr("data/sources/southern_ecosystem.json", "{}"); type = "application/json";
+    } else if (route == "/southern-context.json") {
+        payload = readFileOr("data/generated/nairobi-southern-ecosystem.json", "{}"); type = "application/json";
+    } else if (route == "/southern-ecosystem-research") {
+        payload = readFileOr("docs/research/southern_building_ecosystem.md", "Research unavailable"); type = "text/plain; charset=utf-8";
+    } else if (route == "/thika-ecosystem.js") {
+        payload = readFileOr("tools/thika_ecosystem.js", ""); type = "application/javascript";
+    } else if (route == "/thika-ecosystem.json") {
+        payload = readFileOr("data/sources/thika_ecosystem.json", "{}"); type = "application/json";
+    } else if (route == "/thika-ecosystem-research") {
+        payload = readFileOr("docs/research/thika_building_ecosystem.md", "Research unavailable"); type = "text/plain; charset=utf-8";
     } else if (route == "/mwiki-finishing.js") {
         payload = readFileOr("tools/mwiki_finishing.js", ""); type = "application/javascript";
     } else if (route == "/mwiki-finishing.json") {

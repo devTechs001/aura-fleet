@@ -1,0 +1,2395 @@
+{
+  "schemaVersion": 1,
+  "id": "nairobi-park-finish-25",
+  "mapPlacement": false,
+  "navigationReady": false,
+  "collision": false,
+  "exactReconstruction": false,
+  "roadSourceSha256": "9fe8fb27ea85e289d713f0a9bab0e089a7da4be4e5b3f70fbf7c6e23754fa037",
+  "parkSourceSha256": "0ad4768393453b257f7b7a20ed9730820d58d3812c4280698c70e684726f396a",
+  "roadIds": [
+    40131525,
+    40350413,
+    100126230,
+    173793757,
+    173793758,
+    173820857,
+    173820859,
+    173820861,
+    173820865,
+    173959637,
+    188442931,
+    188442932,
+    297313743,
+    659024530,
+    659024531,
+    659024533,
+    659024535,
+    1063322657,
+    1063322691,
+    1063322696,
+    1071850656,
+    1117240020,
+    1120644701,
+    1120644702,
+    1224791352
+  ],
+  "traceOnlyIds": [
+    1063322657,
+    1063322691,
+    1063322696
+  ],
+  "tileStepM": 500,
+  "tileSizeM": 460,
+  "treeGroups": 1800,
+  "shrubGroups": 700,
+  "grassPatches": 3600,
+  "rockGroups": 320,
+  "maxAttempts": 16000,
+  "edgeClearanceM": 3,
+  "sourceClearanceM": 2,
+  "seed": 250427,
+  "policy": "SOURCE BOUNDARY / ARTISTIC SAVANNA: original ground, acacia-inspired vegetation and rock groups, not measured habitat, terrain, hydrology or wildlife locations. Additional eastern-approach road pieces retain source geometry; widths/flat datum are estimates, not internal park drives or traffic permissions. Expressway grade remains unresolved and trace-only. No invented gates, buildings, road joins, collision or new driving links. This is a visual scenery wrap-up, not an identical-as-built Nairobi certification.",
+  "frame": {
+    "referenceLat": -1.3064,
+    "referenceLon": 36.8255,
+    "axes": "metres east/north; renderer x/up/-north"
+  },
+  "roadSource": {
+    "repository": "gflexx/Angani-Labs-Geo-Data",
+    "commit": "81414c26b31af76fad4c96c917c9355c3beb0af5",
+    "url": "https://github.com/gflexx/Angani-Labs-Geo-Data/blob/81414c26b31af76fad4c96c917c9355c3beb0af5/roads_major.geojson",
+    "sha256": "9fe8fb27ea85e289d713f0a9bab0e089a7da4be4e5b3f70fbf7c6e23754fa037",
+    "snapshotDate": null,
+    "attribution": "© OpenStreetMap contributors",
+    "dataLicense": "ODbL-1.0",
+    "generationNote": "Generated programmatically from the OSM Overpass API, cleaned and simplified with Shapely; exported as lightweight GeoJSON. Simplification is lossy and not lane-accurate.",
+    "limitations": [
+      "Trunk/primary/motorway LineStrings only: NO residential streets, service roads, or building footprints",
+      "Simplified geometry (Shapely): not lane-accurate; no lane counts or lane widths",
+      "No access / turn-restriction / one-way / surface / bridge / ferry-separation tags carried in this layer",
+      "No elevation or DEM: Rift Valley escarpment grades and Mau Summit elevation are not represented",
+      "Original OSM extraction snapshot date unknown; this simplified export was pushed 2026-11-22",
+      "Corridor skeleton is for connection/topology study only; it is NOT navigation- or driving-ready",
+      "Water/railway/protected-area/dam/airport layers are major-feature context only; they do NOT provide a city street grid or building footprints"
+    ]
+  },
+  "roads": [
+    {
+      "sourceId": "way/40131525",
+      "name": "Mombasa Road",
+      "properties": {
+        "osm_id": "way/40131525",
+        "name": "Mombasa Road",
+        "ref": "A8",
+        "highway": "trunk"
+      },
+      "sourceGeometry": [
+        [
+          36.91172,
+          -1.36476
+        ],
+        [
+          36.92934,
+          -1.38037
+        ],
+        [
+          36.93566,
+          -1.38785
+        ],
+        [
+          36.93954,
+          -1.39342
+        ],
+        [
+          36.94318,
+          -1.39949
+        ],
+        [
+          36.95505,
+          -1.4216
+        ],
+        [
+          36.95886,
+          -1.42645
+        ],
+        [
+          36.96328,
+          -1.43041
+        ]
+      ],
+      "points": [
+        [
+          9584.747795812187,
+          -6489.344882428977
+        ],
+        [
+          11543.495837591478,
+          -8225.100084874439
+        ],
+        [
+          12246.066077321055,
+          -9056.839285021259
+        ],
+        [
+          12677.390844750556,
+          -9676.195881922044
+        ],
+        [
+          13082.035729658093,
+          -10351.150018939567
+        ],
+        [
+          14401.578252695697,
+          -12809.673242902987
+        ],
+        [
+          14825.121387723024,
+          -13348.969382035626
+        ],
+        [
+          15316.475890824977,
+          -13789.30189976041
+        ]
+      ],
+      "stationsM": [
+        0.0,
+        2617.1625883751835,
+        3705.9210734463895,
+        4460.668480942854,
+        5247.62500449349,
+        8037.881070318263,
+        8723.613607764275,
+        9383.402948299885
+      ],
+      "lengthM": 9383.403,
+      "sourceNodeIds": null,
+      "widthM": null,
+      "elevationM": null,
+      "layer": null,
+      "access": null,
+      "geometryStatus": "lossy-simplified-horizontal-corridor-not-lane-accurate",
+      "sourceUrl": "https://github.com/gflexx/Angani-Labs-Geo-Data/blob/81414c26b31af76fad4c96c917c9355c3beb0af5/roads_major.geojson"
+    },
+    {
+      "sourceId": "way/40350413",
+      "name": "Mombasa - Nairobi Road",
+      "properties": {
+        "osm_id": "way/40350413",
+        "name": "Mombasa - Nairobi Road",
+        "ref": "A8",
+        "highway": "trunk"
+      },
+      "sourceGeometry": [
+        [
+          36.96368,
+          -1.43104
+        ],
+        [
+          36.95887,
+          -1.42679
+        ],
+        [
+          36.95489,
+          -1.42177
+        ],
+        [
+          36.94016,
+          -1.39503
+        ],
+        [
+          36.93727,
+          -1.39064
+        ],
+        [
+          36.93308,
+          -1.38515
+        ],
+        [
+          36.92645,
+          -1.37818
+        ],
+        [
+          36.90975,
+          -1.36342
+        ],
+        [
+          36.90799,
+          -1.36021
+        ],
+        [
+          36.90521,
+          -1.35062
+        ],
+        [
+          36.90385,
+          -1.34832
+        ],
+        [
+          36.90223,
+          -1.34634
+        ]
+      ],
+      "points": [
+        [
+          15360.942361693867,
+          -13859.35480030755
+        ],
+        [
+          14826.233049494314,
+          -13386.775709315027
+        ],
+        [
+          14383.791664347986,
+          -12828.576406542688
+        ],
+        [
+          12746.313874597257,
+          -9855.21996109802
+        ],
+        [
+          12425.043622568695,
+          -9367.073558872822
+        ],
+        [
+          11959.257340215841,
+          -8756.612568390727
+        ],
+        [
+          11222.225585562912,
+          -7981.582859162986
+        ],
+        [
+          9365.75042678239,
+          -6340.343474916055
+        ],
+        [
+          9170.097954958323,
+          -5983.407267366396
+        ],
+        [
+          8861.055982418664,
+          -4917.046447926817
+        ],
+        [
+          8709.869981464277,
+          -4661.297763389695
+        ],
+        [
+          8529.78077444535,
+          -4441.131504527314
+        ]
+      ],
+      "stationsM": [
+        0.0,
+        713.6140734292163,
+        1425.892699323414,
+        4820.326682124417,
+        5404.707965914291,
+        6172.574804453679,
+        7242.101268620139,
+        9720.037250757776,
+        10127.079442662744,
+        11237.319208671444,
+        11534.412790774875,
+        11818.85136767007
+      ],
+      "lengthM": 11818.851,
+      "sourceNodeIds": null,
+      "widthM": null,
+      "elevationM": null,
+      "layer": null,
+      "access": null,
+      "geometryStatus": "lossy-simplified-horizontal-corridor-not-lane-accurate",
+      "sourceUrl": "https://github.com/gflexx/Angani-Labs-Geo-Data/blob/81414c26b31af76fad4c96c917c9355c3beb0af5/roads_major.geojson"
+    },
+    {
+      "sourceId": "way/100126230",
+      "name": "Namanga Road",
+      "properties": {
+        "osm_id": "way/100126230",
+        "name": "Namanga Road",
+        "ref": "A2",
+        "highway": "trunk"
+      },
+      "sourceGeometry": [
+        [
+          36.9686,
+          -1.44099
+        ],
+        [
+          36.9685,
+          -1.44289
+        ]
+      ],
+      "points": [
+        [
+          15907.879953383119,
+          -14965.745848631193
+        ],
+        [
+          15896.7633356655,
+          -15177.016501074908
+        ]
+      ],
+      "stationsM": [
+        0.0,
+        211.56291682020372
+      ],
+      "lengthM": 211.563,
+      "sourceNodeIds": null,
+      "widthM": null,
+      "elevationM": null,
+      "layer": null,
+      "access": null,
+      "geometryStatus": "lossy-simplified-horizontal-corridor-not-lane-accurate",
+      "sourceUrl": "https://github.com/gflexx/Angani-Labs-Geo-Data/blob/81414c26b31af76fad4c96c917c9355c3beb0af5/roads_major.geojson"
+    },
+    {
+      "sourceId": "way/173793757",
+      "name": "Mombasa Road",
+      "properties": {
+        "osm_id": "way/173793757",
+        "name": "Mombasa Road",
+        "ref": "A8",
+        "highway": "trunk"
+      },
+      "sourceGeometry": [
+        [
+          36.96328,
+          -1.43041
+        ],
+        [
+          36.96552,
+          -1.43173
+        ],
+        [
+          36.96645,
+          -1.43142
+        ]
+      ],
+      "points": [
+        [
+          15316.475890824977,
+          -13789.30189976041
+        ],
+        [
+          15565.488127691397,
+          -13936.079405668674
+        ],
+        [
+          15668.872672462237,
+          -13901.608930796274
+        ]
+      ],
+      "stationsM": [
+        0.0,
+        289.0514320149066,
+        398.0311445094932
+      ],
+      "lengthM": 398.031,
+      "sourceNodeIds": null,
+      "widthM": null,
+      "elevationM": null,
+      "layer": null,
+      "access": null,
+      "geometryStatus": "lossy-simplified-horizontal-corridor-not-lane-accurate",
+      "sourceUrl": "https://github.com/gflexx/Angani-Labs-Geo-Data/blob/81414c26b31af76fad4c96c917c9355c3beb0af5/roads_major.geojson"
+    },
+    {
+      "sourceId": "way/173793758",
+      "name": "Unnamed source corridor",
+      "properties": {
+        "osm_id": "way/173793758",
+        "highway": "trunk"
+      },
+      "sourceGeometry": [
+        [
+          36.96593,
+          -1.434
+        ],
+        [
+          36.96605,
+          -1.43279
+        ]
+      ],
+      "points": [
+        [
+          15611.066260332365,
+          -14188.492237798791
+        ],
+        [
+          15624.406201593347,
+          -14053.946190716224
+        ]
+      ],
+      "stationsM": [
+        0.0,
+        135.20574254960798
+      ],
+      "lengthM": 135.206,
+      "sourceNodeIds": null,
+      "widthM": null,
+      "elevationM": null,
+      "layer": null,
+      "access": null,
+      "geometryStatus": "lossy-simplified-horizontal-corridor-not-lane-accurate",
+      "sourceUrl": "https://github.com/gflexx/Angani-Labs-Geo-Data/blob/81414c26b31af76fad4c96c917c9355c3beb0af5/roads_major.geojson"
+    },
+    {
+      "sourceId": "way/173820857",
+      "name": "Unnamed source corridor",
+      "properties": {
+        "osm_id": "way/173820857",
+        "highway": "trunk"
+      },
+      "sourceGeometry": [
+        [
+          36.96645,
+          -1.43142
+        ],
+        [
+          36.9672,
+          -1.43123
+        ],
+        [
+          36.96777,
+          -1.43163
+        ],
+        [
+          36.9678,
+          -1.43321
+        ]
+      ],
+      "points": [
+        [
+          15668.872672462237,
+          -13901.608930796274
+        ],
+        [
+          15752.247305341212,
+          -13880.481865551912
+        ],
+        [
+          15815.612026329893,
+          -13924.959897645322
+        ],
+        [
+          15818.947011644546,
+          -14100.64812441432
+        ]
+      ],
+      "stationsM": [
+        0.0,
+        86.0097802202944,
+        163.42672413359858,
+        339.14660107495035
+      ],
+      "lengthM": 339.147,
+      "sourceNodeIds": null,
+      "widthM": null,
+      "elevationM": null,
+      "layer": null,
+      "access": null,
+      "geometryStatus": "lossy-simplified-horizontal-corridor-not-lane-accurate",
+      "sourceUrl": "https://github.com/gflexx/Angani-Labs-Geo-Data/blob/81414c26b31af76fad4c96c917c9355c3beb0af5/roads_major.geojson"
+    },
+    {
+      "sourceId": "way/173820859",
+      "name": "Unnamed source corridor",
+      "properties": {
+        "osm_id": "way/173820859",
+        "highway": "trunk"
+      },
+      "sourceGeometry": [
+        [
+          36.96605,
+          -1.43279
+        ],
+        [
+          36.9661,
+          -1.43225
+        ]
+      ],
+      "points": [
+        [
+          15624.406201593347,
+          -14053.946190716224
+        ],
+        [
+          15629.964510451367,
+          -13993.90084739012
+        ]
+      ],
+      "stationsM": [
+        0.0,
+        60.30205678507922
+      ],
+      "lengthM": 60.302,
+      "sourceNodeIds": null,
+      "widthM": null,
+      "elevationM": null,
+      "layer": null,
+      "access": null,
+      "geometryStatus": "lossy-simplified-horizontal-corridor-not-lane-accurate",
+      "sourceUrl": "https://github.com/gflexx/Angani-Labs-Geo-Data/blob/81414c26b31af76fad4c96c917c9355c3beb0af5/roads_major.geojson"
+    },
+    {
+      "sourceId": "way/173820861",
+      "name": "Unnamed source corridor",
+      "properties": {
+        "osm_id": "way/173820861",
+        "highway": "trunk"
+      },
+      "sourceGeometry": [
+        [
+          36.9678,
+          -1.43321
+        ],
+        [
+          36.96774,
+          -1.43376
+        ]
+      ],
+      "points": [
+        [
+          15818.947011644546,
+          -14100.64812441432
+        ],
+        [
+          15812.27704101445,
+          -14161.805418542743
+        ]
+      ],
+      "stationsM": [
+        0.0,
+        61.5199409404528
+      ],
+      "lengthM": 61.52,
+      "sourceNodeIds": null,
+      "widthM": null,
+      "elevationM": null,
+      "layer": null,
+      "access": null,
+      "geometryStatus": "lossy-simplified-horizontal-corridor-not-lane-accurate",
+      "sourceUrl": "https://github.com/gflexx/Angani-Labs-Geo-Data/blob/81414c26b31af76fad4c96c917c9355c3beb0af5/roads_major.geojson"
+    },
+    {
+      "sourceId": "way/173820865",
+      "name": "Unnamed source corridor",
+      "properties": {
+        "osm_id": "way/173820865",
+        "highway": "trunk"
+      },
+      "sourceGeometry": [
+        [
+          36.96719,
+          -1.43464
+        ],
+        [
+          36.96616,
+          -1.43442
+        ]
+      ],
+      "points": [
+        [
+          15751.135643569922,
+          -14259.657089148252
+        ],
+        [
+          15636.634481082252,
+          -14235.194171496885
+        ]
+      ],
+      "stationsM": [
+        0.0,
+        117.08522772342064
+      ],
+      "lengthM": 117.085,
+      "sourceNodeIds": null,
+      "widthM": null,
+      "elevationM": null,
+      "layer": null,
+      "access": null,
+      "geometryStatus": "lossy-simplified-horizontal-corridor-not-lane-accurate",
+      "sourceUrl": "https://github.com/gflexx/Angani-Labs-Geo-Data/blob/81414c26b31af76fad4c96c917c9355c3beb0af5/roads_major.geojson"
+    },
+    {
+      "sourceId": "way/173959637",
+      "name": "Nairobi-Namanga Road",
+      "properties": {
+        "osm_id": "way/173959637",
+        "name": "Nairobi-Namanga Road",
+        "ref": "A2",
+        "highway": "trunk"
+      },
+      "sourceGeometry": [
+        [
+          36.96719,
+          -1.43464
+        ],
+        [
+          36.96667,
+          -1.43535
+        ],
+        [
+          36.96682,
+          -1.43715
+        ],
+        [
+          36.96719,
+          -1.43845
+        ],
+        [
+          36.9686,
+          -1.44099
+        ]
+      ],
+      "points": [
+        [
+          15751.135643569922,
+          -14259.657089148252
+        ],
+        [
+          15693.32923144005,
+          -14338.605596114057
+        ],
+        [
+          15710.004158015685,
+          -14538.756740534418
+        ],
+        [
+          15751.135643569922,
+          -14683.31034483802
+        ],
+        [
+          15907.879953383119,
+          -14965.745848631193
+        ]
+      ],
+      "stationsM": [
+        0.0,
+        97.8491085062021,
+        298.69365981164054,
+        448.9851885850912,
+        772.0000372557348
+      ],
+      "lengthM": 772.0,
+      "sourceNodeIds": null,
+      "widthM": null,
+      "elevationM": null,
+      "layer": null,
+      "access": null,
+      "geometryStatus": "lossy-simplified-horizontal-corridor-not-lane-accurate",
+      "sourceUrl": "https://github.com/gflexx/Angani-Labs-Geo-Data/blob/81414c26b31af76fad4c96c917c9355c3beb0af5/roads_major.geojson"
+    },
+    {
+      "sourceId": "way/188442931",
+      "name": "Namanga Road",
+      "properties": {
+        "osm_id": "way/188442931",
+        "name": "Namanga Road",
+        "ref": "A2",
+        "highway": "trunk"
+      },
+      "sourceGeometry": [
+        [
+          36.96833,
+          -1.44426
+        ],
+        [
+          36.9685,
+          -1.44289
+        ]
+      ],
+      "points": [
+        [
+          15877.865085546497,
+          -15329.353760994856
+        ],
+        [
+          15896.7633356655,
+          -15177.016501074908
+        ]
+      ],
+      "stationsM": [
+        0.0,
+        153.5049986726111
+      ],
+      "lengthM": 153.505,
+      "sourceNodeIds": null,
+      "widthM": null,
+      "elevationM": null,
+      "layer": null,
+      "access": null,
+      "geometryStatus": "lossy-simplified-horizontal-corridor-not-lane-accurate",
+      "sourceUrl": "https://github.com/gflexx/Angani-Labs-Geo-Data/blob/81414c26b31af76fad4c96c917c9355c3beb0af5/roads_major.geojson"
+    },
+    {
+      "sourceId": "way/188442932",
+      "name": "Namanga Road",
+      "properties": {
+        "osm_id": "way/188442932",
+        "name": "Namanga Road",
+        "ref": "A2",
+        "highway": "trunk"
+      },
+      "sourceGeometry": [
+        [
+          36.96823,
+          -1.44508
+        ],
+        [
+          36.96833,
+          -1.44426
+        ]
+      ],
+      "points": [
+        [
+          15866.748467828878,
+          -15420.533726786334
+        ],
+        [
+          15877.865085546497,
+          -15329.353760994856
+        ]
+      ],
+      "stationsM": [
+        0.0,
+        91.85513241629326
+      ],
+      "lengthM": 91.855,
+      "sourceNodeIds": null,
+      "widthM": null,
+      "elevationM": null,
+      "layer": null,
+      "access": null,
+      "geometryStatus": "lossy-simplified-horizontal-corridor-not-lane-accurate",
+      "sourceUrl": "https://github.com/gflexx/Angani-Labs-Geo-Data/blob/81414c26b31af76fad4c96c917c9355c3beb0af5/roads_major.geojson"
+    },
+    {
+      "sourceId": "way/297313743",
+      "name": "Namanga Road",
+      "properties": {
+        "osm_id": "way/297313743",
+        "name": "Namanga Road",
+        "ref": "A2",
+        "highway": "trunk"
+      },
+      "sourceGeometry": [
+        [
+          36.96078,
+          -1.4689
+        ],
+        [
+          36.96266,
+          -1.46384
+        ],
+        [
+          36.96713,
+          -1.45486
+        ],
+        [
+          36.96805,
+          -1.45184
+        ]
+      ],
+      "points": [
+        [
+          15038.560447894017,
+          -18069.200537949106
+        ],
+        [
+          15247.552860978274,
+          -17506.553431967423
+        ],
+        [
+          15744.465672939035,
+          -16508.0216114703
+        ],
+        [
+          15846.738555937802,
+          -16172.212469165028
+        ]
+      ],
+      "stationsM": [
+        0.0,
+        600.2079594576735,
+        1715.5501218616816,
+        2066.587901385028
+      ],
+      "lengthM": 2066.588,
+      "sourceNodeIds": null,
+      "widthM": null,
+      "elevationM": null,
+      "layer": null,
+      "access": null,
+      "geometryStatus": "lossy-simplified-horizontal-corridor-not-lane-accurate",
+      "sourceUrl": "https://github.com/gflexx/Angani-Labs-Geo-Data/blob/81414c26b31af76fad4c96c917c9355c3beb0af5/roads_major.geojson"
+    },
+    {
+      "sourceId": "way/659024530",
+      "name": "Mombasa Road",
+      "properties": {
+        "osm_id": "way/659024530",
+        "name": "Mombasa Road",
+        "ref": "A8",
+        "highway": "trunk"
+      },
+      "sourceGeometry": [
+        [
+          36.9655,
+          -1.43228
+        ],
+        [
+          36.96368,
+          -1.43104
+        ]
+      ],
+      "points": [
+        [
+          15563.26480414803,
+          -13997.236699797122
+        ],
+        [
+          15360.942361693867,
+          -13859.35480030755
+        ]
+      ],
+      "stationsM": [
+        0.0,
+        244.83829138325194
+      ],
+      "lengthM": 244.838,
+      "sourceNodeIds": null,
+      "widthM": null,
+      "elevationM": null,
+      "layer": null,
+      "access": null,
+      "geometryStatus": "lossy-simplified-horizontal-corridor-not-lane-accurate",
+      "sourceUrl": "https://github.com/gflexx/Angani-Labs-Geo-Data/blob/81414c26b31af76fad4c96c917c9355c3beb0af5/roads_major.geojson"
+    },
+    {
+      "sourceId": "way/659024531",
+      "name": "Mombasa Road",
+      "properties": {
+        "osm_id": "way/659024531",
+        "name": "Mombasa Road",
+        "ref": "A8",
+        "highway": "trunk"
+      },
+      "sourceGeometry": [
+        [
+          36.97013,
+          -1.43481
+        ],
+        [
+          36.9655,
+          -1.43228
+        ]
+      ],
+      "points": [
+        [
+          16077.964204456506,
+          -14278.560252787951
+        ],
+        [
+          15563.26480414803,
+          -13997.236699797122
+        ]
+      ],
+      "stationsM": [
+        0.0,
+        586.5649274763101
+      ],
+      "lengthM": 586.565,
+      "sourceNodeIds": null,
+      "widthM": null,
+      "elevationM": null,
+      "layer": null,
+      "access": null,
+      "geometryStatus": "lossy-simplified-horizontal-corridor-not-lane-accurate",
+      "sourceUrl": "https://github.com/gflexx/Angani-Labs-Geo-Data/blob/81414c26b31af76fad4c96c917c9355c3beb0af5/roads_major.geojson"
+    },
+    {
+      "sourceId": "way/659024533",
+      "name": "Nairobi - Mombasa Road",
+      "properties": {
+        "osm_id": "way/659024533",
+        "name": "Nairobi - Mombasa Road",
+        "ref": "A8",
+        "highway": "trunk"
+      },
+      "sourceGeometry": [
+        [
+          36.96415,
+          -1.43107
+        ],
+        [
+          36.9669,
+          -1.43292
+        ],
+        [
+          36.97038,
+          -1.43469
+        ]
+      ],
+      "points": [
+        [
+          15413.190464964931,
+          -13862.690652714553
+        ],
+        [
+          15718.897452189936,
+          -14068.401551146579
+        ],
+        [
+          16105.75574874976,
+          -14265.216843159937
+        ]
+      ],
+      "stationsM": [
+        0.0,
+        368.47487807434106,
+        802.5204987036382
+      ],
+      "lengthM": 802.52,
+      "sourceNodeIds": null,
+      "widthM": null,
+      "elevationM": null,
+      "layer": null,
+      "access": null,
+      "geometryStatus": "lossy-simplified-horizontal-corridor-not-lane-accurate",
+      "sourceUrl": "https://github.com/gflexx/Angani-Labs-Geo-Data/blob/81414c26b31af76fad4c96c917c9355c3beb0af5/roads_major.geojson"
+    },
+    {
+      "sourceId": "way/659024535",
+      "name": "Mombasa Road",
+      "properties": {
+        "osm_id": "way/659024535",
+        "name": "Mombasa Road",
+        "ref": "A8",
+        "highway": "trunk"
+      },
+      "sourceGeometry": [
+        [
+          36.97038,
+          -1.43469
+        ],
+        [
+          36.97338,
+          -1.43616
+        ]
+      ],
+      "points": [
+        [
+          16105.75574874976,
+          -14265.216843159937
+        ],
+        [
+          16439.254280267225,
+          -14428.67361110324
+        ]
+      ],
+      "stationsM": [
+        0.0,
+        371.4019190994804
+      ],
+      "lengthM": 371.402,
+      "sourceNodeIds": null,
+      "widthM": null,
+      "elevationM": null,
+      "layer": null,
+      "access": null,
+      "geometryStatus": "lossy-simplified-horizontal-corridor-not-lane-accurate",
+      "sourceUrl": "https://github.com/gflexx/Angani-Labs-Geo-Data/blob/81414c26b31af76fad4c96c917c9355c3beb0af5/roads_major.geojson"
+    },
+    {
+      "sourceId": "way/1063322657",
+      "name": "Nairobi Expressway",
+      "properties": {
+        "osm_id": "way/1063322657",
+        "name": "Nairobi Expressway",
+        "ref": "A8/E",
+        "highway": "motorway"
+      },
+      "sourceGeometry": [
+        [
+          36.9437,
+          -1.40126
+        ],
+        [
+          36.94286,
+          -1.3996
+        ]
+      ],
+      "points": [
+        [
+          13139.842141787965,
+          -10547.965310952926
+        ],
+        [
+          13046.462552963454,
+          -10363.38147776526
+        ]
+      ],
+      "stationsM": [
+        0.0,
+        206.85970869960832
+      ],
+      "lengthM": 206.86,
+      "sourceNodeIds": null,
+      "widthM": null,
+      "elevationM": null,
+      "layer": null,
+      "access": null,
+      "geometryStatus": "lossy-simplified-horizontal-corridor-not-lane-accurate",
+      "sourceUrl": "https://github.com/gflexx/Angani-Labs-Geo-Data/blob/81414c26b31af76fad4c96c917c9355c3beb0af5/roads_major.geojson"
+    },
+    {
+      "sourceId": "way/1063322691",
+      "name": "Nairobi Expressway",
+      "properties": {
+        "osm_id": "way/1063322691",
+        "name": "Nairobi Expressway",
+        "ref": "A8/E",
+        "highway": "motorway"
+      },
+      "sourceGeometry": [
+        [
+          36.94286,
+          -1.3996
+        ],
+        [
+          36.93737,
+          -1.3906
+        ],
+        [
+          36.93085,
+          -1.38243
+        ],
+        [
+          36.92581,
+          -1.37735
+        ],
+        [
+          36.91044,
+          -1.36384
+        ]
+      ],
+      "points": [
+        [
+          13046.462552963454,
+          -10363.38147776526
+        ],
+        [
+          12436.160240286312,
+          -9362.625755663476
+        ],
+        [
+          11711.3567651215,
+          -8454.16195015551
+        ],
+        [
+          11151.079232172056,
+          -7889.290942569168
+        ],
+        [
+          9442.455089031262,
+          -6387.045408614123
+        ]
+      ],
+      "stationsM": [
+        0.0,
+        1172.1693257283837,
+        2334.3425329264337,
+        3129.9493259715437,
+        5405.062093904486
+      ],
+      "lengthM": 5405.062,
+      "sourceNodeIds": null,
+      "widthM": null,
+      "elevationM": null,
+      "layer": null,
+      "access": null,
+      "geometryStatus": "lossy-simplified-horizontal-corridor-not-lane-accurate",
+      "sourceUrl": "https://github.com/gflexx/Angani-Labs-Geo-Data/blob/81414c26b31af76fad4c96c917c9355c3beb0af5/roads_major.geojson"
+    },
+    {
+      "sourceId": "way/1063322696",
+      "name": "Nairobi Expressway",
+      "properties": {
+        "osm_id": "way/1063322696",
+        "name": "Nairobi Expressway",
+        "ref": "A8/E",
+        "highway": "motorway"
+      },
+      "sourceGeometry": [
+        [
+          36.90612,
+          -1.35262
+        ],
+        [
+          36.90782,
+          -1.35918
+        ],
+        [
+          36.90946,
+          -1.36255
+        ],
+        [
+          36.91171,
+          -1.36494
+        ],
+        [
+          36.92706,
+          -1.37841
+        ],
+        [
+          36.93206,
+          -1.38366
+        ],
+        [
+          36.93879,
+          -1.39249
+        ],
+        [
+          36.94418,
+          -1.40168
+        ]
+      ],
+      "points": [
+        [
+          8962.21720364614,
+          -5139.436608393883
+        ],
+        [
+          9151.199704839319,
+          -5868.876334725872
+        ],
+        [
+          9333.512235402402,
+          -6243.603755112865
+        ],
+        [
+          9583.63613404011,
+          -6509.359996871021
+        ],
+        [
+          11290.036953637536,
+          -8007.1577276166945
+        ],
+        [
+          11845.867839500248,
+          -8590.93189884274
+        ],
+        [
+          12594.016211870794,
+          -9572.784457304848
+        ],
+        [
+          13193.20190683111,
+          -10594.667244651018
+        ]
+      ],
+      "stationsM": [
+        0.0,
+        753.5228597119775,
+        1170.2463872337692,
+        1535.1961710440166,
+        3805.7031186990234,
+        4611.767791457719,
+        5846.174707202799,
+        7030.770810572827
+      ],
+      "lengthM": 7030.771,
+      "sourceNodeIds": null,
+      "widthM": null,
+      "elevationM": null,
+      "layer": null,
+      "access": null,
+      "geometryStatus": "lossy-simplified-horizontal-corridor-not-lane-accurate",
+      "sourceUrl": "https://github.com/gflexx/Angani-Labs-Geo-Data/blob/81414c26b31af76fad4c96c917c9355c3beb0af5/roads_major.geojson"
+    },
+    {
+      "sourceId": "way/1071850656",
+      "name": "Nairobi-Namanga Road",
+      "properties": {
+        "osm_id": "way/1071850656",
+        "name": "Nairobi-Namanga Road",
+        "ref": "A2",
+        "highway": "trunk"
+      },
+      "sourceGeometry": [
+        [
+          36.9686,
+          -1.44099
+        ],
+        [
+          36.96693,
+          -1.43802
+        ],
+        [
+          36.96655,
+          -1.43508
+        ],
+        [
+          36.96616,
+          -1.43442
+        ]
+      ],
+      "points": [
+        [
+          15907.879953383119,
+          -14965.745848631193
+        ],
+        [
+          15722.232437504592,
+          -14635.496460337608
+        ],
+        [
+          15679.989290179066,
+          -14308.582924451002
+        ],
+        [
+          15636.634481082252,
+          -14235.194171496885
+        ]
+      ],
+      "stationsM": [
+        0.0,
+        378.8530831604186,
+        708.4846099321297,
+        793.7227969845397
+      ],
+      "lengthM": 793.723,
+      "sourceNodeIds": null,
+      "widthM": null,
+      "elevationM": null,
+      "layer": null,
+      "access": null,
+      "geometryStatus": "lossy-simplified-horizontal-corridor-not-lane-accurate",
+      "sourceUrl": "https://github.com/gflexx/Angani-Labs-Geo-Data/blob/81414c26b31af76fad4c96c917c9355c3beb0af5/roads_major.geojson"
+    },
+    {
+      "sourceId": "way/1117240020",
+      "name": "Namanga Road",
+      "properties": {
+        "osm_id": "way/1117240020",
+        "name": "Namanga Road",
+        "ref": "A2",
+        "highway": "trunk"
+      },
+      "sourceGeometry": [
+        [
+          36.96807,
+          -1.45177
+        ],
+        [
+          36.96836,
+          -1.44834
+        ],
+        [
+          36.96823,
+          -1.44508
+        ]
+      ],
+      "points": [
+        [
+          15848.961879481167,
+          -16164.428813548679
+        ],
+        [
+          15881.200070861152,
+          -15783.029688347655
+        ],
+        [
+          15866.748467828878,
+          -15420.533726786334
+        ]
+      ],
+      "stationsM": [
+        0.0,
+        382.75918498131267,
+        745.5431027319055
+      ],
+      "lengthM": 745.543,
+      "sourceNodeIds": null,
+      "widthM": null,
+      "elevationM": null,
+      "layer": null,
+      "access": null,
+      "geometryStatus": "lossy-simplified-horizontal-corridor-not-lane-accurate",
+      "sourceUrl": "https://github.com/gflexx/Angani-Labs-Geo-Data/blob/81414c26b31af76fad4c96c917c9355c3beb0af5/roads_major.geojson"
+    },
+    {
+      "sourceId": "way/1120644701",
+      "name": "Unnamed source corridor",
+      "properties": {
+        "osm_id": "way/1120644701",
+        "highway": "trunk"
+      },
+      "sourceGeometry": [
+        [
+          36.96774,
+          -1.43376
+        ],
+        [
+          36.96719,
+          -1.43464
+        ]
+      ],
+      "points": [
+        [
+          15812.27704101445,
+          -14161.805418542743
+        ],
+        [
+          15751.135643569922,
+          -14259.657089148252
+        ]
+      ],
+      "stationsM": [
+        0.0,
+        115.38292734091426
+      ],
+      "lengthM": 115.383,
+      "sourceNodeIds": null,
+      "widthM": null,
+      "elevationM": null,
+      "layer": null,
+      "access": null,
+      "geometryStatus": "lossy-simplified-horizontal-corridor-not-lane-accurate",
+      "sourceUrl": "https://github.com/gflexx/Angani-Labs-Geo-Data/blob/81414c26b31af76fad4c96c917c9355c3beb0af5/roads_major.geojson"
+    },
+    {
+      "sourceId": "way/1120644702",
+      "name": "Unnamed source corridor",
+      "properties": {
+        "osm_id": "way/1120644702",
+        "highway": "trunk"
+      },
+      "sourceGeometry": [
+        [
+          36.9661,
+          -1.43225
+        ],
+        [
+          36.96645,
+          -1.43142
+        ]
+      ],
+      "points": [
+        [
+          15629.964510451367,
+          -13993.90084739012
+        ],
+        [
+          15668.872672462237,
+          -13901.608930796274
+        ]
+      ],
+      "stationsM": [
+        0.0,
+        100.15808973632365
+      ],
+      "lengthM": 100.158,
+      "sourceNodeIds": null,
+      "widthM": null,
+      "elevationM": null,
+      "layer": null,
+      "access": null,
+      "geometryStatus": "lossy-simplified-horizontal-corridor-not-lane-accurate",
+      "sourceUrl": "https://github.com/gflexx/Angani-Labs-Geo-Data/blob/81414c26b31af76fad4c96c917c9355c3beb0af5/roads_major.geojson"
+    },
+    {
+      "sourceId": "way/1224791352",
+      "name": "Mombasa Road",
+      "properties": {
+        "osm_id": "way/1224791352",
+        "name": "Mombasa Road",
+        "ref": "A8",
+        "highway": "trunk"
+      },
+      "sourceGeometry": [
+        [
+          36.9726,
+          -1.43604
+        ],
+        [
+          36.97013,
+          -1.43481
+        ]
+      ],
+      "points": [
+        [
+          16352.544662072814,
+          -14415.330201475203
+        ],
+        [
+          16077.964204456506,
+          -14278.560252787951
+        ]
+      ],
+      "stationsM": [
+        0.0,
+        306.7579608888654
+      ],
+      "lengthM": 306.758,
+      "sourceNodeIds": null,
+      "widthM": null,
+      "elevationM": null,
+      "layer": null,
+      "access": null,
+      "geometryStatus": "lossy-simplified-horizontal-corridor-not-lane-accurate",
+      "sourceUrl": "https://github.com/gflexx/Angani-Labs-Geo-Data/blob/81414c26b31af76fad4c96c917c9355c3beb0af5/roads_major.geojson"
+    }
+  ],
+  "park": {
+    "sourceId": "relation/21601065",
+    "name": "Nairobi National Park",
+    "sourceGeometry": {
+      "type": "Polygon",
+      "coordinates": [
+        [
+          [
+            36.77809,
+            -1.3867
+          ],
+          [
+            36.78032,
+            -1.3873
+          ],
+          [
+            36.78096,
+            -1.38642
+          ],
+          [
+            36.78192,
+            -1.38668
+          ],
+          [
+            36.78249,
+            -1.38868
+          ],
+          [
+            36.78369,
+            -1.3894
+          ],
+          [
+            36.78773,
+            -1.38727
+          ],
+          [
+            36.79025,
+            -1.38839
+          ],
+          [
+            36.79305,
+            -1.38552
+          ],
+          [
+            36.79428,
+            -1.38539
+          ],
+          [
+            36.79591,
+            -1.38558
+          ],
+          [
+            36.79622,
+            -1.38841
+          ],
+          [
+            36.80088,
+            -1.38727
+          ],
+          [
+            36.8033,
+            -1.38887
+          ],
+          [
+            36.80583,
+            -1.38666
+          ],
+          [
+            36.80669,
+            -1.38932
+          ],
+          [
+            36.80802,
+            -1.38824
+          ],
+          [
+            36.8096,
+            -1.38816
+          ],
+          [
+            36.80984,
+            -1.38561
+          ],
+          [
+            36.81257,
+            -1.3867
+          ],
+          [
+            36.81227,
+            -1.38539
+          ],
+          [
+            36.81539,
+            -1.38217
+          ],
+          [
+            36.82055,
+            -1.38123
+          ],
+          [
+            36.82102,
+            -1.38314
+          ],
+          [
+            36.82272,
+            -1.38389
+          ],
+          [
+            36.82301,
+            -1.38561
+          ],
+          [
+            36.82561,
+            -1.38573
+          ],
+          [
+            36.82913,
+            -1.38781
+          ],
+          [
+            36.83302,
+            -1.38739
+          ],
+          [
+            36.83697,
+            -1.38889
+          ],
+          [
+            36.83777,
+            -1.38689
+          ],
+          [
+            36.84012,
+            -1.38835
+          ],
+          [
+            36.84186,
+            -1.38687
+          ],
+          [
+            36.84441,
+            -1.38673
+          ],
+          [
+            36.84543,
+            -1.38774
+          ],
+          [
+            36.84492,
+            -1.38987
+          ],
+          [
+            36.84548,
+            -1.39161
+          ],
+          [
+            36.84808,
+            -1.39307
+          ],
+          [
+            36.85027,
+            -1.39686
+          ],
+          [
+            36.85872,
+            -1.39956
+          ],
+          [
+            36.86221,
+            -1.40185
+          ],
+          [
+            36.86425,
+            -1.40451
+          ],
+          [
+            36.86621,
+            -1.40415
+          ],
+          [
+            36.86779,
+            -1.40477
+          ],
+          [
+            36.86946,
+            -1.40352
+          ],
+          [
+            36.87064,
+            -1.40471
+          ],
+          [
+            36.87075,
+            -1.40758
+          ],
+          [
+            36.87184,
+            -1.40796
+          ],
+          [
+            36.87536,
+            -1.40693
+          ],
+          [
+            36.87588,
+            -1.40611
+          ],
+          [
+            36.87719,
+            -1.40736
+          ],
+          [
+            36.87916,
+            -1.40772
+          ],
+          [
+            36.88053,
+            -1.40624
+          ],
+          [
+            36.88524,
+            -1.40785
+          ],
+          [
+            36.88583,
+            -1.40726
+          ],
+          [
+            36.88807,
+            -1.40906
+          ],
+          [
+            36.89089,
+            -1.40953
+          ],
+          [
+            36.89536,
+            -1.41191
+          ],
+          [
+            36.89574,
+            -1.41328
+          ],
+          [
+            36.89695,
+            -1.4137
+          ],
+          [
+            36.89637,
+            -1.41778
+          ],
+          [
+            36.90069,
+            -1.41896
+          ],
+          [
+            36.93248,
+            -1.43308
+          ],
+          [
+            36.93759,
+            -1.43312
+          ],
+          [
+            36.93996,
+            -1.4321
+          ],
+          [
+            36.94598,
+            -1.43393
+          ],
+          [
+            36.95151,
+            -1.43801
+          ],
+          [
+            36.95606,
+            -1.43738
+          ],
+          [
+            36.95754,
+            -1.43922
+          ],
+          [
+            36.95845,
+            -1.44312
+          ],
+          [
+            36.96075,
+            -1.44486
+          ],
+          [
+            36.96278,
+            -1.44449
+          ],
+          [
+            36.96266,
+            -1.44193
+          ],
+          [
+            36.96039,
+            -1.43977
+          ],
+          [
+            36.95693,
+            -1.43256
+          ],
+          [
+            36.94827,
+            -1.42422
+          ],
+          [
+            36.94726,
+            -1.42172
+          ],
+          [
+            36.94588,
+            -1.41135
+          ],
+          [
+            36.94326,
+            -1.40673
+          ],
+          [
+            36.94286,
+            -1.40443
+          ],
+          [
+            36.93827,
+            -1.4017
+          ],
+          [
+            36.93634,
+            -1.3993
+          ],
+          [
+            36.93196,
+            -1.3992
+          ],
+          [
+            36.92859,
+            -1.39501
+          ],
+          [
+            36.92299,
+            -1.39526
+          ],
+          [
+            36.92063,
+            -1.38625
+          ],
+          [
+            36.91422,
+            -1.37338
+          ],
+          [
+            36.90815,
+            -1.37302
+          ],
+          [
+            36.89566,
+            -1.35902
+          ],
+          [
+            36.89329,
+            -1.36119
+          ],
+          [
+            36.88312,
+            -1.34993
+          ],
+          [
+            36.84897,
+            -1.32785
+          ],
+          [
+            36.84594,
+            -1.32755
+          ],
+          [
+            36.84265,
+            -1.32882
+          ],
+          [
+            36.83911,
+            -1.32873
+          ],
+          [
+            36.82973,
+            -1.33053
+          ],
+          [
+            36.82393,
+            -1.33304
+          ],
+          [
+            36.81824,
+            -1.33238
+          ],
+          [
+            36.79972,
+            -1.33426
+          ],
+          [
+            36.7893,
+            -1.34304
+          ],
+          [
+            36.78735,
+            -1.34298
+          ],
+          [
+            36.78285,
+            -1.33875
+          ],
+          [
+            36.78066,
+            -1.3337
+          ],
+          [
+            36.76694,
+            -1.34298
+          ],
+          [
+            36.76495,
+            -1.34838
+          ],
+          [
+            36.76526,
+            -1.34922
+          ],
+          [
+            36.76321,
+            -1.35133
+          ],
+          [
+            36.76206,
+            -1.35496
+          ],
+          [
+            36.76309,
+            -1.35782
+          ],
+          [
+            36.76303,
+            -1.36062
+          ],
+          [
+            36.76805,
+            -1.36777
+          ],
+          [
+            36.76768,
+            -1.36996
+          ],
+          [
+            36.76942,
+            -1.37302
+          ],
+          [
+            36.77171,
+            -1.38846
+          ],
+          [
+            36.77358,
+            -1.38864
+          ],
+          [
+            36.77809,
+            -1.3867
+          ]
+        ]
+      ]
+    },
+    "properties": {
+      "osm_id": "relation/21601065",
+      "name": "Nairobi National Park"
+    },
+    "footprint": [
+      [
+        -5270.388459747458,
+        -8928.964942752697
+      ],
+      [
+        -5022.487884652326,
+        -8995.68199089281
+      ],
+      [
+        -4951.341531262259,
+        -8897.830320287301
+      ],
+      [
+        -4844.622001176764,
+        -8926.741041148012
+      ],
+      [
+        -4781.257280188082,
+        -9149.131201615079
+      ],
+      [
+        -4647.857867581411,
+        -9229.191659383227
+      ],
+      [
+        -4198.746511804194,
+        -8992.346138485806
+      ],
+      [
+        -3918.607745329867,
+        -9116.884628347363
+      ],
+      [
+        -3607.3424492468434,
+        -8797.754748077134
+      ],
+      [
+        -3470.608051324728,
+        -8783.299387646754
+      ],
+      [
+        -3289.4071825337223,
+        -8804.426452891139
+      ],
+      [
+        -3254.945667610372,
+        -9119.108529952024
+      ],
+      [
+        -2736.911281986454,
+        -8992.346138485806
+      ],
+      [
+        -2467.8891332289554,
+        -9170.258266859464
+      ],
+      [
+        -2186.638704982551,
+        -8924.51713954335
+      ],
+      [
+        -2091.0357926138836,
+        -9220.29605296456
+      ],
+      [
+        -1943.184776974941,
+        -9100.205366312324
+      ],
+      [
+        -1767.5422170419542,
+        -9091.309759893657
+      ],
+      [
+        -1740.862334520778,
+        -8807.762305298142
+      ],
+      [
+        -1437.3786708399284,
+        -8928.964942752697
+      ],
+      [
+        -1470.7285239919913,
+        -8783.299387646754
+      ],
+      [
+        -1123.8900512135392,
+        -8425.251229294776
+      ],
+      [
+        -550.2725770039029,
+        -8320.727853875262
+      ],
+      [
+        -498.0244737328381,
+        -8533.110457121318
+      ],
+      [
+        -309.0419725396583,
+        -8616.50676729647
+      ],
+      [
+        -276.8037811596731,
+        -8807.762305298142
+      ],
+      [
+        12.22827948890541,
+        -8821.105714926154
+      ],
+      [
+        403.53322313624824,
+        -9052.391481811912
+      ],
+      [
+        835.9696523370382,
+        -9005.68954811382
+      ],
+      [
+        1275.0760521687148,
+        -9172.482168464125
+      ],
+      [
+        1364.008993906496,
+        -8950.092007997058
+      ],
+      [
+        1625.2495102618204,
+        -9112.436825138018
+      ],
+      [
+        1818.6786585417315,
+        -8947.868106392398
+      ],
+      [
+        2102.152410332291,
+        -8932.300795159701
+      ],
+      [
+        2215.541911047883,
+        -9044.607826195563
+      ],
+      [
+        2158.8471606900866,
+        -9281.453347092984
+      ],
+      [
+        2221.1002199066916,
+        -9474.93278669934
+      ],
+      [
+        2510.13228055527,
+        -9637.277603840299
+      ],
+      [
+        2753.5862085628805,
+        -10058.706957925386
+      ],
+      [
+        3692.9404056699705,
+        -10358.933674555916
+      ],
+      [
+        4080.91036400187,
+        -10613.57040829072
+      ],
+      [
+        4307.689365433844,
+        -10909.349321711905
+      ],
+      [
+        4525.575072692355,
+        -10869.319092827842
+      ],
+      [
+        4701.217632624552,
+        -10938.26004257264
+      ],
+      [
+        4886.865148502289,
+        -10799.266192280727
+      ],
+      [
+        5018.0412375663855,
+        -10931.588337758609
+      ],
+      [
+        5030.269517055291,
+        -11250.718218028866
+      ],
+      [
+        5151.440650173056,
+        -11292.972348517613
+      ],
+      [
+        5542.7455938204,
+        -11178.441415877065
+      ],
+      [
+        5600.552005950273,
+        -11087.261450085563
+      ],
+      [
+        5746.17969804585,
+        -11226.255300377476
+      ],
+      [
+        5965.17706707565,
+        -11266.285529261562
+      ],
+      [
+        6117.474729802113,
+        -11101.716810515918
+      ],
+      [
+        6641.06742428484,
+        -11280.740889691917
+      ],
+      [
+        6706.655468816098,
+        -11215.135792354124
+      ],
+      [
+        6955.6677056825165,
+        -11415.286936774486
+      ],
+      [
+        7269.156325308906,
+        -11467.548624484243
+      ],
+      [
+        7766.069137269667,
+        -11732.192915440057
+      ],
+      [
+        7808.3122845959815,
+        -11884.530175360007
+      ],
+      [
+        7942.823358973942,
+        -11931.232109058075
+      ],
+      [
+        7878.346976213971,
+        -12384.9080364109
+      ],
+      [
+        8358.584861599094,
+        -12516.118231086464
+      ],
+      [
+        11892.557633912505,
+        -14086.19276398394
+      ],
+      [
+        12460.61679926412,
+        -14090.640567193283
+      ],
+      [
+        12724.080639162814,
+        -13977.221585355079
+      ],
+      [
+        13393.301025741115,
+        -14180.708582182442
+      ],
+      [
+        14008.049985504991,
+        -14634.384509535266
+      ],
+      [
+        14513.856091640002,
+        -14564.331608988152
+      ],
+      [
+        14678.38203385537,
+        -14768.930556617835
+      ],
+      [
+        14779.543255082057,
+        -15202.591369528614
+      ],
+      [
+        15035.225462578572,
+        -15396.070809134968
+      ],
+      [
+        15260.89280223926,
+        -15354.928629448565
+      ],
+      [
+        15247.552860978274,
+        -15070.269224050708
+      ],
+      [
+        14995.205638796415,
+        -14830.087850746284
+      ],
+      [
+        14610.570665779958,
+        -14028.37132226252
+      ],
+      [
+        13647.871571466343,
+        -13101.004353114851
+      ],
+      [
+        13535.59373252204,
+        -12823.016652531025
+      ],
+      [
+        13382.184408024288,
+        -11669.923670509288
+      ],
+      [
+        13090.929023832345,
+        -11156.20239983036
+      ],
+      [
+        13046.462552963454,
+        -10900.453715293239
+      ],
+      [
+        12536.209799741711,
+        -10596.89114625568
+      ],
+      [
+        12321.659077798642,
+        -10330.022953695205
+      ],
+      [
+        11834.751221782632,
+        -10318.903445671853
+      ],
+      [
+        11460.121204711715,
+        -9852.99605949336
+      ],
+      [
+        10837.590612545668,
+        -9880.794829551727
+      ],
+      [
+        10575.238434419056,
+        -8878.9271566476
+      ],
+      [
+        9862.663238743151,
+        -7447.846474042038
+      ],
+      [
+        9187.884543306038,
+        -7407.816245157952
+      ],
+      [
+        7799.418990421729,
+        -5851.085121888489
+      ],
+      [
+        7535.955150523038,
+        -6092.378445995257
+      ],
+      [
+        6405.395128678614,
+        -4840.321842565695
+      ],
+      [
+        2609.070178238591,
+        -2385.134471009277
+      ],
+      [
+        2272.2366614056787,
+        -2351.7759469392213
+      ],
+      [
+        1906.4999385082244,
+        -2492.993698835795
+      ],
+      [
+        1512.9716713175162,
+        -2482.9861416147855
+      ],
+      [
+        470.23292943958404,
+        -2683.137286035147
+      ],
+      [
+        -174.5308981609089,
+        -2962.2369374213163
+      ],
+      [
+        -807.0664462717064,
+        -2888.8481844671733
+      ],
+      [
+        -2865.864047506395,
+        -3097.8949353062267
+      ],
+      [
+        -4024.2156136440744,
+        -4074.1877397566464
+      ],
+      [
+        -4240.989659129718,
+        -4067.5160349426396
+      ],
+      [
+        -4741.237456405922,
+        -3597.1608455548007
+      ],
+      [
+        -4984.691384414323,
+        -3035.6256903754597
+      ],
+      [
+        -6509.891335220744,
+        -4067.5160349426396
+      ],
+      [
+        -6731.112027793909,
+        -4667.969468203701
+      ],
+      [
+        -6696.650512870558,
+        -4761.373335599888
+      ],
+      [
+        -6924.541176073819,
+        -4995.994954892624
+      ],
+      [
+        -7052.382279822472,
+        -5399.633096140351
+      ],
+      [
+        -6937.881117334802,
+        -5717.651025608264
+      ],
+      [
+        -6944.551087964899,
+        -6028.997250262147
+      ],
+      [
+        -6386.496878558822,
+        -6824.042073931906
+      ],
+      [
+        -6427.6283641130585,
+        -7067.559299643358
+      ],
+      [
+        -6234.199215833149,
+        -7407.816245157952
+      ],
+      [
+        -5979.628670107921,
+        -9124.668283963712
+      ],
+      [
+        -5771.747918794948,
+        -9144.683398405758
+      ]
+    ],
+    "sourceUrl": "https://github.com/gflexx/Angani-Labs-Geo-Data/blob/81414c26b31af76fad4c96c917c9355c3beb0af5/protected_areas.geojson",
+    "sha256": "0ad4768393453b257f7b7a20ed9730820d58d3812c4280698c70e684726f396a",
+    "attribution": "© OpenStreetMap contributors",
+    "dataLicense": "ODbL-1.0",
+    "snapshotDate": null,
+    "status": "Complete retained simplified historical boundary, not a legal survey or fence. Flat savanna, trees, colours and heights are artistic; no invented park roads, gates or wildlife census."
+  }
+}

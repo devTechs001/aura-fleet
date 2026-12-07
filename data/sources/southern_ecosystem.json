@@ -1,0 +1,84 @@
+{
+  "schemaVersion": 1,
+  "id": "southern-building-ecosystem-23",
+  "mapPlacement": false,
+  "navigationReady": false,
+  "collision": false,
+  "invented": true,
+  "realWorldVerified": false,
+  "roadSourceSha256": "9fe8fb27ea85e289d713f0a9bab0e089a7da4be4e5b3f70fbf7c6e23754fa037",
+  "buildingSource": {
+    "filename": "960a9cbb0900242ffc2f69d803563e0312c721bb.json",
+    "apiUrl": "https://api.github.com/repos/Denzy7/HKNA_VFR_Landmarks/contents/source/osm/cache/960a9cbb0900242ffc2f69d803563e0312c721bb.json?ref=a4118f4ebb3ff061e011ab027be257d0e521316c",
+    "url": "https://github.com/Denzy7/HKNA_VFR_Landmarks/blob/a4118f4ebb3ff061e011ab027be257d0e521316c/source/osm/cache/960a9cbb0900242ffc2f69d803563e0312c721bb.json",
+    "sha256": "1bc2e818d0c4fcfcb1353c3b33317fedecab9f60aa1b2e0bf2cc7148b71735c9"
+  },
+  "parkSourceSha256": "0ad4768393453b257f7b7a20ed9730820d58d3812c4280698c70e684726f396a",
+  "sourceBuildingIds": [
+    1316210471,
+    1316213969
+  ],
+  "maxCandidates": 148,
+  "offsetsM": [
+    110,
+    185
+  ],
+  "plotWidthM": 68,
+  "plotDepthM": 64,
+  "clearanceM": 3,
+  "parkClearanceM": 10,
+  "regions": [
+    {
+      "id": "southern-bypass",
+      "name": "Southern Bypass",
+      "roadName": "Southern Bypass",
+      "contextRoadIds": [
+        "way/336024448",
+        "way/295905516",
+        "way/679968812"
+      ],
+      "stationsPerRoad": 12,
+      "types": [
+        "warehouse",
+        "workshop-sheds",
+        "office-midrise",
+        "construction-frame"
+      ]
+    },
+    {
+      "id": "langata",
+      "name": "Lang’ata area / partial source coverage",
+      "roadName": "Langata Road",
+      "contextRoadIds": [
+        "way/655547452",
+        "way/658273333"
+      ],
+      "stationsPerRoad": 1,
+      "types": [
+        "courtyard-homes",
+        "duplex-row",
+        "walkup-apartments",
+        "mixed-use"
+      ]
+    },
+    {
+      "id": "magadi",
+      "name": "Magadi Road corridor",
+      "roadName": "Magadi Road",
+      "contextRoadIds": [
+        "way/901196124",
+        "way/1117239321",
+        "way/1119014746"
+      ],
+      "stationsPerRoad": 12,
+      "types": [
+        "courtyard-homes",
+        "duplex-row",
+        "walkup-apartments",
+        "mixed-use",
+        "workshop-sheds"
+      ]
+    }
+  ],
+  "policy": "ARTISTIC / FICTIONAL: original southern building ensembles and internal grounds beside selected retained context pieces, not real parcels, occupants, businesses, public access or approved development. Complete acquired apartment footprints are separate source-plan studies with estimated appearance. Langata main-road alignment remains missing; tiny cached fragments are never extended. No park development, road connectors, new driving links or as-built completion claim."
+}

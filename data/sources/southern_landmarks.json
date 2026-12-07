@@ -1,0 +1,652 @@
+{
+  "schemaVersion": 1,
+  "id": "southern-landmark-guide-24",
+  "mapPlacement": false,
+  "navigationReady": false,
+  "collision": false,
+  "physicalConstruction": false,
+  "nearbyLimitM": 15000,
+  "overlayDefault": false,
+  "sources": {
+    "airports": {
+      "filename": "airports.geojson",
+      "sha256": "bdca3fd6922103cd9ff205b2ec7d77800324a1c68e9b771b22c1510f4962f7bc",
+      "url": "https://github.com/gflexx/Angani-Labs-Geo-Data/blob/81414c26b31af76fad4c96c917c9355c3beb0af5/airports.geojson",
+      "dataLicense": "ODbL-1.0",
+      "attribution": "© OpenStreetMap contributors",
+      "snapshotDate": null
+    },
+    "towns": {
+      "filename": "settlements.geojson",
+      "sha256": "d3e2255c4d883acb612855665a32453b8cc093d915d026b3fd20a9c743a50804",
+      "url": "https://github.com/gflexx/Angani-Labs-Geo-Data/blob/81414c26b31af76fad4c96c917c9355c3beb0af5/settlements.geojson",
+      "dataLicense": "ODbL-1.0",
+      "attribution": "© OpenStreetMap contributors",
+      "snapshotDate": null
+    },
+    "park": {
+      "filename": "protected_areas.geojson",
+      "sha256": "0ad4768393453b257f7b7a20ed9730820d58d3812c4280698c70e684726f396a",
+      "url": "https://github.com/gflexx/Angani-Labs-Geo-Data/blob/81414c26b31af76fad4c96c917c9355c3beb0af5/protected_areas.geojson",
+      "dataLicense": "ODbL-1.0",
+      "attribution": "© OpenStreetMap contributors",
+      "snapshotDate": null
+    },
+    "runways": {
+      "filename": "runways.csv",
+      "sha256": "a0d5a133724eac1b111995bb6c0e9aa7d67f93db4c11f85db1fea14d208390e0",
+      "url": "https://github.com/davidmegginson/ourairports-data/blob/21987acd95a115b5eed0238bf2a7efc07dbfd767/runways.csv",
+      "license": "Public Domain"
+    }
+  },
+  "landmarks": [
+    {
+      "id": "wilson",
+      "sourceKey": "airports",
+      "feature": {
+        "type": "Feature",
+        "geometry": {
+          "type": "Point",
+          "coordinates": [
+            36.81125,
+            -1.32412
+          ]
+        },
+        "properties": {
+          "osm_id": "way/305663625",
+          "name": "Wilson Airport",
+          "name:en": "Wilson Airport",
+          "operator": "Kenya Airports Authority",
+          "aeroway": "aerodrome"
+        }
+      }
+    },
+    {
+      "id": "rongai",
+      "sourceKey": "towns",
+      "feature": {
+        "type": "Feature",
+        "geometry": {
+          "type": "Point",
+          "coordinates": [
+            36.75201,
+            -1.39597
+          ]
+        },
+        "properties": {
+          "osm_id": "node/44931662",
+          "name": "Ongata Rongai",
+          "place": "town"
+        }
+      }
+    },
+    {
+      "id": "kiserian",
+      "sourceKey": "towns",
+      "feature": {
+        "type": "Feature",
+        "geometry": {
+          "type": "Point",
+          "coordinates": [
+            36.68692,
+            -1.43049
+          ]
+        },
+        "properties": {
+          "osm_id": "node/44989849",
+          "name": "Kiserian",
+          "place": "town"
+        }
+      }
+    },
+    {
+      "id": "ngong",
+      "sourceKey": "towns",
+      "feature": {
+        "type": "Feature",
+        "geometry": {
+          "type": "Point",
+          "coordinates": [
+            36.65,
+            -1.3666
+          ]
+        },
+        "properties": {
+          "osm_id": "node/44924787",
+          "name": "Ngong",
+          "place": "town",
+          "population": "107188"
+        }
+      }
+    },
+    {
+      "id": "national-park",
+      "sourceKey": "park",
+      "feature": {
+        "type": "Feature",
+        "geometry": {
+          "type": "Polygon",
+          "coordinates": [
+            [
+              [
+                36.77809,
+                -1.3867
+              ],
+              [
+                36.78032,
+                -1.3873
+              ],
+              [
+                36.78096,
+                -1.38642
+              ],
+              [
+                36.78192,
+                -1.38668
+              ],
+              [
+                36.78249,
+                -1.38868
+              ],
+              [
+                36.78369,
+                -1.3894
+              ],
+              [
+                36.78773,
+                -1.38727
+              ],
+              [
+                36.79025,
+                -1.38839
+              ],
+              [
+                36.79305,
+                -1.38552
+              ],
+              [
+                36.79428,
+                -1.38539
+              ],
+              [
+                36.79591,
+                -1.38558
+              ],
+              [
+                36.79622,
+                -1.38841
+              ],
+              [
+                36.80088,
+                -1.38727
+              ],
+              [
+                36.8033,
+                -1.38887
+              ],
+              [
+                36.80583,
+                -1.38666
+              ],
+              [
+                36.80669,
+                -1.38932
+              ],
+              [
+                36.80802,
+                -1.38824
+              ],
+              [
+                36.8096,
+                -1.38816
+              ],
+              [
+                36.80984,
+                -1.38561
+              ],
+              [
+                36.81257,
+                -1.3867
+              ],
+              [
+                36.81227,
+                -1.38539
+              ],
+              [
+                36.81539,
+                -1.38217
+              ],
+              [
+                36.82055,
+                -1.38123
+              ],
+              [
+                36.82102,
+                -1.38314
+              ],
+              [
+                36.82272,
+                -1.38389
+              ],
+              [
+                36.82301,
+                -1.38561
+              ],
+              [
+                36.82561,
+                -1.38573
+              ],
+              [
+                36.82913,
+                -1.38781
+              ],
+              [
+                36.83302,
+                -1.38739
+              ],
+              [
+                36.83697,
+                -1.38889
+              ],
+              [
+                36.83777,
+                -1.38689
+              ],
+              [
+                36.84012,
+                -1.38835
+              ],
+              [
+                36.84186,
+                -1.38687
+              ],
+              [
+                36.84441,
+                -1.38673
+              ],
+              [
+                36.84543,
+                -1.38774
+              ],
+              [
+                36.84492,
+                -1.38987
+              ],
+              [
+                36.84548,
+                -1.39161
+              ],
+              [
+                36.84808,
+                -1.39307
+              ],
+              [
+                36.85027,
+                -1.39686
+              ],
+              [
+                36.85872,
+                -1.39956
+              ],
+              [
+                36.86221,
+                -1.40185
+              ],
+              [
+                36.86425,
+                -1.40451
+              ],
+              [
+                36.86621,
+                -1.40415
+              ],
+              [
+                36.86779,
+                -1.40477
+              ],
+              [
+                36.86946,
+                -1.40352
+              ],
+              [
+                36.87064,
+                -1.40471
+              ],
+              [
+                36.87075,
+                -1.40758
+              ],
+              [
+                36.87184,
+                -1.40796
+              ],
+              [
+                36.87536,
+                -1.40693
+              ],
+              [
+                36.87588,
+                -1.40611
+              ],
+              [
+                36.87719,
+                -1.40736
+              ],
+              [
+                36.87916,
+                -1.40772
+              ],
+              [
+                36.88053,
+                -1.40624
+              ],
+              [
+                36.88524,
+                -1.40785
+              ],
+              [
+                36.88583,
+                -1.40726
+              ],
+              [
+                36.88807,
+                -1.40906
+              ],
+              [
+                36.89089,
+                -1.40953
+              ],
+              [
+                36.89536,
+                -1.41191
+              ],
+              [
+                36.89574,
+                -1.41328
+              ],
+              [
+                36.89695,
+                -1.4137
+              ],
+              [
+                36.89637,
+                -1.41778
+              ],
+              [
+                36.90069,
+                -1.41896
+              ],
+              [
+                36.93248,
+                -1.43308
+              ],
+              [
+                36.93759,
+                -1.43312
+              ],
+              [
+                36.93996,
+                -1.4321
+              ],
+              [
+                36.94598,
+                -1.43393
+              ],
+              [
+                36.95151,
+                -1.43801
+              ],
+              [
+                36.95606,
+                -1.43738
+              ],
+              [
+                36.95754,
+                -1.43922
+              ],
+              [
+                36.95845,
+                -1.44312
+              ],
+              [
+                36.96075,
+                -1.44486
+              ],
+              [
+                36.96278,
+                -1.44449
+              ],
+              [
+                36.96266,
+                -1.44193
+              ],
+              [
+                36.96039,
+                -1.43977
+              ],
+              [
+                36.95693,
+                -1.43256
+              ],
+              [
+                36.94827,
+                -1.42422
+              ],
+              [
+                36.94726,
+                -1.42172
+              ],
+              [
+                36.94588,
+                -1.41135
+              ],
+              [
+                36.94326,
+                -1.40673
+              ],
+              [
+                36.94286,
+                -1.40443
+              ],
+              [
+                36.93827,
+                -1.4017
+              ],
+              [
+                36.93634,
+                -1.3993
+              ],
+              [
+                36.93196,
+                -1.3992
+              ],
+              [
+                36.92859,
+                -1.39501
+              ],
+              [
+                36.92299,
+                -1.39526
+              ],
+              [
+                36.92063,
+                -1.38625
+              ],
+              [
+                36.91422,
+                -1.37338
+              ],
+              [
+                36.90815,
+                -1.37302
+              ],
+              [
+                36.89566,
+                -1.35902
+              ],
+              [
+                36.89329,
+                -1.36119
+              ],
+              [
+                36.88312,
+                -1.34993
+              ],
+              [
+                36.84897,
+                -1.32785
+              ],
+              [
+                36.84594,
+                -1.32755
+              ],
+              [
+                36.84265,
+                -1.32882
+              ],
+              [
+                36.83911,
+                -1.32873
+              ],
+              [
+                36.82973,
+                -1.33053
+              ],
+              [
+                36.82393,
+                -1.33304
+              ],
+              [
+                36.81824,
+                -1.33238
+              ],
+              [
+                36.79972,
+                -1.33426
+              ],
+              [
+                36.7893,
+                -1.34304
+              ],
+              [
+                36.78735,
+                -1.34298
+              ],
+              [
+                36.78285,
+                -1.33875
+              ],
+              [
+                36.78066,
+                -1.3337
+              ],
+              [
+                36.76694,
+                -1.34298
+              ],
+              [
+                36.76495,
+                -1.34838
+              ],
+              [
+                36.76526,
+                -1.34922
+              ],
+              [
+                36.76321,
+                -1.35133
+              ],
+              [
+                36.76206,
+                -1.35496
+              ],
+              [
+                36.76309,
+                -1.35782
+              ],
+              [
+                36.76303,
+                -1.36062
+              ],
+              [
+                36.76805,
+                -1.36777
+              ],
+              [
+                36.76768,
+                -1.36996
+              ],
+              [
+                36.76942,
+                -1.37302
+              ],
+              [
+                36.77171,
+                -1.38846
+              ],
+              [
+                36.77358,
+                -1.38864
+              ],
+              [
+                36.77809,
+                -1.3867
+              ]
+            ]
+          ]
+        },
+        "properties": {
+          "osm_id": "relation/21601065",
+          "name": "Nairobi National Park"
+        }
+      }
+    }
+  ],
+  "wilsonRunwayRows": [
+    {
+      "id": "237271",
+      "airport_ref": "3215",
+      "airport_ident": "HKNW",
+      "length_ft": "4798",
+      "width_ft": "72",
+      "surface": "ASP",
+      "lighted": "1",
+      "closed": "0",
+      "le_ident": "07",
+      "le_latitude_deg": "-1.3248499631881714",
+      "le_longitude_deg": "36.80630111694336",
+      "le_elevation_ft": "5546",
+      "le_heading_degT": "70",
+      "le_displaced_threshold_ft": "",
+      "he_ident": "25",
+      "he_latitude_deg": "-1.3202999830245972",
+      "he_longitude_deg": "36.81869888305664",
+      "he_elevation_ft": "5479",
+      "he_heading_degT": "250",
+      "he_displaced_threshold_ft": ""
+    },
+    {
+      "id": "237272",
+      "airport_ref": "3215",
+      "airport_ident": "HKNW",
+      "length_ft": "5052",
+      "width_ft": "76",
+      "surface": "ASP",
+      "lighted": "0",
+      "closed": "0",
+      "le_ident": "14",
+      "le_latitude_deg": "-1.3188799619674683",
+      "le_longitude_deg": "36.8119010925293",
+      "le_elevation_ft": "5517",
+      "le_heading_degT": "134",
+      "le_displaced_threshold_ft": "246",
+      "he_ident": "32",
+      "he_latitude_deg": "-1.3285499811172485",
+      "he_longitude_deg": "36.8218994140625",
+      "he_elevation_ft": "5469",
+      "he_heading_degT": "314",
+      "he_displaced_threshold_ft": ""
+    }
+  ],
+  "policy": "SOURCE CONTEXT / NOT NAVIGATION: historical published points, park boundary and Wilson runway endpoint/width diagrams are orientation references, not facility footprints, entrances, taxiways, current operational data, routes or physical map assets. Nearest distances are planar straight-line reference distances, never driving distances. No existing scenery is moved."
+}

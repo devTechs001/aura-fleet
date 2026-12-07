@@ -1,0 +1,48 @@
+/* Retained southern source plans plus separately labelled original scenery. */
+(function(root){
+ 'use strict';
+ const V=typeof module!=='undefined'&&module.exports?require('./thika_ecosystem'):root.AuraThikaEcosystem;
+ const M=typeof module!=='undefined'&&module.exports?require('./thika_mwiki'):root.AuraThikaMwiki;
+ const C=typeof module!=='undefined'&&module.exports?require('./thika_concepts'):root.AuraThikaConcepts;
+ const J=typeof module!=='undefined'&&module.exports?require('./thika_junctions'):root.AuraThikaJunctions;
+ const P=typeof module!=='undefined'&&module.exports?require('./source_building_mesh'):root.AuraSourceBuildingMesh;
+ const ROAD_SHA='9fe8fb27ea85e289d713f0a9bab0e089a7da4be4e5b3f70fbf7c6e23754fa037',BUILDING_SHA='1bc2e818d0c4fcfcb1353c3b33317fedecab9f60aa1b2e0bf2cc7148b71735c9',PARK_SHA='0ad4768393453b257f7b7a20ed9730820d58d3812c4280698c70e684726f396a';
+ const regions=[['southern-bypass','Southern Bypass',[336024448,295905516,679968812],12,['warehouse','workshop-sheds','office-midrise','construction-frame']],['langata','Langata Road',[655547452,658273333],1,['courtyard-homes','duplex-row','walkup-apartments','mixed-use']],['magadi','Magadi Road',[901196124,1117239321,1119014746],12,['courtyard-homes','duplex-row','walkup-apartments','mixed-use','workshop-sheds']]];
+ function polygon(p){return Array.isArray(p)&&p.length>=3&&p.length<=511&&p.every(a=>Array.isArray(a)&&a.length===2&&a.every(Number.isFinite))&&p.every((a,i)=>Math.hypot(a[0]-p[(i+1)%p.length][0],a[1]-p[(i+1)%p.length][1])>.001);}
+ function validate(p,context,roads,sourceSha){
+  if(p?.schemaVersion!==1||p.id!=='southern-building-ecosystem-23'||p.mapPlacement!==false||p.navigationReady!==false||p.collision!==false||p.invented!==true||p.realWorldVerified!==false||p.roadSourceSha256!==ROAD_SHA||sourceSha!==ROAD_SHA||p.buildingSource?.sha256!==BUILDING_SHA||p.parkSourceSha256!==PARK_SHA||p.maxCandidates!==148||p.plotWidthM!==68||p.plotDepthM!==64||p.clearanceM!==3||p.parkClearanceM!==10||JSON.stringify(p.offsetsM)!=='[110,185]'||JSON.stringify(p.sourceBuildingIds)!=='[1316210471,1316213969]'||p.regions?.length!==3||typeof p.policy!=='string'||!p.policy.startsWith('ARTISTIC / FICTIONAL:'))throw Error('Invalid bounded southern appearance plan');
+  if(context?.schemaVersion!==1||context.id!==p.id||context.mapPlacement!==false||context.navigationReady!==false||context.collision!==false||context.frame?.referenceLat!==-1.3064||context.frame?.referenceLon!==36.8255||context.roadSource?.sha256!==ROAD_SHA||context.buildingSource?.sha256!==BUILDING_SHA||context.park?.sha256!==PARK_SHA||context.park.sourceId!=='relation/21601065'||!polygon(context.park.footprint)||context.roads?.length!==8||context.buildings?.length!==2)throw Error('Incomplete southern source context or whole-park exclusion');
+  for(const [index,rule]of regions.entries()){
+   const r=p.regions[index];if(r.id!==rule[0]||r.roadName!==rule[1]||r.stationsPerRoad!==rule[3]||JSON.stringify(r.contextRoadIds)!==JSON.stringify(rule[2].map(n=>'way/'+n))||JSON.stringify(r.types)!==JSON.stringify(rule[4]))throw Error('Changed bounded southern region');
+   for(const id of r.contextRoadIds){const rs=roads.filter(a=>a.sourceId===id),cs=context.roads.filter(a=>a.sourceId===id);if(rs.length!==1||cs.length!==1||rs[0].name!==rule[1]||rs[0].points?.length<2||rs[0].points.length>512||JSON.stringify(rs[0].points)!==JSON.stringify(cs[0].points))throw Error('Missing/ambiguous/changed southern road context');for(const [i,a]of rs[0].points.entries()){if(!Array.isArray(a)||a.length!==2||!a.every(Number.isFinite)||(i&&Math.hypot(a[0]-rs[0].points[i-1][0],a[1]-rs[0].points[i-1][1])<.01))throw Error('Invalid southern road coordinate');}}
+  }
+  for(const [index,b]of context.buildings.entries()){
+   if(b.sourceId!=='way/'+p.sourceBuildingIds[index]||!polygon(b.footprint)||b.sourceNodes?.length!==b.footprint.length+1||b.sourceNodes[0]!==b.sourceNodes.at(-1)||new Set(b.sourceNodes.slice(0,-1)).size!==b.footprint.length||!b.sourceNodes.every(Number.isSafeInteger)||b.sourceGeometry?.length!==b.sourceNodes.length||JSON.stringify(b.sourceGeometry[0])!==JSON.stringify(b.sourceGeometry.at(-1))||b.displayShiftM!==0||b.sourceHeightM!==null||b.floors!==[11,13][index]||b.heightM!==b.floors*3.2||b.tags?.['building:levels']!==String(b.floors))throw Error('Invalid complete southern source building');
+   for(const [i,c]of b.sourceGeometry.slice(0,-1).entries()){if(!Number.isFinite(c.lat)||!Number.isFinite(c.lon)||c.lat< -1.33||c.lat> -1.31||c.lon<36.79||c.lon>36.82)throw Error('Invalid southern source-building coordinate');const q=J.project([c.lat,c.lon],context.frame);if(Math.hypot(q[0]-b.footprint[i][0],q[1]-b.footprint[i][1])>1e-7)throw Error('Shifted southern source footprint');}
+  }
+  return true;
+ }
+ function layout(p,context,env){
+  const {roads,sourceSha,keepOut=[],ribbon,roadProfile,pilot}=env;validate(p,context,roads,sourceSha);const roadEnvelopes=[];
+  for(const r of roads)if(r.points?.length>1){const profile=roadProfile(r),enhanced=pilot?.audit.find(a=>a.sourceId===r.sourceId),w=Math.max(12,profile.widthM+2*profile.shoulderM,enhanced?enhanced.estimatedWidthM+2*pilot.displayEstimates.shoulderM:0),e=ribbon(r.points,w);for(let i=1;i<r.points.length;i++)roadEnvelopes.push({id:r.sourceId,polygon:[e[i*2-2],e[i*2-1],e[i*2+1],e[i*2]]});}
+  const parkGuard=M.blockers([{id:context.park.sourceId,polygon:context.park.footprint}]),sourceAudit=[];
+  for(const b of context.buildings){const existing=keepOut.some(o=>o.id===b.sourceId),conflict=parkGuard.conflict(b.footprint,p.parkClearanceM)||M.blockers(keepOut.filter(o=>o.id!==b.sourceId).concat(roadEnvelopes)).conflict(b.footprint,.5);sourceAudit.push({...b,status:existing?'existing-source-plan-not-duplicated':conflict?'withheld-known-envelope-conflict':'constructed-source-plan',conflictId:conflict?.id||null});}
+  const guard=M.blockers(keepOut.concat(roadEnvelopes,context.buildings.map(b=>({id:b.sourceId,polygon:b.footprint})))),audit=[];
+  for(const [regionIndex,region]of p.regions.entries())for(const id of region.contextRoadIds){
+   const road=roads.find(r=>r.sourceId===id),length=road.points.slice(1).reduce((sum,b,i)=>sum+Math.hypot(b[0]-road.points[i][0],b[1]-road.points[i][1]),0);
+   for(let station=0;station<region.stationsPerRoad;station++)for(const side of [-1,1]){
+    const stationM=(station+.5)*length/region.stationsPerRoad,a=C.at(road.points,stationM),angle=Math.atan2(a.u[1],a.u[0]),type=region.types[(station+regionIndex+(side===1?2:0))%region.types.length],attempts=[];let chosen=null;
+    for(const offset of p.offsetsM){const centre=[a.point[0]-a.u[1]*side*offset,a.point[1]+a.u[0]*side*offset],q=M.rectangle(centre,68,64,angle),conflict=parkGuard.conflict(q,10)||guard.conflict(q,3);attempts.push({offsetM:offset,conflictId:conflict?.id||null});if(!conflict){chosen={centre,polygon:q,offsetM:offset};break;}}
+    const record={id:'fictional-southern-ensemble-'+(audit.length+1),region:region.id,type,status:chosen?'constructed-fictional-ensemble':'withheld-known-envelope-conflict',sourceContextId:id,stationM,sourceSegment:a.segment,side,angle,attempts,centre:chosen?.centre||null,polygon:chosen?.polygon||null,selectedOffsetM:chosen?.offsetM||null,sourceFootprint:null,sourceRoadShiftM:0};audit.push(record);if(chosen)guard.add({id:record.id,polygon:record.polygon});
+   }
+  }
+  return {audit,sourceAudit,policy:p.policy,invented:true,realWorldVerified:false,mapPlacement:false,collision:false,navigationReady:false,constructed:audit.filter(a=>a.polygon).length,withheld:audit.filter(a=>!a.polygon).length,types:Object.fromEntries(V.types.map(t=>[t,audit.filter(a=>a.type===t&&a.polygon).length])),regions:Object.fromEntries(p.regions.map(r=>[r.id,{constructed:audit.filter(a=>a.region===r.id&&a.polygon).length,withheld:audit.filter(a=>a.region===r.id&&!a.polygon).length}]))};
+ }
+ function create(T,p,context,env){
+  const result=layout(p,context,env),rendered=V.render(T,p,result,{...env,style:{layerPrefix:'southern',targetPrefix:'southern-type',researchUrl:'/southern-ecosystem-research',title:'Southern area scenery',kind:'fictional-southern-ecosystem',label:'SOUTHERN AREAS · FICTIONAL BUILDING VARIETY'}}),{layers,facade,roof}=env;
+  for(const b of result.sourceAudit){const c=b.footprint.reduce((c,p)=>[c[0]+p[0]/b.footprint.length,c[1]+p[1]/b.footprint.length],[0,0]);if(b.status==='constructed-source-plan'){const mesh=P.createPrism(T,b,c,roof,facade('#b5ab97','southern-source',3.2));mesh.userData={sourceId:b.sourceId,kind:'southern-retained-source-plan',displayShiftM:0};layers.southernSource.add(mesh);}rendered.targets['southern-source:'+b.sourceId]={point:[c[0],-c[1]],distance:110,elevation:.6,name:(b.tags.name||b.sourceId)+' · cached source plan',status:'COMPLETE RETAINED SOURCE FOOTPRINT / ZERO SHIFT. '+b.status+'. Source-tagged name/levels are historical; appearance and 3.2 m per storey estimated, not a new occupancy or facade survey.',url:b.sourceUrl};}
+  for(const region of p.regions){const sample=result.audit.find(a=>a.region===region.id&&a.polygon),road=context.roads.find(r=>r.sourceId===region.contextRoadIds[0]),point=sample?.centre||road.points[0];rendered.targets['southern-area-'+region.id]={point:[point[0],-point[1]],distance:460,elevation:.8,name:region.name+' · partial source / fictional scenery',status:p.policy+(region.id==='langata'?' ONLY TWO TINY ROAD FRAGMENTS: 6.48 m and 3.52 m. The main Langata Road alignment is absent, not inferred.':''),url:'/southern-ecosystem-research'};}
+  return rendered;
+ }
+ const api={validate,layout,create};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.AuraSouthernEcosystem=api;
+})(typeof globalThis!=='undefined'?globalThis:this);

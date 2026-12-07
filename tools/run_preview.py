@@ -112,6 +112,7 @@ def prepare_cities(root=ROOT, *, offline=False, env=None, run=subprocess.run,
     if missing and offline:raise ValueError('Pinned Thika waterway input missing in offline mode; run preview once online.')
     command([sys.executable,'tools/build_thika_side.py']+(['--fetch'] if missing else []))
     command([sys.executable,'tools/build_ordered_roads.py'])
+    command([sys.executable,'tools/build_southern_ecosystem.py'])
 
 
 def main(argv=None):
