@@ -10,7 +10,7 @@ function harness({fail=0,missing=false}={}){
  let calls=0,loads=[];
  if(missing)delete w.AuraWorldGeometry;
  const globals={window:w,$:get,console:{warn(){}},AbortController,setTimeout,clearTimeout,Date,Error,
-  document:{createElement(){return {remove(){}};},head:{appendChild(s){const path=s.src.split('?')[0];loads.push(path);w[paths[path]]=path==='/world-geometry.js'?{lanePoint(){}}:{facadeMaterial(){},setNight(){},facadeKey(){}};s.onload();}}},
+  document:{getElementById:get,createElement(){return {remove(){}};},head:{appendChild(s){const path=s.src.split('?')[0];loads.push(path);w[paths[path]]=path==='/world-geometry.js'?{lanePoint(){}}:{facadeMaterial(){},setNight(){},facadeKey(){}};s.onload();}}},
   fetch:async()=>{calls++;return {ok:calls>fail,status:503,json:async()=>({lanes:[{}],buildings:[]})};}};
  vm.createContext(globals);vm.runInContext(code,globals);
  return {globals,w,get,get calls(){return calls;},loads,run:s=>vm.runInContext(s,globals)};

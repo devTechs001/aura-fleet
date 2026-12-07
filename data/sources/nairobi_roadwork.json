@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "nairobi-roadwork-35",
+  "city": "nairobi",
+  "sourceManifest": "nairobi_mirror.json",
+  "originLatLon": [-1.286389, 36.817223],
+  "sourceSha256": "7343dd971f147d5380f63da0125e396c6a6dc4ccd75bdc05a34b8c2cbbc6a0b3",
+  "navigationReady": false,
+  "collision": false,
+  "publicAccessVerified": false,
+  "policy": "SOURCE-BOUND NAIROBI ROAD FINISH: complete original ways only, no shrinking, shifting, subdivision retry, junction fill, new topology or legal access. Services, grade/access/area/width/geometry/obstacle failures stay references. Unknown materials stay unknown. Only mapped lamps, no invented drains or flyover decks. Mixed-date historical draft, not surveyed or current construction.",
+  "views": [
+    {"id": "cbd", "name": "CBD source coverage", "point": [0, 100], "distanceM": 2400},
+    {"id": "kenyatta", "name": "Kenyatta Avenue / mapped streets", "point": [-250, 200], "distanceM": 1000},
+    {"id": "east", "name": "Eastern dated source additions", "point": [900, -100], "distanceM": 1800},
+    {"id": "pathways", "name": "Mapped park pathways / no invented links", "point": [-200, -250], "distanceM": 1300},
+    {"id": "lighting", "name": "Mapped lamp positions / sparse evidence", "point": [-150, 650], "distanceM": 1300}
+  ]
+}

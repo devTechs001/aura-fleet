@@ -1104,3 +1104,16 @@ unbuilt-edge and full-parent reference layers make the gaps explicit.
 All123 whole-road exclusions and276 service references remain unchanged; this is
 illustrative partial staging, not surveyed construction or legal-access approval.
 See the [batch34 geometry, provenance and browser audit](docs/research/mombasa_roadwork_34.md).
+
+### Nairobi road/path finish and mapped lighting — batch 35
+
+Open **`/cities?city=nairobi&finish=kenyatta`**:381 complete original road strips
+(**43.585km**),70 mapped pathways (**7.111km**), two unobstructed mapped lamp
+positions, five study views/938 source inspections and independent layers.
+484 ways remain references after policy/topology/obstacle checks. Existing
+credited textures, metric UVs and dry/wet appearance; unknown materials stay
+labelled unknown. No invented drains, flyover decks, tunnel or through-city links.
+
+This is a mixed-date illustrative source finish, not surveyed/current streets
+or a complete Nairobi reconstruction. See [batch35 audit and Changamwe entry
+underpass research / remaining corridor and drainage gates](docs/research/nairobi_roadwork_35.md).

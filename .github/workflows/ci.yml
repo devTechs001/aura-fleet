@@ -93,6 +93,7 @@ jobs:
           node tests/mombasa_loops_tests.js
           node tests/mombasa_links_tests.js
           node tests/mombasa_roadwork_tests.js
+          node tests/nairobi_roadwork_tests.js
 
       - name: Headless scenario smoke tests
         run: |

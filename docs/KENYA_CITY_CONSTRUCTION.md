@@ -236,3 +236,19 @@ source-city/driving and approved Sameer are unchanged.
 `/cities?city=mombasa&roadwork=middle-central` has eight sectors/270 individual
 parent/candidate inspections and independent pavement/withheld/reference layers.
 See [batch34 source partition, guard measurements and validation](research/mombasa_roadwork_34.md).
+
+## Batch35 — Nairobi source road finish, pathways and lamp evidence
+
+`/cities?city=nairobi&finish=kenyatta` adds381 complete road strips/43.585km,
+70 complete mapped pathways/7.111km and two symbolic poles at unchanged mapped
+lamp positions;484 whole ways and one obstructed lamp remain references. Pinned
+base +same dated supplements bind to773 canonical road ways, not an invented
+street grid. Five views/938 inspections, independent layers, existing credited
+PBR textures/metric UVs and a reversible appearance-only moisture control.
+
+All source-city/driving geometry, Mombasa work and approved Sameer are unchanged.
+No invented drainage, legal turns, city seams, tunnels or flyover decks.
+Changamwe underpass and the Miritini–Kipevu covered road are provisional
+Mombasa-entry tunnel research leads; identity, portals/levels/as-built geometry
+remain unverified. See [batch35 provenance,
+geometry/browser checks and remaining delivery sequence](research/nairobi_roadwork_35.md).
