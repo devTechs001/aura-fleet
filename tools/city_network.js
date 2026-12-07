@@ -8,7 +8,7 @@ const audit=globalThis.cityConstruction={ready:false,city:null,simulationChanged
 const sceneURL=new URL(location.href),scenePath=sceneURL.pathname.replace(/\/$/,''),sceneCity=scenePath==='/nairobi'?'nairobi':scenePath==='/mombasa'?'mombasa':document.body?.dataset?.startScene||(['mombasa','nairobi'].includes(sceneURL.searchParams.get('city'))?sceneURL.searchParams.get('city'):'mombasa');
 const sceneRequested=['/mombasa','/nairobi'].includes(scenePath)||sceneURL.searchParams.get('view')==='city'||['mombasa','nairobi'].includes(document.body?.dataset?.startScene),immersive=sceneRequested&&typeof AuraMombasaScene!=='undefined',detailed=typeof AuraCityAppearance!=='undefined';
 if(immersive)document.body.classList.add('cityScene');
-let presentation=null,grid=null,sunLight=null,shadowCenter=null;
+let iconic=null,presentation=null,grid=null,sunLight=null,shadowCenter=null;
 const pointers=new Map();let pinch=null,midpoint=null;
 function message(text){$('message').textContent=text;}
 async function json(url){const r=await fetch(url);if(!r.ok)throw Error(`Cannot load ${url}`);if(Number(r.headers.get('Content-Length'))>32*1024*1024)throw Error('Source response over 32 MiB');const d=await r.json();if(d.error)throw Error(d.error);return d;}
@@ -66,6 +66,7 @@ function anchor(which){if(!selected)return;stop();if(which==='start')start=selec
   $('anchors').textContent=`Start: ${start??'—'} · End: ${end??'—'}`;$('routeStatus').textContent='Anchors changed. Inspect source connectivity again; nothing is automatically linked.';
 }
 async function load(id){
+  iconic?.dispose();iconic=null;audit.iconic=null;audit.iconicWarning=null;
   presentation?.dispose();presentation=null;shadowCenter=null;audit.scene=null;audit.appearance=null;
   // Shared appearance uses sRGB output; absent optional helpers keep the earlier renderer.
   renderer.outputEncoding=id==='nairobi'||immersive||detailed?THREE.sRGBEncoding:THREE.LinearEncoding;renderer.toneMapping=id==='nairobi'||immersive||detailed?THREE.ACESFilmicToneMapping:THREE.NoToneMapping;renderer.toneMappingExposure=1;
@@ -90,9 +91,11 @@ async function load(id){
     if(!/^[a-z0-9-]+\.json$/.test(entry.file))throw Error('Unsafe source filename');
     const data=await json('/city-data/'+entry.file);if(ticket!==epoch)return;
     const prepared=core.prepare(data);if(data.id!==id)throw Error('City identity mismatch');
-    city=data;lanes=prepared;roads=lines([...lanes.values()]);buildings=buildingBatch(city.buildings);
+    city=data;lanes=prepared;roads=lines([...lanes.values()]);
+    if(typeof AuraIconicLandmarks!=='undefined'&&typeof AuraNairobiDetail!=='undefined')try{iconic=AuraIconicLandmarks.createCity(THREE,city);scene.add(iconic.group);audit.iconic=iconic.result;}catch(e){iconic?.dispose();iconic=null;audit.iconicWarning=e.message;}
+    const detailedIds=new Set(iconic?.result.sourceIds||[]);buildings=buildingBatch(city.buildings.filter(b=>!detailedIds.has(b.sourceId)));
     if(immersive)$('roadLayer').checked=false;
-    roads.visible=$('roadLayer').checked;buildings.visible=$('buildingLayer').checked;rig.fit(city.bounds);rig.pitch=.8;
+    roads.visible=$('roadLayer').checked;buildings.visible=$('buildingLayer').checked;if(iconic)iconic.group.visible=buildings.visible;rig.fit(city.bounds);rig.pitch=.8;
     $('roads').textContent=String(entry.roadWayCount??'—');$('buildings').textContent=city.buildings.length.toLocaleString();
     const sizes=city.validation.weakComponentSizes||[];
     $('components').textContent=`${lanes.size.toLocaleString()} directed source segments · ${sizes.length} weak components (segment counts: ${sizes.join(', ')}). ${buildings.userData.inferred.toLocaleString()} building heights inferred (blue-grey); other prisms have source height/level tags (sand). None independently surveyed.`;
@@ -198,7 +201,7 @@ async function load(id){
     else if(sceneRequested&&!immersive)message('Optional city-scene module unavailable. Showing the original engineering view; no substitute city geometry.');
     Object.assign(audit,{ready:true,city:id,sourceSegments:lanes.size,buildingCount:city.buildings.length,frame:city.geo});
 
-  }catch(e){if(ticket===epoch){remove(roads);remove(buildings);roads=buildings=null;city=null;lanes=new Map();search();message(e.message+' · See the acquisition guide. No fallback geography is used.');audit.ready=true;audit.error=e.message;}}
+  }catch(e){if(ticket===epoch){iconic?.dispose();iconic=null;audit.iconic=null;remove(roads);remove(buildings);roads=buildings=null;city=null;lanes=new Map();search();message(e.message+' · See the acquisition guide. No fallback geography is used.');audit.ready=true;audit.error=e.message;}}
 }
 
 
@@ -297,7 +300,7 @@ function init(){
 }
 $('city').onchange=()=>{if(immersive&&$('city').value!==sceneCity){location.href=['mombasa','nairobi'].includes($('city').value)?'/'+$('city').value:'/cities?city='+encodeURIComponent($('city').value);return;}load($('city').value);};$('search').oninput=search;
 $('fit').onclick=()=>{stop();if(city)rig.fit(city.bounds);};$('top').onclick=()=>{stop();rig.pitch=1.54;rig.yaw=0;};$('orbit').onclick=()=>{auto=!auto;$('orbit').setAttribute('aria-pressed',String(auto));};
-$('buildingLayer').onchange=()=>{if(buildings)buildings.visible=$('buildingLayer').checked;if(immersive&&detailed)renderer.shadowMap.needsUpdate=true;};$('roadLayer').onchange=()=>{if(roads)roads.visible=$('roadLayer').checked;};
+$('buildingLayer').onchange=()=>{if(iconic)iconic.group.visible=$('buildingLayer').checked;if(buildings)buildings.visible=$('buildingLayer').checked;if(immersive&&detailed)renderer.shadowMap.needsUpdate=true;};$('roadLayer').onchange=()=>{if(roads)roads.visible=$('roadLayer').checked;};
 $('start').onclick=()=>anchor('start');$('end').onclick=()=>anchor('end');$('clear').onclick=reset;$('stop').onclick=stop;
 $('connect').onclick=()=>{stop();remove(pathLine);pathLine=null;route=null;$('tour').disabled=true;
   try{route=core.connection(lanes,start,end);if(!route){$('routeStatus').textContent='No directed source connection. Stopped: no gap filling, proximity joins or invented streets.';return;}

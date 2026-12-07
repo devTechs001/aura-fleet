@@ -48,12 +48,13 @@
   function modeUI(){camera.release();$('sceneEye').setAttribute('aria-pressed',String(mode==='street'));$('sceneAerial').setAttribute('aria-pressed',String(mode==='orbit'));$('sceneMovement').hidden=mode!=='street';onMode?.(mode);url();}
   function orbit(){towerFocus=null;if(camera.street){const p=camera.sample();rig.target=p.point.slice();rig.distance=240;rig.pitch=.63;rig.yaw=-p.heading+Math.PI;}mode='orbit';modeUI();}
   const tall=typeof AuraCitySkyline!=='undefined'?AuraCitySkyline.sourceTargets(city):[];
+  if($('iconicStudyLink'))$('iconicStudyLink').hidden=city.id!=='nairobi';
   if($('skylineStudyLink'))$('skylineStudyLink').href='/skyline-study?city='+city.id;
   if($('sceneTower')){
    $('sceneTower').replaceChildren();const placeholder=document.createElement('option');placeholder.value='';placeholder.textContent='Inspect a mapped tall building…';$('sceneTower').append(placeholder);
    for(const t of tall){const o=document.createElement('option');o.value=t.id;o.textContent=t.name+' · '+t.heightM.toFixed(0)+' m · '+t.heightStatus;o.title=t.id+' · '+t.heightStatus+' · identity unverified';$('sceneTower').append(o);}
    $('sceneTower').disabled=!tall.length;
-   listen($('sceneTower'),'change',()=>{const t=tall.find(t=>t.id===$('sceneTower').value);if(!t)return;orbit();rig.target=t.point.slice();rig.distance=t.distanceM;rig.pitch=.48;rig.yaw=.5;towerFocus=t;});
+   listen($('sceneTower'),'change',()=>{const t=tall.find(t=>t.id===$('sceneTower').value);if(!t)return;orbit();rig.target=t.point.slice();rig.distance=t.distanceM;rig.pitch=.48;rig.yaw=city.id==='nairobi'&&t.id==='way/1396270912'?-1.1:.5;towerFocus=t;});
   }
   function street(){if(!camera.street)return;towerFocus=null;if($('sceneTower'))$('sceneTower').value='';mode='street';modeUI();canvas.focus();}
   function choose(id){const s=streets.find(s=>s.id===id);if(!s)return false;camera.choose(s);$('sceneStreet').value=s.id;street();return true;}

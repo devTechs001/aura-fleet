@@ -240,6 +240,29 @@ AURA_TEST(vehicle_defs_match_builtin_presets) {
     EXPECT_TRUE(c.drivetrain.torqueCurve.size() == d.drivetrain.torqueCurve.size());
 }
 
+AURA_TEST(vehicle_discovery_excludes_only_reserved_launch_manifest) {
+    const fs::path dir = tempDir() / "vehicle_discovery";
+    fs::remove_all(dir);
+    fs::create_directories(dir / "nested");
+    fs::copy_file(rt::paths::resolveData("vehicles/city_bus.json"), dir / "a_bus.json");
+    { std::ofstream f(dir / "b_broken.json"); f << "{}"; }
+    { std::ofstream f(dir / "launches.json"); f << R"({"launches":[{"slug":"a_bus"}]})"; }
+    { std::ofstream f(dir / "notes.txt"); f << "not a vehicle"; }
+    { std::ofstream f(dir / "nested" / "hidden.json"); f << "{}"; }
+    const auto defs = rt::findVehicleDefs(dir);
+    EXPECT_TRUE(defs.size() == 2);
+    if (defs.size() == 2) {
+        EXPECT_TRUE(defs[0].filename() == "a_bus.json");
+        EXPECT_TRUE(defs[1].filename() == "b_broken.json");
+        rt::VehicleDef def;
+        std::string err;
+        EXPECT_TRUE(rt::loadVehicleDef(defs[0], def, err));
+        EXPECT_FALSE(rt::loadVehicleDef(defs[1], def, err));
+        EXPECT_FALSE(rt::loadVehicleDef(dir / "launches.json", def, err));
+    }
+    fs::remove_all(dir);
+}
+
 AURA_TEST(vehicle_def_validation_rejects_bad_data) {
     const fs::path dir = tempDir();
     auto tryLoad = [&](const std::string& text, std::string& err) {

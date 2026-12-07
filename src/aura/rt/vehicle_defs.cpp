@@ -866,7 +866,11 @@ std::vector<std::filesystem::path> findVehicleDefs(const std::filesystem::path& 
     std::error_code ec;
     if (!std::filesystem::is_directory(dir, ec)) return out;
     for (const auto& entry : std::filesystem::directory_iterator(dir, ec)) {
-        if (entry.is_regular_file() && entry.path().extension() == ".json")
+        // Manufacturing launch metadata shares this directory, but is not a
+        // VehicleDef. Keep every other JSON candidate, including malformed defs,
+        // so validation still fails visibly instead of silently hiding bad data.
+        if (entry.is_regular_file() && entry.path().extension() == ".json" &&
+            entry.path().filename() != "launches.json")
             out.push_back(entry.path());
     }
     std::sort(out.begin(), out.end());

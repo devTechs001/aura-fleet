@@ -163,6 +163,9 @@ target_compile_options(aura_tests PRIVATE
 
 enable_testing()
 add_test(NAME aura_all_tests COMMAND aura_tests)
+# Native fixtures use repo-relative data/ and ignored build/ output paths.
+# Match the Python tooling gate rather than running inside build/build/.
+set_tests_properties(aura_all_tests PROPERTIES WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
 
 # GIS tooling stays offline and dependency-free; also works without Python.
 find_package(Python3 COMPONENTS Interpreter QUIET)
