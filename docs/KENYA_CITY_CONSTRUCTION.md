@@ -360,3 +360,17 @@ driving collision/navigation world. Source footprints/heights remain unchanged.
 See `/skyline-research` (`docs/research/skyline_balance_40.md`) for references,
 Mombasa source conflicts and validation. No named-building replica or current
 construction claim is implied.
+
+### Iconic Nairobi forms (batch41)
+
+The mapped Nairobi view now uses source-ID/SHA-gated detail for KICC tower,
+KICC amphitheatre and Times Tower instead of drawing duplicate generic prisms.
+Original rings, base heights, collisions and navigation remain unchanged; the
+amphitheatre's conical roof uses the already-reviewed, unverified source roof
+height tag. If optional details are unavailable, original generic prisms remain.
+
+From `/nairobi`, open **KICC & iconic towers · detailed studies** for isolated
+KICC, Britam, Times and Co-operative House models; Farmers is retained. Direct
+links use `/architecture-studies?model=kicc` (or `britam`, `times`, `cooperative`).
+Britam and Co-op are not inserted into guessed parcels. Research and bounds:
+`/iconic-landmarks-research` / `docs/research/iconic_landmarks_41.md`.

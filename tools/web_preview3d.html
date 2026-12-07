@@ -4557,7 +4557,7 @@ async function startCityScene(){
         $('lightingStudy').style.display='block';
         $('lightingStudy').textContent=`Lighting study: ${mapped} mapped lamps + ${fixtures.length-mapped} artistic footway fixtures. Window patterns and lighting operation are artistic. `;
         const link=document.createElement('a');link.href='/nairobi-streets';link.target='_blank';link.rel='noopener';link.style.color='#80dfc6';link.textContent='Street archives & landmark research ↗';$('lightingStudy').append(link);
-        const studies=document.createElement('a');studies.href='/architecture-studies';studies.target='_blank';studies.rel='noopener';studies.style.cssText='display:block;color:#80dfc6;margin-top:8px';studies.textContent='Co-op & Farmers · form/material lab ↗';$('lightingStudy').append(studies);
+        const studies=document.createElement('a');studies.href='/architecture-studies';studies.target='_blank';studies.rel='noopener';studies.style.cssText='display:block;color:#80dfc6;margin-top:8px';studies.textContent='KICC, Britam, Times, Co-op & Farmers · detailed form lab ↗';$('lightingStudy').append(studies);
         const f=fixtures.find(f=>!f.sourceId)||fixtures[0];
         if(f){
           const idx=scenicViews.length;

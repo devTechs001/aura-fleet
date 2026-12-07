@@ -178,6 +178,7 @@
   const mat=linearMaterial(new THREE.MeshStandardMaterial({color:0xb67c59,roughness:0.82,metalness:0.04}));
   // Physical-height window bands, not generic horizontal UVs on an irregular ring.
   // Storey rhythm and mullion spacing are authored visual tuning, not measured elevations.
+  mat.extensions={derivatives:true};
   mat.onBeforeCompile=shader=>{
    shader.vertexShader='varying vec3 vNairobiPosition;\n'+shader.vertexShader;
    shader.vertexShader=shader.vertexShader.replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nvNairobiPosition=(modelMatrix*vec4(transformed,1.0)).xyz;');
@@ -186,15 +187,54 @@
     vec2 offset=vNairobiPosition.xz-vec2(${c[0].toFixed(6)},${(-c[1]).toFixed(6)});
     float course=fract(vNairobiPosition.y/3.5);
     float bay=fract((atan(offset.y,offset.x)/6.2831853+0.5)*32.0);
-    float windowMask=step(0.23,course)*(1.0-step(0.79,course))*step(0.12,bay)*(1.0-step(0.88,bay));
-    float terracotta=fract(sin(dot(floor(vNairobiPosition*17.0),vec3(12.9898,78.233,37.719)))*43758.5453);
-    diffuseColor.rgb*=0.94+terracotta*0.10;
-    float fluteShade=0.88+0.12*sin(bay*3.14159265);
+    vec2 bandAA=max(fwidth(vec2(course,bay)),vec2(.001));
+    // Continuous shaded ribbon glazing behind broad terracotta floor lips.
+    float windowMask=smoothstep(.29-bandAA.x,.29+bandAA.x,course)*(1.0-smoothstep(.78-bandAA.x,.78+bandAA.x,course));
+    windowMask*=smoothstep(.04-bandAA.y,.04+bandAA.y,bay)*(1.0-smoothstep(.96-bandAA.y,.96+bandAA.y,bay));
+    float terracotta=sin(vNairobiPosition.y*1.7+sin(bay*6.2831853))*.018;
+    diffuseColor.rgb*=.97+terracotta;
+    float fluteShade=.83+.17*sin(bay*3.14159265);
     diffuseColor.rgb*=fluteShade;
-    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.075,0.13,0.145),windowMask*0.94);`);
+    float underLip=smoothstep(.20,.28,course)*(1.0-smoothstep(.28,.37,course));
+    diffuseColor.rgb*=1.0-.32*underLip;
+    float lipEdge=1.0-smoothstep(.055,.10,course);
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.49,.30,.16),lipEdge*.45);
+    vec3 kiccGlass=mix(vec3(.025,.045,.047),vec3(.085,.13,.14),smoothstep(0.0,105.0,vNairobiPosition.y));
+    diffuseColor.rgb=mix(diffuseColor.rgb,kiccGlass,windowMask*.96);`);
    nightShader(shader,'windowMask','vNairobiPosition');
   };
-  mat.customProgramCacheKey=()=> 'nairobi-kicc-window-bands-v3';return mat;
+  mat.customProgramCacheKey=()=> 'nairobi-kicc-terracotta-lips-v4';return mat;
+ }
+ // Project onto axes taken from the source's longest edge, never a guessed bearing.
+ function timesMaterial(THREE,source){
+  const c=center(source.footprint);let u=[1,0],longest=0;
+  for(let i=0;i<source.footprint.length;i++){const a=source.footprint[i],b=source.footprint[(i+1)%source.footprint.length],dx=b[0]-a[0],dz=-(b[1]-a[1]),d=Math.hypot(dx,dz);if(d>longest){longest=d;u=[dx/d,dz/d];}}
+  const v=[-u[1],u[0]],project=p=>[(p[0]-c[0])*u[0]+(-p[1]+c[1])*u[1],(p[0]-c[0])*v[0]+(-p[1]+c[1])*v[1]],points=source.footprint.map(project),bounds=[0,1].map(i=>[Math.min(...points.map(p=>p[i])),Math.max(...points.map(p=>p[i]))]),m=linearMaterial(new THREE.MeshStandardMaterial({color:0xc9c4b6,roughness:.83,metalness:.02}));
+  m.extensions={derivatives:true};m.onBeforeCompile=shader=>{
+   shader.vertexShader='varying vec3 vTimesP; varying vec2 vTimesN;\n'+shader.vertexShader;
+   shader.vertexShader=shader.vertexShader.replace('#include <worldpos_vertex>',`#include <worldpos_vertex>
+    vec3 timesWorld=(modelMatrix*vec4(transformed,1.0)).xyz;
+    vec2 timesOffset=timesWorld.xz-vec2(${c[0].toFixed(6)},${(-c[1]).toFixed(6)});
+    vTimesP=vec3(dot(timesOffset,vec2(${u.map(n=>n.toFixed(9)).join(',')})),timesWorld.y,dot(timesOffset,vec2(${v.map(n=>n.toFixed(9)).join(',')})));
+    vec2 timesNormal=(modelMatrix*vec4(normal,0.0)).xz;
+    vTimesN=vec2(dot(timesNormal,vec2(${u.map(n=>n.toFixed(9)).join(',')})),dot(timesNormal,vec2(${v.map(n=>n.toFixed(9)).join(',')})));`);
+   shader.fragmentShader='varying vec3 vTimesP; varying vec2 vTimesN;\n'+shader.fragmentShader;
+   shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+    vec2 timesPlan=(vTimesP.xz-vec2(${bounds.map(b=>b[0].toFixed(6)).join(',')}))/vec2(${bounds.map(b=>Math.max(.1,b[1]-b[0]).toFixed(6)).join(',')});
+    float timesU=mix(timesPlan.x,timesPlan.y,step(abs(vTimesN.y),abs(vTimesN.x)));
+    float timesCourse=fract(vTimesP.y/${(source.heightM/35).toFixed(6)});
+    float timesCenter=1.0-smoothstep(.125,.14,abs(timesU-.5));
+    float timesSlits=(1.0-smoothstep(.018,.026,abs(timesU-.10)))+(1.0-smoothstep(.018,.026,abs(timesU-.90)));
+    float timesWindow=clamp(timesCenter+timesSlits,0.0,1.0)*step(.13,timesCourse)*(1.0-step(.91,timesCourse));
+    float timesMullion=1.0-smoothstep(.025,.055,fract(timesU*42.0));
+    timesWindow*=1.0-timesMullion*.85;
+    float timesCrown=step(${(source.heightM-6).toFixed(6)},vTimesP.y);
+    timesWindow*=1.0-timesCrown;
+    diffuseColor.rgb*=.96+.025*sin(vTimesP.y*3.0);
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.035,.075,.078),timesWindow*.96);
+    diffuseColor.rgb*=1.0-.16*timesCrown*(1.0-step(.16,fract(vTimesP.y/1.6)));`);
+   nightShader(shader,'timesWindow','vTimesP','ivory');
+  };m.customProgramCacheKey=()=> 'times41-source-piers-'+source.sourceId+'-'+source.heightM;return m;
  }
  function partMaterial(THREE,part){
   const course=part.heightM/Math.max(1,part.levels||part.heightM/3.6);
@@ -213,9 +253,9 @@
   const group=new THREE.Group();group.userData={type:'nairobiLandmark',sourceId:source.sourceId,name:entry.name,status:entry.status};
   const c=center(source.footprint),grey=new THREE.MeshStandardMaterial({color:0x6c6c65,roughness:0.9,side:THREE.DoubleSide});
   if(entry.profile==='kicc-tower'){
-   const body={...source,heightM:source.heightM-4};
+   const body={...source,heightM:source.heightM-6};
    group.add(prism(THREE,body,c,grey,kiccMaterial(THREE,c)));
-   // Keep the authored crown strictly inside the source ring, including its notches.
+   // A recessed dark neck and layered roof disc, never outside the source ring.
    let radius=Infinity;
    for(let i=0;i<source.footprint.length;i++){
     const a=source.footprint[i],b=source.footprint[(i+1)%source.footprint.length];
@@ -223,10 +263,13 @@
     const u=d?Math.max(0,Math.min(1,((c[0]-a[0])*dx+(c[1]-a[1])*dy)/d)):0;
     radius=Math.min(radius,Math.hypot(c[0]-a[0]-u*dx,c[1]-a[1]-u*dy));
    }
-   for(const [y,h,scale]of [[source.heightM-3,2,0.97],[source.heightM-1,2,1]]){
-    const crown=new THREE.Mesh(new THREE.CylinderGeometry(radius*scale,radius*0.9,h,64),grey);
-    crown.position.set(c[0],y,-c[1]);group.add(crown);
+   const neck=linearMaterial(new THREE.MeshStandardMaterial({color:0x344846,roughness:.4,metalness:.15}));
+   const rim=linearMaterial(new THREE.MeshStandardMaterial({color:0xc0b69b,roughness:.82}));
+   for(const [offset,h,top,bottom,mat]of [[-5.5,3,.84,.84,neck],[-3,2,.99,.84,grey],[-1.3,1.4,.98,.98,grey],[-.3,.6,.99,.99,rim]]){
+    const crown=new THREE.Mesh(new THREE.CylinderGeometry(radius*top,radius*bottom,h,64),mat);
+    crown.position.set(c[0],source.heightM+offset,-c[1]);crown.userData.type='kiccLayeredCrown';group.add(crown);
    }
+   group.userData.envelopeStatus='source-ring-height-retained-authored-inset-crown';
   }else if(entry.profile==='kicc-amphitheatre'){
    group.add(prism(THREE,source,c,grey,new THREE.MeshStandardMaterial({color:0xa79780,roughness:0.9})));
    const roof=new THREE.Mesh(roofGeometry(THREE,source.footprint,source.heightM,entry.roofHeightM),grey);
@@ -276,7 +319,7 @@
   }else if(['afya-centre','national-archives','times-tower'].includes(entry.profile)){
    const archives=entry.profile==='national-archives',afya=entry.profile==='afya-centre';
    const roof=new THREE.MeshStandardMaterial({color:archives?0x4c853d:0x858d89,roughness:0.84});
-   const wall=facadeMaterial(THREE,{color:afya?'#91d6a2':archives?'#dec88c':'#ccc7c4',style:afya?'afya':archives?'heritage':'times',storeyM:source.heightM/source.floors,lightFlavour:afya?'teal':archives?'amber':'ivory'});
+   const wall=entry.profile==='times-tower'?timesMaterial(THREE,source):facadeMaterial(THREE,{color:afya?'#91d6a2':archives?'#dec88c':'#ccc7c4',style:afya?'afya':archives?'heritage':'times',storeyM:source.heightM/source.floors,lightFlavour:afya?'teal':archives?'amber':'ivory'});
    group.add(prism(THREE,source,c,roof,wall));
    // Horizontal recessed-looking bands rendered in shader; original ring/envelope unchanged.
    group.userData.envelopeStatus='exact-source-ring-height-unverified';
@@ -478,6 +521,6 @@
   tag.position.set(c[0],source.heightM+4,-c[1]);tag.scale.set(30,5.16,1);
   tag.userData={type:'landmarkNameTag',sourceId:source.sourceId,artistic:true};return tag;
  }
- const api={artisticApron,linearMaterial,datumMaterial,updatePublicRealm,streetTexture,streetMaterial,crownGeometry,updateStreetscape,facadeKey,createStreetscape,createStreetStudy,createNameTag,pavingMaterial,center,pathGeometry,roofGeometry,createGround,createLandmark,facadeMaterial,setNight};
+ const api={kiccMaterial,timesMaterial,artisticApron,linearMaterial,datumMaterial,updatePublicRealm,streetTexture,streetMaterial,crownGeometry,updateStreetscape,facadeKey,createStreetscape,createStreetStudy,createNameTag,pavingMaterial,center,pathGeometry,roofGeometry,createGround,createLandmark,facadeMaterial,setNight};
  if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.AuraNairobiDetail=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

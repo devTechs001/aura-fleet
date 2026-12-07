@@ -206,3 +206,16 @@ reload checks passed. The GPU test also exercises a 3× device pixel ratio,
 scene-boot retry tests pass with the updated material-helper compatibility check.
 The preview server was restarted on port 8080; users must reload the preview tab
 to receive the updated client code.
+
+## Iconic-landmark refinement (batch41)
+
+`/architecture-studies` retains its Co-op default and Farmers option, and now
+also supports `?model=kicc`, `?model=britam`, `?model=times` and
+`?model=cooperative`. The four iconic models are reference-informed proportional
+studies with source/confidence notices, not surveyed as-built replicas. Co-op's
+lower flare is now curved rather than a single coarse slope. Source-bound KICC
+and Times presentation is also refined in driving and mapped Nairobi; the city
+adapter is pinned-source-ID/SHA gated, with generic-prism fallback. See
+`docs/research/iconic_landmarks_41.md` (`/iconic-landmarks-research`) for the
+research, roof-height evidence, placement limits and release gates. Sameer and
+the corrected Farmers neighbourhood remain unchanged.
