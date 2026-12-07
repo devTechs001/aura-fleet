@@ -85,3 +85,10 @@ explicitly empty. Use separate local frames, not a distorted national driving
 plane. No fictional roads, procedural building fill or straight intercity links
 are used to hide missing data. See [delivery guide](../KENYA_CITY_CONSTRUCTION.md)
 for reproduction and actual validation results.
+
+## First arterial construction pass
+
+Batch 26 adds optional source-backed arterial pavement and bridge-plan/landmark
+references in the existing city viewer. It does not alter the flat source graph,
+resolve deck heights, fill an ocean or invent current conditions. See the
+[batch 26 source ledger and validation](mombasa_construction_26.md).
