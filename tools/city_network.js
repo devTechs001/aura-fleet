@@ -5,9 +5,10 @@ const $=id=>document.getElementById(id),core=AuraCityNetwork,rig=new AuraAtlas.O
 let index,city,lanes=new Map(),selected=null,start=null,end=null,route=null,tour=null,station=0,epoch=0,auto=false;
 let renderer,scene,camera,roads,buildings,highlight,pathLine,drag=null;
 const audit=globalThis.cityConstruction={ready:false,city:null,simulationChanged:false};let construction=null,island=null,local=null,connections=null,neighborhoods=null,loops=null,links=null,roadwork=null,neighborhoodsEvidence=null,finish=null,utilities=null;
-const sceneRequested=new URL(location.href).pathname.replace(/\/$/,'')==='/mombasa'||new URL(location.href).searchParams.get('view')==='city'||document.body?.dataset?.startScene==='mombasa',immersive=sceneRequested&&typeof AuraMombasaScene!=='undefined';
+const sceneURL=new URL(location.href),scenePath=sceneURL.pathname.replace(/\/$/,''),sceneCity=scenePath==='/nairobi'?'nairobi':scenePath==='/mombasa'?'mombasa':document.body?.dataset?.startScene||(['mombasa','nairobi'].includes(sceneURL.searchParams.get('city'))?sceneURL.searchParams.get('city'):'mombasa');
+const sceneRequested=['/mombasa','/nairobi'].includes(scenePath)||sceneURL.searchParams.get('view')==='city'||['mombasa','nairobi'].includes(document.body?.dataset?.startScene),immersive=sceneRequested&&typeof AuraMombasaScene!=='undefined',detailed=typeof AuraCityAppearance!=='undefined';
 if(immersive)document.body.classList.add('cityScene');
-let presentation=null,grid=null;
+let presentation=null,grid=null,sunLight=null,shadowCenter=null;
 const pointers=new Map();let pinch=null,midpoint=null;
 function message(text){$('message').textContent=text;}
 async function json(url){const r=await fetch(url);if(!r.ok)throw Error(`Cannot load ${url}`);if(Number(r.headers.get('Content-Length'))>32*1024*1024)throw Error('Source response over 32 MiB');const d=await r.json();if(d.error)throw Error(d.error);return d;}
@@ -21,7 +22,7 @@ function lines(list,color=0x8bd6bb,y=.6){
 }
 function buildingBatch(source){
   // A single draw call instead of thousands of independent prism meshes.
-  const positions=[],normals=[],colors=[],facades=[],heights=[],material=immersive?AuraMombasaScene.facadeMaterial(THREE):new THREE.MeshStandardMaterial({vertexColors:true,roughness:1});
+  const positions=[],normals=[],colors=[],facades=[],heights=[],styles=[],material=detailed?AuraCityAppearance.facadeMaterial(THREE):immersive?AuraMombasaScene.facadeMaterial(THREE):new THREE.MeshStandardMaterial({vertexColors:true,roughness:1});
   let inferred=0;
   for(const b of source){
     const center=b.footprint.reduce((a,p)=>[a[0]+p[0]/b.footprint.length,a[1]+p[1]/b.footprint.length],[0,0]);
@@ -31,13 +32,14 @@ function buildingBatch(source){
     for(const value of p)positions.push(value);for(const value of n)normals.push(value);
     const unknown=String(b.heightStatus).startsWith('inferred');if(unknown)inferred++;
     const color=new THREE.Color(unknown?0x657984:0xb9b294);
-    const wall=immersive?AuraMombasaScene.palette(THREE,b.sourceId):color,roof=immersive?AuraMombasaScene.palette(THREE,b.sourceId,true):color,uv=immersive?mesh.geometry.getAttribute('facadeUV'):null;
-    for(let i=0;i<p.length;i+=3){const c=Math.abs(n[i+1])>.5?roof:wall;colors.push(c.r,c.g,c.b);if(uv){facades.push(uv.getX(i/3),uv.getY(i/3));heights.push(b.heightM);}}
+    const design=detailed?AuraCityAppearance.style(city.id,b):null,wall=design?AuraCityAppearance.color(THREE,design.wall):immersive?AuraMombasaScene.palette(THREE,b.sourceId):color,roof=design?AuraCityAppearance.color(THREE,design.roof):immersive?AuraMombasaScene.palette(THREE,b.sourceId,true):color,uv=detailed||immersive?mesh.geometry.getAttribute('facadeUV'):null;
+    for(let i=0;i<p.length;i+=3){const c=Math.abs(n[i+1])>.5?roof:wall;colors.push(c.r,c.g,c.b);if(uv){facades.push(uv.getX(i/3),uv.getY(i/3));heights.push(b.heightM);if(design)styles.push(design.bayM,design.storeyM,design.family,design.seed);}}
     mesh.geometry.dispose();
   }
   const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));geometry.setAttribute('normal',new THREE.Float32BufferAttribute(normals,3));geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
-  if(immersive){geometry.setAttribute('facadeUV',new THREE.Float32BufferAttribute(facades,2));geometry.setAttribute('sourceHeight',new THREE.Float32BufferAttribute(heights,1));}
-  const mesh=new THREE.Mesh(geometry,material);mesh.userData.inferred=inferred;scene.add(mesh);return mesh;
+  if(detailed||immersive){geometry.setAttribute('facadeUV',new THREE.Float32BufferAttribute(facades,2));geometry.setAttribute('sourceHeight',new THREE.Float32BufferAttribute(heights,1));}
+  if(detailed)geometry.setAttribute('facadeStyle',new THREE.Float32BufferAttribute(styles,4));
+  const mesh=new THREE.Mesh(geometry,material);mesh.castShadow=immersive&&detailed;mesh.receiveShadow=immersive&&detailed;mesh.userData.inferred=inferred;scene.add(mesh);return mesh;
 }
 function stop(){tour=null;$('tour').textContent='Tour inspected connection';}
 function reset(){
@@ -64,9 +66,9 @@ function anchor(which){if(!selected)return;stop();if(which==='start')start=selec
   $('anchors').textContent=`Start: ${start??'—'} · End: ${end??'—'}`;$('routeStatus').textContent='Anchors changed. Inspect source connectivity again; nothing is automatically linked.';
 }
 async function load(id){
-  presentation?.dispose();presentation=null;audit.scene=null;
-  // New Nairobi PBR finish uses display-sRGB output; preserve legacy Mombasa rendering.
-  renderer.outputEncoding=id==='nairobi'||immersive?THREE.sRGBEncoding:THREE.LinearEncoding;renderer.toneMapping=id==='nairobi'||immersive?THREE.ACESFilmicToneMapping:THREE.NoToneMapping;renderer.toneMappingExposure=1;
+  presentation?.dispose();presentation=null;shadowCenter=null;audit.scene=null;audit.appearance=null;
+  // Shared appearance uses sRGB output; absent optional helpers keep the earlier renderer.
+  renderer.outputEncoding=id==='nairobi'||immersive||detailed?THREE.sRGBEncoding:THREE.LinearEncoding;renderer.toneMapping=id==='nairobi'||immersive||detailed?THREE.ACESFilmicToneMapping:THREE.NoToneMapping;renderer.toneMappingExposure=1;
   const requestedUtilities=new URL(location.href).searchParams.get('utilities');
   utilities?.dispose();utilities=null;$('mombasaUtilities').hidden=true;$('utilitiesWarning').hidden=true;for(const id of ['utilitiesView','utilitiesFeature']){$(id).replaceChildren();const o=document.createElement('option');o.value='';o.textContent=id==='utilitiesView'?'Choose a mapped cluster…':'Inspect a source utility node…';$(id).append(o);}Object.assign(audit,{utilities:null,utilitiesFocus:null,utilitiesLayers:null,utilitiesWarning:null});
   const requestedFinish=new URL(location.href).searchParams.get('finish');
@@ -179,17 +181,19 @@ async function load(id){
     if(id==='nairobi')try{
       if(typeof AuraNairobiRoadwork==='undefined')throw Error('Optional Nairobi road-finish renderer unavailable');
       const evidence=await json('/nairobi-roadwork.json');if(ticket!==epoch)return;await AuraNairobiRoadwork.verifyIntegrity(evidence);if(ticket!==epoch)return;
-      finish=AuraNairobiRoadwork.create(THREE,evidence,city,{loadTextures:true});scene.add(finish.group);audit.finish=finish.result;$('nairobiFinish').hidden=false;
+      finish=AuraNairobiRoadwork.create(THREE,evidence,city,{loadTextures:true});if(immersive&&detailed)finish.group.traverse(o=>{if(o.isMesh)o.receiveShadow=true;});scene.add(finish.group);audit.finish=finish.result;$('nairobiFinish').hidden=false;
       for(const v of finish.result.targets){const o=document.createElement('option');o.value=v.id;o.textContent=v.name;$('finishView').append(o);}
       for(const v of finish.result.inspections){const o=document.createElement('option');o.value=v.id;o.textContent=v.name+' · '+v.status;$('finishFeature').append(o);}
       const a=finish.result.summary;$('finishSummary').textContent=a.constructedRoads+' checked road ways · '+(a.roadLengthM/1000).toFixed(3)+'km / '+a.constructedPaths+' mapped pathways · '+(a.pathLengthM/1000).toFixed(3)+'km. '+a.referenceWays+' ways stay references. '+a.displayedLamps+'/'+a.mappedLamps+' mapped lamp positions displayed; '+a.mappedDrainReferences+' mapped drains in this incomplete source. No invented drainage or city links.';
       syncFinishLayers();finish.updateWetness(Number($('finishWetness').value));if(requestedFinish)focusFinish(requestedFinish);else focusFinish('cbd');
     }catch(e){if(ticket!==epoch)return;finish?.dispose();finish=null;audit.finish=null;audit.finishWarning=e.message;$('nairobiFinish').hidden=true;$('finishWarning').hidden=false;$('finishWarning').textContent='Optional Nairobi finish unavailable or invalid. Original city streets/buildings remain; no replacement geography or infrastructure invented.';}
-    if(immersive&&id==='mombasa')try{
-      AuraMombasaScene.finishExisting([construction?.group,island?.group,local?.group,connections?.group,neighborhoods?.group,loops?.group,links?.group,roadwork?.group,utilities?.group]);
-      const accepted=[...(construction?.result.pavement||[]),...(island?.result.constructed||[]),...(local?.result.constructed||[])];
+    const appearanceRoots=[construction?.group,island?.group,local?.group,connections?.group,neighborhoods?.group,loops?.group,links?.group,roadwork?.group,utilities?.group];
+    audit.appearance=null;if(detailed){if(id==='mombasa')AuraCityAppearance.decodeRoots(appearanceRoots);audit.appearance={version:39,city:id,buildings:city.buildings.length,geometryModified:false,observedFacades:false,roads:id==='mombasa'?AuraCityAppearance.finishRoads(THREE,appearanceRoots):{meshes:finish?.layers.roads.children.length||0,sharedRoadFinish:true}};}
+    if(immersive&&['mombasa','nairobi'].includes(id))try{
+      if(!detailed&&id==='mombasa')AuraMombasaScene.finishExisting(appearanceRoots);
+      const accepted=id==='nairobi'?(finish?.result.roads||[]):[...(construction?.result.pavement||[]),...(island?.result.constructed||[]),...(local?.result.constructed||[])];
       presentation=AuraMombasaScene.create(THREE,{city,accepted,rig,scene,canvas,onMode:()=>{stop();auto=false;$('orbit').setAttribute('aria-pressed','false');}});
-      document.title='Mombasa · AuraFleet city scene';$('sceneShell').hidden=false;message('');
+      document.title=(id==='nairobi'?'Nairobi':'Mombasa')+' · AuraFleet city scene';$('sceneShell').hidden=false;message('');
     }catch(e){audit.sceneWarning=e.message;document.body.classList.remove('cityScene');message('Street presentation unavailable; original aerial city remains. No replacement geometry invented.');}
     else if(sceneRequested&&!immersive)message('Optional city-scene module unavailable. Showing the original engineering view; no substitute city geometry.');
     Object.assign(audit,{ready:true,city:id,sourceSegments:lanes.size,buildingCount:city.buildings.length,frame:city.geo});
@@ -285,14 +289,15 @@ for(const id of ['loopsPavement','loopsReferences','loopsSeams'])$(id).onchange=
 function corridors(){for(const c of index.corridors){const div=document.createElement('div');div.className='corridor';const name=document.createElement('strong');name.textContent=c.name;const status=document.createElement('small');status.textContent='UNBUILT CONNECTION / Continuous source geometry missing';const p=document.createElement('p');p.className='muted';p.textContent='Review areas: '+c.reviewAreas.join(' → ')+'. '+c.referencePolicy;const review=document.createElement('a');review.href='/city-links#corridor='+encodeURIComponent(c.id);review.textContent='Inspect source parts, boundaries & city approaches ↗';review.className='muted';div.append(name,status,p,review);$('corridors').append(div);}}
 function init(){
   renderer=new THREE.WebGLRenderer({canvas,antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.75));renderer.setClearColor(0x0b161e);
-  scene=new THREE.Scene();camera=new THREE.PerspectiveCamera(50,1,.5,100000);scene.add(new THREE.HemisphereLight(0xcce5ed,0x27353e,1.5));const sun=new THREE.DirectionalLight(0xffe6bf,1.5);sun.position.set(-100,300,100);scene.add(sun);
+  scene=new THREE.Scene();camera=new THREE.PerspectiveCamera(50,1,.5,100000);scene.add(new THREE.HemisphereLight(detailed?0xe4edf0:0xcce5ed,detailed?0x8a7e6c:0x27353e,detailed?.8:1.5));const sun=new THREE.DirectionalLight(detailed?0xfff0d7:0xffe6bf,detailed?2:1.5);sun.position.set(-100,300,100);scene.add(sun);sunLight=sun;
+  if(immersive&&detailed){renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-150,right:150,top:150,bottom:-150,near:1,far:650});sun.shadow.camera.updateProjectionMatrix();sun.shadow.bias=-.00015;sun.shadow.normalBias=.06;scene.add(sun.target);}
   grid=new THREE.GridHelper(30000,60,0x38535f,0x1b303c);grid.position.y=-1;grid.visible=!immersive;scene.add(grid);
   if(immersive){renderer.setClearColor(0xc8dcdf);scene.background=new THREE.Color(0xc8dcdf);scene.fog=new THREE.Fog(0xc8dcdf,350,3500);camera.fov=62;camera.near=.08;camera.far=18000;camera.updateProjectionMatrix();}
   new ResizeObserver(()=>{const w=canvas.clientWidth,h=canvas.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/Math.max(h,1);camera.updateProjectionMatrix();}).observe(canvas);
 }
-$('city').onchange=()=>{if(immersive&&$('city').value!=='mombasa'){location.href='/cities?city='+encodeURIComponent($('city').value);return;}load($('city').value);};$('search').oninput=search;
+$('city').onchange=()=>{if(immersive&&$('city').value!==sceneCity){location.href=['mombasa','nairobi'].includes($('city').value)?'/'+$('city').value:'/cities?city='+encodeURIComponent($('city').value);return;}load($('city').value);};$('search').oninput=search;
 $('fit').onclick=()=>{stop();if(city)rig.fit(city.bounds);};$('top').onclick=()=>{stop();rig.pitch=1.54;rig.yaw=0;};$('orbit').onclick=()=>{auto=!auto;$('orbit').setAttribute('aria-pressed',String(auto));};
-$('buildingLayer').onchange=()=>{if(buildings)buildings.visible=$('buildingLayer').checked;};$('roadLayer').onchange=()=>{if(roads)roads.visible=$('roadLayer').checked;};
+$('buildingLayer').onchange=()=>{if(buildings)buildings.visible=$('buildingLayer').checked;if(immersive&&detailed)renderer.shadowMap.needsUpdate=true;};$('roadLayer').onchange=()=>{if(roads)roads.visible=$('roadLayer').checked;};
 $('start').onclick=()=>anchor('start');$('end').onclick=()=>anchor('end');$('clear').onclick=reset;$('stop').onclick=stop;
 $('connect').onclick=()=>{stop();remove(pathLine);pathLine=null;route=null;$('tour').disabled=true;
   try{route=core.connection(lanes,start,end);if(!route){$('routeStatus').textContent='No directed source connection. Stopped: no gap filling, proximity joins or invented streets.';return;}
@@ -307,9 +312,9 @@ canvas.addEventListener('pointerup',e=>{if(drag&&Math.hypot(e.clientX-drag.sx,e.
 for(const name of ['pointercancel','lostpointercapture'])canvas.addEventListener(name,e=>{pointers.delete(e.pointerId);drag=null;pinch=midpoint=null;});
 canvas.addEventListener('contextmenu',e=>e.preventDefault());canvas.addEventListener('wheel',e=>{e.preventDefault();stop();if(presentation?.mode!=='street')rig.zoom(e.deltaY);},{passive:false});
 canvas.addEventListener('keydown',e=>{if(presentation?.keyDown(e))return;const pan={ArrowLeft:[60,0],ArrowRight:[-60,0],ArrowUp:[0,60],ArrowDown:[0,-60]};if(pan[e.key]){e.preventDefault();stop();rig.pan(...pan[e.key],canvas.clientHeight);}if(e.key==='+'||e.key==='=')rig.zoom(-150);if(e.key==='-')rig.zoom(150);if(e.key.toLowerCase()==='f'&&city)rig.fit(city.bounds);});
-let previous=performance.now();function frame(now){const dt=Math.min(.05,(now-previous)/1000);previous=now;if(renderer){if(immersive&&scene.fog){const c=AuraMombasaScene.cameraSettings(presentation?.mode,rig.distance);scene.fog.near=c.fogNear;scene.fog.far=c.fogFar;if(camera.near!==c.near||camera.far!==c.far){camera.near=c.near;camera.far=c.far;camera.updateProjectionMatrix();}}if(auto&&!drag)rig.yaw+=dt*.12;if(tour){station+=dt*20;const sample=tour.sample(station);rig.target=sample.point;if(sample.done){stop();$('routeStatus').textContent+=' Camera stopped at end of inspected source connection.';}}const pose=presentation?.pose(dt)||rig.pose();audit.scene=presentation?.summary()||null;camera.position.set(...pose.position);camera.lookAt(...pose.target);renderer.render(scene,camera);audit.geometries=renderer.info.memory?.geometries||0;audit.layers=construction?{pavement:construction.layers.pavement.visible,references:construction.layers.references.visible}:null;$('position').textContent=`E ${rig.target[0].toFixed(0)} / N ${rig.target[1].toFixed(0)} m\n${renderer.info.render.calls} draws · ${(rig.distance/1000).toFixed(2)} km range`;requestAnimationFrame(frame);}}
+let previous=performance.now();function frame(now){const dt=Math.min(.05,(now-previous)/1000);previous=now;if(renderer){if(immersive&&scene.fog){const c=AuraMombasaScene.cameraSettings(presentation?.mode,rig.distance);scene.fog.near=c.fogNear;scene.fog.far=c.fogFar;if(camera.near!==c.near||camera.far!==c.far){camera.near=c.near;camera.far=c.far;camera.updateProjectionMatrix();}}if(auto&&!drag)rig.yaw+=dt*.12;if(tour){station+=dt*20;const sample=tour.sample(station);rig.target=sample.point;if(sample.done){stop();$('routeStatus').textContent+=' Camera stopped at end of inspected source connection.';}}const pose=presentation?.pose(dt)||rig.pose();audit.scene=presentation?.summary()||null;camera.position.set(...pose.position);camera.lookAt(...pose.target);if(immersive&&detailed){const eye=presentation?.mode==='street';if(sunLight.castShadow!==eye){sunLight.castShadow=eye;shadowCenter=null;}if(eye&&(!shadowCenter||Math.hypot(pose.position[0]-shadowCenter[0],pose.position[2]-shadowCenter[1])>3)){shadowCenter=[pose.position[0],pose.position[2]];sunLight.position.set(shadowCenter[0]-100,300,shadowCenter[1]+100);sunLight.target.position.set(shadowCenter[0],0,shadowCenter[1]);renderer.shadowMap.needsUpdate=true;}}renderer.render(scene,camera);audit.geometries=renderer.info.memory?.geometries||0;audit.layers=construction?{pavement:construction.layers.pavement.visible,references:construction.layers.references.visible}:null;$('position').textContent=`E ${rig.target[0].toFixed(0)} / N ${rig.target[1].toFixed(0)} m\n${renderer.info.render.calls} draws · ${(rig.distance/1000).toFixed(2)} km range`;requestAnimationFrame(frame);}}
 (async()=>{try{init();requestAnimationFrame(frame);index=await json('/city-data/index.json');if(index.type!=='source-city-network'||index.schemaVersion!==1)throw Error('Build the local source-city network first');$('city').replaceChildren();for(const c of index.cities){const o=document.createElement('option');o.value=c.id;o.textContent=c.name+(c.file?' · source draft':' · awaiting source');$('city').append(o);}corridors();$('city').disabled=false;
-  const requested=sceneRequested?'mombasa':new URL(location.href).searchParams.get('city');$('city').value=index.cities.some(c=>c.id===requested)?requested:'mombasa';
+  const requested=sceneRequested?sceneCity:new URL(location.href).searchParams.get('city');$('city').value=index.cities.some(c=>c.id===requested)?requested:'mombasa';
   try{const w=await json('/survey-world');$('simulation').textContent=`Drive / source inspector currently use: ${w.name||'unnamed world'}. Changing this construction view does NOT switch the running simulation.`;}catch(_){$('simulation').textContent='Current driving world unavailable; this viewer never switches it.';}
   await load($('city').value);
 }catch(e){if(immersive)document.body.classList.remove('cityScene');audit.error=e.message;audit.ready=true;message(e.message+' · Run the city acquisitions, then python3 tools/build_city_network.py. See /city-guide.');}})();

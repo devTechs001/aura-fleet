@@ -97,6 +97,7 @@ jobs:
           node tests/nairobi_roadwork_tests.js
           node tests/mombasa_utilities_tests.js
           node tests/mombasa_scene_tests.js
+          node tests/city_appearance_tests.js
 
       - name: Headless scenario smoke tests
         run: |

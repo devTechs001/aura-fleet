@@ -1486,6 +1486,7 @@ void handle(int fd, const std::string& req) {
         const bool atlasStart = route == "/" && startView && std::string(startView) == "atlas";
         const bool citiesStart = route == "/" && startView && std::string(startView) == "cities";
         const bool mombasaStart = route == "/" && startView && std::string(startView) == "mombasa";
+        const bool nairobiCityStart = route == "/" && startView && std::string(startView) == "nairobi-city";
         const bool regionsStart = route == "/" && startView && std::string(startView) == "regions";
         const bool roadLabStart = route == "/" && startView && std::string(startView) == "road-lab";
         const bool corridorStart = route == "/" && startView && std::string(startView) == "south-corridor";
@@ -1501,12 +1502,12 @@ void handle(int fd, const std::string& req) {
             terrainLabStart ? readFileOr("tools/terrain_lab.html", "Terrain studio missing") :
             roadLabStart ? readFileOr("tools/road_lab.html", "Road material studio missing") :
             regionsStart ? readFileOr("tools/regional_explorer.html", "Regional viewer missing") :
-            (citiesStart || mombasaStart) ? readFileOr("tools/city_network.html", "City viewer missing") :
+            (citiesStart || mombasaStart || nairobiCityStart) ? readFileOr("tools/city_network.html", "City viewer missing") :
             atlasStart ? readFileOr("tools/kenya_atlas.html", "Atlas viewer missing") :
             readFileOr("tools/web_preview3d.html", g.html3d);
-        if (mombasaStart) {
+        if (mombasaStart || nairobiCityStart) {
             const auto body = payload.find("<body>");
-            if (body != std::string::npos) payload.replace(body, 6, "<body data-start-scene=\"mombasa\">");
+            if (body != std::string::npos) payload.replace(body, 6, nairobiCityStart ? "<body data-start-scene=\"nairobi\">" : "<body data-start-scene=\"mombasa\">");
         }
         type = "text/html; charset=utf-8";
     } else if (route == "/regions" || route == "/regions/") {
@@ -1605,8 +1606,10 @@ void handle(int fd, const std::string& req) {
         payload = readFileOr("data/generated/mombasa-construction.json", "{\"error\":\"Run tools/acquire_mombasa_draft.py first\"}");
     } else if (route == "/mombasa-construction-research") {
         payload = readFileOr("docs/research/mombasa_construction_26.md", "Research unavailable"); type = "text/plain; charset=utf-8";
-    } else if (route == "/mombasa" || route == "/mombasa/") {
+    } else if (route == "/mombasa" || route == "/mombasa/" || route == "/nairobi" || route == "/nairobi/") {
         payload = readFileOr("tools/city_network.html", "City scene unavailable"); type = "text/html; charset=utf-8";
+    } else if (route == "/city-appearance.js") {
+        payload = readFileOr("tools/city_appearance.js", ""); type = "application/javascript";
     } else if (route == "/mombasa-scene.js") {
         payload = readFileOr("tools/mombasa_scene.js", ""); type = "application/javascript";
     } else if (route == "/mombasa-scene.css") {

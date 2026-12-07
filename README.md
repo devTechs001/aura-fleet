@@ -247,6 +247,12 @@ road network. Start source-based construction with the new offline pipeline:
   Avenue start, five source-connected candidate route overlays, photographic
   road assets, corner-preserving meshes and shared synthetic terrain contact.
   Factory parcel unselected; intercity links remain non-drivable studies.
+- **[Natural city architecture — batch39](docs/research/city_architecture_39.md):**
+  `/mombasa` and `/nairobi` offer full-screen street-eye/aerial views, restrained
+  city-specific building palettes, framed glazing/sills/floor bands, matte wall
+  and road grain, and bounded daylight shadows. Architectural finishes remain
+  illustrative; original source heights/footprints/road alignments and Sameer
+  are preserved. `/cities` retains source inspection; no new driving links.
 - **[Mombasa & Kenya city construction](docs/KENYA_CITY_CONSTRUCTION.md):**  
   `/mombasa` opens the full-viewport street-eye scene with four accepted source
   street parts, aerial mode and an optional inspector (`AURA_START_VIEW=mombasa`).
