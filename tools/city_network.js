@@ -5,6 +5,9 @@ const $=id=>document.getElementById(id),core=AuraCityNetwork,rig=new AuraAtlas.O
 let index,city,lanes=new Map(),selected=null,start=null,end=null,route=null,tour=null,station=0,epoch=0,auto=false;
 let renderer,scene,camera,roads,buildings,highlight,pathLine,drag=null;
 const audit=globalThis.cityConstruction={ready:false,city:null,simulationChanged:false};let construction=null,island=null,local=null,connections=null,neighborhoods=null,loops=null,links=null,roadwork=null,neighborhoodsEvidence=null,finish=null,utilities=null;
+const sceneRequested=new URL(location.href).pathname.replace(/\/$/,'')==='/mombasa'||new URL(location.href).searchParams.get('view')==='city'||document.body?.dataset?.startScene==='mombasa',immersive=sceneRequested&&typeof AuraMombasaScene!=='undefined';
+if(immersive)document.body.classList.add('cityScene');
+let presentation=null,grid=null;
 const pointers=new Map();let pinch=null,midpoint=null;
 function message(text){$('message').textContent=text;}
 async function json(url){const r=await fetch(url);if(!r.ok)throw Error(`Cannot load ${url}`);if(Number(r.headers.get('Content-Length'))>32*1024*1024)throw Error('Source response over 32 MiB');const d=await r.json();if(d.error)throw Error(d.error);return d;}
@@ -18,7 +21,7 @@ function lines(list,color=0x8bd6bb,y=.6){
 }
 function buildingBatch(source){
   // A single draw call instead of thousands of independent prism meshes.
-  const positions=[],normals=[],colors=[],material=new THREE.MeshStandardMaterial({vertexColors:true,roughness:1});
+  const positions=[],normals=[],colors=[],facades=[],heights=[],material=immersive?AuraMombasaScene.facadeMaterial(THREE):new THREE.MeshStandardMaterial({vertexColors:true,roughness:1});
   let inferred=0;
   for(const b of source){
     const center=b.footprint.reduce((a,p)=>[a[0]+p[0]/b.footprint.length,a[1]+p[1]/b.footprint.length],[0,0]);
@@ -28,10 +31,12 @@ function buildingBatch(source){
     for(const value of p)positions.push(value);for(const value of n)normals.push(value);
     const unknown=String(b.heightStatus).startsWith('inferred');if(unknown)inferred++;
     const color=new THREE.Color(unknown?0x657984:0xb9b294);
-    for(let i=0;i<p.length;i+=3)colors.push(color.r,color.g,color.b);
+    const wall=immersive?AuraMombasaScene.palette(THREE,b.sourceId):color,roof=immersive?AuraMombasaScene.palette(THREE,b.sourceId,true):color,uv=immersive?mesh.geometry.getAttribute('facadeUV'):null;
+    for(let i=0;i<p.length;i+=3){const c=Math.abs(n[i+1])>.5?roof:wall;colors.push(c.r,c.g,c.b);if(uv){facades.push(uv.getX(i/3),uv.getY(i/3));heights.push(b.heightM);}}
     mesh.geometry.dispose();
   }
   const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));geometry.setAttribute('normal',new THREE.Float32BufferAttribute(normals,3));geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+  if(immersive){geometry.setAttribute('facadeUV',new THREE.Float32BufferAttribute(facades,2));geometry.setAttribute('sourceHeight',new THREE.Float32BufferAttribute(heights,1));}
   const mesh=new THREE.Mesh(geometry,material);mesh.userData.inferred=inferred;scene.add(mesh);return mesh;
 }
 function stop(){tour=null;$('tour').textContent='Tour inspected connection';}
@@ -59,8 +64,9 @@ function anchor(which){if(!selected)return;stop();if(which==='start')start=selec
   $('anchors').textContent=`Start: ${start??'—'} · End: ${end??'—'}`;$('routeStatus').textContent='Anchors changed. Inspect source connectivity again; nothing is automatically linked.';
 }
 async function load(id){
+  presentation?.dispose();presentation=null;audit.scene=null;
   // New Nairobi PBR finish uses display-sRGB output; preserve legacy Mombasa rendering.
-  renderer.outputEncoding=id==='nairobi'?THREE.sRGBEncoding:THREE.LinearEncoding;renderer.toneMapping=id==='nairobi'?THREE.ACESFilmicToneMapping:THREE.NoToneMapping;renderer.toneMappingExposure=1;
+  renderer.outputEncoding=id==='nairobi'||immersive?THREE.sRGBEncoding:THREE.LinearEncoding;renderer.toneMapping=id==='nairobi'||immersive?THREE.ACESFilmicToneMapping:THREE.NoToneMapping;renderer.toneMappingExposure=1;
   const requestedUtilities=new URL(location.href).searchParams.get('utilities');
   utilities?.dispose();utilities=null;$('mombasaUtilities').hidden=true;$('utilitiesWarning').hidden=true;for(const id of ['utilitiesView','utilitiesFeature']){$(id).replaceChildren();const o=document.createElement('option');o.value='';o.textContent=id==='utilitiesView'?'Choose a mapped cluster…':'Inspect a source utility node…';$(id).append(o);}Object.assign(audit,{utilities:null,utilitiesFocus:null,utilitiesLayers:null,utilitiesWarning:null});
   const requestedFinish=new URL(location.href).searchParams.get('finish');
@@ -83,6 +89,7 @@ async function load(id){
     const data=await json('/city-data/'+entry.file);if(ticket!==epoch)return;
     const prepared=core.prepare(data);if(data.id!==id)throw Error('City identity mismatch');
     city=data;lanes=prepared;roads=lines([...lanes.values()]);buildings=buildingBatch(city.buildings);
+    if(immersive)$('roadLayer').checked=false;
     roads.visible=$('roadLayer').checked;buildings.visible=$('buildingLayer').checked;rig.fit(city.bounds);rig.pitch=.8;
     $('roads').textContent=String(entry.roadWayCount??'—');$('buildings').textContent=city.buildings.length.toLocaleString();
     const sizes=city.validation.weakComponentSizes||[];
@@ -178,6 +185,13 @@ async function load(id){
       const a=finish.result.summary;$('finishSummary').textContent=a.constructedRoads+' checked road ways · '+(a.roadLengthM/1000).toFixed(3)+'km / '+a.constructedPaths+' mapped pathways · '+(a.pathLengthM/1000).toFixed(3)+'km. '+a.referenceWays+' ways stay references. '+a.displayedLamps+'/'+a.mappedLamps+' mapped lamp positions displayed; '+a.mappedDrainReferences+' mapped drains in this incomplete source. No invented drainage or city links.';
       syncFinishLayers();finish.updateWetness(Number($('finishWetness').value));if(requestedFinish)focusFinish(requestedFinish);else focusFinish('cbd');
     }catch(e){if(ticket!==epoch)return;finish?.dispose();finish=null;audit.finish=null;audit.finishWarning=e.message;$('nairobiFinish').hidden=true;$('finishWarning').hidden=false;$('finishWarning').textContent='Optional Nairobi finish unavailable or invalid. Original city streets/buildings remain; no replacement geography or infrastructure invented.';}
+    if(immersive&&id==='mombasa')try{
+      AuraMombasaScene.finishExisting([construction?.group,island?.group,local?.group,connections?.group,neighborhoods?.group,loops?.group,links?.group,roadwork?.group,utilities?.group]);
+      const accepted=[...(construction?.result.pavement||[]),...(island?.result.constructed||[]),...(local?.result.constructed||[])];
+      presentation=AuraMombasaScene.create(THREE,{city,accepted,rig,scene,canvas,onMode:()=>{stop();auto=false;$('orbit').setAttribute('aria-pressed','false');}});
+      document.title='Mombasa · AuraFleet city scene';$('sceneShell').hidden=false;message('');
+    }catch(e){audit.sceneWarning=e.message;document.body.classList.remove('cityScene');message('Street presentation unavailable; original aerial city remains. No replacement geometry invented.');}
+    else if(sceneRequested&&!immersive)message('Optional city-scene module unavailable. Showing the original engineering view; no substitute city geometry.');
     Object.assign(audit,{ready:true,city:id,sourceSegments:lanes.size,buildingCount:city.buildings.length,frame:city.geo});
 
   }catch(e){if(ticket===epoch){remove(roads);remove(buildings);roads=buildings=null;city=null;lanes=new Map();search();message(e.message+' · See the acquisition guide. No fallback geography is used.');audit.ready=true;audit.error=e.message;}}
@@ -272,10 +286,11 @@ function corridors(){for(const c of index.corridors){const div=document.createEl
 function init(){
   renderer=new THREE.WebGLRenderer({canvas,antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.75));renderer.setClearColor(0x0b161e);
   scene=new THREE.Scene();camera=new THREE.PerspectiveCamera(50,1,.5,100000);scene.add(new THREE.HemisphereLight(0xcce5ed,0x27353e,1.5));const sun=new THREE.DirectionalLight(0xffe6bf,1.5);sun.position.set(-100,300,100);scene.add(sun);
-  const grid=new THREE.GridHelper(30000,60,0x38535f,0x1b303c);grid.position.y=-1;scene.add(grid);
+  grid=new THREE.GridHelper(30000,60,0x38535f,0x1b303c);grid.position.y=-1;grid.visible=!immersive;scene.add(grid);
+  if(immersive){renderer.setClearColor(0xc8dcdf);scene.background=new THREE.Color(0xc8dcdf);scene.fog=new THREE.Fog(0xc8dcdf,350,3500);camera.fov=62;camera.near=.08;camera.far=18000;camera.updateProjectionMatrix();}
   new ResizeObserver(()=>{const w=canvas.clientWidth,h=canvas.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/Math.max(h,1);camera.updateProjectionMatrix();}).observe(canvas);
 }
-$('city').onchange=()=>load($('city').value);$('search').oninput=search;
+$('city').onchange=()=>{if(immersive&&$('city').value!=='mombasa'){location.href='/cities?city='+encodeURIComponent($('city').value);return;}load($('city').value);};$('search').oninput=search;
 $('fit').onclick=()=>{stop();if(city)rig.fit(city.bounds);};$('top').onclick=()=>{stop();rig.pitch=1.54;rig.yaw=0;};$('orbit').onclick=()=>{auto=!auto;$('orbit').setAttribute('aria-pressed',String(auto));};
 $('buildingLayer').onchange=()=>{if(buildings)buildings.visible=$('buildingLayer').checked;};$('roadLayer').onchange=()=>{if(roads)roads.visible=$('roadLayer').checked;};
 $('start').onclick=()=>anchor('start');$('end').onclick=()=>anchor('end');$('clear').onclick=reset;$('stop').onclick=stop;
@@ -287,15 +302,15 @@ $('connect').onclick=()=>{stop();remove(pathLine);pathLine=null;route=null;$('to
 };
 $('tour').onclick=()=>{if(tour){stop();return;}if(route&&route.length>0){tour=AuraAtlas.partTour(route.points);station=0;rig.distance=350;rig.pitch=.5;auto=false;$('orbit').setAttribute('aria-pressed','false');$('tour').textContent='Stop camera tour';}};
 canvas.addEventListener('pointerdown',e=>{stop();canvas.focus();canvas.setPointerCapture(e.pointerId);pointers.set(e.pointerId,[e.clientX,e.clientY]);if(pointers.size===1)drag={id:e.pointerId,x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,pan:e.button===2||e.shiftKey};else{drag=null;pinch=null;midpoint=null;}});
-canvas.addEventListener('pointermove',e=>{if(!pointers.has(e.pointerId))return;pointers.set(e.pointerId,[e.clientX,e.clientY]);if(pointers.size===2){const[a,b]=[...pointers.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]),m=[(a[0]+b[0])/2,(a[1]+b[1])/2];if(pinch>0)rig.zoom(Math.log(pinch/Math.max(d,1))*1000);if(midpoint)rig.pan(m[0]-midpoint[0],m[1]-midpoint[1],canvas.clientHeight);pinch=d;midpoint=m;return;}if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(drag.pan||e.shiftKey)rig.pan(dx,dy,canvas.clientHeight);else rig.rotate(dx,dy);drag.x=e.clientX;drag.y=e.clientY;});
-canvas.addEventListener('pointerup',e=>{if(drag&&Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)<5&&roads?.visible){const rect=canvas.getBoundingClientRect(),ray=new THREE.Raycaster();ray.params.Line.threshold=rig.distance*.002;ray.setFromCamera(new THREE.Vector2((e.clientX-rect.left)/rect.width*2-1,-(e.clientY-rect.top)/rect.height*2+1),camera);const hit=ray.intersectObject(roads,false)[0],id=hit?.object.userData.owners[Math.floor(hit.index/2)];if(lanes.has(id))select(lanes.get(id));}pointers.delete(e.pointerId);drag=null;pinch=midpoint=null;});
+canvas.addEventListener('pointermove',e=>{if(!pointers.has(e.pointerId))return;pointers.set(e.pointerId,[e.clientX,e.clientY]);if(pointers.size===2){if(presentation?.mode==='street')return;const[a,b]=[...pointers.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]),m=[(a[0]+b[0])/2,(a[1]+b[1])/2];if(pinch>0)rig.zoom(Math.log(pinch/Math.max(d,1))*1000);if(midpoint)rig.pan(m[0]-midpoint[0],m[1]-midpoint[1],canvas.clientHeight);pinch=d;midpoint=m;return;}if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(presentation?.mode==='street')presentation.look(dx,dy);else if(drag.pan||e.shiftKey)rig.pan(dx,dy,canvas.clientHeight);else rig.rotate(dx,dy);drag.x=e.clientX;drag.y=e.clientY;});
+canvas.addEventListener('pointerup',e=>{if(drag&&Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)<5&&presentation?.mode!=='street'&&roads?.visible){const rect=canvas.getBoundingClientRect(),ray=new THREE.Raycaster();ray.params.Line.threshold=rig.distance*.002;ray.setFromCamera(new THREE.Vector2((e.clientX-rect.left)/rect.width*2-1,-(e.clientY-rect.top)/rect.height*2+1),camera);const hit=ray.intersectObject(roads,false)[0],id=hit?.object.userData.owners[Math.floor(hit.index/2)];if(lanes.has(id))select(lanes.get(id));}pointers.delete(e.pointerId);drag=null;pinch=midpoint=null;});
 for(const name of ['pointercancel','lostpointercapture'])canvas.addEventListener(name,e=>{pointers.delete(e.pointerId);drag=null;pinch=midpoint=null;});
-canvas.addEventListener('contextmenu',e=>e.preventDefault());canvas.addEventListener('wheel',e=>{e.preventDefault();stop();rig.zoom(e.deltaY);},{passive:false});
-canvas.addEventListener('keydown',e=>{const pan={ArrowLeft:[60,0],ArrowRight:[-60,0],ArrowUp:[0,60],ArrowDown:[0,-60]};if(pan[e.key]){e.preventDefault();stop();rig.pan(...pan[e.key],canvas.clientHeight);}if(e.key==='+'||e.key==='=')rig.zoom(-150);if(e.key==='-')rig.zoom(150);if(e.key.toLowerCase()==='f'&&city)rig.fit(city.bounds);});
-let previous=performance.now();function frame(now){const dt=Math.min(.05,(now-previous)/1000);previous=now;if(renderer){if(auto&&!drag)rig.yaw+=dt*.12;if(tour){station+=dt*20;const sample=tour.sample(station);rig.target=sample.point;if(sample.done){stop();$('routeStatus').textContent+=' Camera stopped at end of inspected source connection.';}}const pose=rig.pose();camera.position.set(...pose.position);camera.lookAt(...pose.target);renderer.render(scene,camera);audit.geometries=renderer.info.memory?.geometries||0;audit.layers=construction?{pavement:construction.layers.pavement.visible,references:construction.layers.references.visible}:null;$('position').textContent=`E ${rig.target[0].toFixed(0)} / N ${rig.target[1].toFixed(0)} m\n${renderer.info.render.calls} draws · ${(rig.distance/1000).toFixed(2)} km range`;requestAnimationFrame(frame);}}
+canvas.addEventListener('contextmenu',e=>e.preventDefault());canvas.addEventListener('wheel',e=>{e.preventDefault();stop();if(presentation?.mode!=='street')rig.zoom(e.deltaY);},{passive:false});
+canvas.addEventListener('keydown',e=>{if(presentation?.keyDown(e))return;const pan={ArrowLeft:[60,0],ArrowRight:[-60,0],ArrowUp:[0,60],ArrowDown:[0,-60]};if(pan[e.key]){e.preventDefault();stop();rig.pan(...pan[e.key],canvas.clientHeight);}if(e.key==='+'||e.key==='=')rig.zoom(-150);if(e.key==='-')rig.zoom(150);if(e.key.toLowerCase()==='f'&&city)rig.fit(city.bounds);});
+let previous=performance.now();function frame(now){const dt=Math.min(.05,(now-previous)/1000);previous=now;if(renderer){if(immersive&&scene.fog){const c=AuraMombasaScene.cameraSettings(presentation?.mode,rig.distance);scene.fog.near=c.fogNear;scene.fog.far=c.fogFar;if(camera.near!==c.near||camera.far!==c.far){camera.near=c.near;camera.far=c.far;camera.updateProjectionMatrix();}}if(auto&&!drag)rig.yaw+=dt*.12;if(tour){station+=dt*20;const sample=tour.sample(station);rig.target=sample.point;if(sample.done){stop();$('routeStatus').textContent+=' Camera stopped at end of inspected source connection.';}}const pose=presentation?.pose(dt)||rig.pose();audit.scene=presentation?.summary()||null;camera.position.set(...pose.position);camera.lookAt(...pose.target);renderer.render(scene,camera);audit.geometries=renderer.info.memory?.geometries||0;audit.layers=construction?{pavement:construction.layers.pavement.visible,references:construction.layers.references.visible}:null;$('position').textContent=`E ${rig.target[0].toFixed(0)} / N ${rig.target[1].toFixed(0)} m\n${renderer.info.render.calls} draws · ${(rig.distance/1000).toFixed(2)} km range`;requestAnimationFrame(frame);}}
 (async()=>{try{init();requestAnimationFrame(frame);index=await json('/city-data/index.json');if(index.type!=='source-city-network'||index.schemaVersion!==1)throw Error('Build the local source-city network first');$('city').replaceChildren();for(const c of index.cities){const o=document.createElement('option');o.value=c.id;o.textContent=c.name+(c.file?' · source draft':' · awaiting source');$('city').append(o);}corridors();$('city').disabled=false;
-  const requested=new URL(location.href).searchParams.get('city');$('city').value=index.cities.some(c=>c.id===requested)?requested:'mombasa';
+  const requested=sceneRequested?'mombasa':new URL(location.href).searchParams.get('city');$('city').value=index.cities.some(c=>c.id===requested)?requested:'mombasa';
   try{const w=await json('/survey-world');$('simulation').textContent=`Drive / source inspector currently use: ${w.name||'unnamed world'}. Changing this construction view does NOT switch the running simulation.`;}catch(_){$('simulation').textContent='Current driving world unavailable; this viewer never switches it.';}
   await load($('city').value);
-}catch(e){audit.error=e.message;audit.ready=true;message(e.message+' · Run the city acquisitions, then python3 tools/build_city_network.py. See /city-guide.');}})();
+}catch(e){if(immersive)document.body.classList.remove('cityScene');audit.error=e.message;audit.ready=true;message(e.message+' · Run the city acquisitions, then python3 tools/build_city_network.py. See /city-guide.');}})();
 })();

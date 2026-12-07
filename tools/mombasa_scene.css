@@ -1,0 +1,30 @@
+/* Optional full-viewport city presentation. Legacy /cities layout is unchanged. */
+#sceneShell[hidden],#sceneMovement[hidden]{display:none!important}
+body.cityScene{overflow:hidden;color-scheme:light;background:#c8dcdf}
+body.cityScene>header{display:none}
+body.cityScene main{display:block;position:fixed;inset:0;height:100dvh;min-height:0}
+body.cityScene main>aside{display:none}
+body.cityScene #viewport{position:fixed;inset:0;width:100%;height:100dvh;background:#c8dcdf}
+body.cityScene #cityCanvas{width:100%;height:100%;cursor:grab}
+body.cityScene .mapTop,body.cityScene .mapBottom{display:none}
+body.cityScene #message{top:105px;left:auto;right:24px;max-width:420px;z-index:5;background:#fffaf0ec;color:#34473f;border-color:#a97e4d}
+#sceneShell{position:absolute;inset:0;pointer-events:none;color:#263b34;font-family:system-ui,sans-serif}
+#sceneShell button,#sceneShell select,#sceneShell input,#sceneShell a{pointer-events:auto}
+.sceneHeader{position:absolute;top:26px;left:30px;right:30px;display:flex;align-items:flex-start;gap:32px}
+.sceneBrand{font-size:19px;font-weight:850;letter-spacing:-1px;color:#233b36;padding-top:8px}
+.sceneBrand span{color:#607c65}.scenePlace{flex:1}.scenePlace>span{font:10px ui-monospace,monospace;letter-spacing:2.5px;color:#536e64}
+.scenePlace h1{font:52px/1.1 Georgia,serif;letter-spacing:-1.5px;margin:6px 0;color:#263d35;text-shadow:0 1px 18px #f4f4da66}
+#sceneShell button{background:#f9f7eced;color:#314c40;border:1px solid #a7b7a3;border-radius:6px;padding:11px 15px;font:12px system-ui;box-shadow:0 3px 12px #233c2d0a}
+#sceneShell button:hover{background:#fffdf3}#sceneShell button[aria-pressed=true]{background:#304c3f;color:#f7f5e9;border-color:#304c3f}
+.sceneControls{position:absolute;left:30px;bottom:103px;width:350px;max-height:55dvh;overflow:auto;pointer-events:auto;padding:19px 20px 14px;background:#f9f6e9ee;backdrop-filter:blur(10px);border:1px solid #f4f1df;border-radius:10px;box-shadow:0 12px 36px #13291e20}
+#sceneShell label{font:9px/1.5 ui-monospace,monospace;letter-spacing:1px;color:#657763;margin:0 0 8px}
+#sceneShell select{background:#fffdf3;color:#293f34;border:1px solid #bbc6af;border-radius:5px;padding:11px 9px;font:12px system-ui}
+.sceneModes{display:flex;gap:8px;margin-top:12px}.sceneModes button{flex:1}#sceneMovement{margin-top:17px;border-top:1px solid #dce1cf;padding-top:12px}#sceneMovement label{font:10px/1.6 system-ui;letter-spacing:0}#sceneShell input[type=range]{accent-color:#4f6e52;margin:0;width:100%}
+#sceneStatus{margin:12px 0 0;font:10px/1.7 system-ui;color:#62735f}
+.sceneFooter{position:absolute;left:30px;right:30px;bottom:22px;display:flex;justify-content:space-between;gap:24px;color:#edf0df;font:10px/1.8 system-ui;text-shadow:0 1px 4px #172b20,0 1px 10px #172b20}
+.sceneFooter>span:last-child{text-align:right}.sceneFooter a{color:#fff8d6;text-decoration:underline}
+body.cityScene.scene-inspect main>aside:first-child{display:block;position:fixed;z-index:8;left:18px;top:100px;bottom:90px;width:325px;max-height:none;height:auto;box-shadow:0 10px 45px #12221c55;border:1px solid #486254;border-radius:8px}
+body.cityScene.scene-inspect .sceneControls{left:365px}
+#sceneShell button:focus-visible,#sceneShell select:focus-visible,#sceneShell a:focus-visible,#sceneShell input:focus-visible{outline:3px solid #b26f35;outline-offset:3px}
+@media(max-width:700px){.sceneHeader{top:15px;left:15px;right:15px;gap:18px;align-items:flex-start}.sceneBrand{font-size:15px;padding-top:5px}.scenePlace>span{font-size:7px;letter-spacing:1px}.scenePlace h1{font-size:30px;letter-spacing:-1px;margin-top:5px}#sceneShell #sceneDrawer{font-size:10px;padding:8px 10px;max-width:90px}.sceneControls{left:12px;bottom:128px;width:calc(100% - 24px);padding:12px 14px 10px;max-height:43dvh}.sceneModes{margin-top:8px}#sceneShell button{padding:9px 12px;font-size:11px}#sceneMovement{margin-top:10px;padding-top:8px}#sceneStatus{margin-top:8px;font-size:9px}.sceneFooter{left:15px;right:15px;bottom:13px;display:block;font-size:9px;line-height:1.7}.sceneFooter>span{display:block}.sceneFooter>span:last-child{text-align:left;margin-top:4px}body.cityScene #message{top:88px;left:12px;right:12px;max-width:none;font-size:11px}body.cityScene.scene-inspect main>aside:first-child{top:90px;bottom:112px;left:12px;width:calc(100% - 24px)}body.cityScene.scene-inspect .sceneControls{display:none}}
+@media(prefers-reduced-motion:reduce){.sceneControls{backdrop-filter:none}}

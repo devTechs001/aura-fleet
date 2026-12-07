@@ -248,7 +248,10 @@ road network. Start source-based construction with the new offline pipeline:
   road assets, corner-preserving meshes and shared synthetic terrain contact.
   Factory parcel unselected; intercity links remain non-drivable studies.
 - **[Mombasa & Kenya city construction](docs/KENYA_CITY_CONSTRUCTION.md):**  
-  `/cities` now switches between partial Mombasa (1,119 source road ways / 3,498  
+  `/mombasa` opens the full-viewport street-eye scene with four accepted source
+  street parts, aerial mode and an optional inspector (`AURA_START_VIEW=mombasa`).
+  Generic facades/heights/flat ground remain illustrative; this is not a finished
+  photoreal city or a public route. `/cities` switches between partial Mombasa (1,119 source road ways / 3,498
   footprint prisms) and Nairobi drafts. Inspect exact-node street connections  
   and orbit/tour the city geometry. Nakuru, Kisumu, Eldoret and Malindi remain  
   explicit acquisition targets for **detailed street + building maps**;  
