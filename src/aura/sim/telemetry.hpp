@@ -35,6 +35,8 @@ struct VehicleTelemetryRow {
     double trafficKmh; // mean traffic-stream speed, km/h
     // Weather (rain fall model; mirrors tools/rain_fx.js)
     double rainMmPerH; // rainfall rate, mm/h
+    // Cruise AI (curve/roundabout lateral acceleration; mirrors tools/cruise_ai.js)
+    double latG; // lateral acceleration, g
 };
 
 class CsvTelemetryWriter {

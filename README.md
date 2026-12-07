@@ -355,6 +355,11 @@ A **headless, deterministic vehicle simulation** in plain C++ (no engine, no GPU
   car-following gap profiles and light obedience; rain shifts braking
   distances through the tire model (`aura_sim_cli traffic` runs the 5.1 km
   four-biome loop)
+- **Cruise AI (whole system)**: researched speed planning through corners,
+  roundabouts and give-way junctions — AASHTO lateral-comfort limits
+  (0.17 g @ 32 km/h → 0.10 g @ 113 km/h) with 3.4 m/s² look-ahead braking,
+  HCM 2010 gap acceptance (t_c 4.98 s / t_f 2.61 s), wet-weather derating,
+  `runCruise` CLI scenario and a `lat_g` telemetry column
 - **Real road surfaces (Phase 7.3)**: asphalt / sett / gravel / dirt / mud
   with measured friction + rolling resistance (weather blends them; rain
   turns dirt to mud) reaching physics via muAxle + rollResistScale —

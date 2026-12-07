@@ -15,7 +15,7 @@ CsvTelemetryWriter::CsvTelemetryWriter(const char* path) {
                      "absF,absR,tc,blownF,blownR,"
                      "brakeTempF_C,brakeTempR_C,"
                      "padWearF,padWearR,tireWearF,tireWearR,engWear,"
-                     "shiftMode,parkBrake,pax,dwell_s,lead_gap_m,traffic_kmh,rain_mmph\n");
+                     "shiftMode,parkBrake,pax,dwell_s,lead_gap_m,traffic_kmh,rain_mmph,lat_g\n");
     }
 }
 
@@ -33,7 +33,7 @@ void CsvTelemetryWriter::write(const VehicleTelemetryRow& row) {
                  "%.2f,%.2f,%.2f,%d,%d,"
                  "%.2f,%.2f,"
                  "%.5f,%.5f,%.5f,%.5f,%.8f,"
-                 "%d,%.1f,%d,%.3f,%.3f,%.1f,%.2f\n",
+                 "%d,%.1f,%d,%.3f,%.3f,%.1f,%.2f,%.3f\n",
                  row.t, row.x, row.y, row.yawDeg, row.u, row.v, row.r, row.ax,
                  row.ay, row.steerDeg, row.gear, row.rpm, row.omegaF,
                  row.omegaR, row.kappaF, row.kappaR, row.alphaFdeg,
@@ -43,7 +43,7 @@ void CsvTelemetryWriter::write(const VehicleTelemetryRow& row) {
                  row.blownR, row.brakeTempFC, row.brakeTempRC, row.padWearF,
                  row.padWearR, row.tireWearF, row.tireWearR, row.engWear,
                  row.shiftMode, row.parkBrake, row.pax, row.dwellS, row.leadGapM,
-                 row.trafficKmh, row.rainMmPerH);
+                 row.trafficKmh, row.rainMmPerH, row.latG);
 }
 
 void captureVehicleTelemetry(const VehicleState& s, VehicleTelemetryRow& row) {

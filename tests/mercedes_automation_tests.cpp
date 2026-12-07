@@ -17,6 +17,7 @@
 #include "aura/sim/drivetrain.hpp"
 #include "aura/sim/passenger_flow.hpp"
 #include "aura/sim/traffic_flow.hpp"
+#include "aura/sim/cruise_ai.hpp"
 #include "aura/sim/rain_fall.hpp"
 #include "aura/sim/telemetry.hpp"
 #include "aura/sim/vehicle_sim.hpp"
@@ -262,7 +263,7 @@ AURA_TEST(telemetry_schema_carries_shiftmode_and_parkbrake_columns) {
     // shiftMode/parkBrake are followed by the passenger-flow columns
     // (pax=0, dwell_s=0.000).
     EXPECT_TRUE(row.size() > 15);
-    EXPECT_TRUE(row.substr(row.size() - 30) == ",0,1.0,0,0.000,0.000,0.0,0.00\n");
+    EXPECT_TRUE(row.substr(row.size() - 36) == ",0,1.0,0,0.000,0.000,0.0,0.00,0.000\n");
     std::fclose(f);
     std::remove(path.c_str());
 }
@@ -378,4 +379,38 @@ AURA_TEST(passenger_flow_dwell_physical_bounds) {
     EXPECT_TRUE(over.dwellDueker() <= sim::PassengerFlow::kDwellMaxS + 1e-9);
     EXPECT_TRUE(over.dwellTotal() <= sim::PassengerFlow::kDwellMaxS + 1e-9);
     EXPECT_TRUE(sim::PassengerFlow::kWalkMeanMps > 1.0 && sim::PassengerFlow::kWalkMeanMps < 1.3);
+}
+
+
+AURA_TEST(cruise_ai_geometry_gap_acceptance_and_plan) {
+    using aura::sim::CruiseAi;
+    // AASHTO comfort limits (Green Book Table III-6).
+    EXPECT_NEAR(CruiseAi::aLatComfortG(32.0), 0.17, 1e-9);
+    EXPECT_NEAR(CruiseAi::aLatComfortG(113.0), 0.10, 1e-9);
+    // v = sqrt(0.17 g * 100 m) = 12.9 m/s = 46.5 km/h.
+    EXPECT_NEAR(CruiseAi::speedForCurvature(100.0, 0.17) * 3.6, 46.5, 0.4);
+    EXPECT_TRUE(CruiseAi::speedForCurvature(100.0, 0.17, true) <
+                     CruiseAi::speedForCurvature(100.0, 0.17, false) * 0.9);
+    EXPECT_NEAR(CruiseAi::brakingDistance(20.0, 0.0), 58.8, 0.5);
+    // HCM 2010 give-way + capacity (t_c 4.98 s, t_f 2.61 s).
+    EXPECT_TRUE(CruiseAi::gapAccept(6.0));
+    EXPECT_TRUE(!CruiseAi::gapAccept(4.9));
+    EXPECT_TRUE(!CruiseAi::followUpClear(2.0));
+    EXPECT_NEAR(CruiseAi::entryCapacityPceh(0.0), 1379.0, 2.0);
+    EXPECT_NEAR(CruiseAi::entryCapacityPceh(600.0), 748.0, 10.0);
+    const double vCirc = CruiseAi::circulatingSpeedMps(20.0) * 3.6;
+    EXPECT_TRUE(vCirc > 15.0 && vCirc < 36.0);
+    // Whole-system plan: look-ahead braking tucks the entry speed down.
+    const std::vector<CruiseAi::Segment> way = {
+        {"straight", 0.0, 120.0, 80.0}, {"curve", 80.0, 60.0, 80.0},
+        {"straight", 0.0, 80.0, 80.0},  {"roundabout", 20.0, 30.0, 40.0},
+        {"straight", 0.0, 100.0, 80.0},
+    };
+    const auto plan = CruiseAi::planSpeedsKmh(way, 22.0);
+    EXPECT_TRUE(plan.size() == 5);
+    EXPECT_NEAR(plan[0], 80.0, 1e-6);
+    EXPECT_TRUE(plan[1] > 30.0 && plan[1] < 42.0); // R80 at comfort
+    EXPECT_TRUE(plan[3] < 35.0);                   // roundabout entry
+    EXPECT_NEAR(plan[4], 80.0, 1e-6);              // exit re-accelerates
+    for (double v : plan) EXPECT_TRUE(v <= 80.0 + 1e-6);
 }

@@ -77,3 +77,14 @@ acoustics (`cabin_acoustics`) follow the researched isolation: closed screens
 cut airborne rain/traffic noise ~22 dB (a half-open gap costs +5-8 dB) while
 engine drone keeps a structure-borne floor (SAE 2009-01-2138) — closing all
 screens makes the interior ~14 dB quieter in the studio readout.
+
+The studio **Cruise AI** panel plans the coach through every road situation
+from researched design limits: AASHTO Green Book lateral-comfort curves
+(unbalanced lateral acceleration 0.17 g at 32 km/h falling to 0.10 g at 113
+km/h, curve balance e + f = V²/15R, design braking 3.4 m/s² with look-ahead)
+set corner and roundabout-entry speeds; HCM 2010 give-way rules (critical gap
+4.98 s, follow-up 2.61 s, entry capacity A·e^(−B·Vc)) govern roundabout and
+unsignalised-junction gaps; wet surfaces derate the comfort limit 0.7. The
+same engine runs as `tools/cruise_ai.js`, `aura::sim::CruiseAi` with the
+`runCruise` CLI scenario (straight 80 → corner R80 → roundabout R20 → exit),
+and the shared `lat_g` telemetry column.

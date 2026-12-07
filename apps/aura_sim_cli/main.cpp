@@ -49,6 +49,7 @@
 #include "aura/sim/passenger_flow.hpp"
 #include "aura/sim/traffic_flow.hpp"
 #include "aura/sim/rain_fall.hpp"
+#include "aura/sim/cruise_ai.hpp"
 #include "aura/sim/telemetry.hpp"
 #include "aura/sim/trailer_params.hpp"
 #include "aura/sim/vehicle_sim.hpp"
@@ -1322,7 +1323,8 @@ void printHelp() {
                 "  traffic      5.1 km four-biome loop: AI traffic, lights, rain bound\n"
                 "  boarding     stop dwell: researched board/alight dwell + pax telemetry\n"
                 "  traffic_idm IDM car-following: researched Treiber flow + gap/speed telemetry\n"
-                "  rain        rain fall: Gunn-Kinzer velocities + Marshall-Palmer sizes\n\n"
+                "  rain        rain fall: Gunn-Kinzer velocities + Marshall-Palmer sizes\n"
+                "  cruise      cruise AI: corners, roundabouts, give-way gap acceptance\n\n"
                 "options:\n"
                 "  --surface MU     override surface friction\n"
                 "  --csv FILE       write telemetry CSV\n"
@@ -1943,6 +1945,63 @@ int runTrafficIdm(const Options& opt) {
     return ok ? 0 : 1;
 }
 
+int runCruise(const Options& opt) {
+    // Cruise AI: AASHTO curve comfort + HCM 2010 roundabout give-way gaps;
+    // whole-system speed plan through corners and roundabouts (lat_g telemetry).
+    using aura::sim::CruiseAi;
+    const std::vector<CruiseAi::Segment> way = {
+        {"straight", 0.0, 120.0, 80.0}, {"curve", 80.0, 60.0, 80.0},
+        {"straight", 0.0, 80.0, 80.0},  {"roundabout", 20.0, 30.0, 40.0},
+        {"straight", 0.0, 100.0, 80.0},
+    };
+    const auto plan = CruiseAi::planSpeedsKmh(way, 80.0);
+    bool ok = plan.size() == 5;
+    if (opt.csv) {
+        sim::CsvTelemetryWriter w(opt.csv);
+        if (w.ok()) {
+            double t = 0.0;
+            for (size_t i = 0; i < way.size(); ++i) {
+                const double v = plan[i] / 3.6;
+                const bool curved = std::string(way[i].type) == "curve" ||
+                                    std::string(way[i].type) == "roundabout";
+                for (int k = 0; k < 20; ++k) {
+                    sim::VehicleTelemetryRow row{};
+                    row.t = t;
+                    row.u = v;
+                    row.latG = curved ? CruiseAi::latG(v, way[i].radiusM) : 0.0;
+                    w.write(row);
+                    t += 0.5;
+                }
+            }
+        }
+    }
+    if (!opt.quiet) {
+        std::printf("scenario: cruise (straight 80 -> corner R80 -> roundabout R20 -> exit)\n");
+        double t = 0.0;
+        for (size_t i = 0; i < way.size(); ++i) {
+            const double v = plan[i] / 3.6;
+            const bool curved = std::string(way[i].type) == "curve" ||
+                                std::string(way[i].type) == "roundabout";
+            const double latG = curved ? CruiseAi::latG(v, way[i].radiusM) : 0.0;
+            std::printf("  t=%5.1fs %-10s target %5.1f km/h lat %.3f g\n", t, way[i].type,
+                        plan[i], latG);
+            t += way[i].lengthM / std::max(2.0, v);
+        }
+        const bool g2 = CruiseAi::gapAccept(2.0);
+        const bool g8 = CruiseAi::gapAccept(8.0);
+        const double vCirc = CruiseAi::circulatingSpeedMps(20.0) * 3.6;
+        const double cap0 = CruiseAi::entryCapacityPceh(0.0);
+        std::printf("  roundabout R20: circulating %.1f km/h, gap 2s %s, gap 8s %s, "
+                    "capacity %.0f pce/h\n",
+                    vCirc, g2 ? "accept" : "reject", g8 ? "accept" : "reject", cap0);
+        ok = ok && plan[1] > 30.0 && plan[1] < 42.0 && plan[3] < 35.0 && !g2 && g8 &&
+             vCirc > 15.0 && vCirc < 36.0 && std::abs(cap0 - 1379.0) < 3.0;
+        std::printf("  verdict: %s\n", ok ? "cruise intelligence within researched bounds"
+                                          : "CRUISE INTELLIGENCE OUT OF BOUNDS");
+    }
+    return ok ? 0 : 1;
+}
+
 int runRain(const Options& opt) {
     // Rain fall: Gunn-Kinzer terminal velocities + Marshall-Palmer sizes;
     // rainfall-rate sweep drizzle -> violent with CSV rain_mmph telemetry.
@@ -2170,6 +2229,7 @@ int main(int argc, char** argv) {
     if (s == "traffic") return runTraffic(opt);
     if (s == "contact") return runContact(opt);
     if (s == "traffic_idm") return runTrafficIdm(opt);
+    if (s == "cruise") return runCruise(opt);
     if (s == "rain") return runRain(opt);
     printHelp();
     return 0;
