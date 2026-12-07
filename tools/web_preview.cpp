@@ -1137,6 +1137,9 @@ struct GameServer {
           << ",\"garageProgress\":" << d.garageProgress
           << ",\"upgrades\":" << bridge.jobUpgrades()
           << ",\"doorAjar\":" << (d.doorAjar ? "true" : "false")
+          << ",\"shiftMode\":" << d.shiftMode
+          << ",\"epbc\":" << (d.epbcActive ? "true" : "false")
+          << ",\"epbcArmed\":" << (d.epbcArmed ? "true" : "false")
           << "},\"tod\":{\"h\":" << h << ",\"mm\":" << mm << ",\"phase\":\""
           << dayPhase(h) << "\",\"dark\":" << bridge.darkness01()
           << ",\"vis\":" << bridge.visibility01() << ",\"elev\":"
@@ -2349,6 +2352,15 @@ void handle(int fd, const std::string& req) {
                 br.setDriveControls(br.playerReverse(), nxt,
                                     br.playerDiffLock());
             }
+            if (name == "shift_program") {
+                // PowerShift E -> C -> M -> E (GO 250-8 programs)
+                br.setShiftMode((br.shiftMode() + 1) % 3);
+            }
+            if (name == "epbc_toggle") br.toggleEpbc();
+            if (name == "tyre_pressure_up")
+                br.setPlayerTirePressureScale(br.playerTirePressureScale() + 0.05);
+            if (name == "tyre_pressure_down")
+                br.setPlayerTirePressureScale(br.playerTirePressureScale() - 0.05);
             if (name == "diff_lock") {
                 br.setDriveControls(br.playerReverse(), br.playerRetarder(),
                                     !br.playerDiffLock());

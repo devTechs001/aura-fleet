@@ -98,6 +98,9 @@ public:
     // Drivetrain & chassis dynamics controls + telemetry.
     void setDriveControls(bool reverse, double retarder, bool diffLock);
     void setGearMode(int mode);   // -1=Reverse, 0=Neutral, 1=Auto D, 2=Manual M
+    void setShiftMode(int mode);  // PowerShift program: 0 E, 1 C, 2 M
+    int shiftMode() const;
+    void toggleEpbc();            // ePBC auto park-brake on/off
     void shiftManualGear(int delta);
     int gearMode() const { return gearMode_; }
     int manualGear() const { return manualGear_; }
@@ -511,6 +514,7 @@ private:
     world::CockpitState cockpit_;
     world::CockpitCommands cockpitCmds_;
     world::CockpitView cockpitView_;
+    world::CockpitMotion cockpitMotion_;
     world::BodyState body_;
     world::BodyCommands bodyCmds_;
     world::EngineBayState bay_;

@@ -480,6 +480,8 @@
         <button class="actBtn" data-act="handbrake"><span>Park Brake</span><kbd>Spc</kbd></button>
         <button class="actBtn" data-act="retarder"><span>Retarder</span><kbd>R</kbd></button>
         <button class="actBtn" data-act="diff_lock"><span>Diff-Lock</span><kbd>Z</kbd></button>
+        <button class="actBtn" data-act="shift_program"><span id="progBtnTxt">PowerShift E·C·M</span><kbd>P</kbd></button>
+        <button class="actBtn" data-act="epbc_toggle"><span id="epbcBtnTxt">ePBC Hold</span><kbd>H</kbd></button>
       </div>
 
       <div class="secTitle">7 Separate Assembled Subsystems (Live Visibility)</div>
@@ -549,6 +551,23 @@
       <div class="secTitle">Live Atmosphere, Traffic &amp; Passenger Telemetry</div>
       <div class="partCard" id="envReadout" style="font:11px/1.55 ui-monospace,monospace;color:#a8c2dc">—</div>
       <label class="partCard">Tyre pressure scale <input id="tirePressure" type="range" min="0.4" max="1.45" step="0.05" value="1" aria-label="Tyre pressure scale"></label>
+      <div class="secTitle">Precision Adjust · Driver Seat &amp; Tyres</div>
+      <div class="partCard">
+        <div style="margin-bottom:6px">Seat fit · <b id="seatReadout">slide 0 mm · height 0 mm · recline 0°</b></div>
+        <button class="actBtn" data-seat="seatSlide" data-step="-0.01"><span>Slide −</span></button>
+        <button class="actBtn" data-seat="seatSlide" data-step="0.01"><span>Slide +</span></button>
+        <button class="actBtn" data-seat="seatHeight" data-step="-0.005"><span>Height −</span></button>
+        <button class="actBtn" data-seat="seatHeight" data-step="0.005"><span>Height +</span></button>
+        <button class="actBtn" data-seat="seatRecline" data-step="-0.01"><span>Recline −</span></button>
+        <button class="actBtn" data-seat="seatRecline" data-step="0.01"><span>Recline +</span></button>
+        <button class="actBtn" data-seat="reset"><span>Reset fit</span></button>
+      </div>
+      <div class="partCard">
+        <div style="margin-bottom:6px">Tyre service (295/80 R 22.5) · <b id="tyreReadout">— / — kPa</b></div>
+        <button class="actBtn" data-act="tyre_pressure_down"><span>Pressure −</span></button>
+        <button class="actBtn" data-act="tyre_pressure_up"><span>Pressure +</span></button>
+        <button class="actBtn" data-seat="tyreReset"><span>Nominal 8.5 bar</span></button>
+      </div>
     </div>
 
     <!-- TAB 5: SAVED REFERENCE BLUEPRINTS -->
@@ -3771,6 +3790,8 @@ function updateHud() {
   if ($('engIgnTxt')) $('engIgnTxt').textContent = engState === 2 ? 'Engine Running (Stop)' : 'Start Engine';
   if ($('btnEngineIgn')) $('btnEngineIgn').classList.toggle('on', engState === 2);
   $('apBtnTxt').textContent = state.auto ? 'Autopilot: ON' : 'Autopilot: OFF';
+  if ($('progBtnTxt')) $('progBtnTxt').textContent = 'PowerShift ' + (['E','C','M'][d.shiftMode ?? 1]);
+  if ($('epbcBtnTxt')) $('epbcBtnTxt').textContent = 'ePBC: ' + (d.epbcArmed ? (d.epbc ? 'HELD' : 'AUTO') : 'OFF');
 
   // Passenger bar (visible on buses & coaches!) — content via the typed
   // PaxStrip bridge (B2b remainder) when present; visibility + state logic
@@ -3859,6 +3880,12 @@ function updateHud() {
       `Elevation: <b>${(p.elevation || 0).toFixed(2)} m</b> · Grade: <b>${((p.slope || 0) * 100).toFixed(1)}%</b> · Tyres: <b>${(p.tirePressure || []).map(v => Math.round(v)).join(" / ")} kPa</b> · Firing: <b>${(p.firingHz || 0).toFixed(1)} Hz</b><br>` +
       `Axle Loads (F / R): <b>${((p.fzF || 0) / 1000).toFixed(1)}</b> / <b>${((p.fzR || 0) / 1000).toFixed(1)} kN</b> · Accel (Long / Lat): <b>${(p.ax || 0).toFixed(2)}</b> / <b>${(p.ay || 0).toFixed(2)} m/s²</b>`;
   }
+  const tyreEl = $('tyreReadout');
+  if (tyreEl && state.player && state.player.tirePressure)
+    tyreEl.textContent = `${Math.round(state.player.tirePressure[0])} / ${Math.round(state.player.tirePressure[1])} kPa · scale ${(state.player.tirePressureScale ?? 1).toFixed(2)}`;
+  const seatEl = $('seatReadout');
+  if (seatEl && window.__coachFit)
+    seatEl.textContent = `slide ${Math.round(window.__coachFit.seatSlide * 1000)} mm · height ${Math.round(window.__coachFit.seatHeight * 1000)} mm · recline ${Math.round(window.__coachFit.seatRecline * 57.3)}°`;
 
   buildLiveryBar();
   if ($('miniWrap').style.display !== 'none') drawMini();
@@ -3924,6 +3951,32 @@ function act(name, extra) {
   }).catch(()=>{});
 }
 $('tirePressure').addEventListener('input', e => post('/cockpit', JSON.stringify({ tirePressureScale: Number(e.target.value) })));
+// Precision seat/tyre nudge buttons: clamp to the ergonomics bounds, drive the
+// live coach experience, and keep a precise numeric readout.
+window.__coachFit = { seatSlide: 0, seatHeight: 0.04, seatRecline: 0.06, columnReach: 0, columnTilt: 0 };
+const COACH_FIT_BOUNDS = { seatSlide: [-0.115, 0.115], seatHeight: [0, 0.11], seatRecline: [0, 0.21], columnReach: [-0.045, 0.045], columnTilt: [-0.12, 0.12] };
+document.querySelectorAll('[data-seat]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const key = btn.dataset.seat;
+    const exp = (typeof vehParts !== 'undefined') && vehParts?.cityCoach?.experience;
+    if (key === 'tyreReset') {
+      post('/cockpit', JSON.stringify({ tirePressureScale: 1.0 }));
+      const sl = $('tirePressure'); if (sl) sl.value = '1';
+      return;
+    }
+    if (key === 'reset') {
+      Object.assign(window.__coachFit, { seatSlide: 0, seatHeight: 0.04, seatRecline: 0.06, columnReach: 0, columnTilt: 0 });
+      for (const [k, v] of Object.entries(window.__coachFit)) if (exp) exp.set(k, v);
+      return;
+    }
+    const [lo, hi] = COACH_FIT_BOUNDS[key] || [0, 0];
+    const next = Math.min(hi, Math.max(lo, (window.__coachFit[key] || 0) + Number(btn.dataset.step)));
+    window.__coachFit[key] = next;
+    if (exp) exp.set(key, next);
+    const seatEl = $('seatReadout');
+    if (seatEl) seatEl.textContent = `slide ${Math.round(window.__coachFit.seatSlide * 1000)} mm · height ${Math.round(window.__coachFit.seatHeight * 1000)} mm · recline ${Math.round(window.__coachFit.seatRecline * 57.3)}°`;
+  });
+});
 function postEnv(payload) {
   post('/env', JSON.stringify(payload));
 }
@@ -4161,6 +4214,14 @@ $('displayBtn').addEventListener('click',()=>{
   const open=$('displayMenu').hidden; $('displayMenu').hidden=!open;
   $('displayBtn').setAttribute('aria-expanded',String(open));
 });
+// #manufacturing: the preview opens focused on the manufacturing entry -
+// the PANELS menu arrives scrolled to the engineer's manufacturing yard.
+if(location.hash==='#manufacturing'){
+  const menu=$('displayMenu');
+  if(menu.hidden){menu.hidden=false;$('displayBtn').setAttribute('aria-expanded','true');}
+  const link=menu.querySelector('a[href="/workshop"]');
+  if(link){link.scrollIntoView({block:'center'});link.style.outline='2px solid #ffcd80';link.style.outlineOffset='3px';}
+}
 for(const [control,panel] of [['showRouteStudy','routeStudy'],['showMiniMap','miniWrap'],['showTelemetry','hudPod']]){
   $(control).addEventListener('change',()=>{$(panel).hidden=!$(control).checked;});
 }

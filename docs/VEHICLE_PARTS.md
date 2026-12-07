@@ -340,7 +340,7 @@ built from in `/drive`:
 | Front fascia | `buildFrontNose` | Daimler press photo (fasci-1) | raked, vertically split conceptual windscreen + seals (not verified OEM), chrome-bar grille with 3-D star badge, twin-projector swept headlamps + LED strips (share the client's lights-on emissive), body-colour bumper, lower intake, fog blades, wiper shelf with **animated wipers** |
 | Roof module | `buildRoofModule` | production photos | aero dome (geometry-space rotated/flattened half-cylinder), climate pod, service hatches |
 | Rear module | `buildRearModule` | tail-lamp listing photos | curved tail, dark rear glass, segmented tail lamps (shared brake-light emissive), **engine-bay louvre slats**, valance |
-| Wheel & tyre | `buildWheel` | 295/80 R 22.5 photos | radial tyre with tread shoulders, polished 10-spoke alloy, hub cap, valve stem; spec diameter 1.0435 m |
+| Wheel & tyre | `buildWheel` | 295/80 R 22.5 photos | radial tyre with tread shoulders, polished 8-hole heavy alloy, thick bead lips, heavy hub cap, valve stem; spec diameter 1.0435 m |
 | Plug door | `buildPlugDoor` | open-door press photo | glazed upper section + smooth lower panel, chrome grab bar, rubber seal — **dynamic**, opens on the client's doors system (E/Q) |
 | Cockpit | `buildCockpit` | official cockpit photo | curved dash shelf, **two-spoke wheel with star hub** (steering-animated), free-standing digital cluster (live canvas), angled MBUX-style centre display (live tiles texture), round vents, switch rows, sun visor |
 | Passenger seat | `buildSeat` | saloon photos | bolstered squab/backrest, headrest, piping trim, folding armrests, footrest, pedestal rails — the saloon builder seats 55 |

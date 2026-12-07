@@ -694,3 +694,95 @@ Assist 5 + Stop&Go, Predictive Powertrain Control (GPS horizon shifting),
 Sideguard Assist, TPMS, the gearbox-integrated secondary water retarder
 (3500 Nm) with DBL continuous braking limiter as real deceleration
 physics, ECAS smart boarding, and the OM 470 FE fuel-efficiency package.
+
+## 27. Mercedes Framework Stack — Cockpit Automations, Cluster & Paint
+
+The cockpit "framework stack" ships as layered Mercedes tech over the
+fine-tuned drivetrain:
+
+**Physics automations (each with bounds tests + CLI + telemetry):**
+- **PowerShift E/C/M programs** (`DrivetrainState::shiftMode`): Economy
+  scales the shift thresholds (`shiftUpEcoFactor` 0.88, `shiftDownEcoFactor`
+  0.90), Comfort is the base map, Manual holds gears until the governor
+  forces the redline upshift. `aura_sim_cli powershift` proves the bands:
+  first upshift E 1367 / C 1553 / M 1600 rpm on the tourismo.
+- **Ratio-aware downshift preselection**: a downshift may not land the
+  engine back on the upshift threshold — without it the 1.05→0.63 overdrive
+  step flapped 7th/8th forever and capped the coach at 86 km/h; with it the
+  governed top is 143 km/h (published class) with zero top-gear drops.
+- **ePBC electronic park brake + column-shifter auto-Park**
+  (`CockpitMotion` + `stepCockpit`): Auto-Hold takes over within 0.1 s of a
+  brake-held standstill (0.4 s unassisted), holds an 8% grade against
+  gravity (velocity bound), releases on a move-off request (gear + throttle)
+  and never releases on a neutral free-rev. `aura_sim_cli epbc` proves it;
+  telemetry carries `shiftMode,parkBrake` columns.
+
+**Cockpit presentation (Mercedes Multimedia Cockpit Interactive study):**
+the live digital cluster (`drawModernCoachCluster`, signature-redraw + needle
+glide) gains the OM 470 green economy band (1000–1450 r/min), the PowerShift
+program letter (E/C/M), the ePBC park state and an ISO 2575 tell-tale lamp
+row driven by the pure `AuraCoachSystems.tellTales()` map (red stop / amber
+warning / green-blue active classes). Cockpit geometry gains the researched
+MirrorCam A-pillar monitors and a GO 250-8 column-shifter R-N-D / E-C-M
+readout. The HUD drives `shift_program` / `epbc_toggle` commands through the
+bridge (`setShiftMode`, `toggleEpbc`).
+
+**Outer coloring:** the factory paint range grows to three researched
+finishes — AURA Obsidian (dark), Mercedes Polar White (standard delivery
+white), Silver Arrow Metallic — selectable through the existing livery
+system with per-finish plates and pricing.
+
+**Manufacturing entry:** the preview opens into the manufacturing via
+`/#manufacturing` (PANELS menu scrolled to the engineer's yard) and the
+yard's production order presents the researched tech stack (OM 470 LA,
+GO 250-8, RO 440, decompression brake, ePBC, MirrorCam) with pointers to
+the `powershift`/`epbc` verification scenarios.
+
+### 27.1 Pass 2 — Heavy Coach Presence, Rear Coverage & Precision Controls
+
+- **Heavy look**: thicker windscreen mullion/perimeter rails (0.042/0.032 m), deeper
+  grille fascia + heavier chrome blades + deeper bumper valance, massive mirrors
+  (stem/blade/housing +35–45%), stronger wheels (8 lightening holes, thicker bead
+  lip, double sidewall ribs, heavier hub/nuts). Stance bias nose-low/tail-high via
+  front intake/plate down 30 mm, rear valance up 65 mm.
+- **Rear-side coverage**: `fixedRearQuarter` now backed + widened (1.30 × 2.05 m),
+  new `closedRearQuarterCorner` skins (rear equivalent of the nose quarter corners)
+  and `rearQuarterUpperClosure` panels closing the gap to the roof line.
+- **Roof system**: `roofRail` pair + `roofPodLouverRib` louvers over the AC pod.
+- **Steering leather**: nappa-look rim wrap + twin cognac stitch seams
+  (`steeringRimLeatherWrap` / `steeringRimStitchSeam`).
+- **Precision controls**: seat/column nudge buttons (engineer yard + preview HUD,
+  clamped to the ergonomics bounds with mm/° readouts) and tyre-pressure buttons
+  (`tyre_pressure_up/down` → `/action`, ±0.05 scale steps, live kPa readout).
+  `aura_sim_cli tyres` scenario + `tyre_pressure_control_stays_within_physical_bounds`
+  test pin the pneumatic contract: clamp [0.40, 1.45], pressure ∝ scale, static
+  deflection `0.085·swH/pRatio^0.85` monotone with bulge ∈ [0, 1].
+
+### 27.2 Scania Irizar Review Pass — Underperformer Sweep
+
+Full review of the Scania-powered Irizar stack (`/scania-coach`) against the
+Mercedes heavy-presence bar. Verified strong already: massive swan-neck curved
+mirrors (0.27 × 0.89 × 0.37 m housings + live render-to-texture reflections),
+cross-stitched flat-bottom leather handwheel, sculpted rear cap + corner
+returns, raised condenser crown with louvres, real wheel-arch side skins,
+AM700D chassis + DC13 packaging. Three underperformers fixed:
+
+1. **Split-screen division/seals too thin** (r 0.014–0.019): division beam now
+   r 0.032, visor/lower/A-pillar seals r 0.026–0.027 — the heavy-screen bar.
+2. **Seat/column adjust = sliders only**: precision nudge buttons (recline ±,
+   headrest ±5 mm, tilt ±1°, reach ±5 mm) with exact mm/° readouts, clamped to
+   each control's physical bounds.
+3. **No tyre-pressure control**: `setTyrePressure(scale)` on the model follows
+   the shared pneumatic contract (clamp [0.40, 1.45], kPa ∝ scale, static
+   deflection 0.085·h/p^0.85 → body squat + sidewall bulge), with −/+/nominal
+   buttons and a live kPa readout; pinned by a contract block in
+   `scania_irizar_tests.js`.
+
+### 27.3 MAN Review Pass
+
+Underperformer sweep of the MAN Lion's Coach (studio + brand pack) against the
+heavy bar: massive angular mirrors (housing 0.115 × 0.40 m, thick arms), heavy
+85 mm windscreen division beam + 65 mm seals, leather handwheel rim with twin
+stitch seams, seat nudge buttons with exact readouts, and the shared pneumatic
+tyre pressure service (clamp [0.40, 1.45], 0.085·h/p^0.85 → body squat +
+sidewall bulge) with contract tests in `man_coach_tests.js`.

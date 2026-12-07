@@ -16,6 +16,11 @@ struct DrivetrainParams {
     double maxRpm{2300.0};
     double shiftUpRpm{1850.0};   // upshift threshold (full-throttle bias)
     double shiftDownRpm{1150.0}; // downshift threshold
+    // Mercedes GO 250-8 PowerShift programs: the Economy program shifts
+    // earlier than the Comfort map (researched shift-pattern behavior).
+    // Factors apply to the base thresholds in ShiftProgram::Economy only.
+    double shiftUpEcoFactor{0.88};   // E-program upshift threshold scale
+    double shiftDownEcoFactor{0.90}; // E-program downshift threshold scale
     double shiftTime{0.5};       // clutch-open shift duration [s]
     double shiftDecisionGuard{0.8}; // no new shift decision right after one
     double engineBrakeNm{900.0}; // engine braking torque at max rpm [Nm]
@@ -33,8 +38,15 @@ struct DrivetrainParams {
         {1600, 2100}, {1900, 1900}, {2100, 1700}, {2300, 1100}};
 };
 
+// PowerShift-style shift programs (Mercedes GO 250-8 automated manual):
+// Economy runs early upshifts; Comfort is the standard map; Manual holds
+// driver-selected gears — the AMT still forces the redline upshift and the
+// overspeed safety net, exactly like the real gearbox protection.
+enum class ShiftProgram : int { Economy = 0, Comfort = 1, Manual = 2 };
+
 struct DrivetrainState {
     int gear{1};          // 1..N forward, 0 neutral (reverse is Phase 3)
+    int shiftMode{1};     // ShiftProgram: 0 E, 1 C, 2 M (Comfort default)
     double rpm{600.0};
     double wheelTorque{0}; // torque delivered to the driven axle this step [Nm]
     double shiftTimer{0};

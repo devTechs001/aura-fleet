@@ -16,6 +16,7 @@
 #include <cstdio>
 #include <utility>
 #include <cstring>
+#include <cstdlib>
 #include <filesystem>
 #include <functional>
 #include <map>
@@ -28,6 +29,9 @@
 #include "aura/core/math.hpp"
 #include "aura/rt/paths.hpp"
 #include "aura/rt/scene.hpp"
+#include "aura/world/cockpit.hpp"
+#include "aura/world/weather.hpp"
+#include "engine/godot/aura_bridge.hpp"
 #include "aura/rt/vehicle_defs.hpp"
 
 #include "aura/sim/chassis_6dof.hpp"
@@ -77,7 +81,9 @@ using DriverFn = std::function<void(double t, sim::VehicleInputs& in, sim::Vehic
 
 sim::VehicleState runScenario(const sim::VehicleParams& p, double duration,
                               const DriverFn& driver, const Options& opt,
-                              bool emitCsv) {
+                              bool emitCsv,
+                              std::function<void(sim::VehicleTelemetryRow&)>
+                                  patchRow = nullptr) {
     sim::VehicleState st = sim::makeVehicleState(p);
     core::FixedStepClock clock(kSimHz);
 
@@ -103,6 +109,7 @@ sim::VehicleState runScenario(const sim::VehicleParams& p, double duration,
             if (csv && (stepCount % static_cast<std::uint64_t>(decimate)) == 0) {
                 sim::VehicleTelemetryRow row;
                 sim::captureVehicleTelemetry(st, row);
+                if (patchRow) patchRow(row);
                 csv->write(row);
             }
             ++stepCount;
@@ -1543,6 +1550,282 @@ int runTourismo(const Options& opt) {
     return ok ? 0 : 1;
 }
 
+// Mercedes GO 250-8 PowerShift programs: E (economy) upshifts earlier than
+// C (comfort), M (manual) holds the gear until the governor forces the
+// redline upshift. The CSV carries the shiftMode column (E run).
+int runPowershift(const Options& opt) {
+    rt::VehicleDef def;
+    std::string err;
+    if (!rt::loadVehicleDef(
+            rt::paths::resolveData("vehicles/mercedes_tourismo.json"), def,
+            err)) {
+        std::fprintf(stderr, "powershift: cannot load def: %s\n", err.c_str());
+        return 1;
+    }
+    sim::VehicleParams p = def.params;
+    applySurface(p, opt);
+
+    struct Res {
+        double firstUpRpm{-1.0};
+        double t80{-1.0};
+        int shifts{0};
+    };
+    Res res[3];
+    for (int mode = 0; mode < 3; ++mode) {
+        int seen = 0, prevGear = 1;
+        DriverFn drv = [&, mode](double, sim::VehicleInputs& in,
+                                 sim::VehicleState& st) {
+            st.drivetrain.shiftMode = mode;
+            in.throttle = 1.0;
+            if (st.drivetrain.shifts > seen) {
+                seen = st.drivetrain.shifts;
+                const int g = st.drivetrain.gear;
+                if (res[mode].firstUpRpm < 0.0 && g > prevGear) {
+                    // Road rpm of the decision: PRE-shift gear ratio.
+                    const double ratio =
+                        p.drivetrain.gearRatios[static_cast<std::size_t>(
+                                                 prevGear - 1)] *
+                        p.drivetrain.finalDrive;
+                    res[mode].firstUpRpm =
+                        std::fabs(st.u) / p.wheelRadius * ratio * 60.0 /
+                        core::kTwoPi;
+                }
+                if (std::getenv("AURA_DEBUG_SHIFT"))
+                    std::printf("  [dbg] t=%6.2f gear=%2d shifts=%2d u=%6.2f rpm=%6.0f\n",
+                                st.time, st.drivetrain.gear, st.drivetrain.shifts,
+                                st.u, st.drivetrain.rpm);
+                prevGear = g;
+            }
+            if (res[mode].t80 < 0.0 && st.u >= 80.0 * kKmh) res[mode].t80 = st.time;
+        };
+        runScenario(p, 90.0, drv, opt, mode == 0);
+        res[mode].shifts = seen;
+    }
+
+    const double upBase = p.drivetrain.shiftUpRpm;
+
+    // Governed-top phase (Comfort): full throttle must hold the top gear
+    // (no overdrive flapping) and reach the ratio-limited 144 km/h class.
+    double uMax = 0.0;
+    int topDrops = 0;
+    {
+        const int top = static_cast<int>(p.drivetrain.gearRatios.size());
+        int prevGear = 1;
+        bool hitTop = false;
+        DriverFn drv = [&](double, sim::VehicleInputs& in,
+                           sim::VehicleState& st) {
+            in.throttle = 1.0;
+            const int g = st.drivetrain.gear;
+            if (g != prevGear) {
+                if (hitTop && g < top) ++topDrops;
+                if (g == top) hitTop = true;
+                prevGear = g;
+            }
+            uMax = std::max(uMax, st.u);
+        };
+        runScenario(p, 120.0, drv, opt, false);
+    }
+
+    bool ok = res[0].t80 > 0 && res[1].t80 > 0 && res[2].t80 > 0;
+    ok = ok && res[1].firstUpRpm > upBase - 150.0 &&
+         res[1].firstUpRpm < upBase + 150.0;
+    ok = ok && res[0].firstUpRpm < res[1].firstUpRpm;
+    ok = ok && res[0].firstUpRpm > 0.78 * res[1].firstUpRpm &&
+         res[0].firstUpRpm < 0.96 * res[1].firstUpRpm;
+    ok = ok && res[2].firstUpRpm > 0.93 * p.drivetrain.maxRpm;
+    ok = ok && res[2].firstUpRpm > res[1].firstUpRpm;
+    ok = ok && topDrops == 0 && uMax > 135.0 * kKmh && uMax < 150.0 * kKmh;
+    if (!opt.quiet) {
+        std::printf("scenario: powershift (GO 250-8 E/C/M programs)\n");
+        std::printf("  Economy  first upshift: %6.0f rpm (0-80 %5.1f s, %d shifts)\n",
+                    res[0].firstUpRpm, res[0].t80, res[0].shifts);
+        std::printf("  Comfort  first upshift: %6.0f rpm (0-80 %5.1f s, %d shifts)\n",
+                    res[1].firstUpRpm, res[1].t80, res[1].shifts);
+        std::printf("  Manual   first upshift: %6.0f rpm (0-80 %5.1f s, %d shifts)\n",
+                    res[2].firstUpRpm, res[2].t80, res[2].shifts);
+        std::printf("  governed top: %.0f km/h, top-gear drops after reach: %d\n",
+                    uMax * 3.6, topDrops);
+        std::printf("  verdict: %s\n",
+                    ok ? "E < C < M upshift bands + governed top within bounds"
+                       : "OUT OF PROGRAM BOUNDS");
+    }
+    return ok ? 0 : 1;
+}
+
+// Mercedes ePBC (electronic Park Brake Control) + column-shifter auto-Park:
+// applies at a standstill (bounded latency), holds an 8% grade, releases on
+// a move-off request (bounded latency), never on a neutral free-rev.
+int runEpbc(const Options& opt) {
+    rt::VehicleDef def;
+    std::string err;
+    if (!rt::loadVehicleDef(
+            rt::paths::resolveData("vehicles/mercedes_tourismo.json"), def,
+            err)) {
+        std::fprintf(stderr, "epbc: cannot load def: %s\n", err.c_str());
+        return 1;
+    }
+    sim::VehicleParams p = def.params;
+    applySurface(p, opt);
+
+    world::CockpitState ck;
+    ck.handbrake = false;
+    world::CockpitCommands cmds;
+    world::Weather wx;
+    const double dt = 1.0 / 120.0;
+
+    sim::VehicleState st = sim::makeVehicleState(p);
+    st.slopeAngle = 0.08;
+    st.u = 30.0 * kKmh;
+
+    sim::CsvTelemetryWriter* csv = nullptr;
+    sim::CsvTelemetryWriter csvWriter{opt.csv ? opt.csv : ""};
+    if (opt.csv && csvWriter.ok()) csv = &csvWriter;
+    const auto emit = [&](double park) {
+        if (!csv) return;
+        static int n = 0;
+        if ((n++ % 6) != 0) return; // ~200 Hz rows
+        sim::VehicleTelemetryRow row;
+        sim::captureVehicleTelemetry(st, row);
+        row.parkBrake = park;
+        csv->write(row);
+    };
+
+    double standstillT = -1.0, applyT = -1.0;
+    for (int i = 0; i < 20 * 120; ++i) {
+        sim::VehicleInputs in;
+        in.brake = 1.0; // Auto-Hold cadence: pedal held through the stop
+        world::CockpitMotion motion{st.u, in.throttle, in.brake, st.drivetrain.gear};
+        world::CockpitView view = world::stepCockpit(ck, cmds, wx, dt, &motion);
+        cmds.clearToggles();
+        in = world::applyCockpitToInputs(ck, view, in, st.u, st.drivetrain.gear == 0);
+        sim::stepVehicle(p, st, in, dt);
+        emit(ck.handbrake ? 1.0 : 0.0);
+        if (standstillT < 0.0 && std::fabs(st.u) < 0.05) standstillT = st.time;
+        if (applyT < 0.0 && ck.epbcApplied) applyT = st.time;
+        if (applyT > 0.0 && st.time - applyT > 0.2) break;
+    }
+    double holdMaxU = 0.0;
+    for (int i = 0; i < 5 * 120; ++i) { // 5 s parked on the 8% grade
+        sim::VehicleInputs in;
+        world::CockpitMotion motion{st.u, in.throttle, in.brake, st.drivetrain.gear};
+        world::CockpitView view = world::stepCockpit(ck, cmds, wx, dt, &motion);
+        in = world::applyCockpitToInputs(ck, view, in, st.u, st.drivetrain.gear == 0);
+        sim::stepVehicle(p, st, in, dt);
+        emit(ck.handbrake ? 1.0 : 0.0);
+        holdMaxU = std::max(holdMaxU, std::fabs(st.u));
+    }
+    // Neutral free-rev contract: throttle in N keeps the hold.
+    for (int i = 0; i < 2 * 120; ++i) {
+        sim::VehicleInputs in;
+        in.throttle = 0.8;
+        world::CockpitMotion motion{st.u, in.throttle, in.brake, 0};
+        world::CockpitView view = world::stepCockpit(ck, cmds, wx, dt, &motion);
+        cmds.clearToggles();
+        in = world::applyCockpitToInputs(ck, view, in, st.u, true);
+        sim::stepVehicle(p, st, in, dt);
+        emit(ck.handbrake ? 1.0 : 0.0);
+    }
+    const bool neutralHeld = ck.handbrake && ck.epbcApplied;
+    double releaseT = -1.0;
+    for (int i = 0; i < 5 * 120; ++i) {
+        sim::VehicleInputs in;
+        in.throttle = 0.85; // firm move-off, as a driver gives on a grade
+        world::CockpitMotion motion{st.u, in.throttle, in.brake, 1};
+        world::CockpitView view = world::stepCockpit(ck, cmds, wx, dt, &motion);
+        cmds.clearToggles();
+        if (releaseT < 0.0 && !ck.handbrake) releaseT = st.time;
+        in = world::applyCockpitToInputs(ck, view, in, st.u, st.drivetrain.gear == 0);
+        sim::stepVehicle(p, st, in, dt);
+        emit(ck.handbrake ? 1.0 : 0.0);
+        if (std::getenv("AURA_DEBUG_SHIFT") && (i % 60) == 0)
+            std::printf("  [dbg] t=%6.2f u=%6.3f th=%4.2f br=%4.2f rpm=%6.0f Tw=%9.0f hb=%d\n",
+                        st.time, st.u, in.throttle, in.brake, st.drivetrain.rpm,
+                        st.drivetrain.wheelTorque, ck.handbrake ? 1 : 0);
+        if (releaseT > 0.0 && st.time - releaseT > 4.0) break;
+    }
+
+    bool ok = standstillT > 0.0 && applyT > 0.0;
+    ok = ok && applyT - standstillT >= 0.02 && applyT - standstillT <= 2.0;
+    ok = ok && holdMaxU < 0.10 && neutralHeld;
+    ok = ok && releaseT > 0.0 && st.u > 1.5 && !ck.epbcApplied;
+    if (!opt.quiet) {
+        std::printf("scenario: epbc (electronic park brake + auto-Park)\n");
+        std::printf("  apply latency after standstill: %5.2f s\n",
+                    applyT > 0 ? applyT - standstillT : -1.0);
+        std::printf("  8%% grade hold (5 s) max |u|: %6.3f m/s\n", holdMaxU);
+        std::printf("  neutral free-rev hold: %s\n", neutralHeld ? "kept" : "LOST");
+        std::printf("  move-off release: %s, drove away at %5.2f m/s\n",
+                    releaseT > 0 ? "<=0.5 s" : "NEVER", st.u);
+        std::printf("  verdict: %s\n",
+                    ok ? "ePBC within researched automation bounds"
+                       : "OUT OF AUTOMATION BOUNDS");
+    }
+    return ok ? 0 : 1;
+}
+
+// Mercedes tyre pressure service (295/80 R 22.5): the adjustment control
+// must clamp to the researched pneumatic range, respond proportionally and
+// show the physical deflection trade (softer = more bulge). CSV carries the
+// pressF/pressR columns.
+int runTyres(const Options& opt) {
+    engine::SimLoopBridge br;
+    std::string err;
+    if (!br.loadWorld(rt::paths::resolveData("worlds/four_biome_loop.json"),
+                      rt::paths::resolveData("vehicles/mercedes_tourismo.json"),
+                      0, true, err)) {
+        std::fprintf(stderr, "tyres: cannot load world: %s\n", err.c_str());
+        return 1;
+    }
+    for (int i = 0; i < 60; ++i) br.stepFrame(1.0 / 60.0);
+
+    const double scales[3] = {0.5, 1.0, 1.45};
+    const char* names[3] = {"soft  ", "nominal", "firm  "};
+    double defl[3]{}, bulge[3]{}, press[3]{};
+    for (int s = 0; s < 3; ++s) {
+        br.setPlayerTirePressureScale(scales[s]);
+        for (int i = 0; i < 90; ++i) br.stepFrame(1.0 / 60.0);
+        defl[s] = br.playerTireDeflectionM(0);
+        bulge[s] = br.playerTireBulgeFrac(0);
+        press[s] = br.playerTirePressureKpa(0);
+    }
+    // CSV telemetry: pressure columns from the live readouts.
+    if (opt.csv) {
+        sim::CsvTelemetryWriter w(opt.csv);
+        if (w.ok()) {
+            for (int s = 0; s < 3; ++s) {
+                sim::VehicleTelemetryRow row{};
+                row.t = s * 1.5;
+                row.pressFkPa = press[s];
+                row.pressRkPa = br.playerTirePressureKpa(1);
+                row.shiftMode = br.shiftMode();
+                row.parkBrake = 1.0;
+                w.write(row);
+            }
+        }
+    }
+
+    // Clamp bound + proportional response + pneumatic deflection ordering.
+    br.setPlayerTirePressureScale(0.05);
+    bool ok = std::fabs(br.playerTirePressureScale() - 0.40) < 1e-9;
+    br.setPlayerTirePressureScale(9.9);
+    ok = ok && std::fabs(br.playerTirePressureScale() - 1.45) < 1e-9;
+    ok = ok && press[0] > 400.0 && press[1] > 700.0 && press[1] < 1000.0 &&
+         press[2] < 1450.0;
+    ok = ok && defl[0] > defl[1] && defl[1] > defl[2];
+    for (double b : bulge) ok = ok && b >= 0.0 && b <= 1.0;
+    for (double d : defl) ok = ok && d > 0.0 && d < 0.30;
+    if (!opt.quiet) {
+        std::printf("scenario: tyres (295/80 R 22.5 pressure service)\n");
+        for (int s = 0; s < 3; ++s)
+            std::printf("  %s: %6.0f kPa  deflect %.3f m  bulge %.2f\n",
+                        names[s], press[s], defl[s], bulge[s]);
+        std::printf("  verdict: %s\n",
+                    ok ? "pressure control within researched pneumatic bounds"
+                       : "OUT OF PNEUMATIC BOUNDS");
+    }
+    return ok ? 0 : 1;
+}
+
 int runWear(const Options& opt) {
     sim::VehicleParams p = sim::defaultRigidTruck();
     applySurface(p, opt);
@@ -1724,6 +2007,9 @@ int main(int argc, char** argv) {
     if (s == "crash") return runCrash(opt);
     if (s == "wear") return runWear(opt);
     if (s == "tourismo") return runTourismo(opt);
+    if (s == "powershift") return runPowershift(opt);
+    if (s == "epbc") return runEpbc(opt);
+    if (s == "tyres") return runTyres(opt);
     if (s == "contact") return runContact(opt);
     if (s == "traffic") return runTraffic(opt);
     printHelp();

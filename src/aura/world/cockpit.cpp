@@ -14,7 +14,8 @@ constexpr double kAjarThreshold = 0.05;
 } // namespace
 
 CockpitView stepCockpit(CockpitState& c, const CockpitCommands& cmds,
-                        const Weather& weather, double dt) {
+                        const Weather& weather, double dt,
+                        const CockpitMotion* motion) {
     if (cmds.doorLeftTarget >= 0.0) {
         c.doorLeft = std::clamp(
             c.doorLeft +
@@ -61,7 +62,43 @@ CockpitView stepCockpit(CockpitState& c, const CockpitCommands& cmds,
     c.lightsOnEffective = c.lightsOn ||
                           (c.lightsAuto && (weather.darkness01 > kHeadlightAuto ||
                                             weather.fog01 > 0.5));
-    if (cmds.toggleHandbrake) c.handbrake = !c.handbrake;
+    if (cmds.toggleHandbrake) {
+        // Manual pull/release takes ownership: the ePBC never fights the
+        // driver's own switch.
+        c.handbrake = !c.handbrake;
+        c.epbcApplied = false;
+        c.epbcStandstillS = 0.0;
+    }
+    // ePBC (Mercedes electronic Park Brake Control + column-shifter
+    // auto-Park): applies at a standstill, releases on a move-off request.
+    if (motion && c.epbcAuto) {
+        const bool standstill = std::fabs(motion->speedMs) < 0.05;
+        if (standstill) {
+            c.epbcStandstillS += dt;
+            // Auto-Hold cadence (Mercedes ePBC): with the service brake held
+            // at the stop the park brake takes over within 0.1 s; unassisted
+            // (flat ground, creep-less clutch) it latches after 0.4 s of
+            // genuine standstill. On a grade the brake-held path is the one
+            // a real driver uses - unassisted the coach keeps rolling and
+            // there is no standstill to latch on.
+            const double confirmS = motion->brake > 0.1 ? 0.1 : 0.4;
+            if (c.epbcStandstillS >= confirmS && !c.handbrake) {
+                c.handbrake = true;
+                c.epbcApplied = true;
+            }
+        } else {
+            c.epbcStandstillS = 0.0;
+        }
+        // Move-off: engaged gear + throttle intent releases the automatic
+        // application (the drive-brake floor in applyCockpitToInputs never
+        // deadlocks because the RAW request is judged here first). Neutral
+        // free-rev keeps the hold — no axle torque path means no move-off.
+        if (c.epbcApplied && motion->throttle > 0.12 && motion->gear != 0) {
+            c.handbrake = false;
+            c.epbcApplied = false;
+            c.epbcStandstillS = 0.0;
+        }
+    }
 
     CockpitView view;
     view.doorAjarLeft = c.doorLeft > kAjarThreshold;
@@ -109,6 +146,9 @@ Dashboard computeDashboard(const sim::VehicleState& st, const CockpitState& c,
     d.wiper = c.wiper;
     d.blownFront = st.thermal[0].blown;
     d.blownRear = st.thermal[1].blown;
+    d.shiftMode = st.drivetrain.shiftMode;
+    d.epbcActive = c.epbcApplied;
+    d.epbcArmed = c.epbcAuto;
     return d;
 }
 

@@ -24,6 +24,9 @@ struct VehicleTelemetryRow {
     // Phase 8 wear & fade (per axle: front / rear)
     double brakeTempFC, brakeTempRC;
     double padWearF, padWearR, tireWearF, tireWearR, engWear;
+    // Phase 8 Mercedes automations (PowerShift program + ePBC park brake)
+    int shiftMode;    // 0 E, 1 C, 2 M
+    double parkBrake; // effective park-brake state 0/1 (scenario-fed)
 };
 
 class CsvTelemetryWriter {

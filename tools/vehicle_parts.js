@@ -217,16 +217,16 @@
     g.add(bumper);
     // Narrow lower shadow line; the bumper itself stays body-coloured.
     const intake = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.045, W * 0.66), mats.grilleDark);
-    intake.position.set(xFront + 0.015, 0.405, 0);
+    intake.position.set(xFront + 0.015, 0.375, 0);
     g.add(intake);
     // Number-plate recess (white plate, plate texture applied by the client).
     const plateBack = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.13, 0.54), mats.dark);
-    plateBack.position.set(xFront + 0.02, 0.70, 0);
+    plateBack.position.set(xFront + 0.02, 0.672, 0);
     g.add(plateBack);
 
     // Mid fascia: grille field with chrome bar + centred star badge.
     const midY = 1.10;
-    const mid = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.56, W * 0.94), mats.paint);
+    const mid = new THREE.Mesh(new THREE.BoxGeometry(0.33, 0.58, W * 0.95), mats.paint);
     mid.position.set(xFront - 0.30, midY, 0);
     g.add(mid);
     // An original, shallow faceted grille insert: the reference has a dark
@@ -246,9 +246,9 @@
     grilleShape([[-W*0.34,0.10],[W*0.34,0.10],[W*0.31,-0.07],
       [W*0.18,-0.14],[0,-0.17],[-W*0.18,-0.14],[-W*0.31,-0.07]],
       mats.grilleDark, xFront - 0.175, 'tourismoGrille');
-    grilleShape([[-W*0.31,0.065],[W*0.31,0.065],[W*0.30,0.040],[-W*0.30,0.040]],
+    grilleShape([[-W*0.33,0.088],[W*0.33,0.088],[W*0.31,0.030],[-W*0.31,0.030]],
       mats.chrome, xFront - 0.165, 'tourismoGrilleBlade');
-    grilleShape([[-W*0.29,-0.038],[W*0.29,-0.038],[W*0.27,-0.060],[-W*0.27,-0.060]],
+    grilleShape([[-W*0.31,-0.028],[W*0.31,-0.028],[W*0.29,-0.086],[-W*0.29,-0.086]],
       mats.chrome, xFront - 0.165, 'tourismoGrilleBlade');
     const star = buildStarBadge(THREE, mats.chrome, 0.14);
     star.rotation.y = Math.PI / 2;
@@ -313,8 +313,8 @@
     const xRear = -L / 2;
     const b = brand || 'mercedes';
     // Shared: rear bumper valance + centre plate recess.
-    const valance = new THREE.Mesh(roundedPart(THREE,0.26,0.40,W*0.985,0.07), mats.dark);
-    valance.position.set(xRear + 0.14, 0.52, 0);
+    const valance = new THREE.Mesh(roundedPart(THREE,0.34,0.47,W*0.99,0.09), mats.dark);
+    valance.position.set(xRear + 0.14, 0.585, 0);
     g.add(valance);
     const plate = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.13, 0.52), mats.dark);
     plate.position.set(xRear - 0.022, 0.62, 0);
@@ -494,12 +494,24 @@
       hatch.position.set(hx, H - 0.02, 0);
       g.add(hatch);
     }
+    for (const side of [-1, 1]) {
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(L * 0.72, 0.045, 0.06), mats.engineAlu);
+      rail.position.set(-0.2, H + 0.115, side * W * 0.30);
+      rail.userData.type = 'roofRail';
+      g.add(rail);
+    }
+    for (let i = 0; i < 6; i++) {
+      const rib = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.025, W * 0.62), mats.engineAlu);
+      rib.position.set(-1.75 + i * 0.36, H + 0.185, 0);
+      rib.userData.type = 'roofPodLouverRib';
+      g.add(rib);
+    }
     return { group: g, hatchX: 2.6 };
   }
 
   // -------------------------------------------------------------------------
   // Wheel assembly — radial-ply coach tyre (tread shoulders) on a polished
-  // 10-spoke alloy with hub cap and valve stem (295/80 R 22.5 proportions).
+  // 8-hole heavy alloy with hub cap and valve stem (295/80 R 22.5 proportions).
   // -------------------------------------------------------------------------
   function buildWheel(THREE, mats, dims) {
     const r = (dims&&dims.r)||0.522, g=new THREE.Group();
@@ -510,22 +522,23 @@
     tyre.rotation.z=Math.PI/2;tyre.userData.type='hollowTyreCasing';g.add(tyre);
     const rimShape=new THREE.Shape();rimShape.absarc(0,0,r*0.585,0,Math.PI*2,false);
     const bore=new THREE.Path();bore.absarc(0,0,r*0.14,0,Math.PI*2,true);rimShape.holes.push(bore);
-    for(let i=0;i<10;i++){
-      const a=i*Math.PI/5,hole=new THREE.Path();hole.absarc(Math.cos(a)*r*0.43,Math.sin(a)*r*0.43,r*0.063,0,Math.PI*2,true);rimShape.holes.push(hole);
+    for(let i=0;i<8;i++){
+      const a=i*Math.PI/4,hole=new THREE.Path();hole.absarc(Math.cos(a)*r*0.44,Math.sin(a)*r*0.44,r*0.082,0,Math.PI*2,true);rimShape.holes.push(hole);
     }
     const dish=new THREE.Mesh(new THREE.ExtrudeGeometry(rimShape,{depth:0.035,bevelEnabled:true,bevelSegments:1,steps:1,bevelSize:0.004,bevelThickness:0.004,curveSegments:32}),mats.alloy);
-    dish.rotation.y=Math.PI/2;dish.position.x=0.12;dish.userData={type:'ventilatedWheelDish',ventilationHoles:10,visualOnly:true};g.add(dish);
+    dish.rotation.y=Math.PI/2;dish.position.x=0.12;dish.userData={type:'ventilatedWheelDish',ventilationHoles:8,visualOnly:true};g.add(dish);
     for(const side of [-1,1]){
-      const lip=new THREE.Mesh(new THREE.TorusGeometry(r*0.59,0.018,8,40),mats.chrome);lip.rotation.y=Math.PI/2;lip.position.x=side*0.14;lip.userData.type='wheelBeadLip';g.add(lip);
-      const line=new THREE.Mesh(new THREE.TorusGeometry(r*0.85,0.003,4,40),mats.rubber);line.rotation.y=Math.PI/2;line.position.x=side*0.151;line.userData.type='tyreSidewallRib';g.add(line);
+      const lip=new THREE.Mesh(new THREE.TorusGeometry(r*0.63,0.027,8,40),mats.chrome);lip.rotation.y=Math.PI/2;lip.position.x=side*0.14;lip.userData.type='wheelBeadLip';g.add(lip);
+      const line=new THREE.Mesh(new THREE.TorusGeometry(r*0.86,0.0075,4,40),mats.rubber);line.rotation.y=Math.PI/2;line.position.x=side*0.151;line.userData.type='tyreSidewallRib';g.add(line);
+      const line2=new THREE.Mesh(new THREE.TorusGeometry(r*0.78,0.006,4,40),mats.rubber);line2.rotation.y=Math.PI/2;line2.position.x=side*0.151;line2.userData.type='tyreSidewallRib';g.add(line2);
     }
     // Circumferential groove inlays follow the nominal tread radius.
     for(const x of [-0.072,-0.024,0.024,0.072]){
       const groove=new THREE.Mesh(new THREE.TorusGeometry(r-0.0045,0.004,4,48),mats.dark);groove.rotation.y=Math.PI/2;groove.position.x=x;groove.userData.type='tyreTreadGroove';g.add(groove);
     }
-    const hub=new THREE.Mesh(new THREE.CylinderGeometry(r*0.145,r*0.145,0.16,20),mats.chrome);hub.rotation.z=Math.PI/2;hub.position.x=0.10;hub.userData.type='wheelHubCap';g.add(hub);
+    const hub=new THREE.Mesh(new THREE.CylinderGeometry(r*0.175,r*0.175,0.18,20),mats.chrome);hub.rotation.z=Math.PI/2;hub.position.x=0.10;hub.userData.type='wheelHubCap';g.add(hub);
     for(let i=0;i<10;i++){
-      const a=i*Math.PI/5,nut=new THREE.Mesh(new THREE.CylinderGeometry(0.022,0.022,0.03,6),mats.engineAlu);nut.rotation.z=Math.PI/2;nut.position.set(0.18,Math.cos(a)*r*0.25,Math.sin(a)*r*0.25);nut.userData.type='wheelNut';g.add(nut);
+      const a=i*Math.PI/5,nut=new THREE.Mesh(new THREE.CylinderGeometry(0.028,0.028,0.035,6),mats.engineAlu);nut.rotation.z=Math.PI/2;nut.position.set(0.18,Math.cos(a)*r*0.25,Math.sin(a)*r*0.25);nut.userData.type='wheelNut';g.add(nut);
     }
     studyLink(THREE,g,mats.rubber,'wheelValve',[0.15,r*0.50,0],[0.20,r*0.52,0],0.009);
     return {group:g,hub};
@@ -646,7 +659,10 @@
     const wheel = new THREE.Group();
     wheel.position.set(0.62, 0.30, 0.14);
     wheel.rotation.set(0,Math.PI/2,0.35,'ZYX'); // study rim faces the driver (+x), not sideways
-    const rimT = new THREE.Mesh(new THREE.TorusGeometry(0.235, 0.028, 10, 26), mats.dark);
+    const rimT = new THREE.Mesh(new THREE.TorusGeometry(0.235, 0.0325, 12, 32), mats.leatherTrim);
+    rimT.userData={type:'steeringRimLeatherWrap',upholstery:'leather-look study'};
+    wheel.add(rimT);
+    for(const dz of [-0.0205,0.0205]){const seam=new THREE.Mesh(new THREE.TorusGeometry(0.235,0.0032,6,36),mats.cognac);seam.position.set(0,0,dz);seam.userData.type='steeringRimStitchSeam';wheel.add(seam);}
     wheel.add(rimT);
     for (const a of [0.9, -0.9]) {
       const spoke = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.18, 0.035), mats.dark);
@@ -665,6 +681,56 @@
     const visor = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.10, W * 0.7), mats.dashLower);
     visor.position.set(0.52, 0.66, 0);visor.userData.type='dashboardSunVisor';
     g.add(visor);
+    // MirrorCam A-pillar monitors (researched option: 15-inch displays on
+    // the cabin A-pillars replacing the exterior mirror glass).
+    for (const side of [-1, 1]) {
+      const mon = new THREE.Mesh(roundedPart(THREE, 0.035, 0.22, 0.145, 0.012), mats.dark);
+      mon.position.set(0.50, 0.52, side * (W * 0.36));
+      mon.rotation.y = side * -0.30;
+      mon.userData.type = 'mirrorCamMonitor';
+      const feed = canvasTex(128, 80, (x) => {
+        x.fillStyle = '#0a1116'; x.fillRect(0, 0, 128, 80);
+        const sky = x.createLinearGradient(0, 0, 0, 80);
+        sky.addColorStop(0, '#27414e'); sky.addColorStop(1, '#101b21');
+        x.fillStyle = sky; x.fillRect(0, 0, 128, 80);
+        x.strokeStyle = '#d8c98a'; x.lineWidth = 2;
+        x.beginPath(); x.moveTo(16, 76); x.lineTo(52, 22); x.stroke();
+        x.beginPath(); x.moveTo(112, 76); x.lineTo(76, 22); x.stroke();
+        x.fillStyle = '#9fd8bd'; x.font = '9px system-ui';
+        x.fillText('MirrorCam', 6, 12);
+      });
+      if (feed) {
+        const f = new THREE.Mesh(new THREE.PlaneGeometry(0.13, 0.20), new THREE.MeshBasicMaterial({ map: feed }));
+        f.rotation.y = Math.PI / 2 + side * -0.30;
+        f.position.set(0.521, 0.52, side * (W * 0.36) + side * 0.012);
+        g.add(f);
+      }
+      g.add(mon);
+    }
+    // Tell-tale lamp row above the instrument surround (ISO 2575 discs;
+    // the live cluster face carries the active states).
+    for (let i = 0; i < 7; i++) {
+      const lamp = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.008, 10), mats.piping);
+      lamp.rotation.x = Math.PI / 2;
+      lamp.position.set(0.465, 0.505, -0.14 + i * 0.047);
+      lamp.userData.type = 'clusterTellTale';
+      g.add(lamp);
+    }
+    // GO 250-8 column-shifter program readout (R-N-D + E/C/M).
+    const shiftCv = canvasTex(96, 64, (x) => {
+      x.fillStyle = '#050b14'; x.fillRect(0, 0, 96, 64);
+      x.fillStyle = '#d2b578'; x.font = 'bold 26px ui-monospace, monospace';
+      x.fillText('R N D', 10, 28);
+      x.fillStyle = '#7fd39b'; x.font = 'bold 22px ui-monospace, monospace';
+      x.fillText('E C M', 10, 56);
+    });
+    if (shiftCv) {
+      const readout = new THREE.Mesh(new THREE.PlaneGeometry(0.10, 0.07), new THREE.MeshBasicMaterial({ map: shiftCv }));
+      readout.rotation.y = Math.PI / 2;
+      readout.position.set(0.375, 0.155, 0.225);
+      readout.userData.type = 'columnShifterReadout';
+      g.add(readout);
+    }
     // Steering column + stalks + GO 250-8 automatic selector lever (MB).
     const col = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.05, 0.32, 10), mats.dark);
     col.rotation.z = Math.PI / 2;
@@ -2171,21 +2237,21 @@
     const { W } = dims || {};
     const g = new THREE.Group();
     for (const s of [-1, 1]) {
-      const arm = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, 0.52), mats.dark);
+      const arm = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.075, 0.62), mats.dark);
       arm.rotation.x = s * 0.10;
-      arm.position.set(0, 0.06, s * 0.26);
+      arm.position.set(0, 0.06, s * 0.31);
       g.add(arm);
-      const main = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.26, 0.20), mats.dark);
-      main.position.set(0.03, -0.08, s * 0.52);
+      const main = new THREE.Mesh(new THREE.BoxGeometry(0.115, 0.40, 0.26), mats.dark);
+      main.position.set(0.03, -0.10, s * 0.62);
       g.add(main);
-      const glassM = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.20, 0.14), mats.chrome);
-      glassM.position.set(0.08, -0.08, s * 0.52);
+      const glassM = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.32, 0.19), mats.chrome);
+      glassM.position.set(0.10, -0.10, s * 0.62);
       g.add(glassM);
-      const wide = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.13, 0.18), mats.dark);
-      wide.position.set(0.03, -0.29, s * 0.50);
+      const wide = new THREE.Mesh(new THREE.BoxGeometry(0.095, 0.18, 0.23), mats.dark);
+      wide.position.set(0.03, -0.36, s * 0.60);
       g.add(wide);
-      const led = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.03, 0.17), mats.lampDRL);
-      led.position.set(0.06, 0.08, s * 0.48);
+      const led = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.04, 0.22), mats.lampDRL);
+      led.position.set(0.07, 0.13, s * 0.58);
       g.add(led);
     }
     return { group: g };
@@ -2201,7 +2267,7 @@
     lower.position.set(0, 0, 0);
     lower.rotation.z = rake;
     g.add(lower);
-    const beam = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.055, W * 0.78), mats.grilleDark);
+    const beam = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.085, W * 0.78), mats.grilleDark);
     beam.position.set(0.02, 0.72, 0);
     beam.rotation.z = rake;
     g.add(beam);
@@ -2210,7 +2276,7 @@
     upper.rotation.z = rake;
     g.add(upper);
     for (const sz of [-1, 1]) {
-      const seal = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.76, 0.05), mats.rubber);
+      const seal = new THREE.Mesh(new THREE.BoxGeometry(0.15, 1.76, 0.065), mats.rubber);
       seal.position.set(0.01, 0.30, sz * (W * 0.402));
       seal.rotation.z = rake;
       g.add(seal);
@@ -2373,24 +2439,24 @@
     const { W } = dims || {};
     const g = new THREE.Group();
     for (const s of [-1, 1]) {
-      const stem = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.16, 0.30), mats.dark);
+      const stem = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.21, 0.38), mats.dark);
       stem.rotation.x = s * 0.30;
       stem.position.set(0, -0.02, s * 0.16);
       g.add(stem);
-      const blade = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.34, 0.05), mats.dark);
+      const blade = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.44, 0.07), mats.dark);
       blade.rotation.x = s * 0.16;
       blade.position.set(0, 0.14, s * 0.36);
       g.add(blade);
-      const main = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.34, 0.21), mats.dark);
+      const main = new THREE.Mesh(new THREE.BoxGeometry(0.115, 0.44, 0.28), mats.dark);
       main.position.set(0.03, 0.30, s * 0.50);
       g.add(main);
-      const glassM = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.26, 0.15), mats.chrome);
+      const glassM = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.35, 0.21), mats.chrome);
       glassM.position.set(0.08, 0.30, s * 0.50);
       g.add(glassM);
-      const wide = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.14, 0.19), mats.dark);
+      const wide = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.19, 0.25), mats.dark);
       wide.position.set(0.03, 0.08, s * 0.48);
       g.add(wide);
-      const led = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.03, 0.18), mats.lampDRL);
+      const led = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.04, 0.24), mats.lampDRL);
       led.position.set(0.06, 0.47, s * 0.46);
       g.add(led);
     }
@@ -2777,11 +2843,36 @@
         c.strokeStyle='#273b41';c.lineWidth=9;c.beginPath();c.arc(gl.cx,gl.cy,gl.r,gl.a0,gl.a1);c.stroke();
         for(let i=0;i<=8;i++){const a=gl.tickAngle(i,8),r0=gl.r-(i%2?8:13);c.strokeStyle='#4c666f';c.lineWidth=i%2?2:3;c.beginPath();c.moveTo(gl.cx+Math.cos(a)*r0,gl.cy+Math.sin(a)*r0);c.lineTo(gl.cx+Math.cos(a)*(gl.r-3),gl.cy+Math.sin(a)*(gl.r-3));c.stroke();}
         c.strokeStyle='#c0a063';c.lineWidth=4;c.beginPath();c.arc(gl.cx,gl.cy,gl.r,gl.a0,gl.angleFor(num));c.stroke();
+        if(maxV>2000){ // OM 470 fuel-efficiency band: 1000-1450 r/min
+          c.strokeStyle='#2e7d4f';c.lineWidth=6;c.beginPath();
+          c.arc(gl.cx,gl.cy,gl.r-19,gl.angleFor(1000),gl.angleFor(1450));c.stroke();
+        }
         const [bx,by]=gl.pointAt(num,26),[nx,ny]=gl.pointAt(num,gl.r-11);
         c.strokeStyle='#e8d9a8';c.lineWidth=5;c.beginPath();c.moveTo(bx,by);c.lineTo(nx,ny);c.stroke();
         c.fillStyle='#e0e6dc';c.textAlign='center';c.font='bold 59px sans-serif';c.fillText(value,x,162);c.fillStyle='#97afad';c.font='17px sans-serif';c.fillText(unit,x,194);
       }
-      c.fillStyle='#d2b578';c.font='bold 48px sans-serif';c.fillText(state.gear,320,145);c.fillStyle=state.parkingBrake?'#d5a480':'#90b4a4';c.font='17px sans-serif';c.fillText(state.parkingBrake?'(P) SECURED':'PARK RELEASED',320,185);
+      const prog=({economy:'E',comfort:'C',manual:'M'})[state.shiftProgram]||'C';
+      c.fillStyle='#d2b578';c.font='bold 48px sans-serif';c.fillText(state.gear,295,145);
+      c.fillStyle=prog==='E'?'#7fd39b':prog==='M'?'#d5a480':'#9fc6ff';c.font='bold 30px sans-serif';c.fillText(prog,345,145);
+      c.fillStyle=state.parkingBrake?'#d5a480':'#90b4a4';c.font='17px sans-serif';
+      c.fillText((state.epbc?'ePBC · ':'')+(state.parkingBrake?'(P) SECURED':'PARK RELEASED'),320,185);
+      // Tell-tale lamp row (Mercedes ISO 2575 classes).
+      const tt=(typeof globalThis!=='undefined'&&globalThis.AuraCoachSystems&&globalThis.AuraCoachSystems.tellTales)||null;
+      if(tt){
+        const lamps=tt({speed:(t.speed||0),rpm:t.rpm,engine:state.engine,parkBrake:state.parkingBrake,epbc:state.epbc&&state.parkingBrake,
+          doors:state.doors,fuel:(t.fuel??76)/100,coolant:t.coolant??24,retarder:state.retarder,headlights:state.headlights,
+          highBeam:state.highBeam,shiftProgram:state.shiftProgram,absFault:state.absFault,hazard:state.hazards});
+        const classColor={red:'#e2564a',amber:'#e8a33d',green:'#54c98a',blue:'#6fb2ff'};
+        let lx=170;
+        for(const key of ['park','epbc','warn','coolant','oil','fuel','door','abs','ret','beam','indL','indR','hazard']){
+          const on=lamps[key];if(!on)continue;
+          c.fillStyle='#101c20';c.fillRect(lx,212,30,22);
+          c.fillStyle=classColor[on]||'#e8a33d';c.fillRect(lx+3,215,24,16);
+          c.fillStyle='#0b1318';c.font='bold 11px sans-serif';c.textAlign='center';
+          c.fillText({park:'P',epbc:'eP',warn:'!',coolant:'C',oil:'O',fuel:'F',door:'D',abs:'A',ret:'R',beam:'B',indL:'<',indR:'>',hazard:'H'}[key],lx+15,227);
+          c.textAlign='left';lx+=34;
+        }
+      }
       c.font='16px sans-serif';c.fillStyle='#b4cac2';c.fillText(state.dashPage==='comfort'?'CABIN '+t.cabin.toFixed(1)+' C / SET '+state.temperature+' / '+(state.wifi?'WI-FI':'OFFLINE'):'FUEL '+t.fuel.toFixed(1)+'%  /  ENTRY '+(state.doors?'OPEN':'SECURE'),320,258);c.textAlign='left';
     }
     c.fillStyle='#8b9e9a';c.font='12px sans-serif';c.textAlign='left';c.fillText(state.driving?'NAIROBI / LIVE VEHICLE TELEMETRY':'LOCAL SIMULATION / STATIONARY',22,290);
@@ -3391,13 +3482,13 @@
     }
     const panes=[splitPane(-1,-0.017,'left'),splitPane(0.017,1,'right')],pane=panes[0];nose.windscreen=pane;nose.windscreens=panes;
     const centre=[];for(let i=0;i<=48;i++)centre.push(new THREE.Vector3(...point(i/48,0,0.018)));
-    const mullion=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(centre),32,0.027,10,false),mats.dark);mullion.userData.type='heavyWindscreenMullion';glazing.add(mullion);
+    const mullion=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(centre),32,0.042,10,false),mats.dark);mullion.userData.type='heavyWindscreenMullion';glazing.add(mullion);
     function ribbon(t0,t1,u0,u1){
       const pos=[],ix=[];for(let i=0;i<=32;i++){const u=u0+(u1-u0)*i/32;pos.push(...point(t0,u,0.009),...point(t1,u,0.009));if(i<32){const a=i*2;ix.push(a,a+2,a+1,a+1,a+2,a+3);}}
       const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(ix);g.computeVertexNormals();const m=new THREE.Mesh(g,mats.dark);m.material=mats.dark.clone();m.material.side=THREE.DoubleSide;glazing.add(m);
     }
     ribbon(0,0.032,-1,1);ribbon(0.94,1,-1,1);ribbon(0,1,-1,-0.97);ribbon(0,1,0.97,1);
-    for(const u of [-1,1]){const points=[];for(let i=0;i<=16;i++)points.push(new THREE.Vector3(...point(i/16,u,0.014)));glazing.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points),24,0.022,8,false),mats.dark));}
+    for(const u of [-1,1]){const points=[];for(let i=0;i<=16;i++)points.push(new THREE.Vector3(...point(i/16,u,0.014)));glazing.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points),24,0.032,8,false),mats.dark));}
     for(const mesh of [surface.mesh,...headlamps])fixed.remove(mesh);
     batchStudyDetails(THREE,fixed,0);group.add(surface.mesh,...headlamps);
     // Full-height rounded glazed door, with a bonded frame and smooth lower kick panel.
@@ -3906,9 +3997,12 @@
     for(const side of [-1,1])studyBox(THREE,parts.rear,mats,'rearServiceJamb',[0.29,1.10,0.42],[-6.40,1.30,side*1.03],'paint');
     const frontQuarters=new THREE.Group();group.add(frontQuarters);
     for(const side of [-1,1]){
-      studyBox(THREE,frontQuarters,mats,'fixedRearQuarter',[0.94,1.95,0.025],[-5.95,1.335,side*1.26],'paint');
+      studyBox(THREE,frontQuarters,mats,'rearQuarterBacking',[1.26,2.02,0.035],[-5.82,1.38,side*1.215],'dark');
+      studyBox(THREE,frontQuarters,mats,'fixedRearQuarter',[1.30,2.05,0.05],[-5.82,1.38,side*1.265],'paint');
+      studyBox(THREE,frontQuarters,mats,'closedRearQuarterCorner',[0.08,2.34,0.42],[-6.565,1.86,side*1.11],'paint');
+      studyBox(THREE,frontQuarters,mats,'rearQuarterUpperClosure',[1.30,0.24,0.05],[-5.82,3.57,side*1.255],'paint');
       const rearQuarterGlass=mats.glass.clone();rearQuarterGlass.opacity=0.78;rearQuarterGlass.depthWrite=false;
-      const rearPane=new THREE.Mesh(new THREE.BoxGeometry(0.94,1.19,0.018),rearQuarterGlass);rearPane.position.set(-5.95,2.92,side*1.26);frontQuarters.add(rearPane);
+      const rearPane=new THREE.Mesh(new THREE.BoxGeometry(1.16,1.24,0.018),rearQuarterGlass);rearPane.position.set(-5.82,2.95,side*1.26);frontQuarters.add(rearPane);
       const pp=[],puv=[],pi=[],lowerEdge=coachGlazingPoint(dims,0,side);
       for(let j=0;j<=12;j++)for(let i=0;i<=32;i++){const f=i/32,t=j/12;pp.push(4.33+(lowerEdge[0]-4.33)*f,0.36+(2.31+(lowerEdge[1]-2.31)*f-0.36)*t,side*1.26*(1-f)+lowerEdge[2]*f);puv.push(f,t);if(j<12&&i<32){const a=j*33+i,b=a+33;pi.push(a,b,a+1,a+1,b,b+1);}}
       const pg=new THREE.BufferGeometry();pg.setAttribute('position',new THREE.Float32BufferAttribute(pp,3));pg.setAttribute('uv',new THREE.Float32BufferAttribute(puv,2));pg.setIndex(pi);pg.computeVertexNormals();
@@ -4078,7 +4172,7 @@
     }
     const ride=buildCoachRideSystem(THREE,mats,group,runningGear,axle,opts);
     fabrication.onAssembly=()=>{handles.pulleys.length=0;engine.traverse(o=>{if(o.userData.type==='engineAccessoryPulley')handles.pulleys.push(o);});};
-    const state={driverDoor:false,doors:false,luggage:false,wipers:false,headlights:false,cabinLights:true,hazards:false,screens:true,cutaway:false,engine:false,steering:0,drawers:false,parkingBrake:true,serviceBrake:false,engineBay:false,controlMode:'touch',gear:'N',wiperMode:'low',washer:false,volume:0.5,temperature:22,fanSpeed:2,rideMode:'normal',frontHeight:0,rearHeight:0,stepLights:true,bellyOpen:false,mute:false,phone:false,horn:false,dashPage:'overview',curtains:'half',wheelLights:true,smartBoarding:false,roofMode:'steady',mirrorFold:false,mirrorHeat:false,mirrorAim:0,announcement:false,readingLights:true,mediaMode:'auto',retarder:0,ambientMode:'warm',seatSlide:0,seatHeight:0.04,seatRecline:0.06,columnReach:0,columnTilt:0,throttle:0,dashLights:true,frontTopLights:true,sideTopLights:true,rearTopLights:true,mirrorLights:false,floorLights:true,wifi:true,cooling:true};
+    const state={driverDoor:false,doors:false,luggage:false,wipers:false,headlights:false,cabinLights:true,hazards:false,screens:true,cutaway:false,engine:false,steering:0,drawers:false,parkingBrake:true,serviceBrake:false,engineBay:false,controlMode:'touch',gear:'N',wiperMode:'low',washer:false,volume:0.5,temperature:22,fanSpeed:2,rideMode:'normal',frontHeight:0,rearHeight:0,stepLights:true,bellyOpen:false,mute:false,phone:false,horn:false,dashPage:'overview',curtains:'half',wheelLights:true,smartBoarding:false,roofMode:'steady',mirrorFold:false,mirrorHeat:false,mirrorAim:0,announcement:false,readingLights:true,mediaMode:'auto',retarder:0,ambientMode:'warm',seatSlide:0,seatHeight:0.04,seatRecline:0.06,columnReach:0,columnTilt:0,throttle:0,dashLights:true,frontTopLights:true,sideTopLights:true,rearTopLights:true,mirrorLights:false,floorLights:true,wifi:true,cooling:true,shiftProgram:'comfort',epbc:true,highBeam:false,absFault:false,indL:false,indR:false};
     const motion={steering:0,steeringVelocity:0,door:0,luggage:0,screens:1,drawers:0,brake:1,gear:0,engineBay:0};let time=0,lastIgnition=null,hornTime=0,announcementTime=0,liveRpmShown=0,liveSpeedShown=0;
     const telemetry={rpm:0,fuel:76,coolant:24,air:8.2,voltage:24.5,engineHours:0,cabin:27,speed:0,clock:'00:00:00'};
     const clusterCanvas=typeof document!=='undefined'?document.createElement('canvas'):null;
@@ -4096,7 +4190,7 @@
       controlMessage='Control accepted / stationary demonstrator';
       const numeric={mirrorAim:[-0.18,0.18],retarder:[0,5],seatSlide:[-0.115,0.115],seatHeight:[0,0.11],seatRecline:[0,0.21],columnReach:[-0.045,0.045],columnTilt:[-0.12,0.12],throttle:[0,1],volume:[0,1],temperature:[18,28],fanSpeed:[0,3],frontHeight:[-0.08,0.12],rearHeight:[-0.08,0.12]};
       if(Object.prototype.hasOwnProperty.call(numeric,key)){if(typeof value!=='number'||!Number.isFinite(value))return false;const [a,b]=numeric[key];state[key]=Math.max(a,Math.min(b,['mirrorAim','volume','frontHeight','rearHeight','seatSlide','seatHeight','seatRecline','columnReach','columnTilt','throttle'].includes(key)?value:Math.round(value)));if(key==='frontHeight'||key==='rearHeight'){state.rideMode='custom';state.smartBoarding=false;}return true;}
-      const enums={mediaMode:['auto','scenic','route','lounge','safety'],ambientMode:['warm','soft','night'],roofMode:['steady','arrival','off'],curtains:['wrapped','half','closed'],dashPage:['overview','comfort','service','surround'],rideMode:[...Object.keys(ride.presets),'custom'],controlMode:['touch','physical'],gear:['R','N','D'],wiperMode:['intermittent','low','high']};
+      const enums={mediaMode:['auto','scenic','route','lounge','safety'],ambientMode:['warm','soft','night'],roofMode:['steady','arrival','off'],curtains:['wrapped','half','closed'],dashPage:['overview','comfort','service','surround'],shiftProgram:['economy','comfort','manual'],rideMode:[...Object.keys(ride.presets),'custom'],controlMode:['touch','physical'],gear:['R','N','D'],wiperMode:['intermittent','low','high']};
       if(Object.prototype.hasOwnProperty.call(enums,key)){if(!enums[key].includes(value))return false;state[key]=value;if(key==='rideMode'&&value!=='kneel'||key==='gear'&&value!=='N')state.smartBoarding=false;if(key==='rideMode'&&ride.presets[value]){state.frontHeight=ride.presets[value][0];state.rearHeight=ride.presets[value][1];}return true;}
       if(key==='smartBoarding'){if(typeof value!=='boolean')return false;state.smartBoarding=value;state.doors=value;state.parkingBrake=true;state.gear='N';state.stepLights=true;state.cabinLights=true;state.rideMode=value?'kneel':'normal';state.frontHeight=ride.presets[state.rideMode][0];state.rearHeight=ride.presets[state.rideMode][1];return true;}
       if(key==='steering'){if(typeof value!=='number'||!Number.isFinite(value))return false;state.steering=Math.max(-1,Math.min(1,value));return true;}if(!Object.prototype.hasOwnProperty.call(state,key)||typeof value!=='boolean')return false;state[key]=value;if(['doors','parkingBrake'].includes(key)&&!value)state.smartBoarding=false;return true;}
@@ -4108,6 +4202,7 @@
         const p=live.player||{},d=live.dash||{},v=live.drive||{},doors=live.doors||{};
         state.driving=true;state.engine=v.engState===2;state.throttle=live.input?.th||0;state.parkingBrake=!!d.handbrake;state.serviceBrake=(live.input?.br||0)>0.08;
         state.gear=v.mode===0?'N':v.mode===-1?'R':'D';state.doors=doors.dr>0.01;state.driverDoor=doors.dl>0.01;
+        state.shiftProgram=['economy','comfort','manual'][Math.max(0,Math.min(2,d.shiftMode??1))];state.epbc=!!d.epbc;
         state.steering=Math.max(-1,Math.min(1,(p.steer||0)/0.516876));state.headlights=!!d.lights;state.wipers=!!d.wiper;state.retarder=Math.round((v.retarder||0)*5);
         state.mirrorFold=(live.rig?.fold||0)>.5;state.wiperMode=d.wiper>=3?'high':d.wiper===1?'intermittent':'low';
         state.engineBay=!!(live.body?.hood||d.hoodOpen);state.luggage=!!live.rig?.hold0;state.cabinLights=live.cabinLights!==false;
@@ -4125,7 +4220,7 @@
       telemetry.cabin+=((state.cooling&&state.fanSpeed?state.temperature:29)-telemetry.cabin)*(1-Math.exp(-dt*(state.fanSpeed+1)/180));
       }
       ergonomics.update(state,dt);driverDoor.update(state,dt,live?live.doors?.dl:undefined);
-      const clusterSignature=Math.floor(time*(opts.driving?10:2))+'|'+[state.engine,state.gear,state.parkingBrake,state.doors,state.dashPage,state.retarder,state.dashLights].join('|');
+      const clusterSignature=Math.floor(time*(opts.driving?10:2))+'|'+[state.engine,state.gear,state.parkingBrake,state.doors,state.dashPage,state.retarder,state.dashLights,state.shiftProgram,state.epbc].join('|');
       if(lastIgnition!==clusterSignature){lastIgnition=clusterSignature;
         const clusterTelemetry=live?{...telemetry,rpm:liveRpmShown,speed:liveSpeedShown}:telemetry;
         if(clusterContext){drawModernCoachCluster(clusterContext,{...state,telemetry:clusterTelemetry});clusterTexture.needsUpdate=true;}
@@ -4278,7 +4373,7 @@
         build: (m, d) => buildCockpit(THREE, m, d).group },
       { id: 'passenger_seat', label: 'Leather passenger seat', caption: 'Sample-informed teal leather-look study: rounded pads, panel stitching, static belt and buckle, folded tray. Generic geometry, not OEM upholstery; M/3 remains 55 seats', image: SHOWROOM_IMAGES.saloon,
         build: (m) => buildSeat(THREE, m) },
-      { id: 'wheel_tyre', label: 'Wheel & tyre', caption: '295/80 R 22.5 radial on polished 10-spoke alloy (1.0435 m rolling)', image: SHOWROOM_IMAGES.wheel,
+      { id: 'wheel_tyre', label: 'Wheel & tyre', caption: '295/80 R 22.5 radial on polished 8-hole heavy alloy (1.0435 m rolling)', image: SHOWROOM_IMAGES.wheel,
         build: (m) => buildWheel(THREE, m, { r: 0.522 }).group },
       { id: 'engine_om470', label: 'OM 470 engine', caption: '10.7 L in-line six — 2,200 Nm @1,100 rpm, 335 kW @1,600 rpm (dyno-verified)', image: SHOWROOM_IMAGES.engine,
         build: (m) => buildEngineOM470(THREE, m) },

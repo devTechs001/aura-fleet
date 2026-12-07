@@ -24,7 +24,7 @@ assert.equal(lt.headlampConvexLens.length,2);assert.equal(lt.lampReflectorBowl.l
 assert.equal(lt.headlampConnectorPin.length,2);assert.equal(lt.headlampDrlSegment.length,6);
 assert.equal(lt.headlampAmberIndicator[0].material,m.amber,'indicator is amber, not the old red brake material');
 const nose=P.buildFrontNose(T,m,{L:13.115,W:2.55,H:3.68});assert.equal(types(nose.group).fasciaProjectorLens.length,2);
-check(seat,40);check(dash.group,80);check(lamp,45);
+check(seat,40);check(dash.group,96);check(lamp,45);
 assert.equal(P.showroomKit(T).length,19,'existing showroom, no replacement workflow');
 assert.equal(P.showroomKit(T).find(p=>p.id==='headlamp_module').image,P.SHOWROOM_IMAGES.frontFascia,'front reference replaces misleading rear photo');
 // Node has no canvas; leather bump maps are generated only in the browser.

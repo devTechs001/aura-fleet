@@ -73,10 +73,24 @@ function build(T,P,options={}){
  for(const [role,material] of [['paint',paint],['glass',glass],['dark',trim],['leather',upholstery],['insert',insert],['gold',gold]])material.userData.scaniaRole=role;
  let flavour='atlantic';function setFlavour(id){Profile.applyFlavour(group,id);flavour=id;return id;}
  setFlavour(options.flavour||Profile.readFlavour());
- let comfort={recline:0,headrest:0};function setComfort(recline,headrest){const value=Components.setModuleComfort(seatModules[0],recline,headrest);comfort={recline:value.recline,headrest:value.headrest};for(const module of seatModules.slice(1))Components.setModuleComfort(module,comfort.recline,comfort.headrest);return {...comfort};}
+ let comfort={recline:0,headrest:0};
+ // Pneumatic tyre pressure service — visual study of the shared physical
+ // contract (see mercedes_automation_tests + aura_sim_cli tyres): scale
+ // clamps to [0.40, 1.45]; static deflection follows 0.085·sectionHeight /
+ // pRatio^0.85 (softer = more squat + sidewall bulge).
+ const tyrePressure={scale:1,kpaFront:850,kpaRear:850,drop:0,bulge:0};
+ function setTyrePressure(scale){
+  const clamped=Math.max(.40,Math.min(1.45,Number.isFinite(scale)?scale:1));
+  const swH=.44*s.wheelRadius,defl=p=>.085*swH/Math.pow(p,.85);
+  tyrePressure.scale=clamped;tyrePressure.kpaFront=850*clamped;tyrePressure.kpaRear=850*clamped;
+  const d=defl(clamped)-defl(1);tyrePressure.drop=d?d:0;tyrePressure.bulge=Math.max(0,Math.min(.30,.30*(1-(clamped-.40)/1.05)));
+  body.position.y=state.view==='exploded'?2.6:(tyrePressure.drop?-tyrePressure.drop:0);
+  for(const w of wheels)w.pivot.traverse(o=>{if(o.userData&&o.userData.type==='hollowTyreCasing')o.scale.x=1+tyrePressure.bulge*.55;});
+  return {...tyrePressure};
+ }function setComfort(recline,headrest){const value=Components.setModuleComfort(seatModules[0],recline,headrest);comfort={recline:value.recline,headrest:value.headrest};for(const module of seatModules.slice(1))Components.setModuleComfort(module,comfort.recline,comfort.headrest);return {...comfort};}
  let smart=null;
  const state={view:'assembled',steering:0,steeringTarget:0,doorOpen:false,doorAngle:0,cabinLights:true,headlights:true,rearMode:'running'};let lampTime=0;
- function setView(view){if(!['assembled','chassis','exploded','cabin'].includes(view))throw Error('Unknown Irizar view');state.view=view;body.visible=view!=='chassis';shell.visible=view!=='cabin';headliner.visible=view!=='cabin';body.position.y=view==='exploded'?2.6:0;}
+ function setView(view){if(!['assembled','chassis','exploded','cabin'].includes(view))throw Error('Unknown Irizar view');state.view=view;body.visible=view!=='chassis';shell.visible=view!=='cabin';headliner.visible=view!=='cabin';body.position.y=view==='exploded'?2.6:(tyrePressure.drop?-tyrePressure.drop:0);}
  let steeringGeometry=Driver.solveSteering(0,s.axles);
  function applySteering(value){steeringGeometry=Driver.solveSteering(value,s.axles);state.steering=steeringGeometry.input;handwheel.rotation.x=steeringGeometry.handwheel;for(const w of wheels)w.pivot.rotation.y=steeringGeometry.wheels.find(a=>a.axle===w.axle&&a.side===w.side).angle;cockpitAssembly.driver.pose();return state.steering;}
  function setSteering(value){const n=applySteering(value);state.steeringTarget=n;return n;}
@@ -88,7 +102,7 @@ function build(T,P,options={}){
  function interact(name){if(smart&&smart.interact(name)){if(name==='smart:ack')cockpitAssembly.driver.react('greet');smart.press(name);return true;}if(name==='dashboard:toggle')cockpitAssembly.driver.react('instruments');if(name==='dashboard:toggle')return setDashboardMode(cockpitAssembly.getState().dashboardMode==='day'?'night':'day');if(experience.interact(name))return true;if(name?.startsWith('hmi:'))return cockpitAssembly.setHmiPage(name.slice(4));if(name==='entryDoor')return setDoor(!state.doorOpen);if(['cabinLights','headlights'].includes(name)){setLights(name,!state[name]);return state[name];}return false;}
  function update(dt){const t=Number.isFinite(dt)?Math.max(0,Math.min(.1,dt)):0,target=state.doorOpen?1.18:0;state.doorAngle+=Math.max(-t*1.8,Math.min(t*1.8,target-state.doorAngle));entry.setAngle(state.doorAngle);if(state.steering!==state.steeringTarget)applySteering(state.steering+Math.max(-t*.65,Math.min(t*.65,state.steeringTarget-state.steering)));cockpitAssembly.driver.update(t);experience.update(t);smart?.update(t);const lightState=experience.getState();cabinLamp.intensity=state.cabinLights?.5*lightState.brightness*Experience.scenes[lightState.scene].level:0;lampTime+=t;rearLighting.tick(lampTime);}
  function dispose(){cockpitAssembly.driver.dispose();const geometries=new Set(),materials=new Set(),textures=new Set();group.traverse(o=>{if(o.geometry)geometries.add(o.geometry);if(o.material)for(const a of [].concat(o.material))materials.add(a);});geometries.forEach(g=>g.dispose());materials.forEach(m=>{for(const value of Object.values(m))if(value?.isTexture)textures.add(value);m.dispose();});textures.forEach(t=>t.dispose());}
- const model={group,body,chassis,shell,cabin,wheels,cockpit,handwheel,driverSeat,seatPositions,seatModules,deck,cockpitAssembly,hmiTargets,setComfort,setWheelTilt:cockpitAssembly.setWheelTilt,wheelTargets:cockpitAssembly.wheelTargets,setDashboardMode,setHmiPage:cockpitAssembly.setHmiPage,experience,deckTargets,fascia,ancillaries,rearBody,rearLighting,mirrors,roof,frontReturns,cameras,entry,finish,stairs,door,switchTargets,setRearMode,setView,setSteering,requestSteering,driver:cockpitAssembly.driver,setWheelReach:cockpitAssembly.setWheelReach,setDoor,setLights,interact,update,setFlavour,getState:()=>({...state,flavour,comfort:{...comfort},lighting:experience.getState(),automation:smart?.getState(),steeringGeometry:{...steeringGeometry,wheels:steeringGeometry.wheels.map(w=>({...w}))},...cockpitAssembly.driver.getState(),...cockpitAssembly.getState()}),dispose};
+ const model={group,body,chassis,shell,cabin,wheels,cockpit,handwheel,driverSeat,seatPositions,seatModules,deck,cockpitAssembly,hmiTargets,setComfort,setWheelTilt:cockpitAssembly.setWheelTilt,setTyrePressure,getTyrePressure:()=>({...tyrePressure}),wheelTargets:cockpitAssembly.wheelTargets,setDashboardMode,setHmiPage:cockpitAssembly.setHmiPage,experience,deckTargets,fascia,ancillaries,rearBody,rearLighting,mirrors,roof,frontReturns,cameras,entry,finish,stairs,door,switchTargets,setRearMode,setView,setSteering,requestSteering,driver:cockpitAssembly.driver,setWheelReach:cockpitAssembly.setWheelReach,setDoor,setLights,interact,update,setFlavour,getState:()=>({...state,flavour,comfort:{...comfort},tyrePressure:{...tyrePressure},lighting:experience.getState(),automation:smart?.getState(),steeringGeometry:{...steeringGeometry,wheels:steeringGeometry.wheels.map(w=>({...w}))},...cockpitAssembly.driver.getState(),...cockpitAssembly.getState()}),dispose};
  smart=Smart.build(T,model);model.smart=smart;model.smartTargets=smart.targets;return model;
 }
 const api={specification,bodyX,build};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.AuraScaniaIrizar=api;

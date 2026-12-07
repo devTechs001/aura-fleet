@@ -253,8 +253,8 @@
           "name": "mirror_left",
           "x": 11.5,
           "y": 1.55,
-          "w": 0.4,
-          "h": 0.26,
+          "w": 0.62,
+          "h": 0.58,
           "attach": "arm",
           "material": "plastic"
         },
@@ -263,8 +263,8 @@
           "name": "mirror_right",
           "x": 11.5,
           "y": -1.55,
-          "w": 0.4,
-          "h": 0.26,
+          "w": 0.62,
+          "h": 0.58,
           "attach": "arm",
           "material": "plastic"
         },

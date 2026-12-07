@@ -34,3 +34,23 @@ for(const input of [[1,1],[-9,99],[NaN,Infinity],[0,0]]){const c=a.setComfort(..
 assert.deepEqual(b.getState().comfort,{recline:0,headrest:0});assert.equal(a.deck.userData.driverFloorY,1.04);assert.equal(a.deck.userData.passengerFloorY,1.54);for(const name of ['driver anti-slip mat','raised deck transition riser','transition safety edge','seat mounting channel','flush deck service cover'])assert.ok(a.deck.getObjectByName(name));
 assert.ok(a.cockpit.getObjectByName('continuous wraparound dashboard shell').geometry.attributes.position.count>100);assert.ok(a.cockpit.getObjectByName('air suspension seat pedestal'));assert.equal(a.hmiTargets.length,4);a.setDashboardMode('night');assert.equal(a.getState().dashboardMode,'night');assert.equal(b.getState().dashboardMode,'day');for(const page of ['overview','climate','media','diagnostics']){a.setHmiPage(page);assert.equal(a.getState().hmiPage,page);}a.interact('hmi:climate');assert.equal(a.getState().hmiPage,'climate');assert.throws(()=>a.setDashboardMode('auto'),/Unknown/);assert.throws(()=>a.setHmiPage('driving'),/Unknown/);
 const html=fs.readFileSync('tools/scania_irizar.html','utf8');for(const script of html.matchAll(/<script>([\s\S]*?)<\/script>/g))new Function(script[1]);for(const mode of ['assembled','chassis','exploded','cabin'])assert.ok(html.includes('data-view="'+mode+'"'));assert.ok(html.includes('pointercancel'));assert.ok(html.includes('Not yet a driveable'));assert.ok(fs.existsSync('assets/reference_blueprints/'+S.specification.reference));assert.ok(fs.readFileSync('tools/web_preview.cpp','utf8').includes('route == "/scania"'));assert.ok(fs.readFileSync('tools/engineer_yard.html','utf8').includes('href="/scania"'));a.dispose();b.dispose();console.log('PASS: independent Irizar study, eight tyres/three axles, finite bounded countersteering, 47-place modular cabin/clear aisle, lower LHD driver deck, four entry steps, animated door, lights, engine below deck, cutaway views, original Mercedes runtime preserved, geometry and route/page contracts');
+
+// Tyre pressure service — visual study pinned to the shared physical
+// contract: clamp [0.40, 1.45], kPa ∝ scale, static deflection monotone
+// (softer = more squat + more sidewall bulge), all values bounded.
+{
+  const t = a.setTyrePressure(0.01);
+  assert.ok(Math.abs(t.scale - 0.40) < 1e-9, 'pressure clamps low');
+  const hi = a.setTyrePressure(99);
+  assert.ok(Math.abs(hi.scale - 1.45) < 1e-9, 'pressure clamps high');
+  const samples = [0.5, 1.0, 1.45].map(p => a.setTyrePressure(p));
+  for (const s of samples) {
+    assert.ok(Math.abs(s.kpaFront - 850 * s.scale) < 1e-6, 'kPa proportional');
+    assert.ok(s.bulge >= 0 && s.bulge <= 0.30, 'bulge physical');
+    assert.ok(Math.abs(s.drop) < 0.30, 'squat bounded');
+  }
+  assert.ok(samples[0].drop > samples[1].drop && samples[1].drop > samples[2].drop, 'deflection monotone with pressure');
+  assert.ok(samples[0].bulge > samples[1].bulge && samples[1].bulge > samples[2].bulge, 'bulge monotone with pressure');
+  assert.ok(Math.abs(samples[1].drop) < 1e-9, 'nominal pressure = no squat');
+  assert.ok(a.getState().tyrePressure.scale === 1.45);
+}
