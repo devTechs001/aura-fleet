@@ -48,7 +48,7 @@
   function modeUI(){camera.release();$('sceneEye').setAttribute('aria-pressed',String(mode==='street'));$('sceneAerial').setAttribute('aria-pressed',String(mode==='orbit'));$('sceneMovement').hidden=mode!=='street';onMode?.(mode);url();}
   function orbit(){towerFocus=null;if(camera.street){const p=camera.sample();rig.target=p.point.slice();rig.distance=240;rig.pitch=.63;rig.yaw=-p.heading+Math.PI;}mode='orbit';modeUI();}
   const tall=typeof AuraCitySkyline!=='undefined'?AuraCitySkyline.sourceTargets(city):[];
-  if($('iconicStudyLink'))$('iconicStudyLink').hidden=city.id!=='nairobi';
+  if($('iconicStudyLink')){const link=$('iconicStudyLink'),coast=city.id==='mombasa';link.hidden=!coast&&city.id!=='nairobi';link.href='/architecture-studies?model='+(coast?'swahili':'kicc');link.textContent=coast?'Coastal architecture & landmarks · separate studies ↗':'KICC & iconic towers · detailed studies ↗';}
   if($('skylineStudyLink'))$('skylineStudyLink').href='/skyline-study?city='+city.id;
   if($('sceneTower')){
    $('sceneTower').replaceChildren();const placeholder=document.createElement('option');placeholder.value='';placeholder.textContent='Inspect a mapped tall building…';$('sceneTower').append(placeholder);

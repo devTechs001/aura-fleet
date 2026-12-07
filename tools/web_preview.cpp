@@ -1839,6 +1839,10 @@ void handle(int fd, const std::string& req) {
     } else if (route == "/architecture-studies") {
         payload = readFileOr("tools/architecture_studies.html", "Architecture studies unavailable");
         type = "text/html; charset=utf-8";
+    } else if (route == "/coastal-landmarks.js") {
+        payload = readFileOr("tools/coastal_landmarks.js", ""); type = "application/javascript";
+    } else if (route == "/coastal-landmarks-research") {
+        payload = readFileOr("docs/research/mombasa_architecture_42.md", "Research unavailable"); type = "text/plain; charset=utf-8";
     } else if (route == "/iconic-landmarks.js") {
         payload = readFileOr("tools/iconic_landmarks.js", ""); type = "application/javascript";
     } else if (route == "/iconic-landmarks-research") {

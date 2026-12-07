@@ -6,12 +6,15 @@
  const N=typeof module!=='undefined'&&module.exports?require('./nairobi_detail.js'):root.AuraNairobiDetail;
  const P=typeof module!=='undefined'&&module.exports?require('./source_building_mesh.js'):root.AuraSourceBuildingMesh;
  const I=typeof module!=='undefined'&&module.exports?require('./iconic_landmarks'):root.AuraIconicLandmarks;
+ const C=typeof module!=='undefined'&&module.exports?require('./coastal_landmarks'):root.AuraCoastalLandmarks;
  const models={
   cooperative:{name:'Co-operative House',subtitle:'Bell-bottom profile · Haile Selassie Avenue',height:83,notice:'Authored proportional study: flared lower glass face, pale stone end walls and narrow glazing mullions. 83 m is a reported, unverified height. Width, depth, flare and floor rhythm are artistic. No city placement or collision parcel is claimed.',references:[['Architectural survey / Nation','https://nation.africa/kenya/news/named-kenya-s-top-15-buildings--827344'],['Historical account / Standard','https://www.standardmedia.co.ke/business/news/article/2001314497/meet-man-under-whose-watch-cooperative-bank-building-was-built']]},
   farmers:{name:'Farmers Building',subtitle:'Corrected name · area behind Afya identified by you',height:43,notice:'Authored reference study, not a confirmed footprint: deep concrete sunbreakers, recessed dark windows and a taller service core. Local dimensions, wing arrangement and 43 m model height are illustrative, not measured. References disagree about addresses and floors; your area correction is retained without guessing a parcel.',references:[['Tenant: Tom Mboya Street / KIPS','https://www.kips.ac.ke/our-campuses/'],['Letting-agent visual reference / Tysons','https://www.tysons.co.ke/property/ktda-farmers-building-moi-avenue/']]}
  };
  if(I)Object.assign(models,I.models);
+ if(C)Object.assign(models,C.models);
  function createStudy(THREE,key){
+  if(C&&Object.hasOwn(C.models,key))return C.createStudy(THREE,key);
   if(I&&Object.hasOwn(I.models,key))return I.createStudy(THREE,key);
   if(!Object.hasOwn(models,key))throw Error('Unknown architecture study');
   const group=new THREE.Group();group.name=models[key].name;
