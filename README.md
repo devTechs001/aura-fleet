@@ -720,6 +720,46 @@ driving topology are unchanged. **281 Python tests, 42 JavaScript test files,
 2/2 CTest, UI typecheck/build and Chromium batches 19/18 PASS.**
 [Research, estimates, omissions and validation](docs/research/kasarani_mwiki_construction.md).
 
+### Kasarani–Mwiki architectural finishing — batch 20
+
+The existing **473 fictional infill buildings** now have roof terraces/parapets,
+service-room and solar-panel studies, **4,194 balcony units**, **473 abstract
+shutter/glazed frontages**, rainwater downpipes and **472 guarded service pads**.
+**13 conflicting detail groups are withheld**, not accommodated by moving roads
+or buildings. These are artistic details, **not surveyed architecture or real
+businesses**; no new source footprints or drivable links are introduced.
+
+Use `/?focus=mwiki-finish-street` or `/?focus=mwiki-finish-roof` in the corridor
+preview. The **Batch 20** controls include 12 block views, five independent
+finishing layers and a master switch; hiding fictional infill also hides its
+finishing. Spatially bounded instancing lets the renderer cull distant details.
+Invalid finishing data or a changed parent-source digest disables this optional
+pass while preserving earlier scenery. Approved Sameer and the driving world
+remain unchanged; actual Allsops walkway placement and the current Roysambu
+market boundary remain unresolved.
+
+Validation: **281 Python tests, 77 JavaScript test files, 2/2 CTest,
+UI typecheck/build and Chromium batches 20/19 PASS**.
+[Construction rules, exact counts and validation](docs/research/mwiki_bulk_finishing.md).
+
+### Kasarani–Mwiki ground-level construction — batch 21
+
+The existing fictional blocks gain **473 framed entrance studies**, **455 shallow
+frontage canopies** and **473 rear service-door/louver/conduit groups**. Another
+**18 canopy candidates are withheld** at known conflicts. These are artistic
+facade overlays, not operational doors, real services or measured architecture.
+Batch20's buildings, balconies, roofs and service pads remain unchanged.
+
+Three additional switches follow the finishing master and fictional-parent layer.
+Use `/?focus=mwiki-finish-street` for entrances/shading or
+`/?focus=mwiki-finish-rear` for the new clear-camera rear sample. There are now
+**15 finishing views / eight detail layers**. Source positions, approved Sameer,
+weather and driving data are retained.
+
+Validation: **281 Python tests, 78 JavaScript test files, 2/2 CTest,
+UI typecheck/build and Chromium batches20/21 plus batch19 PASS**.
+[Scope, placement audits and validation](docs/research/mwiki_ground_details.md).
+
 ### Supplied-sample refinement (pass 02)
 
 The existing Production models now incorporate sample-informed chassis systems, overhead racks/service lighting, cockpit controls, entry steps, hinged monitors and cooling details. See [evidence, scope and limits](docs/research/garage_sample_refinement_02.md). These remain procedural visual studies; gearbox and harness bench proxies are not completed assemblies.
