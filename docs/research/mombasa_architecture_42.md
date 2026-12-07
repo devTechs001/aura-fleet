@@ -104,3 +104,51 @@ Implementation and validation observations follow below as work proceeds.
 - Final browser42 + earlier browser41/browser39 are running against the preview;
   results will be recorded before merge. No real-time frame-rate claim is made
   from this software-rendered validation environment.
+
+## Final observed validation (supersedes pending notes above)
+
+- **Browser42 PASS**: all three studies day/night/reverse/mobile, orbit/reset,
+  deep links, correct coastal/capital return and research links, optional-module
+  fallback, map/lab round trip and engineering switches. All eight studies
+  reached an identical warmed geometry plateau across repeated cycles:
+  townhouse30, Tusks6, fort40, KICC40, Britam17, Times8, Co-op126, Farmers39
+  (counts include the lab's ground). No page/console/WebGL errors or external
+  runtime fetches. `data/generated/coastal42/browser-audit.json` is ignored output.
+- **Prior browser41 PASS**: all four iconic Nairobi studies, Farmers, three
+  source-bound Nairobi details, building-layer visibility, generic fallback and
+  Mombasa mapped-detail exclusion. Driving boot/shader compile retained20 groups
+  and80 programs. As before, **not** a full-driving screenshot/FPS claim.
+- **Prior browser39 PASS**: both full-screen cities, source street movement/cuts,
+  aerial/fit, mobile, optional material fallback, warmed resource stability,
+  engineering city switches and wetness. Mombasa retained141 accepted road runs,
+  3,498 buildings and131 palms; Nairobi381 roads and70 paths remain intact.
+  All three browser suites compared the source-city payloads and driving `/world`
+  before/after: unchanged. Existing authored approved Sameer was not modified.
+- Offline preparation and link-audit report check PASS. Catalogue25 definitions,
+  0invalid; two-vehicle drive/replay (bit-identical) and manufacture PASS.
+- Full checks:370Python,102JavaScript test files, native310tests / CTest2of2,
+  UI typecheck/production build PASS; diff clean. No source manifests, acquired
+  raw geometry, city construction plans, simulator or vehicle files changed.
+- Implementation commit `7da91e3` passed both GitHub CI runs:
+  push47864703065 and PR47864744218. PR109:
+  https://github.com/devTechs001/aura-fleet/pull/109 . This final evidence-only
+  ledger update will also receive fresh required CI before merge.
+
+### Reproduce
+
+```sh
+python tools/run_preview.py --prepare-only --offline --jobs 4
+python -m unittest discover -s tests -p 'test_*.py'
+for f in tests/*_tests.js; do node "$f" || exit; done
+npm ci && npm run typecheck && npm run build
+cmake --build build -j 4 && ctest --test-dir build --output-on-failure
+# Start ./build/aura_web_preview; supply a local Playwright/Chromium installation:
+node tests/construction_batch42_browser_smoke.cjs
+node tests/construction_batch41_browser_smoke.cjs
+node tests/construction_batch39_browser_smoke.cjs
+```
+
+Browser scripts accept `AURA_PLAYWRIGHT_MODULE`, `AURA_CHROMIUM_EXECUTABLE`,
+`AURA_ENV_URL`. The local headless Chromium used software rendering and required
+its packaged runtime libraries via `LD_LIBRARY_PATH`; these are optional local
+validation dependencies, not application assets or a measured GPU benchmark.
