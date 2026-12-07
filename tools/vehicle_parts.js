@@ -4301,7 +4301,12 @@
       if(key==='fanSpeed')return set(key,(state.fanSpeed+1)%4);
       return key==='gear'?set('gear',{N:'D',D:'R',R:'N'}[state.gear]):set(key,!state[key]);
     }
-    return {group,parts,fabrication,connected,finalFit,passengerMedia,driverDoor,ergonomics,getTelemetry:()=>({...telemetry}),getControlMessage:()=>controlMessage,ride,luxury,roofCrown,frontFinish,interior,seatPositions,driverSeat,clusterFace,handles,door,entry,cockpit,driverDeck,engine,gearbox,wipe,custom,beams,cabinLight,motion,set,update,interact,getState:()=>({...state})};
+    // Shared realness driver (MakeHuman CC0 head, photographic skin albedo,
+  // gripping hands, driver_life motion) posed on this experience's controls.
+  const TouringDriver=typeof module!=='undefined'&&module.exports?require('./touring_driver'):(typeof globalThis!=='undefined'?globalThis.AuraTouringDriver:null);
+  const driver=TouringDriver?TouringDriver.build(THREE,{parent:interior,wheelMount:()=>cockpit.spin||cockpit.wheel,handwheel:()=>cockpit.spin||cockpit.wheel,hip:[4.05,1.53,-0.54],partId:'cockpit'}):null;
+  const experienceUpdate=update;
+  return {group,parts,fabrication,connected,finalFit,passengerMedia,driverDoor,ergonomics,getTelemetry:()=>({...telemetry}),getControlMessage:()=>controlMessage,ride,luxury,roofCrown,frontFinish,interior,seatPositions,driverSeat,clusterFace,handles,door,entry,cockpit,driverDeck,engine,gearbox,wipe,custom,beams,cabinLight,motion,set,driver,update(...a){const r=experienceUpdate(...a);if(driver){driver.update(a[0]);driver.pose();}return r;},interact,getState:()=>({...state})};
   }
 
   const brandPacks = Object.freeze({

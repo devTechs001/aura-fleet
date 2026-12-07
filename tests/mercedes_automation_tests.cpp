@@ -15,6 +15,7 @@
 #include "aura/rt/paths.hpp"
 #include "aura/rt/vehicle_defs.hpp"
 #include "aura/sim/drivetrain.hpp"
+#include "aura/sim/passenger_flow.hpp"
 #include "aura/sim/telemetry.hpp"
 #include "aura/sim/vehicle_sim.hpp"
 #include "aura/world/cockpit.hpp"
@@ -256,9 +257,60 @@ AURA_TEST(telemetry_schema_carries_shiftmode_and_parkbrake_columns) {
     EXPECT_TRUE(header.find("parkBrake") != std::string::npos);
     EXPECT_TRUE(std::fgets(line, sizeof(line), f) != nullptr);
     const std::string row(line);
-    // shiftMode is the second-to-last column, parkBrake the last ("1.0").
-    EXPECT_TRUE(row.size() > 7);
-    EXPECT_TRUE(row.substr(row.size() - 7) == ",0,1.0\n");
+    // shiftMode/parkBrake are followed by the passenger-flow columns
+    // (pax=0, dwell_s=0.000).
+    EXPECT_TRUE(row.size() > 15);
+    EXPECT_TRUE(row.substr(row.size() - 15) == ",0,1.0,0,0.000\n");
     std::fclose(f);
     std::remove(path.c_str());
+}
+
+AURA_TEST(telemetry_schema_carries_passenger_flow_columns) {
+    const std::string path = "build/test_passenger_telemetry.csv";
+    {
+        sim::CsvTelemetryWriter w(path.c_str());
+        EXPECT_TRUE(w.ok());
+        sim::VehicleTelemetryRow row{};
+        row.pax = 27;
+        row.dwellS = 12.5;
+        w.write(row);
+    }
+    std::FILE* f = std::fopen(path.c_str(), "r");
+    EXPECT_TRUE(f != nullptr);
+    char line[2048]{};
+    EXPECT_TRUE(std::fgets(line, sizeof(line), f) != nullptr);
+    const std::string header(line);
+    EXPECT_TRUE(header.find("pax") != std::string::npos);
+    EXPECT_TRUE(header.find("dwell_s") != std::string::npos);
+    EXPECT_TRUE(std::fgets(line, sizeof(line), f) != nullptr);
+    const std::string row(line);
+    EXPECT_TRUE(row.find(",27,12.500") != std::string::npos);
+    std::fclose(f);
+    std::remove(path.c_str());
+}
+
+AURA_TEST(passenger_flow_dwell_physical_bounds) {
+    sim::PassengerFlow empty{};
+    EXPECT_TRUE(empty.dwellDueker() >= sim::PassengerFlow::kDwellMinS - 1e-9);
+    EXPECT_TRUE(empty.dwellTotal() <= sim::PassengerFlow::kDoorCycleS + 0.2);
+    sim::PassengerFlow mean{};
+    mean.boarding = 1;
+    mean.alighting = 1;
+    const double m = mean.dwellDueker();
+    EXPECT_TRUE(m > 8.0 && m < 17.0); // observed mean ~12.5 s
+    sim::PassengerFlow many{};
+    many.boarding = 40;
+    EXPECT_TRUE(many.dwellDueker() >= empty.dwellDueker()); // monotone to turning point
+    sim::PassengerFlow bags{};
+    bags.boarding = 6;
+    bags.luggageRatio = 1.0;
+    sim::PassengerFlow nobags{};
+    nobags.boarding = 6;
+    EXPECT_TRUE(bags.dwellTotal() > nobags.dwellTotal()); // luggage assumption
+    sim::PassengerFlow over{};
+    over.boarding = 500;
+    over.alighting = 500;
+    EXPECT_TRUE(over.dwellDueker() <= sim::PassengerFlow::kDwellMaxS + 1e-9);
+    EXPECT_TRUE(over.dwellTotal() <= sim::PassengerFlow::kDwellMaxS + 1e-9);
+    EXPECT_TRUE(sim::PassengerFlow::kWalkMeanMps > 1.0 && sim::PassengerFlow::kWalkMeanMps < 1.3);
 }

@@ -1,0 +1,19 @@
+{
+  "name": "boarding_dwell",
+  "description": "Bus wait / boarding dwell: the coach approaches, brakes to a standstill at the stop, holds the researched Dueker/TriMet dwell (~39 s for 12 board + 6 alight + luggage) while passengers board, then departs. Run with 'aura_sim_cli drive --scene data/scenes/boarding_dwell.json'.",
+  "durationS": 95.0,
+  "vehicles": [
+    { "name": "Coach 01", "def": "../vehicles/man_lions_coach.json", "x": 0.0, "y": 0.0, "yawDeg": 0.0 }
+  ],
+  "drivers": {
+    "Coach 01": {
+      "segments": [
+        { "t1": 8.0, "throttle": 0.85 },
+        { "t1": 16.0, "brake": 0.9 },
+        { "t1": 55.0, "brake": 0.25 },
+        { "t1": 70.0, "throttle": 0.7 },
+        { "t1": 95.0, "throttle": 0.45 }
+      ]
+    }
+  }
+}

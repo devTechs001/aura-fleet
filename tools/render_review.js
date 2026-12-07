@@ -170,5 +170,38 @@ const man = MC.build(T, manRoot, P);
 const manTris = collect(man.group);
 const FM = frame(manTris);
 render(manTris, [FM.cx + 13.5, FM.cy + 4, FM.cz + 9.5], [FM.cx, FM.cy + 1.2, FM.cz], 30, W, H, path.join(outDir, 'man_front34.png'), 'man front 3/4');
+man.group.updateMatrixWorld(true);
+const dh = man.driver.head.getWorldPosition(new T.Vector3());
+// Driver close-up: hide glazing, passenger seating and roof furniture so the
+// rasterizer sees the driver, wheel and dash from the gangway; restore after.
+const hidden = [];
+man.group.traverse(o => {
+  if (!o.isMesh || !o.visible) return;
+  const n = (o.name || '').toLowerCase();
+  const occluder = /glaz|pane|windscreen|curtain|screen|luggage|ceiling|hat rack|roof|backrest|headrest|bolster|piping|seam|armrest|cushion|lumbar|folding|seat|table|coat/.test(n);
+  if (occluder) { o.visible = false; hidden.push(o); }
+});
+const driverTris = collect(man.group);
+render(driverTris, [dh.x + 2.9, dh.y + 0.5, dh.z - 1.15], [dh.x - 0.02, dh.y - 0.18, dh.z + 0.02], 38, W, H, path.join(outDir, 'man_driver.png'), 'man driver at the wheel');
+for (const o of hidden) o.visible = true;
 
 console.log('done');
+
+// Passengers: seated travellers, a boarding walker and kerb pedestrians on
+// the researched dwell, seen through the cutaway saloon.
+{
+  const ManCoach = require('./man_coach.js');
+  const manScene = new T.Scene();
+  const man2 = ManCoach.build(T, manScene, P);
+  const hidden2 = [];
+  man2.group.traverse(o => {
+    const n = o.name || '';
+    if (/skin panel|side trim|side skirt|window frame|roof edge|exterior skins|wheel-arch|glaz|glass/.test(n)) { o.visible = false; hidden2.push(o); }
+  });
+  man2.setDoor(true);
+  for (let i = 0; i < 150; i++) man2.update(0.05);
+  const paxTris = collect(man2.group);
+  render(paxTris, [8.2, 2.7, 7.2], [0.2, 1.55, 0], 34, W, H, path.join(outDir, 'man_passengers.png'), 'passengers boarding + seated (researched dwell)');
+  for (const o of hidden2) o.visible = true;
+}
+console.log('passengers done');
