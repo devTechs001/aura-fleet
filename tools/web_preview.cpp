@@ -27,6 +27,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <fstream>
+#include <filesystem>
 #include <mutex>
 #include <sstream>
 #include <string>
@@ -286,24 +287,69 @@ struct GameServer {
     static constexpr CatalogueItem kRoster[] = {
         {"mercedes_tourismo", "vehicles/mercedes_tourismo.json", 38500.0},
     };
+
+    struct DynItem {
+        std::string slug;
+        std::string path;
+        double price = 28000.0;
+    };
+
+    // Manufacturing launch system: vehicles launched from the construction
+    // arenas join the live roster here (data/vehicles/launches.json) so the
+    // main menus can select them for testing and use.
+    static std::vector<DynItem> launchedRoster() {
+        std::vector<DynItem> out;
+        const auto parsed = nlohmann::json::parse(
+            readFileOr(rt::paths::resolveData("vehicles/launches.json"), "{}"),
+            nullptr, false);
+        if (!parsed.is_object() || !parsed.contains("launches") ||
+            !parsed["launches"].is_array())
+            return out;
+        for (const auto& e : parsed["launches"]) {
+            if (!e.is_object()) continue;
+            DynItem d;
+            d.slug = e.value("slug", "");
+            if (d.slug.empty() || d.slug.find('/') != std::string::npos ||
+                d.slug.find("..") != std::string::npos)
+                continue;
+            d.path = "vehicles/" + d.slug + ".json";
+            d.price = e.value("price", 28000.0);
+            out.push_back(std::move(d));
+        }
+        return out;
+    }
+
+    static std::vector<DynItem> roster() {
+        std::vector<DynItem> out;
+        for (const auto& it : kRoster) out.push_back({it.slug, it.path, it.price});
+        for (auto& d : launchedRoster()) out.push_back(std::move(d));
+        return out;
+    }
+
+    static bool isLaunched(const std::string& name) {
+        for (const auto& d : launchedRoster())
+            if (d.slug == name) return true;
+        return false;
+    }
+
     static bool currentVehicle(const std::string& name) {
-        for (const auto& it : kRoster) if (name == it.slug) return true;
+        for (const auto& it : roster()) if (name == it.slug) return true;
         return false;
     }
 
     // Fleet catalogue (Phase 8 + Phase 9.4 casings/flavours): base price.
     static double vehiclePrice(const std::string& n) {
-        for (const auto& it : kRoster) {
+        for (const auto& it : roster()) {
             if (n == it.slug) return it.price;
         }
         return 28000.0;
     }
 
-    static const char* defPath(const std::string& name) {
-        for (const auto& it : kRoster) {
+    static std::string defPath(const std::string& name) {
+        for (const auto& it : roster()) {
             if (name == it.slug) return it.path;
         }
-        return nullptr;
+        return {};
     }
 
     std::string catalogueJson() {
@@ -311,7 +357,7 @@ struct GameServer {
         std::ostringstream o;
         o << "{\"vehicles\":[";
         bool first = true;
-        for (const auto& it : kRoster) {
+        for (const auto& it : roster()) {
             rt::VehicleDef def;
             std::string err;
             if (!rt::loadVehicleDef(rt::paths::resolveData(it.path), def, err))
@@ -1964,6 +2010,97 @@ void handle(int fd, const std::string& req) {
         g.manualSt = std::isfinite(g.manualSt) ? std::clamp(g.manualSt, -1.0, 1.0) : 0.0;
         g.autopilotEnabled = false;
         payload = "{\"ok\":true}";
+    } else if (route.rfind("/launch", 0) == 0) {
+        // Manufacturing launch system: clone the garage assembly template,
+        // apply the study's identity and register it in the live roster so
+        // the main menus can select it for testing and use.
+        const std::string slug = jStr("slug");
+        const std::string name = jStr("name");
+        std::string slugS = slug;
+        bool slugOk = !slugS.empty() && slugS.size() <= 40;
+        for (char& c : slugS) {
+            if (c >= 'A' && c <= 'Z') c = static_cast<char>(c - 'A' + 'a');
+            const bool ok = (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') ||
+                            c == '_' || c == '-';
+            if (!ok) { slugOk = false; break; }
+        }
+        if (!slugOk || name.empty() || name.size() > 80) {
+            payload = "{\"ok\":false,\"err\":\"launch needs a simple slug (a-z0-9_-) and a display name\"}";
+        } else {
+            nlohmann::json def = nlohmann::json::parse(
+                readFileOr(rt::paths::resolveData("vehicles/mercedes_tourismo.json"), "{}"),
+                nullptr, false);
+            if (!def.is_object() || !def.contains("body")) {
+                payload = "{\"ok\":false,\"err\":\"template unreadable\"}";
+            } else {
+                def["name"] = name;
+                const std::string cls = jStr("cls");
+                if (!cls.empty()) def["class"] = cls;
+                auto& rig = def["body"]["rig"];
+                // The casing must stay one the 3D builder knows; keep the
+                // study's identity in name/description instead.
+                const std::string casing = jStr("casing");
+                const std::string casingUse =
+                    casing.empty() ? rig.value("casing", "mercedes_tourismo") : casing;
+                rig["casing"] = casingUse;
+                if (rig.contains("shell") && rig["shell"].is_object())
+                    rig["shell"]["casing"] = casingUse;
+                double num = 0;
+                if (jNum("seats", num) && num >= 2 && num <= 80) rig["seats"] = static_cast<int>(num);
+                if (jNum("mass", num) && num >= 3000 && num <= 40000) def["chassis"]["massKg"] = num;
+                const std::string eng = jStr("engine");
+                if (!eng.empty()) rig["engine"]["model"] = eng;
+                const std::string engCfg = jStr("engCfg");
+                if (!engCfg.empty()) rig["engine"]["configuration"] = engCfg;
+                if (jNum("cyl", num) && num >= 2 && num <= 16) {
+                    rig["engine"]["cylinders"] = static_cast<int>(num);
+                    if (def.contains("audio")) def["audio"]["cylinders"] = static_cast<int>(num);
+                }
+                if (jNum("disp", num) && num >= 1.0 && num <= 20.0) rig["engine"]["displacementL"] = num;
+                const std::string horn = jStr("horn");
+                if (!horn.empty()) rig["hornStyle"] = horn;
+                const std::string engVoice = jStr("engVoice");
+                if (!engVoice.empty()) rig["engineVoice"] = engVoice;
+                const std::filesystem::path abs =
+                    rt::paths::resolveData("vehicles/" + slugS + ".json");
+                std::error_code ec;
+                std::filesystem::create_directories(abs.parent_path(), ec);
+                std::ofstream ofs(abs);
+                if (!ofs) {
+                    payload = "{\"ok\":false,\"err\":\"could not write the launched def\"}";
+                } else {
+                    ofs << def.dump(1);
+                    ofs.close();
+                    // Self-check: only register defs the loader accepts.
+                    rt::VehicleDef vtest;
+                    std::string verr;
+                    if (!rt::loadVehicleDef(abs, vtest, verr)) {
+                        std::filesystem::remove(abs, ec);
+                        payload = "{\"ok\":false,\"err\":\"launch rejected: " +
+                                  jsonEscape(verr) + "\"}";
+                    } else {
+                    auto man = nlohmann::json::parse(
+                        readFileOr(rt::paths::resolveData("vehicles/launches.json"), "{}"),
+                        nullptr, false);
+                    if (!man.is_object()) man = nlohmann::json::object();
+                    if (!man.contains("launches") || !man["launches"].is_array())
+                        man["launches"] = nlohmann::json::array();
+                    bool present = false;
+                    for (auto& e : man["launches"]) {
+                        if (e.is_object() && e.value("slug", "") == slugS) {
+                            e["price"] = 0.0;
+                            present = true;
+                        }
+                    }
+                    if (!present) man["launches"].push_back({{"slug", slugS}, {"price", 0.0}});
+                    std::ofstream mofs(rt::paths::resolveData("vehicles/launches.json"));
+                    mofs << man.dump(1);
+                    payload = "{\"ok\":true,\"slug\":\"" + jsonEscape(slugS) +
+                              "\",\"note\":\"launched into the main menus for testing\"}";
+                    }
+                }
+            }
+        }
     } else if (route.rfind("/vehicle", 0) == 0) {
         const bool preview = jBool("preview");
         const std::string name = jStr("name");
@@ -1971,7 +2108,10 @@ void handle(int fd, const std::string& req) {
             std::lock_guard<std::mutex> lock(g.mtx);
             if (!GameServer::currentVehicle(name)) {
                 payload = "{\"ok\":false,\"err\":\"retired or unknown vehicle; select a current garage assembly\"}";
-            } else if (!preview && !g.bridge.careerOwnsVehicle(name)) {
+            } else if (!preview && !g.bridge.careerOwnsVehicle(name) &&
+                       !GameServer::isLaunched(name)) {
+                // Launched manufacturing vehicles are test assets: selectable
+                // without a career purchase.
                 payload = "{\"ok\":false,\"err\":\"not owned\"}";
             } else {
                 g.loadVehicle(name);

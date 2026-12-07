@@ -2768,8 +2768,18 @@
       c.fillStyle='#bfa26b';c.font='bold 22px sans-serif';c.fillText('TPM / WHEEL-END OVERVIEW',28,65);
       for(let i=0;i<6;i++){const x=26+(i%3)*203,y=90+Math.floor(i/3)*78;c.fillStyle='#1d3035';c.fillRect(x,y,188,67);c.fillStyle='#c9dbcc';c.font='20px sans-serif';c.fillText(['FL 8.4','DL 8.5/8.5','TL 8.4','FR 8.4','DR 8.5/8.5','TR 8.4'][i]+' bar',x+10,y+28);c.fillStyle='#91a5a3';c.font='14px sans-serif';c.fillText('LOCAL DEMO / NOMINAL',x+10,y+53);}c.font='16px sans-serif';c.fillText('AIR '+t.air.toFixed(1)+' bar  /  '+t.voltage.toFixed(1)+' V  /  COOLANT '+t.coolant.toFixed(0)+' C',28,277);
     }else{
-      for(const [x,value,unit]of[[145,String(Math.round(Math.abs(t.speed||0))),'km/h'],[495,String(Math.round(t.rpm)),'r/min']]){
-        c.strokeStyle='#273b41';c.lineWidth=9;c.beginPath();c.arc(x,143,89,0.76*Math.PI,2.24*Math.PI);c.stroke();c.strokeStyle='#c0a063';c.lineWidth=4;c.beginPath();c.arc(x,143,89,0.76*Math.PI,1.08*Math.PI);c.stroke();c.fillStyle='#e0e6dc';c.textAlign='center';c.font='bold 59px sans-serif';c.fillText(value,x,162);c.fillStyle='#97afad';c.font='17px sans-serif';c.fillText(unit,x,194);
+      // Gauge arcs, ticks and needle share ONE mapping (AuraCoachSystems
+      // gaugeLayout): 0 at 0.76π, max at 2.24π - the old fixed gold arc read
+      // as a misaligned speedo because its sweep ignored the value.
+      const glF=(typeof globalThis!=='undefined'&&globalThis.AuraCoachSystems&&globalThis.AuraCoachSystems.gaugeLayout)||function(cx,cy,r,max,o){o=o||{};const a0=o.startAngle??0.76*Math.PI,a1=o.endAngle??2.24*Math.PI,f=v=>Math.max(0,Math.min(1,(Number.isFinite(v)?v/max:0)));return{cx,cy,r,max,a0,a1,fracFor:f,angleFor(v){return a0+f(v)*(a1-a0);},tickAngle(i,ti){return a0+(ti>0?Math.max(0,Math.min(1,i/ti)):0)*(a1-a0);},pointAt(v,rr){const a=this.angleFor(v);return[cx+Math.cos(a)*rr,cy+Math.sin(a)*rr];}};};
+      for(const [x,num,unit,maxV]of[[145,Math.abs(t.speed||0),'km/h',120],[495,Math.max(0,t.rpm||0),'r/min',2600]]){
+        const gl=glF(x,143,89,maxV),value=String(Math.round(num));
+        c.strokeStyle='#273b41';c.lineWidth=9;c.beginPath();c.arc(gl.cx,gl.cy,gl.r,gl.a0,gl.a1);c.stroke();
+        for(let i=0;i<=8;i++){const a=gl.tickAngle(i,8),r0=gl.r-(i%2?8:13);c.strokeStyle='#4c666f';c.lineWidth=i%2?2:3;c.beginPath();c.moveTo(gl.cx+Math.cos(a)*r0,gl.cy+Math.sin(a)*r0);c.lineTo(gl.cx+Math.cos(a)*(gl.r-3),gl.cy+Math.sin(a)*(gl.r-3));c.stroke();}
+        c.strokeStyle='#c0a063';c.lineWidth=4;c.beginPath();c.arc(gl.cx,gl.cy,gl.r,gl.a0,gl.angleFor(num));c.stroke();
+        const [bx,by]=gl.pointAt(num,26),[nx,ny]=gl.pointAt(num,gl.r-11);
+        c.strokeStyle='#e8d9a8';c.lineWidth=5;c.beginPath();c.moveTo(bx,by);c.lineTo(nx,ny);c.stroke();
+        c.fillStyle='#e0e6dc';c.textAlign='center';c.font='bold 59px sans-serif';c.fillText(value,x,162);c.fillStyle='#97afad';c.font='17px sans-serif';c.fillText(unit,x,194);
       }
       c.fillStyle='#d2b578';c.font='bold 48px sans-serif';c.fillText(state.gear,320,145);c.fillStyle=state.parkingBrake?'#d5a480':'#90b4a4';c.font='17px sans-serif';c.fillText(state.parkingBrake?'(P) SECURED':'PARK RELEASED',320,185);
       c.font='16px sans-serif';c.fillStyle='#b4cac2';c.fillText(state.dashPage==='comfort'?'CABIN '+t.cabin.toFixed(1)+' C / SET '+state.temperature+' / '+(state.wifi?'WI-FI':'OFFLINE'):'FUEL '+t.fuel.toFixed(1)+'%  /  ENTRY '+(state.doors?'OPEN':'SECURE'),320,258);c.textAlign='left';

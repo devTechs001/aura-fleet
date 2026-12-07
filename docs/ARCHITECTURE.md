@@ -622,3 +622,45 @@ client projects `data/sources/southern_landmarks.json` (`/tour.json`) through
 the world's `geo` frame, plays each line once per proximity visit behind the
 `TOUR GUIDE` toggle, and respects the volume/mute state.
 Tests: `tests/tour_voice_tests.js` (CI).
+
+## 25. Menus HUD, Route Narrator, Motion Glide & Manufacturing Launch (Phase 8)
+
+**Connected menu HUD.** The drawer gains Guide, Tours, Showcase, Motion,
+Display and Info panes with linked sub-menus (`data-goto` navigation),
+pane slide-in effects, a guide shimmer bar and rotating loading tips.
+The loading screen sweeps with an animated gloss; the Guide pane is a live
+route screen (route name, shimmering progress bar, distance to destination,
+pulsing note).
+
+**Route-adaptive narrator.** Choosing a route announces it from composed
+clips (`route_0..4` = the five scenario routes), landmark lines adapt to
+the route corridor (within 900 m of the polyline) and get an approach
+prefix when ahead of the vehicle, and arrival plays a completion line.
+`routeProgress()` computes nearest-polyline progress entirely client-side
+from the world's `scenario.routes` + `lanes`.
+
+**Motion continuity.** `AuraCoachSystems.poseGlider()` — velocity
+feedforward + critically damped residual pursuit — replaces the exponential
+blend in the 60 FPS dead-reckoning, so motion stays continuous through
+stepped 10 Hz polls (bounded frame step/accel, smooth yaw, clean teleport
+snaps). Pure pursuit was rejected: it lags with speed. Chase presets
+(soft/normal/sport) retune the physical boom in Motion ▸.
+
+**Speedometer alignment.** `gaugeLayout()` owns ONE angle mapping (0 at
+0.76π, max at 2.24π, clamped) shared by arc, ticks and needle — the old
+fixed gold arc read as a misaligned speedo. Used by the in-coach cluster
+(`drawModernCoachCluster`) and the `[I]` 2D cluster mirror (previously a
+dead canvas), which now draws live aligned gauges.
+
+**Manufacturing launch system.** The MAN/Scania construction arenas carry
+a LAUNCH panel: `POST /launch` clones the garage assembly template, applies
+the study identity (name, engine, seats, voices), maps the casing to a
+known 3D builder value, self-validates with `loadVehicleDef` (rejecting and
+removing bad defs), and registers the slug in `data/vehicles/launches.json`.
+Launched vehicles appear in the main menus (Fleet catalogue) and are
+selectable without a career purchase. Slug sanitised `a-z0-9_-`, names
+bounded.
+
+Tests: `tests/motion_gauge_tests.js` (pose continuity + gauge alignment
+bounds) and extended `tests/tour_voice_tests.js` (route clips, menu/launch
+wiring) — both in CI.

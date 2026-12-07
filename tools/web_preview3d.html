@@ -145,7 +145,23 @@
     background:#0b131f; color:#dbe6f3;
   }
   .tabPane { display:none; color:#dbe6f3; }
-  .tabPane.on { display:block !important; }
+  .tabPane.on { display:block !important; animation:paneIn .22s ease both; }
+  @keyframes paneIn { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:none; } }
+  .menuTabs { flex-wrap:wrap; }
+  .subLink { display:inline-block; margin:4px 8px 4px 0; padding:6px 10px; background:#16283c; border:1px solid #2c4c68; border-radius:7px; color:#9fd4ff; cursor:pointer; font-size:12px; transition:background .15s,transform .15s; }
+  .subLink:hover { background:#1e3a56; transform:translateY(-1px); }
+  .fxCard { background:#12202e; border:1px solid #274761; border-radius:9px; padding:10px 12px; margin:10px 0; }
+  .guideBar { height:12px; border-radius:7px; background:#16324a; overflow:hidden; margin:8px 0; }
+  .guideBar span { display:block; height:100%; width:0; background:linear-gradient(90deg,#2e7d6b,#53e0cc,#2e7d6b); background-size:200% 100%; animation:guideShine 2.2s linear infinite; transition:width .6s ease; }
+  @keyframes guideShine { from { background-position:200% 0; } to { background-position:0 0; } }
+  .pulse { animation:notePulse .7s ease; }
+  @keyframes notePulse { 0% { transform:scale(1); color:#53e0cc; } 40% { transform:scale(1.03); } 100% { transform:scale(1); } }
+  #sceneLoad { overflow:hidden; }
+  #sceneLoad::before { content:''; position:absolute; inset:0; background:linear-gradient(110deg,transparent 30%,rgba(83,224,204,.12) 50%,transparent 70%); animation:loadSweep 1.8s linear infinite; }
+  @keyframes loadSweep { from { transform:translateX(-100%); } to { transform:translateX(100%); } }
+  .tipRot { color:#8fb8c9; font-size:11px; margin-top:7px; min-height:14px; }
+  .menuEffect { transition:box-shadow .2s,border-color .2s; }
+  .menuEffect:hover { border-color:#4ea1ff; box-shadow:0 0 14px #4ea1ff33; }
 
   .secTitle {
     font:700 10px/1 ui-monospace, monospace; letter-spacing:1px;
@@ -257,6 +273,7 @@
 <div id="vehicleControlStatus" role="status" aria-live="polite" hidden style="position:fixed;bottom:20px;left:20px;z-index:100;max-width:440px;padding:12px 16px;background:#152a30ed;color:#efcf8f;border:1px solid #927b52;border-radius:8px"></div>
 <div id="sceneLoad" role="status" aria-live="polite" style="position:fixed;top:65px;left:50%;transform:translateX(-50%);z-index:110;background:#102027f5;color:#e0f2ef;padding:14px 20px;border:1px solid #547b82;border-radius:8px;max-width:80vw;text-align:center">
   <span id="sceneLoadText">Loading city roads and buildings…</span>
+  <div class="tipRot" id="sceneTip">Tip: open the Guide menu for route narration.</div>
   <button id="sceneRetry" type="button" hidden onclick="location.reload()">Reload city scene</button>
 </div>
 <a id="sourceCredit" href="/survey" style="display:none;position:fixed;bottom:8px;left:50%;transform:translateX(-50%);z-index:12;background:#102027e8;padding:7px 12px;border-radius:4px;color:#a7dacd;font-size:10px;max-width:72%;text-align:center">Source draft · inspect provenance</a>
@@ -404,6 +421,12 @@
     <button data-tab="views"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg><br>World</button>
     <button data-tab="blueprints"><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg><br>Blueprints</button>
     <button data-tab="career"><svg class="ico" viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg><br>Career</button>
+    <button data-tab="guide" class="menuEffect"><svg class="ico" viewBox="0 0 24 24"><path d="M12 2l2.5 6.5L21 11l-6.5 2.5L12 20l-2.5-6.5L3 11l6.5-2.5z"/></svg><br>Guide</button>
+    <button data-tab="tours" class="menuEffect"><svg class="ico" viewBox="0 0 24 24"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3z"/></svg><br>Tours</button>
+    <button data-tab="showcase" class="menuEffect"><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="10" rx="2"/><path d="M6 8V6a6 6 0 0 1 12 0v2"/></svg><br>Showcase</button>
+    <button data-tab="motion" class="menuEffect"><svg class="ico" viewBox="0 0 24 24"><path d="M4 16c4-8 12-8 16 0"/><circle cx="12" cy="17" r="2"/></svg><br>Motion</button>
+    <button data-tab="display" class="menuEffect"><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg><br>Display</button>
+    <button data-tab="info" class="menuEffect"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v4h1"/></svg><br>Info</button>
   </div>
   <div class="menuBody">
     <!-- TAB 1: FLEET (24 VEHICLES, 12 BUSES & COACHES) -->
@@ -561,6 +584,61 @@
         <kbd>Q</kbd>/<kbd>E</kbd> Doors (Nairobi coach: <kbd>Q</kbd> driver access · <kbd>E</kbd> middle entry; stop + N + park for driver door)<br>
         <kbd>N</kbd> Horn · <kbd>U</kbd> Coach Horn · <kbd>[</kbd>/<kbd>]</kbd> Manual Gear · <kbd>R</kbd> Retarder
       </div>
+    </div>
+    <div class="tabPane" id="tab-guide">
+      <div class="sec">ROUTE GUIDANCE</div>
+      <div class="fxCard menuEffect" id="guideScreen">
+        <b data-g-route>Free driving</b>
+        <div class="guideBar"><span data-g-bar></span></div>
+        <div data-g-remain>Pick a route to start guidance</div>
+        <div id="guideNote" class="tipRot" style="min-height:18px">Choose a route in World ▸ Route</div>
+      </div>
+      <div class="sec">ROUTES</div>
+      <div id="guideRouteList"></div>
+      <p class="note">The narrator announces the selected route, adapts landmark commentary to the route corridor and reports arrival.</p>
+    </div>
+    <div class="tabPane" id="tab-tours">
+      <div class="sec">TOUR NARRATION</div>
+      <button id="tourToggle2" class="menuEffect">Start tour narration</button>
+      <div class="sec">LANDMARK LINES</div>
+      <div id="tourLandmarkList"></div>
+      <div class="sec">ROUTE ANNOUNCEMENTS</div>
+      <div id="tourRouteList"></div>
+    </div>
+    <div class="tabPane" id="tab-showcase">
+      <div class="sec">VEHICLE SHOWCASE</div>
+      <div class="fxCard menuEffect" id="showcaseCard">Loading vehicle…</div>
+      <div class="grid"><button id="showcaseOrbit">Orbit view</button><button id="showcaseCockpit">Cockpit</button><button id="showcaseChase">Chase</button><button id="showcaseDash">Dash</button></div>
+      <div class="sec">SUB-MENUS</div>
+      <div><span class="subLink" data-goto="skins">Skins ▸</span><span class="subLink" data-goto="blueprints">Blueprints ▸</span><span class="subLink" data-goto="fleet">Fleet ▸</span><span class="subLink" data-goto="mech">Mechanics ▸</span></div>
+    </div>
+    <div class="tabPane" id="tab-motion">
+      <div class="sec">MOTION</div>
+      <label>Chase camera preset
+        <select id="chasePreset" class="menuEffect"><option value="soft">Soft</option><option value="normal" selected>Normal</option><option value="sport">Sport</option></select>
+      </label>
+      <label>Camera fov <input id="chaseFovRange" type="range" min="55" max="75" value="62"></label>
+      <button id="chaseReset">Reset camera boom</button>
+      <p class="note">The chase boom is a physical spring-damper; presets retune stiffness and damping — the camera path is never scripted.</p>
+    </div>
+    <div class="tabPane" id="tab-display">
+      <div class="sec">DISPLAY & SOUND</div>
+      <label>Volume <input id="dispVolume" type="range" min="0" max="100" value="100"></label>
+      <label><input id="dispMute" type="checkbox"> Mute</label>
+      <div class="grid"><button id="dispCluster">2D Cluster Mirror</button><button id="dispCabinLight">Cabin light</button></div>
+      <div class="sec">SUB-MENUS</div>
+      <div><span class="subLink" data-goto="views">World & views ▸</span><span class="subLink" data-goto="motion">Motion ▸</span></div>
+    </div>
+    <div class="tabPane" id="tab-info">
+      <div class="sec">INFO & HELP</div>
+      <div class="fxCard menuEffect"><b>Controls</b><br>WASD drive · N horn · U horn type · I cluster mirror · C cockpit · F8 walk cabin · Space park · M mirrors · Esc close menus</div>
+      <div class="fxCard menuEffect"><b>World status</b><br><span id="infoWorldStatus">loading…</span></div>
+      <div class="fxCard menuEffect"><b>Manufacturing & launch</b><br>
+        <span class="subLink" data-href="/workshop">Engineer's yard ↗</span>
+        <span class="subLink" data-href="/man">MAN construction ↗</span>
+        <span class="subLink" data-href="/scania-coach">Scania studio ↗</span>
+      </div>
+      <p class="note">Research studies and original synthesis — no OEM audio and no licensed meshes. Geometry and audio are independently authored; navigation stays source-bound.</p>
     </div>
   </div>
 </div>
@@ -2391,6 +2469,11 @@ let dashTick = 0, sprayIdx = 0, sprayTimer = 0;
 // Velocity-integrated 60 FPS dead-reckoning filter (eliminates steppy network snap!)
 let snapPrev = null, snapCurr = null, snapTPrev = 0, snapTCurr = 0;
 const smoothPose = { init: false, x: 0, y: 0, yaw: 0, steer: 0 };
+// Tested second-order pose glide (AuraCoachSystems.poseGlider): velocity
+// feedforward + spring-damper residual replaces the old exp-blend, so the
+// vehicle keeps moving continuously between stepped polls - no robotic
+// holds and no leaps at sample boundaries.
+const playerGlider = AuraCoachSystems.poseGlider();
 const smoothAgents = [];
 const smoothPeds = [];
 
@@ -2411,28 +2494,14 @@ function stepDeadReckonedPoses(now, dt) {
   const predYaw = wrapAng(p.yaw + yr * age);
   const vxW = Math.cos(predYaw) * u - Math.sin(predYaw) * v;
   const vyW = Math.sin(predYaw) * u + Math.cos(predYaw) * v;
-  const targetX = p.x + vxW * age;
-  const targetY = p.y + vyW * age;
-
-  if (!smoothPose.init || Math.hypot(targetX - smoothPose.x, targetY - smoothPose.y) > 12.0) {
+  const gl = playerGlider.update({
+    x: p.x + vxW * age, y: p.y + vyW * age, yaw: predYaw,
+    u, v, yawRate: yr, steer: p.steer || 0
+  }, dt);
+  if (gl) {
     smoothPose.init = true;
-    smoothPose.x = targetX;
-    smoothPose.y = targetY;
-    smoothPose.yaw = predYaw;
-    smoothPose.steer = p.steer || 0;
-  } else {
-    // 1. Advance continuously using local 60 FPS kinematic velocity integration
-    smoothPose.yaw = wrapAng(smoothPose.yaw + yr * dt);
-    smoothPose.x += (Math.cos(smoothPose.yaw) * u - Math.sin(smoothPose.yaw) * v) * dt;
-    smoothPose.y += (Math.sin(smoothPose.yaw) * u + Math.cos(smoothPose.yaw) * v) * dt;
-    // 2. Exponentially blend residual drift toward authoritative server trajectory (zero stepback!)
-    const kBlend = 1 - Math.exp(-13.5 * dt);
-    smoothPose.x += (targetX - smoothPose.x) * kBlend;
-    smoothPose.y += (targetY - smoothPose.y) * kBlend;
-    smoothPose.yaw = lerpAng(smoothPose.yaw, predYaw, Math.min(1, kBlend * 1.15));
-    // 3. Steering: polls arrive stepped; the visual steer (cockpit lean, wheel
-    //    rim, chase anticipation) must glide, not stair-step.
-    smoothPose.steer += ((p.steer || 0) - smoothPose.steer) * (1 - Math.exp(-9.0 * dt));
+    smoothPose.x = gl.x; smoothPose.y = gl.y;
+    smoothPose.yaw = gl.yaw; smoothPose.steer = gl.steer;
   }
 
   // Smooth velocity-extrapolated AI traffic poses
@@ -2767,7 +2836,13 @@ function update(stateNow, pose, dt) {
     }
     const cr = chaseSpring.update(dt,
         { x: desired.x, y: desired.y, z: desired.z },
-        { stiffness: 3.1, damping: 0.85, fov: (longCoach ? 54 : 58) + stateNow.cam.fov });
+        (() => {
+          const preset = (window._chasePresets && window._chasePresets[window._chasePreset]) || { stiffness: 3.1, damping: 0.85 };
+          return {
+            stiffness: preset.stiffness, damping: preset.damping,
+            fov: (longCoach ? 54 : 58) + stateNow.cam.fov + ((window._chaseFov ?? 62) - 62)
+          };
+        })());
     camera.position.set(cr.x, cr.y, cr.z);
     camera.lookAt(busPos.clone().addScaledVector(fwd, 5.5).add(new THREE.Vector3(0, rig.hgt * 0.50, 0)));
     camera.fov = cr.fov;
@@ -3045,11 +3120,132 @@ function refreshAllMenuPanes() {
   buildLiveryBar();
   renderMechSubsystems();
   renderBlueprintGallery();
+  renderShowcase();
+  buildGuideRouteList();
   if (state) {
     try { updateHud(); } catch (e) { /* ignore */ }
     if (state.car) renderCareer(state.car);
   }
 }
+
+// ============================== ENHANCED MENU HUD WIRING =====================
+// Connected sub-menus, showcase, motion presets, display controls and the
+// live guide/narrator lists. Effects (pane slide, guide shimmer, tip
+// rotation) are CSS-driven above.
+window._chasePresets = {
+  soft: { stiffness: 2.2, damping: 0.95 },
+  normal: { stiffness: 3.1, damping: 0.85 },
+  sport: { stiffness: 4.6, damping: 0.72 }
+};
+window._chasePreset = 'normal';
+window._chaseFov = 62;
+function renderShowcase() {
+  const el = $('showcaseCard');
+  if (!el) return;
+  const v = (typeof catalogue !== 'undefined' && catalogue.find(c => c.slug === (state && state.vehicle))) || {};
+  el.innerHTML = '<b>' + (v.name || (state && state.vehicle) || 'Vehicle') + '</b><br>' +
+    (v.engine ? ('Engine: ' + v.engine + ' · ' + (v.disp ?? '') + 'L ' + (v.engCfg || '') + ' · ' + (v.cyl ?? '') + '-cyl<br>') : '') +
+    (v.seats ? ('Seats: ' + v.seats + ' · Mass: ' + Math.round(v.mass || 0) + ' kg<br>') : '') +
+    (v.horn ? ('Horn: ' + v.horn + ' · voice: ' + (v.engVoice || '') + '<br>') : '') +
+    '<span class="tipRot">Orbit uses the scenic camera · details in Fleet ▸</span>';
+}
+function buildGuideRouteList() {
+  const el = $('guideRouteList');
+  if (!el || el.childElementCount) return;
+  const wr = window._worldRoutes;
+  if (!wr || !wr.routes.length) return;
+  wr.routes.forEach((r, i) => {
+    const b = document.createElement('button');
+    b.className = 'menuEffect';
+    b.style.cssText = 'display:block;width:100%;margin:4px 0';
+    b.textContent = r.name + ' · ' + Math.round(r.lengthM || 0) + ' m';
+    b.addEventListener('click', () => {
+      const sel = $('routeSelect');
+      if (sel) { sel.value = String(i); sel.dispatchEvent(new Event('change')); }
+      guideNote('Route: ' + r.name);
+    });
+    el.appendChild(b);
+  });
+}
+function buildTourLists() {
+  const ll = $('tourLandmarkList');
+  if (ll && !ll.childElementCount) {
+    for (const q of tour.points) {
+      const b = document.createElement('button');
+      b.className = 'menuEffect';
+      b.style.cssText = 'display:block;width:100%;margin:4px 0';
+      b.textContent = '▶ ' + q.name;
+      b.addEventListener('click', () => playTour(q.id));
+      ll.appendChild(b);
+    }
+  }
+  const rl = $('tourRouteList');
+  if (rl && !rl.childElementCount) {
+    for (let i = 0; i < 5; i++) {
+      const b = document.createElement('button');
+      b.className = 'menuEffect';
+      b.style.cssText = 'display:block;width:100%;margin:4px 0';
+      b.textContent = '▶ Route announcement ' + (i + 1);
+      b.addEventListener('click', () => narrateQueue(['route_' + i]));
+      rl.appendChild(b);
+    }
+  }
+}
+(function wireEnhancedMenus() {
+  document.querySelectorAll('.subLink[data-goto]').forEach(el =>
+    el.addEventListener('click', () => openDrawerTab(el.dataset.goto)));
+  document.querySelectorAll('.subLink[data-href]').forEach(el =>
+    el.addEventListener('click', () => window.open(el.dataset.href, '_blank')));
+  const t2 = $('tourToggle2');
+  if (t2) t2.addEventListener('click', () => {
+    $('tourBtn').click();
+    t2.textContent = tour.enabled ? 'Tour narration · ON' : 'Start tour narration';
+    if (tour.enabled) buildTourLists();
+  });
+  const cam = (m) => () => { if (typeof setView === 'function') setView(m); };
+  if ($('showcaseOrbit')) $('showcaseOrbit').addEventListener('click', cam('scenic'));
+  if ($('showcaseCockpit')) $('showcaseCockpit').addEventListener('click', cam('cockpit'));
+  if ($('showcaseChase')) $('showcaseChase').addEventListener('click', cam('chase'));
+  if ($('showcaseDash')) $('showcaseDash').addEventListener('click', cam('dash'));
+  const cp = $('chasePreset');
+  if (cp) cp.addEventListener('change', () => { window._chasePreset = cp.value; });
+  const fovR = $('chaseFovRange');
+  if (fovR) fovR.addEventListener('input', () => { window._chaseFov = Number(fovR.value); });
+  if ($('chaseReset')) $('chaseReset').addEventListener('click', () => {
+    chaseSpring.reset({ x: chasePos && chasePos.x, y: chasePos && chasePos.y, z: chasePos && chasePos.z });
+    guideNote('Camera boom reset');
+  });
+  const dv = $('dispVolume'), dm = $('dispMute');
+  if (dv) dv.addEventListener('input', () => {
+    AudioSys.setVolume(dv.value / 100);
+    const gv = $('driveVolume'); if (gv) gv.value = dv.value;
+  });
+  if (dm) dm.addEventListener('change', () => {
+    AudioSys.setMute(dm.checked);
+    const gm = $('driveMute'); if (gm) gm.checked = dm.checked;
+  });
+  if ($('dispCluster')) $('dispCluster').addEventListener('click', () => {
+    if (typeof showGaugeHud !== 'undefined') { showGaugeHud = !showGaugeHud; syncGaugeHudVisibility(); }
+  });
+  if ($('dispCabinLight')) $('dispCabinLight').addEventListener('click', cycleCabinLight);
+  // Loading-screen tip rotation.
+  const tips = [
+    'Tip: open the Guide menu for live route narration.',
+    'Tip: the Tour Guide adapts landmark commentary to your route.',
+    'Tip: chase camera presets live in Motion — soft, normal, sport.',
+    'Tip: manufacturing vehicles can be launched into Fleet for testing.',
+    'Tip: tap versus hold the brake pedal for different sounds.'
+  ];
+  let tipI = 0;
+  setInterval(() => {
+    const el = $('sceneTip');
+    if (el && $('sceneLoad').style.display !== 'none') {
+      tipI = (tipI + 1) % tips.length;
+      el.style.opacity = 0;
+      setTimeout(() => { el.textContent = tips[tipI]; el.style.opacity = 1; }, 180);
+    }
+  }, 4200);
+})();
 
 function openDrawerTab(tabName) {
   const startEl = $('start');
@@ -3240,15 +3436,98 @@ async function initTour() {
         x: (lon - refLon) * kE, y: (lat - refLat) * kM, radius: l.id === 'national-park' ? 1600 : 750 });
     }
     tour.points = pts;
+    buildTourLists();
   } catch (_) { tour.points = []; }
 }
-function playTour(id) {
+function playTourRaw(id, onEnd) {
   try {
     if (!tour.audio) tour.audio = new Audio();
+    tour.audio.onended = onEnd || null;
     tour.audio.src = '/audio/tour/' + encodeURIComponent(id) + '.mp3';
     tour.audio.volume = Math.max(0, Math.min(1, 0.6 * (AudioSys.volume ?? 0.8))) * (AudioSys.muted ? 0 : 1);
-    tour.audio.play().catch(() => {});
-  } catch (_) {}
+    tour.audio.play().catch(() => { if (onEnd) onEnd(); });
+  } catch (_) { if (onEnd) onEnd(); }
+}
+function playTour(id) { playTourRaw(id); }
+// Sequential narration queue: composes announcements from local clips so the
+// narrator adapts to the route actually taken.
+function narrateQueue(ids, gapS = 0.4) {
+  const q = (ids || []).filter(Boolean);
+  const step = () => {
+    if (!q.length) { guideNote('—'); return; }
+    playTourRaw(q.shift(), () => setTimeout(step, gapS * 1000));
+  };
+  step();
+}
+// ---- Route-aware guidance: announces the route, adapts landmark lines to
+// the route taken, and reports completion. The guide screen mirrors this.
+const guide = { routeIdx: -1, announced: false, done: false, progress: 0, remainM: 0, note: 'Choose a route in World ▸ Route', noteAt: 0 };
+function guideNote(text) {
+  guide.note = text; guide.noteAt = performance.now();
+  const el = $('guideNote');
+  if (el) {
+    el.textContent = text;
+    el.classList.remove('pulse');
+    void el.offsetWidth;
+    el.classList.add('pulse');
+  }
+}
+function setGuideRoute(idx, silent) {
+  if (idx === guide.routeIdx) return;
+  guide.routeIdx = idx;
+  guide.done = false; guide.progress = 0; guide.announced = false;
+  const r = window._worldRoutes && window._worldRoutes.routes[idx];
+  guideNote(r ? ('Route: ' + r.name) : 'Free driving · no route selected');
+  if (r && tour.enabled && !silent) narrateQueue(['route_' + (idx % 5)]);
+  else if (r) guide.pendingAnnounce = 'route_' + (idx % 5);
+}
+function routeProgress(p) {
+  // Nearest point along the selected route polyline -> progress + distance.
+  const wr = window._worldRoutes;
+  const r = wr && wr.routes[guide.routeIdx];
+  if (!r || !wr.lanes) return null;
+  let bestD = 1e9, bestI = 0, total = 0;
+  const pts = [];
+  for (const id of r.lanes) {
+    const lane = wr.lanes[id];
+    if (!lane || !lane.pts) continue;
+    for (const q of lane.pts) pts.push(q);
+  }
+  if (pts.length < 2) return null;
+  const seg = new Array(pts.length);
+  for (let i = 1; i < pts.length; i++) {
+    seg[i] = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+    total += seg[i];
+  }
+  let acc = 0, bestAcc = 0;
+  for (let i = 0; i < pts.length; i++) {
+    const d = Math.hypot(pts[i][0] - p.x, pts[i][1] - p.y);
+    if (d < bestD) { bestD = d; bestI = i; bestAcc = acc; }
+    acc += seg[i + 1] || 0;
+  }
+  return { nearM: bestD, progress: total > 0 ? bestAcc / total : 0, remainM: Math.max(0, total - bestAcc), total };
+}
+function guideTick() {
+  const el = $('guideScreen');
+  if (!el || !state || !state.player) return;
+  const p = state.player;
+  const r = window._worldRoutes && window._worldRoutes.routes[guide.routeIdx];
+  const prog = Number.isFinite(p.x) ? routeProgress(p) : null;
+  if (prog && r) {
+    guide.progress = prog.progress; guide.remainM = prog.remainM;
+    if (prog.progress > 0.965 && prog.nearM < 120 && !guide.done && Math.abs(p.u || 0) > 1) {
+      guide.done = true;
+      guideNote('Route complete · ' + r.name);
+      if (tour.enabled) narrateQueue(['phrase_route_done']);
+    } else if (!guide.done && prog.progress > 0.02 && !guide.announced) {
+      guide.announced = true;
+    }
+  }
+  el.querySelector('[data-g-route]').textContent = r ? r.name : 'Free driving';
+  el.querySelector('[data-g-bar]').style.width = Math.round(100 * (r ? guide.progress : 0)) + '%';
+  el.querySelector('[data-g-remain]').textContent = r ? (Math.round(guide.remainM) + ' m to destination') : 'Pick a route to start guidance';
+  const noteEl = $('guideNote');
+  if (noteEl && performance.now() - guide.noteAt > 6000 && noteEl.textContent !== guide.note) noteEl.textContent = guide.note;
 }
 function tourTick() {
   if (!tour.enabled || !state) return;
@@ -3256,18 +3535,44 @@ function tourTick() {
   const now = performance.now();
   if (now < tour.at) return;
   tour.at = now + 2000;
+  if (tour.pendingAnnounce) { const id = tour.pendingAnnounce; tour.pendingAnnounce = null; narrateQueue([id]); return; }
   if (!tour.welcome) { tour.welcome = true; playTour('welcome'); return; }
   const p = state.player;
   if (!p || !Number.isFinite(p.x) || !Number.isFinite(p.y)) return;
+  // Route adaptation: when a route is selected, only announce landmarks on
+  // the route's corridor (within 900 m of the polyline), prefixed with an
+  // approach phrase when they lie ahead.
+  const r = window._worldRoutes && window._worldRoutes.routes[guide.routeIdx];
+  let corridor = null;
+  if (r && window._worldRoutes.lanes) {
+    corridor = [];
+    for (const id of r.lanes) {
+      const lane = window._worldRoutes.lanes[id];
+      if (lane && lane.pts) corridor.push(...lane.pts);
+    }
+  }
   let best = null, bestD = 1e9;
   for (const q of tour.points) {
     const d = Math.hypot(q.x - p.x, q.y - p.y);
     const rel = d / q.radius;
+    if (rel >= 1) continue;
+    if (corridor) {
+      let nearRoute = 1e9;
+      for (const c of corridor) nearRoute = Math.min(nearRoute, Math.hypot(q.x - c[0], q.y - c[1]));
+      if (nearRoute > 900) continue;
+    }
     if (rel < bestD) { bestD = rel; best = q; }
   }
-  if (best && bestD < 1) {
+  if (best) {
     const last = tour.played.get(best.id) || 0;
-    if (now - last > 150000) { tour.played.set(best.id, now); playTour(best.id); }
+    if (now - last > 150000) {
+      tour.played.set(best.id, now);
+      // Ahead-of-vehicle check: approach phrase + landmark line.
+      const heading = p.yaw || 0;
+      const dot = (best.x - p.x) * Math.cos(heading) + (best.y - p.y) * Math.sin(heading);
+      narrateQueue(dot > 0 ? ['phrase_approach', best.id] : [best.id]);
+      guideNote('Approaching ' + best.name);
+    }
   }
 }
 (function wireTour() {
@@ -3355,7 +3660,48 @@ function updateServiceStatus(d) {
   el.style.display = lines.length ? 'block' : 'none';
 }
 
+// 2D Cluster Mirror ([I]): live gauge mirror using the shared gauge layout,
+// so the HUD speedo needle/arc/ticks align exactly like the in-coach cluster.
+function drawClusterMirror() {
+  const cv = $('clusterMirror');
+  if (!cv || $('clusterhud').style.display === 'none') return;
+  const c = cv.getContext('2d');
+  const d = (state && state.dash) || {};
+  const speed = Math.abs(d.speed || 0), rpm = Math.max(0, d.rpm || 0);
+  c.fillStyle = '#0b1318'; c.fillRect(0, 0, 1024, 384);
+  c.fillStyle = '#a4b7b5'; c.font = '20px sans-serif';
+  c.fillText('CLUSTER MIRROR', 28, 36);
+  c.textAlign = 'right'; c.fillText(new Date().toLocaleTimeString('en-GB', { hour12: false }), 996, 36); c.textAlign = 'left';
+  const gl = AuraCoachSystems.gaugeLayout;
+  for (const [cx, num, unit, maxV] of [[300, speed, 'km/h', 120], [724, rpm, 'r/min', 2600]]) {
+    const g = gl(cx, 210, 130, maxV);
+    c.strokeStyle = '#273b41'; c.lineWidth = 14;
+    c.beginPath(); c.arc(g.cx, g.cy, g.r, g.a0, g.a1); c.stroke();
+    for (let i = 0; i <= 10; i++) {
+      const a = g.tickAngle(i, 10), r0 = g.r - (i % 2 ? 12 : 22);
+      c.strokeStyle = '#4c666f'; c.lineWidth = i % 2 ? 3 : 5;
+      c.beginPath(); c.moveTo(cx + Math.cos(a) * r0, 210 + Math.sin(a) * r0);
+      c.lineTo(cx + Math.cos(a) * (g.r - 4), 210 + Math.sin(a) * (g.r - 4)); c.stroke();
+    }
+    c.strokeStyle = '#c0a063'; c.lineWidth = 7;
+    c.beginPath(); c.arc(g.cx, g.cy, g.r, g.a0, g.angleFor(num)); c.stroke();
+    const [bx, by] = g.pointAt(num, 34), [nx, ny] = g.pointAt(num, g.r - 16);
+    c.strokeStyle = '#e8d9a8'; c.lineWidth = 8;
+    c.beginPath(); c.moveTo(bx, by); c.lineTo(nx, ny); c.stroke();
+    c.fillStyle = '#e0e6dc'; c.textAlign = 'center'; c.font = 'bold 84px sans-serif';
+    c.fillText(String(Math.round(num)), cx, 235);
+    c.fillStyle = '#97afad'; c.font = '24px sans-serif'; c.fillText(unit, cx, 282);
+    c.textAlign = 'left';
+  }
+  c.fillStyle = '#d2b578'; c.font = 'bold 58px sans-serif'; c.textAlign = 'center';
+  c.fillText(String(d.gearText || (d.handbrake ? 'P' : 'D')), 512, 196);
+  c.textAlign = 'left';
+  c.fillStyle = '#8b9e9a'; c.font = '16px sans-serif';
+  c.fillText('LIVE TELEMETRY · NEEDLE SHARES THE DIAL MAPPING', 28, 360);
+}
+
 function updateHud() {
+  drawClusterMirror();
   const d = state.dash, a = state.audio, t = state.tod, j = state.job, r = state.rig;
   updateServiceStatus(d);
   // Wallet chime on every priced change (fuel, wash, service, pay).
@@ -4063,6 +4409,9 @@ async function fetchSceneWorld(){
         if(!response.ok)throw new Error('City request returned HTTP '+response.status);
         const w=await response.json();
         window._worldGeo=w.geo||null; // tour narration projection frame
+        window._worldRoutes={routes:(w.scenario&&w.scenario.routes)||[],lanes:w.lanes||[]}; // guide + route narrator
+        const infoEl=document.getElementById('infoWorldStatus');
+        if(infoEl)infoEl.textContent=(w.name||'Nairobi study')+' · '+(w.lanes||[]).length+' source lanes · navigationReady: '+String(w.navigationReady===true)+' · roads are source-bound, no intercity through routes';
         if(!Array.isArray(w.lanes)||!w.lanes.length||!Array.isArray(w.buildings))throw new Error('City response is missing roads/buildings');
         return w;
       }finally{clearTimeout(timer);}
@@ -4179,12 +4528,13 @@ async function startCityScene(){
     }
     $('routeSelect').onchange=()=>{
       for(const child of [...overlay.children]) {overlay.remove(child);child.geometry.dispose();child.material.dispose();}
-      if($('routeSelect').value==='')return;
+      if($('routeSelect').value===''){setGuideRoute(-1);return;}
       const r=w.scenario.routes[Number($('routeSelect').value)];
       for(const id of r.lanes) {
         const pts=w.lanes[id].pts.map(p=>new THREE.Vector3(p[0],(p[3]||0)+0.06,-p[1]));
         overlay.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:0x53e0cc})));
       }
+      setGuideRoute(Number($('routeSelect').value));
     };
   }
   renderVehicleBar();
@@ -4203,7 +4553,7 @@ startCityScene();
 let prevFrameT = performance.now();
 let inputSendAccum = 0;
 let lastControlTime=performance.now();
-setInterval(()=>{const now=performance.now(),dt=Math.min(.1,Math.max(0,(now-lastControlTime)/1000));lastControlTime=now;if(!document.hidden){if(camMode==='cabin'&&walkAllowed())interiorNav.move(keys,dt);flushInputImmediate(dt);if(state){AudioSys.apply(state.audio,state,dt);trackInputSounds(state);tourTick();}}},25);
+setInterval(()=>{const now=performance.now(),dt=Math.min(.1,Math.max(0,(now-lastControlTime)/1000));lastControlTime=now;if(!document.hidden){if(camMode==='cabin'&&walkAllowed())interiorNav.move(keys,dt);flushInputImmediate(dt);if(state){AudioSys.apply(state.audio,state,dt);trackInputSounds(state);tourTick();guideTick();}}},25);
 function frame(now) {
   if(window._graphicsLost||!renderer){requestAnimationFrame(frame);return;}
   const dt = Math.min(0.05, Math.max(0.001, (now - prevFrameT) / 1000));

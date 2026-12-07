@@ -383,5 +383,52 @@
   if(/vintage/i.test(id))return 'low';
   return 'disc';
  }
- const api={horns,hornFor,engineVoices,engineLayouts:layouts,voiceFor,cabin,controlKey,touchKey,pedals,vehiclePedals:slug=>profiles[slug]||null,fromDrivingSnapshot,mix,slew,suspension,chaseRig,create};root.AuraCoachSystems=api;if(typeof module!=='undefined')module.exports=api;
+ // ---- Pose glide: continuous, non-robotic render motion ---------------------
+ // Server polls arrive stepped (~10 Hz) and can jitter; the render pose must
+ // be one continuous trajectory. A critically damped second-order tracker
+ // pursues the authoritative pose while integrating filtered body velocity
+ // between polls: frame-rate continuity, bounded overshoot, no stair-steps.
+ function poseGlider(opts={}){
+  const k=Math.max(0.5,opts.stiffness??7.5);                 // 1/s^2 pursuit gain
+  const zeta=Math.max(0.5,opts.damping??Math.sqrt(7.5));     // critical damping
+  const velLp=Math.max(1,opts.velFilter??6);                 // velocity low-pass
+  const snap=opts.snap??12;                                  // teleport distance m
+  const wrap=a=>{while(a>Math.PI)a-=2*Math.PI;while(a<-Math.PI)a+=2*Math.PI;return a;};
+  let init=false,x=0,y=0,yaw=0,vx=0,vy=0,wy=0,steer=0,fu=0,fv=0,fyr=0;
+  function reset(s){init=false;if(s&&Number.isFinite(s.x)){x=s.x;y=s.y;yaw=+s.yaw||0;vx=vy=wy=0;steer=+s.steer||0;init=true;}}
+  function update(sample,dt){
+   if(!sample||!Number.isFinite(sample.x)||!Number.isFinite(sample.y)||!Number.isFinite(sample.yaw))return null;
+   dt=clamp(dt||0,0,0.1);
+   const kv=1-Math.exp(-velLp*Math.max(dt,1/240));
+   fu+=((+sample.u||0)-fu)*kv;fv+=((+sample.v||0)-fv)*kv;fyr+=((+sample.yawRate||0)-fyr)*kv;
+   const steerGoal=+sample.steer||0;
+   if(!init){reset(sample);return{x,y,yaw,steer,u:fu,v:fv,yawRate:fyr};}
+   if(Math.hypot(sample.x-x,sample.y-y)>snap){reset(sample);return{x,y,yaw,steer,u:fu,v:fv,yawRate:fyr};}
+   if(dt>0){
+    // Velocity feedforward (filtered body velocity) + spring-damper on the
+    // residual: zero steady-state lag on a moving target, continuous accel.
+    const cy=Math.cos(yaw),sy=Math.sin(yaw);
+    const vxw=cy*fu-sy*fv, vyw=sy*fu+cy*fv, wn=Math.sqrt(k), c=2*zeta*wn;
+    const ax=k*(sample.x-x)-c*(vx-vxw), ay=k*(sample.y-y)-c*(vy-vyw);
+    const dy=wrap(sample.yaw-yaw), aw=k*dy-c*(wy-fyr);
+    vx+=ax*dt;x+=vx*dt;vy+=ay*dt;y+=vy*dt;wy+=aw*dt;yaw=wrap(yaw+wy*dt);
+   }
+   steer+=(steerGoal-steer)*(1-Math.exp(-9*dt));
+   return{x,y,yaw,steer,u:fu,v:fv,yawRate:fyr};
+  }
+  return{update,reset,get state(){return{x,y,yaw,steer,u:fu,v:fv,yawRate:fyr};}};
+ }
+ // ---- Gauge layout: ONE angle mapping for arc, ticks and needle ------------
+ // Value gauges misalign when the fill arc and the needle use different
+ // mappings. gaugeLayout owns the mapping: 0 -> a0, max -> a1, clamped.
+ function gaugeLayout(cx,cy,r,max,o={}){
+  const a0=o.startAngle??0.76*Math.PI,a1=o.endAngle??2.24*Math.PI;
+  const f=v=>clamp(Number.isFinite(v)?v/max:0,0,1);
+  return{cx,cy,r,max,a0,a1,
+   fracFor:f,
+   angleFor(v){return a0+f(v)*(a1-a0);},
+   tickAngle(i,ticks){return a0+(ticks>0?clamp(i/ticks,0,1):0)*(a1-a0);},
+   pointAt(v,rr){const a=this.angleFor(v);return[cx+Math.cos(a)*rr,cy+Math.sin(a)*rr];}};
+ }
+ const api={horns,hornFor,engineVoices,engineLayouts:layouts,voiceFor,cabin,controlKey,touchKey,pedals,vehiclePedals:slug=>profiles[slug]||null,fromDrivingSnapshot,mix,slew,suspension,chaseRig,poseGlider,gaugeLayout,create};root.AuraCoachSystems=api;if(typeof module!=='undefined')module.exports=api;
 })(typeof window!=='undefined'?window:globalThis);
