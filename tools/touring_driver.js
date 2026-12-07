@@ -39,6 +39,16 @@ function build(T,opts={}){
  const collar=new T.Mesh(new T.CylinderGeometry(.105,.120,.070,32,1,true),shirt);collar.name='fitted fabric neck collar';collar.position.copy(v(-.125,.478,0));collar.scale.z=.82;group.add(collar);
  const face=new T.Mesh(geometry(Human.head),faceSkin);face.name='MakeHuman anatomical head and neck';head.add(face);
  const eyes=new T.Mesh(geometry(Human.eyes),eyeMaterial);eyes.name='fitted anatomical eye pair';head.add(eyes);
+ // Styled hair: crown cap, nape and sideburns plus eyebrows — dark brown with
+ // a low sheen so the head reads human at cockpit distance.
+ const hairMat=new T.MeshStandardMaterial({color:0x241a12,roughness:.58,sheen:.25,sheenRoughness:.7,sheenColor:{r:.55,g:.42,b:.3}});
+ const hair=new T.Mesh(new T.SphereGeometry(1,24,16,0,Math.PI*2,0,Math.PI*.62),hairMat);hair.name='styled hair crown';hair.position.set(-.030,.025,0);hair.scale.set(.108,.115,.105);head.add(hair);
+ ellipsoid(head,'hair nape',[-.102,-.032,0],[.026,.058,.078],hairMat);
+ for(const side of[-1,1]){
+  ellipsoid(head,'hair sideburn',[.046,.002,side*.093],[.028,.038,.008],hairMat);
+  const brow=new T.Mesh(new T.TorusGeometry(.021,.0045,6,12,1.15),hairMat);brow.name='eyebrow';brow.position.set(.080,.027,side*.033);
+  brow.rotation.set(Math.PI/2,0,side>0?-.55:.55);head.add(brow);
+ }
  const resources=new Set(),maps={},assetState={loaded:0,total:4,errors:[]};let disposed=false,tone=opts.skinTone&&Object.hasOwn(TONES,opts.skinTone)?opts.skinTone:'warm';
  function selectSkin(id){tone=id;skin.color.setHex(TONES[id]);faceSkin.map=maps[id]&&!assetState.errors.includes(id)?maps[id]:null;faceSkin.color.setHex(faceSkin.map?0xffffff:TONES[id]);faceSkin.roughness=.64;faceSkin.needsUpdate=true;}
  if(typeof document!=='undefined'){

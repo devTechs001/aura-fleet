@@ -19,6 +19,10 @@ function mockRig(){
   assert.ok(meshes>=60,'driver is detailed, meshes='+meshes);
   assert.ok(finite,'driver geometry finite');
   assert.equal(names['MakeHuman anatomical head and neck'],1,'anatomical head');
+  assert.equal(names['styled hair crown'],1,'hair crown');
+  assert.equal(names['hair nape'],1,'hair nape');
+  assert.equal(names['hair sideburn'],2,'sideburns');
+  assert.equal(names['eyebrow'],2,'eyebrows');
   assert.equal(names['curled grip finger'],8,'four fingers per hand');
   assert.equal(names['opposed thumb'],2,'opposed thumbs');
   assert.equal(names['fingernail'],8,'fingernails present');
