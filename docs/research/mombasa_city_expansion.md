@@ -118,3 +118,13 @@ and one exact footway area; 12 conflicts and 12 grade/grade-context pieces remai
 references. Original node memberships are inspectable, not new graph or legal
 route links. Existing palms, earlier construction, city data and driving remain
 unchanged. See the [batch29 audit and validation](mombasa_connections_29.md).
+
+## Remaining unnamed residential source ways
+
+Batch30 reviews the other 350 unnamed residential ways in the same bounded
+extract: 222 whole estimated surfaces (25.734 km), 123 footprint exclusions,
+three explicit unknown-access references and two closed-loop references.
+Nine whole-way source sectors are inspection bins, not administrative boundaries.
+No service-yard access, new buildings/vegetation, physical grades, graph joins
+or driving added. Earlier source data and all prior construction remain intact.
+See [batch30 evidence and validation](mombasa_neighborhoods_30.md).

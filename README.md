@@ -1038,3 +1038,18 @@ grade-context approaches stay references. No guessed bridge decks, stairs,
 ramps, ferry links, park paths or facilities. Earlier construction, artistic
 palms, city topology and driving remain unchanged. See the
 [batch29 source audit, exclusions and validation](docs/research/mombasa_connections_29.md).
+
+### Mombasa remaining unnamed residential ways — batch 30
+
+In **`/cities?city=mombasa&neighborhoods=middle-central`**, inspect **222 additional
+whole source street pieces (25.734 km)**, nine source review sectors and 350
+per-way audits. Accepted pavement uses **two batched meshes**. Sectors are review
+bins, not administrative neighbourhood boundaries.
+
+All 350 remaining unnamed residential ways in the acquired extract are reviewed:
+**123 whole footprint conflicts withheld**, **three access=unknown references**,
+and **two closed-loop outlines pending seam review**. No roads squeezed or moved,
+no new buildings, vegetation changes, service yards, graph joins or driving links.
+Earlier construction, source-city and Nairobi/driving data remain unchanged.
+This is not full/current Mombasa coverage or access approval. See the
+[batch30 partition, exclusions and validation](docs/research/mombasa_neighborhoods_30.md).
