@@ -1540,6 +1540,12 @@ void handle(int fd, const std::string& req) {
         payload = readFileOr("data/generated/city_links/review.json", "{\"error\":\"Run tools/audit_city_links.py first\"}"); type = "application/json";
     } else if (route == "/city-links-research") {
         payload = readFileOr("docs/research/city_links_36.md", "Research unavailable"); type = "text/plain; charset=utf-8";
+    } else if (route == "/mombasa-utilities.js") {
+        payload = readFileOr("tools/mombasa_utilities.js", ""); type = "application/javascript";
+    } else if (route == "/mombasa-utilities.json") {
+        payload = readFileOr("data/generated/mombasa-utilities.json", "{\"error\":\"Run tools/build_mombasa_utilities.py first\"}"); type = "application/json";
+    } else if (route == "/mombasa-utilities-research") {
+        payload = readFileOr("docs/research/mapped_utilities_37.md", "Research unavailable"); type = "text/plain; charset=utf-8";
     } else if (route == "/nairobi-roadwork.js") {
         payload = readFileOr("tools/nairobi_roadwork.js", ""); type = "application/javascript";
     } else if (route == "/nairobi-roadwork.json") {

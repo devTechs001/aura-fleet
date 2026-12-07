@@ -268,3 +268,20 @@ source-city and driving graphs remain unchanged. Reproduce via the preview
 launcher, check with `python tools/audit_city_links.py --check-report`; strict
 `--require-ready` deliberately exits2. Full findings and future acquisition
 requirements: [batch36 ledger](research/city_links_36.md).
+
+### Mapped utility locations — batch 37
+
+The Mombasa sidebar now has an optional mapped-utility layer:
+`/cities?city=mombasa&utilities=all` or `utilities=node%2F9967412187`. Eight mapped
+`man_made=utility_pole` nodes retain original coordinates;3 receive symbolic6m
+supports,5 remain explicit conflict markers (off by default). Generic supports
+are not measured pole models, operational infrastructure or public-access claims.
+The full1,171-way road/path guard set includes16 private service ways as guards
+only; no permissions/surfaces are added. No wires, lamps, emitted light, drains
+or duplicate paths. Missing/invalid optional evidence preserves the city and all
+prior construction. Existing36 mapped walking ways remain in their original
+batch29 layer, with all grade/access/obstacle exclusions intact. Raw drainage
+inventory0 is incomplete evidence, not absence on the ground. Reproduce through
+the preview launcher or `python tools/build_mombasa_utilities.py`, then
+`node tests/mombasa_utilities_tests.js`. Full ledger:
+[batch37 source points, conflicts and next gates](research/mapped_utilities_37.md).
