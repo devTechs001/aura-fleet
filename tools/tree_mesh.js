@@ -77,12 +77,21 @@
  }
  function library(THREE,bark){
   const texture=leafTexture(THREE),leaves=new THREE.MeshStandardMaterial({map:texture,vertexColors:true,side:THREE.DoubleSide,alphaTest:0.45,roughness:0.94});
-  const wind={time:{value:0},strength:{value:0}};
+  const wind={time:{value:0},strength:{value:0},wet:{value:0}};let lastTime=null,disposed=false;
   leaves.onBeforeCompile=shader=>{
-   shader.uniforms.uTreeTime=wind.time;shader.uniforms.uTreeWind=wind.strength;
+   shader.uniforms.uTreeTime=wind.time;shader.uniforms.uTreeWind=wind.strength;shader.uniforms.uTreeWet=wind.wet;
+   shader.fragmentShader='uniform float uTreeWet;\n'+shader.fragmentShader;
+   shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb*=1.0-.10*uTreeWet;');
+   shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=max(.6,roughnessFactor-.15*uTreeWet);');
    shader.vertexShader='uniform float uTreeTime; uniform float uTreeWind;\n'+shader.vertexShader;
-   shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed.x += 0.0015*uTreeWind*sin(uTreeTime*2.3+position.y*8.0+position.z*13.0);');
+   shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+    vec3 treeOrigin=(modelMatrix*vec4(0.0,0.0,0.0,1.0)).xyz;
+    float treePhase=dot(treeOrigin.xz,vec2(.17,.11));
+    float rootWeight=smoothstep(.32,.95,position.y);
+    transformed.x+=.006*uTreeWind*rootWeight*(sin(uTreeTime*1.3+treePhase)+.25*sin(uTreeTime*3.7+position.z*13.0));
+    transformed.z+=.003*uTreeWind*rootWeight*sin(uTreeTime*1.7+treePhase*1.3+position.x*11.0);`);
   };
+  leaves.customProgramCacheKey=()=> 'aura-tree43-damped-wet-v1';
   const variants=[];
   for(let kind=0;kind<2;kind++)for(let i=0;i<6;i++){
    const seed=51+i,tree=skeleton(seed,kind===1);
@@ -99,8 +108,17 @@
    group.add(lod);group.rotation.y=random(index+4)()*Math.PI*2;group.userData.type='groundedTree';group.userData.kind=kind;
    group.userData.height=height;group.userData.trunkRadius=radius;return group;
   }
-  function dispose(){texture.dispose();leaves.dispose();for(const v of variants)for(const g of Object.values(v))g.dispose();}
-  return {create,dispose,update(time,strength){wind.time.value=time;wind.strength.value=strength;}};
+  function dispose(){if(disposed)return;disposed=true;texture.dispose();leaves.dispose();for(const v of variants)for(const g of Object.values(v))g.dispose();}
+  function update(time,strength,wetness=0,{moving=true}={}){
+   if(disposed)return;
+   const finite=Number.isFinite(time),step=lastTime===null?0:Math.max(0,Math.min(.1,finite?time-lastTime:0));
+   if(finite)lastTime=time;
+   wind.wet.value=Number.isFinite(wetness)?Math.max(0,Math.min(1,wetness)):0;
+   if(!moving)return;
+   const target=Number.isFinite(strength)?Math.max(0,Math.min(1,strength)):0;
+   wind.time.value+=step;wind.strength.value+=(target-wind.strength.value)*(1-Math.exp(-step*2.5));
+  }
+  return {create,dispose,update,wind};
  }
  const api={skeleton,branchGeometry,foliageGeometry,library};
  if(typeof module!=='undefined'&&module.exports)module.exports=api;root.AuraTreeMesh=api;

@@ -4,7 +4,8 @@
 (function(root){
  'use strict';
  const G=typeof module!=='undefined'&&module.exports?require('./world_geometry.js'):root.AuraWorldGeometry;
- const nightUniform={value:0};
+ const nightUniform={value:0},wetUniform={value:0};
+ function setWeather(wetness=0){wetUniform.value=Number.isFinite(wetness)?Math.max(0,Math.min(1,wetness)):0;return wetUniform.value;}
  function setNight(dark){
   const t=Math.max(0,Math.min(1,((Number.isFinite(dark)?dark:0)-0.12)/0.65));
   nightUniform.value=t*t*(3-2*t);return nightUniform.value;
@@ -52,8 +53,10 @@
   const storey=Number.isFinite(style.storeyM)?Math.max(2,Math.min(6,style.storeyM)):afya?3.2:heritage?4.8:3.4;
   const bay=afya?1.45:farmers?2.8:mall?2.3:kind==='coop'?1.25:heritage?3.4:glass?1.7:2.7;
   const mat=new THREE.MeshStandardMaterial({color:style.color||'#b1aaa0',roughness:glass?0.48:0.86,metalness:glass?0.2:0.025});
-  linearMaterial(mat);
+  linearMaterial(mat);mat.extensions={derivatives:true};
   mat.onBeforeCompile=shader=>{
+   shader.uniforms=shader.uniforms||{};shader.uniforms.uNairobiWet=wetUniform;
+   shader.fragmentShader='uniform float uNairobiWet;\n'+shader.fragmentShader;
    shader.vertexShader='attribute vec2 facadeUV; varying vec2 vFacadeUV; varying vec3 vCityPosition;\n'+shader.vertexShader;
    shader.vertexShader=shader.vertexShader.replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nvFacadeUV=facadeUV; vCityPosition=(modelMatrix*vec4(transformed,1.0)).xyz;');
    shader.fragmentShader='varying vec2 vFacadeUV; varying vec3 vCityPosition;\nvec3 citySRGB(vec3 c){return mix(c/12.92,pow((c+0.055)/1.055,vec3(2.4)),step(vec3(0.04045),c));}\n'+shader.fragmentShader;
@@ -65,7 +68,8 @@
     float cityWindow=step(${glass?'0.08':mall?'0.24':'0.23'},course)*(1.0-step(${glass?'0.94':heritage?'0.86':'0.82'},course))*step(${afya?'0.19':farmers?'0.20':glass?'0.035':'0.14'},bay)*(1.0-step(${afya?'0.81':farmers?'0.80':glass?'0.965':'0.86'},bay));
     float edgeShade=smoothstep(0.12,0.27,bay)*(1.0-smoothstep(0.74,0.89,bay));
     float grain=fract(sin(dot(floor(vCityPosition*23.0),vec3(12.9898,78.233,37.719)))*43758.5453);
-    diffuseColor.rgb*=0.96+grain*0.07;
+    float facadeGrainFade=1.0-smoothstep(.02,.12,max(length(dFdx(vCityPosition)),length(dFdy(vCityPosition))));
+    diffuseColor.rgb*=.995+(grain-.5)*.07*facadeGrainFade;
     ${stone?`float masonry=1.0-smoothstep(0.018,0.048,fract(vFacadeUV.y/0.38));
     float arch=step(pow((bay-0.5)/0.34,2.0),max(0.0,(0.92-course)*3.2));
     cityWindow*=arch; diffuseColor.rgb*=1.0-0.13*masonry;`:''}
@@ -91,12 +95,15 @@
     // Modest exposure/damp variation, not a claim of mapped cracks or openings.
     float mineral=sin(vFacadeUV.x*0.72+sin(vFacadeUV.y*0.29));
     float splash=(1.0-smoothstep(0.1,1.7,vFacadeUV.y))*(0.5+0.5*sin(vFacadeUV.x*2.3));
-    diffuseColor.rgb*=0.96+0.035*mineral-0.10*splash;`);
+    diffuseColor.rgb*=0.96+0.035*mineral-0.10*splash;
+    // Visual mineral-wall dampness only. Glazing/night occupancy stay distinct.
+    float wallDamp=uNairobiWet*(1.0-cityWindow)*(.045+.055*splash);
+    diffuseColor.rgb*=1.0-wallDamp;`);
    shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
-    roughnessFactor=mix(roughnessFactor,${glass?'0.27':'0.40'},cityWindow);`);
+    roughnessFactor=mix(roughnessFactor-uNairobiWet*.08,${glass?'0.27':'0.40'},cityWindow);`);
    nightShader(shader,'cityWindow','vCityPosition',style.lightFlavour);
   };
-  mat.customProgramCacheKey=()=> 'nairobi-facade-v5-'+kind+'-'+storey.toFixed(6)+'-'+(style.lightFlavour||'amber');return mat;
+  mat.customProgramCacheKey=()=> 'nairobi-facade-v6-damp-'+kind+'-'+storey.toFixed(6)+'-'+(style.lightFlavour||'amber');return mat;
  }
  function center(ring){return ring.reduce((a,p)=>[a[0]+p[0]/ring.length,a[1]+p[1]/ring.length],[0,0]);}
  function polygon(THREE,ring,material,height){
@@ -368,16 +375,29 @@
  function GHash(x,y){return ((Math.imul(x+17,374761393)^Math.imul(y+31,668265263))>>>0)/4294967295;}
  function streetMaterial(THREE,kind='concrete'){
   const metal=kind==='metal',mat=new THREE.MeshStandardMaterial({color:metal?0x758082:kind==='hedge'?0x567145:0x9d9b8d,roughness:metal?0.62:0.94,metalness:metal?0.55:0});
+  mat.extensions={derivatives:true};mat.userData.appearance='generic-material-not-inspected-condition';
   mat.onBeforeCompile=shader=>{
-   shader.vertexShader='varying vec3 vStreetP;\n'+shader.vertexShader;
-   shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvStreetP=position;');
-   shader.fragmentShader='varying vec3 vStreetP;\n'+shader.fragmentShader;
+   shader.uniforms=shader.uniforms||{};shader.uniforms.uStreetWet=wetUniform;
+   shader.vertexShader='varying vec3 vStreetP; varying float vStreetVertical;\n'+shader.vertexShader;
+   shader.vertexShader=shader.vertexShader.replace('#include <worldpos_vertex>',`#include <worldpos_vertex>
+vec4 streetWorld=vec4(transformed,1.0);
+#ifdef USE_INSTANCING
+streetWorld=instanceMatrix*streetWorld;
+#endif
+vStreetP=(modelMatrix*streetWorld).xyz;vStreetVertical=1.0-abs(normal.y);`);
+   shader.fragmentShader='uniform float uStreetWet; varying vec3 vStreetP; varying float vStreetVertical;\n'+shader.fragmentShader;
    shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
     float stipple=fract(sin(dot(floor(vStreetP*180.0),vec3(12.9898,78.233,37.719)))*43758.5453);
-    float streak=0.5+0.5*sin(vStreetP.x*39.0+sin(vStreetP.y*9.0)*0.4);
-    diffuseColor.rgb*=0.88+0.09*stipple+0.06*streak;`);
+    float grainFade=1.0-smoothstep(.015,.10,max(length(dFdx(vStreetP)),length(dFdy(vStreetP))));
+    float runoff=.5+.5*sin(vStreetP.x*3.7+sin(vStreetP.z*4.3)+sin(vStreetP.y*.12)*.15);
+    float verticalFace=vStreetVertical;
+    float patina=${metal?'0.035':'0.07'}*runoff*verticalFace;
+    diffuseColor.rgb*=.98+(stipple-.5)*${metal?'0.07':'0.12'}*grainFade-patina;
+    diffuseColor.rgb*=1.0-uStreetWet*${metal?'0.045':'0.13'}*(.65+.35*runoff);`);
+   shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
+    roughnessFactor=clamp(roughnessFactor-uStreetWet*${metal?'0.14':'0.16'}+(stipple-.5)*.04*grainFade,.32,1.0);`);
   };
-  linearMaterial(mat);mat.customProgramCacheKey=()=> 'nairobi-street-grain-v1';return mat;
+  linearMaterial(mat);mat.customProgramCacheKey=()=> 'nairobi-street-grain-v2-damp-'+kind;return mat;
  }
  function crownGeometry(THREE,low=false){
   const pos=[],uv=[],indices=[],colors=[],count=low?32:64;
@@ -400,7 +420,10 @@
  function foliageMaterial(THREE,texture,wind){
   const mat=new THREE.MeshStandardMaterial({map:texture,vertexColors:true,alphaTest:0.42,side:THREE.DoubleSide,roughness:0.93});
   mat.onBeforeCompile=shader=>{
-   shader.uniforms.uStreetTime=wind.time;shader.uniforms.uStreetWind=wind.strength;
+   shader.uniforms.uStreetTime=wind.time;shader.uniforms.uStreetWind=wind.strength;shader.uniforms.uFoliageWet=wetUniform;
+   shader.fragmentShader='uniform float uFoliageWet;\n'+shader.fragmentShader;
+   shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb*=1.0-.10*uFoliageWet;');
+   shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=max(.6,roughnessFactor-.15*uFoliageWet);');
    shader.vertexShader='uniform float uStreetTime,uStreetWind;\n'+shader.vertexShader;
    shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
     float phase=position.z*8.0;
@@ -411,7 +434,7 @@
     transformed.x+=sin(uStreetTime*1.7+phase)*uStreetWind*0.025*rootWeight;
     transformed.z+=sin(uStreetTime*3.9+phase*1.3)*uStreetWind*0.012*rootWeight;`);
   };
-  mat.customProgramCacheKey=()=> 'nairobi-source-leaf-flutter-v1';return mat;
+  mat.customProgramCacheKey=()=> 'nairobi-source-leaf-flutter-v2-damp';return mat;
  }
  function fenceMaterial(THREE){
   const mat=new THREE.MeshStandardMaterial({color:0x77817d,metalness:0.55,roughness:0.66,side:THREE.DoubleSide});
@@ -521,6 +544,6 @@
   tag.position.set(c[0],source.heightM+4,-c[1]);tag.scale.set(30,5.16,1);
   tag.userData={type:'landmarkNameTag',sourceId:source.sourceId,artistic:true};return tag;
  }
- const api={kiccMaterial,timesMaterial,artisticApron,linearMaterial,datumMaterial,updatePublicRealm,streetTexture,streetMaterial,crownGeometry,updateStreetscape,facadeKey,createStreetscape,createStreetStudy,createNameTag,pavingMaterial,center,pathGeometry,roofGeometry,createGround,createLandmark,facadeMaterial,setNight};
+ const api={kiccMaterial,timesMaterial,artisticApron,linearMaterial,datumMaterial,updatePublicRealm,streetTexture,streetMaterial,crownGeometry,updateStreetscape,facadeKey,createStreetscape,createStreetStudy,createNameTag,pavingMaterial,center,pathGeometry,roofGeometry,createGround,createLandmark,facadeMaterial,setNight,setWeather};
  if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.AuraNairobiDetail=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

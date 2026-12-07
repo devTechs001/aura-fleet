@@ -61,24 +61,29 @@
     mat.defaultAttributeValues={roadEdge:[0]};
     mat.userData.roadProfile=profiles[key]?key:'unknown';
     mat.userData.roadBaseColor=mat.color.clone();
+    mat.userData.roadWetness={value:0};
+    const waterResponse=['asphalt','fresh','unknown','sett','concrete'].includes(mat.userData.roadProfile)?1:.25;
     // Low-frequency world-space modulation breaks long ribbon tiling. No displacement.
     mat.onBeforeCompile=shader=>{
+      shader.uniforms=shader.uniforms||{};shader.uniforms.uRoadWet=mat.userData.roadWetness;
       shader.vertexShader='attribute float roadEdge; varying float vRoadEdge; varying vec3 vRoadPosition;\n'+shader.vertexShader;
       shader.vertexShader=shader.vertexShader.replace('#include <worldpos_vertex>',
         '#include <worldpos_vertex>\nvRoadPosition=(modelMatrix*vec4(transformed,1.0)).xyz;vRoadEdge=roadEdge;');
-      shader.fragmentShader='varying float vRoadEdge; varying vec3 vRoadPosition;\n'+shader.fragmentShader;
+      shader.fragmentShader='uniform float uRoadWet; varying float vRoadEdge; varying vec3 vRoadPosition;\nfloat roadHash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }\nfloat roadNoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(roadHash(i),roadHash(i+vec2(1,0)),f.x),mix(roadHash(i+vec2(0,1)),roadHash(i+vec2(1,1)),f.x),f.y); }\n'+shader.fragmentShader;
       shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',
         `#include <color_fragment>
-        float roadVariation=sin(vRoadPosition.x*0.29+sin(vRoadPosition.z*0.17))*sin(vRoadPosition.z*0.41+vRoadPosition.x*0.13);
+        float roadVariation=roadNoise(vRoadPosition.xz*.37)*2.0-1.0;
+        float wetPatch=smoothstep(.25,.76,roadNoise(vRoadPosition.xz*.48)+.17*roadNoise(vRoadPosition.xz*1.9));
         float edgeDust=smoothstep(0.70,1.0,abs(vRoadEdge));
         float aggregate=fract(sin(dot(floor(vRoadPosition.xz*72.0),vec2(127.1,311.7)))*43758.5453);
         float fineFade=1.0-smoothstep(0.02,0.12,max(fwidth(vRoadPosition.x),fwidth(vRoadPosition.z)));
         diffuseColor.rgb *= 0.96 + 0.04*roadVariation+(aggregate-0.5)*0.20*fineFade;
-        diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.06,1.025,0.94),edgeDust*0.45);`);
+        diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.06,1.025,0.94),edgeDust*0.45*(1.0-uRoadWet*.7));
+        diffuseColor.rgb*=1.0-uRoadWet*${waterResponse.toFixed(2)}*wetPatch*.08;`);
       shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>',
-        '#include <roughnessmap_fragment>\nroughnessFactor=clamp(roughnessFactor+0.045*roadVariation+0.045*edgeDust,0.22,1.0);');
+        `#include <roughnessmap_fragment>\nroughnessFactor=clamp(roughnessFactor+0.045*roadVariation+0.045*edgeDust+uRoadWet*${waterResponse.toFixed(2)}*(.06-.14*wetPatch),0.22,1.0);`);
     };
-    mat.customProgramCacheKey=()=> 'aura-road-surface-v3-aggregate';
+    mat.customProgramCacheKey=()=> 'aura-road-surface-v4-broken-wet-'+waterResponse;
     updateMaterial(mat,0);
     return mat;
   }
@@ -91,6 +96,7 @@
   function updateMaterial(mat, wetness, lightLevel=1) {
     if(!mat.userData.roadProfile) return;
     const a=appearance(mat.userData.roadProfile,wetness);
+    if(mat.userData.roadWetness)mat.userData.roadWetness.value=clamp01(wetness);
     mat.roughness=a.roughness; mat.metalness=0;
     mat.color.copy(mat.userData.roadBaseColor).multiplyScalar(a.brightness);
     mat.normalScale.set(a.normalScale,a.normalScale);

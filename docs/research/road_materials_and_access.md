@@ -200,3 +200,12 @@ node tests/road_material_browser_smoke.cjs
 The loopback URL here is used by a **sandbox-side test**, not browser-facing
 service configuration. User preview traffic uses the proxied host and all browser
 asset/API URLs remain relative to that host.
+
+## Batch43 moisture refinement
+
+The shared material now uses simulation-driven wetness uniforms and filtered
+metric noise to break up the sheen, instead of a uniformly polished ribbon.
+Loose surfaces retain a weaker patch response. It remains appearance-only:
+metalness0, synthetic sky probe (not reflected scene geometry), no water depth,
+added road defects, geometry displacement or grip changes. Dry reset is exact.
+See [the environment43 ledger](environment_realism_43.md) for scope and tests.
