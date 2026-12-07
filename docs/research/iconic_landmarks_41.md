@@ -163,3 +163,32 @@ passed. The full native gate is rerun below after this harness-only correction.
   before merge; their final results are recorded in the release PR audit rather
   than predicted here. Sameer, roads/topology/navigation and source inputs are
   outside this patch and unchanged.
+
+### CI catalogue correction and existing-city browser regressions
+
+- Actual Chromium batch40, batch39 and batch37 regression suites all **PASS**:
+  both cities, original synthetic skyline styles, source-only cuts/movement,
+  natural-appearance fallback, mobile, utilities/deep links/layers, stable warmed
+  resources and unchanged source/driving worlds.
+- First push CI `47844738929` and PR CI `47844798490` passed native/unit/Python,
+  construction/landmark geometry and headless scenarios, but failed the existing
+  “Data-driven vehicles & scenes” step. Hosted log download was blocked by the
+  sandbox network boundary; job/check status was available via GitHub API.
+- Reproduced the CLI failure locally: `aura_sim_cli vehicles` parsed the tracked
+  `data/vehicles/launches.json` roster metadata as a VehicleDef (26 definitions,
+  1 invalid). This file and the discovery code were already present in the base;
+  the landmark patch had not changed either vehicle definitions or physics.
+- Narrow correction: `findVehicleDefs` excludes ONLY reserved `launches.json`,
+  not arbitrary invalid JSON. Added native regression proves a real bus is
+  discovered/valid, a malformed candidate remains discovered/rejected, the launch
+  manifest is excluded but still rejected if directly loaded as a VehicleDef,
+  sorting is retained, and text/nested files are not mistaken for definitions.
+  Actual launch metadata and fleet roster remain untouched. Full native/CLI/CI
+  gates are rerun after this correction; do not count the first failed CI as PASS.
+
+Follow-up verification PASS after reserved-metadata discovery fix: native rebuild,
+CTest **2/2** (now 310 native cases plus Python pipeline), vehicle catalogue
+**25 definitions / 0 invalid**, two-vehicle cruise, bit-identical replay check,
+and full manufacturing CLI gate. All 101 JS and 370 Python checks remain unchanged;
+no landmark/browser assets changed by this C++ catalogue-only follow-up. Final
+remote CI outcomes and merge status are recorded in the PR release audit.
