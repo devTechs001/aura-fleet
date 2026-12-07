@@ -70,12 +70,16 @@ jobs:
       - name: Offline world tooling tests
         run: python3 -m unittest discover -s tests -p 'test_*.py' -v
 
-      - name: Kasarani–Mwiki construction geometry regression
+      - name: Southern / Thika construction, landmarks and park geometry regression
         run: |
           python3 tools/run_preview.py --prepare-only --jobs 2
           node tests/thika_mwiki_tests.js
           node tests/mwiki_finishing_tests.js
           node tests/mwiki_ground_details_tests.js
+          node tests/thika_ecosystem_tests.js
+          node tests/southern_ecosystem_tests.js
+          node tests/landmark_guide_tests.js
+          node tests/park_finish_tests.js
 
       - name: Headless scenario smoke tests
         run: |

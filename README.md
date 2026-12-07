@@ -760,6 +760,100 @@ Validation: **281 Python tests, 78 JavaScript test files, 2/2 CTest,
 UI typecheck/build and Chromium batches20/21 plus batch19 PASS**.
 [Scope, placement audits and validation](docs/research/mwiki_ground_details.md).
 
+### Thika building ecosystem — batch 22
+
+**153 fictional building ensembles** add eight distinct varieties along five
+retained Thika context pieces: courtyard homes, duplex rows, walkup apartments,
+mixed-use blocks, office midrises, workshop sheds, warehouses and open
+construction frames. There are **309 main solid building volumes plus 19 open
+frames**, with **612 shade trees / 612 garden beds**, **306 night fixtures** and
+**153 dry-drain studies**. Seven candidates are withheld at known conflicts.
+These are original scenery designs, not actual developments or verified vacant
+land; mapped buildings, roads, the earlier Mwiki blocks and Sameer remain fixed.
+
+Open **Batch 22 · fictional Thika building ecosystem**, or
+`/?focus=ecosystem-mixed-use`, `/?focus=ecosystem-warehouse` and
+`/?focus=ecosystem-overview`. Nine views, five independent layers, a master switch,
+night/rain/mobile presentation and bounded optional-data fallback are available.
+No new road access, driving links or claim of a complete surveyed highway.
+
+Validation: **281 Python tests, 79 JavaScript test files, 2/2 CTest,
+UI typecheck/build and Chromium batches22/20–21 PASS**.
+[Inventory, placement rules, tests and remaining ecosystem work](docs/research/thika_building_ecosystem.md).
+
+### Southern Bypass / Lang’ata / Magadi — batch 23
+
+The southern study adds **123 fictional ensembles**: **62 Southern Bypass /
+1 Lang’ata fragment-area / 60 Magadi Road**. Across eight architectural varieties:
+250 main solid volumes plus 15 open frames, 492 tree/garden groups, 246 night
+fixtures and 123 dry-drain studies. **25 candidates are withheld**, including 23
+blocked by the whole retained National Park polygon with a 10 m artistic guard.
+No park development or implied road access is introduced.
+
+Two complete cached apartment plans have inspections: **Checkper Apartments
+Langata** is newly constructed on its retained footprint; **Seefar Apartments**
+is already in earlier scenery and is **not duplicated**. Source names/levels are
+historical tags, and facades/heights remain estimated. **Lang’ata's main-road
+alignment is still missing**: the cache has only two tiny named fragments,
+6.48 m and 3.52 m; these have not been extended or joined.
+
+Use `/?focus=southern-area-southern-bypass`, `/?focus=southern-area-langata` or
+`/?focus=southern-area-magadi`. The Batch 23 panel has **14 views / six layers**
+and its own master switch. Hiding the new source-plan layer does not hide Seefar
+from the earlier layer that owns it. Thika/Mwiki construction, Sameer, weather and
+driving data are preserved.
+
+Validation: **287 Python tests, 80 JavaScript test files, 2/2 CTest,
+UI typecheck/build and Chromium batches23/22 PASS**.
+[Source provenance, exact inventory, protected-area guard and remaining gaps](docs/research/southern_building_ecosystem.md).
+
+### Landmark-led orientation — batch 24
+
+Major landmarks now guide browsing: **Wilson Airport, Nairobi National Park's
+retained boundary, Ongata Rongai, Kiserian and Ngong**. Five reference views and
+previous/next controls accompany an automatic **nearby references** readout for
+any selected corridor view. Distances are approximate straight-line distances
+to published points or the retained boundary—not driving distances or entrances.
+
+Open `/?focus=landmark-wilson` or use **Know where you are**. Optional overlays
+are **off by default**: reference symbols, the park boundary and two Wilson
+runway endpoint/width diagrams are nonphysical evidence, not constructed airport
+facilities, taxiways, gates or routes. Invalid evidence leaves older scenery
+available. Existing buildings, park exclusions, Sameer and driving data remain.
+
+The guide preserves five selected SHA-verified source features and two complete
+historical runway rows. Bomas/Galleria/Carnivore remain unplaced research
+candidates rather than guessed landmarks. Future expansion should use supported
+landmarks first, then retain road context and distinguish artistic infill.
+
+Validation: **287 Python tests, 81 JavaScript test files, 2/2 CTest,
+UI typecheck/build and Chromium batches24/23 PASS**.
+[Source records, browsing behavior, tests and limits](docs/research/southern_landmark_guide.md).
+
+### Nairobi National Park scenery finish — batch 25
+
+Open `/?focus=park-finish-interior` and **National Park scenery finish** for three
+park-detail views and 25 eastern-approach source-road inspections. The retained
+park polygon now contains **1,800 additional acacia-inspired groups, 700 shrub
+groups, 3,600 grass patches, 320 rock groups and 321 feathered ground-color
+patches**. These are original procedural scenery—not surveyed vegetation,
+terrain, hydrology, wildlife locations or an identical park reconstruction.
+Earlier 240 park trees and all prior construction remain unchanged.
+
+**22 complete mapped Mombasa/Namanga approach pieces (29.676 km of source lines)**
+receive visual pavement, estimated shoulders and edge paint. Three additional
+Expressway pieces stay **reference-only, hidden by default** because their grade
+is unresolved. No invented road joins, internal safari tracks, park gates or
+facilities; no driving/collision changes. Ground, nature, approach pavement,
+reference traces and labels have separate toggles. Labels start hidden to avoid
+obscuring close-up scenery. Invalid optional evidence preserves the earlier scene.
+
+This wraps up the current **visual park pass**, not a certification that all
+Nairobi geometry is complete. Internal drives/current entrances, Lang’ata main
+coverage, Allsops walkway geometry and Roysambu market evidence remain pending.
+Mombasa is the next city pass, starting from its existing pinned evidence rather
+than copying Nairobi geometry. [Source ledger, checks and handoff](docs/research/nairobi_park_finish.md).
+
 ### Supplied-sample refinement (pass 02)
 
 The existing Production models now incorporate sample-informed chassis systems, overhead racks/service lighting, cockpit controls, entry steps, hinged monitors and cooling details. See [evidence, scope and limits](docs/research/garage_sample_refinement_02.md). These remain procedural visual studies; gearbox and harness bench proxies are not completed assemblies.

@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "thika-building-ecosystem-22",
+  "sourceSha256": "9fe8fb27ea85e289d713f0a9bab0e089a7da4be4e5b3f70fbf7c6e23754fa037",
+  "invented": true,
+  "realWorldVerified": false,
+  "mapPlacement": false,
+  "navigationReady": false,
+  "collision": false,
+  "contextRoadIds": ["way/231502886", "way/97815369", "way/97816393", "way/169041727", "way/233060431"],
+  "stationsPerRoad": 16,
+  "maxCandidates": 160,
+  "offsetsM": [110, 185],
+  "plotWidthM": 68,
+  "plotDepthM": 64,
+  "clearanceM": 3,
+  "types": ["courtyard-homes", "duplex-row", "walkup-apartments", "mixed-use", "office-midrise", "workshop-sheds", "warehouse", "construction-frame"],
+  "policy": "ARTISTIC / FICTIONAL: varied building ensembles, gardens, forecourts, lights and drainage studies beside selected retained Thika context lines. Not actual parcels, occupants, vacant land, businesses, approved works or operational services. No road connections, new driving links or complete as-built highway claim. Actual Allsops pedestrian footprint, current Roysambu market boundary and surveyed local pier styles remain unresolved."
+}
