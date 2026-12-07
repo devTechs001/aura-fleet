@@ -737,3 +737,23 @@ system with per-finish plates and pricing.
 yard's production order presents the researched tech stack (OM 470 LA,
 GO 250-8, RO 440, decompression brake, ePBC, MirrorCam) with pointers to
 the `powershift`/`epbc` verification scenarios.
+
+### 27.1 Pass 2 — Heavy Coach Presence, Rear Coverage & Precision Controls
+
+- **Heavy look**: thicker windscreen mullion/perimeter rails (0.042/0.032 m), deeper
+  grille fascia + heavier chrome blades + deeper bumper valance, massive mirrors
+  (stem/blade/housing +35–45%), stronger wheels (8 lightening holes, thicker bead
+  lip, double sidewall ribs, heavier hub/nuts). Stance bias nose-low/tail-high via
+  front intake/plate down 30 mm, rear valance up 65 mm.
+- **Rear-side coverage**: `fixedRearQuarter` now backed + widened (1.30 × 2.05 m),
+  new `closedRearQuarterCorner` skins (rear equivalent of the nose quarter corners)
+  and `rearQuarterUpperClosure` panels closing the gap to the roof line.
+- **Roof system**: `roofRail` pair + `roofPodLouverRib` louvers over the AC pod.
+- **Steering leather**: nappa-look rim wrap + twin cognac stitch seams
+  (`steeringRimLeatherWrap` / `steeringRimStitchSeam`).
+- **Precision controls**: seat/column nudge buttons (engineer yard + preview HUD,
+  clamped to the ergonomics bounds with mm/° readouts) and tyre-pressure buttons
+  (`tyre_pressure_up/down` → `/action`, ±0.05 scale steps, live kPa readout).
+  `aura_sim_cli tyres` scenario + `tyre_pressure_control_stays_within_physical_bounds`
+  test pin the pneumatic contract: clamp [0.40, 1.45], pressure ∝ scale, static
+  deflection `0.085·swH/pRatio^0.85` monotone with bulge ∈ [0, 1].

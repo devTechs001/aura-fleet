@@ -31,6 +31,7 @@
 #include "aura/rt/scene.hpp"
 #include "aura/world/cockpit.hpp"
 #include "aura/world/weather.hpp"
+#include "engine/godot/aura_bridge.hpp"
 #include "aura/rt/vehicle_defs.hpp"
 
 #include "aura/sim/chassis_6dof.hpp"
@@ -1762,6 +1763,69 @@ int runEpbc(const Options& opt) {
     return ok ? 0 : 1;
 }
 
+// Mercedes tyre pressure service (295/80 R 22.5): the adjustment control
+// must clamp to the researched pneumatic range, respond proportionally and
+// show the physical deflection trade (softer = more bulge). CSV carries the
+// pressF/pressR columns.
+int runTyres(const Options& opt) {
+    engine::SimLoopBridge br;
+    std::string err;
+    if (!br.loadWorld(rt::paths::resolveData("worlds/four_biome_loop.json"),
+                      rt::paths::resolveData("vehicles/mercedes_tourismo.json"),
+                      0, true, err)) {
+        std::fprintf(stderr, "tyres: cannot load world: %s\n", err.c_str());
+        return 1;
+    }
+    for (int i = 0; i < 60; ++i) br.stepFrame(1.0 / 60.0);
+
+    const double scales[3] = {0.5, 1.0, 1.45};
+    const char* names[3] = {"soft  ", "nominal", "firm  "};
+    double defl[3]{}, bulge[3]{}, press[3]{};
+    for (int s = 0; s < 3; ++s) {
+        br.setPlayerTirePressureScale(scales[s]);
+        for (int i = 0; i < 90; ++i) br.stepFrame(1.0 / 60.0);
+        defl[s] = br.playerTireDeflectionM(0);
+        bulge[s] = br.playerTireBulgeFrac(0);
+        press[s] = br.playerTirePressureKpa(0);
+    }
+    // CSV telemetry: pressure columns from the live readouts.
+    if (opt.csv) {
+        sim::CsvTelemetryWriter w(opt.csv);
+        if (w.ok()) {
+            for (int s = 0; s < 3; ++s) {
+                sim::VehicleTelemetryRow row{};
+                row.t = s * 1.5;
+                row.pressFkPa = press[s];
+                row.pressRkPa = br.playerTirePressureKpa(1);
+                row.shiftMode = br.shiftMode();
+                row.parkBrake = 1.0;
+                w.write(row);
+            }
+        }
+    }
+
+    // Clamp bound + proportional response + pneumatic deflection ordering.
+    br.setPlayerTirePressureScale(0.05);
+    bool ok = std::fabs(br.playerTirePressureScale() - 0.40) < 1e-9;
+    br.setPlayerTirePressureScale(9.9);
+    ok = ok && std::fabs(br.playerTirePressureScale() - 1.45) < 1e-9;
+    ok = ok && press[0] > 400.0 && press[1] > 700.0 && press[1] < 1000.0 &&
+         press[2] < 1450.0;
+    ok = ok && defl[0] > defl[1] && defl[1] > defl[2];
+    for (double b : bulge) ok = ok && b >= 0.0 && b <= 1.0;
+    for (double d : defl) ok = ok && d > 0.0 && d < 0.30;
+    if (!opt.quiet) {
+        std::printf("scenario: tyres (295/80 R 22.5 pressure service)\n");
+        for (int s = 0; s < 3; ++s)
+            std::printf("  %s: %6.0f kPa  deflect %.3f m  bulge %.2f\n",
+                        names[s], press[s], defl[s], bulge[s]);
+        std::printf("  verdict: %s\n",
+                    ok ? "pressure control within researched pneumatic bounds"
+                       : "OUT OF PNEUMATIC BOUNDS");
+    }
+    return ok ? 0 : 1;
+}
+
 int runWear(const Options& opt) {
     sim::VehicleParams p = sim::defaultRigidTruck();
     applySurface(p, opt);
@@ -1945,6 +2009,7 @@ int main(int argc, char** argv) {
     if (s == "tourismo") return runTourismo(opt);
     if (s == "powershift") return runPowershift(opt);
     if (s == "epbc") return runEpbc(opt);
+    if (s == "tyres") return runTyres(opt);
     if (s == "contact") return runContact(opt);
     if (s == "traffic") return runTraffic(opt);
     printHelp();

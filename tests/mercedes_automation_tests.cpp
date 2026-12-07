@@ -19,6 +19,7 @@
 #include "aura/sim/vehicle_sim.hpp"
 #include "aura/world/cockpit.hpp"
 #include "aura/world/weather.hpp"
+#include "engine/godot/aura_bridge.hpp"
 
 #include <cmath>
 #include <cstdio>
@@ -200,6 +201,40 @@ AURA_TEST(epbc_applies_at_standstill_holds_grade_and_releases_on_moveoff) {
     EXPECT_TRUE(releaseT > 0.0);
     EXPECT_TRUE(st.u > 1.5); // drove away up the grade
     EXPECT_TRUE(!ck.epbcApplied);
+}
+
+AURA_TEST(tyre_pressure_control_stays_within_physical_bounds) {
+    engine::SimLoopBridge br;
+    std::string err;
+    EXPECT_TRUE(br.loadWorld(rt::paths::resolveData("worlds/four_biome_loop.json"),
+                             rt::paths::resolveData("vehicles/mercedes_tourismo.json"),
+                             0, true, err));
+    for (int i = 0; i < 30; ++i) br.stepFrame(1.0 / 60.0);
+    // Control clamps to the researched pneumatic range [0.40, 1.45].
+    br.setPlayerTirePressureScale(0.05);
+    EXPECT_NEAR(br.playerTirePressureScale(), 0.40, 1e-9);
+    br.setPlayerTirePressureScale(9.9);
+    EXPECT_NEAR(br.playerTirePressureScale(), 1.45, 1e-9);
+    // Steps are precise: the pressure readout is exactly proportional.
+    br.setPlayerTirePressureScale(1.0);
+    const double base = br.playerTirePressureKpa(0);
+    EXPECT_TRUE(base > 700.0 && base < 1000.0); // 295/80 R 22.5 ~8.25 bar class
+    br.setPlayerTirePressureScale(1.2);
+    EXPECT_NEAR(br.playerTirePressureKpa(0), base * 1.2, 1e-6);
+    // Pneumatic behavior: more pressure -> less static deflection; the
+    // bulge fraction stays physical in [0, 1] and deflection never eats
+    // the whole section height (rim-through bound).
+    const double scales[3] = {0.5, 1.0, 1.45};
+    double defl[3]{}, bulge[3]{};
+    for (int s = 0; s < 3; ++s) {
+        br.setPlayerTirePressureScale(scales[s]);
+        for (int i = 0; i < 150; ++i) br.stepFrame(1.0 / 60.0); // settle
+        defl[s] = br.playerTireDeflectionM(0);
+        bulge[s] = br.playerTireBulgeFrac(0);
+        EXPECT_TRUE(bulge[s] >= 0.0 && bulge[s] <= 1.0);
+        EXPECT_TRUE(defl[s] > 0.0 && defl[s] < 0.30);
+    }
+    EXPECT_TRUE(defl[0] > defl[1] && defl[1] > defl[2]);
 }
 
 AURA_TEST(telemetry_schema_carries_shiftmode_and_parkbrake_columns) {

@@ -217,16 +217,16 @@
     g.add(bumper);
     // Narrow lower shadow line; the bumper itself stays body-coloured.
     const intake = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.045, W * 0.66), mats.grilleDark);
-    intake.position.set(xFront + 0.015, 0.405, 0);
+    intake.position.set(xFront + 0.015, 0.375, 0);
     g.add(intake);
     // Number-plate recess (white plate, plate texture applied by the client).
     const plateBack = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.13, 0.54), mats.dark);
-    plateBack.position.set(xFront + 0.02, 0.70, 0);
+    plateBack.position.set(xFront + 0.02, 0.672, 0);
     g.add(plateBack);
 
     // Mid fascia: grille field with chrome bar + centred star badge.
     const midY = 1.10;
-    const mid = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.56, W * 0.94), mats.paint);
+    const mid = new THREE.Mesh(new THREE.BoxGeometry(0.33, 0.58, W * 0.95), mats.paint);
     mid.position.set(xFront - 0.30, midY, 0);
     g.add(mid);
     // An original, shallow faceted grille insert: the reference has a dark
@@ -246,9 +246,9 @@
     grilleShape([[-W*0.34,0.10],[W*0.34,0.10],[W*0.31,-0.07],
       [W*0.18,-0.14],[0,-0.17],[-W*0.18,-0.14],[-W*0.31,-0.07]],
       mats.grilleDark, xFront - 0.175, 'tourismoGrille');
-    grilleShape([[-W*0.31,0.065],[W*0.31,0.065],[W*0.30,0.040],[-W*0.30,0.040]],
+    grilleShape([[-W*0.33,0.088],[W*0.33,0.088],[W*0.31,0.030],[-W*0.31,0.030]],
       mats.chrome, xFront - 0.165, 'tourismoGrilleBlade');
-    grilleShape([[-W*0.29,-0.038],[W*0.29,-0.038],[W*0.27,-0.060],[-W*0.27,-0.060]],
+    grilleShape([[-W*0.31,-0.028],[W*0.31,-0.028],[W*0.29,-0.086],[-W*0.29,-0.086]],
       mats.chrome, xFront - 0.165, 'tourismoGrilleBlade');
     const star = buildStarBadge(THREE, mats.chrome, 0.14);
     star.rotation.y = Math.PI / 2;
@@ -313,8 +313,8 @@
     const xRear = -L / 2;
     const b = brand || 'mercedes';
     // Shared: rear bumper valance + centre plate recess.
-    const valance = new THREE.Mesh(roundedPart(THREE,0.26,0.40,W*0.985,0.07), mats.dark);
-    valance.position.set(xRear + 0.14, 0.52, 0);
+    const valance = new THREE.Mesh(roundedPart(THREE,0.34,0.47,W*0.99,0.09), mats.dark);
+    valance.position.set(xRear + 0.14, 0.585, 0);
     g.add(valance);
     const plate = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.13, 0.52), mats.dark);
     plate.position.set(xRear - 0.022, 0.62, 0);
@@ -494,6 +494,18 @@
       hatch.position.set(hx, H - 0.02, 0);
       g.add(hatch);
     }
+    for (const side of [-1, 1]) {
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(L * 0.72, 0.045, 0.06), mats.engineAlu);
+      rail.position.set(-0.2, H + 0.115, side * W * 0.30);
+      rail.userData.type = 'roofRail';
+      g.add(rail);
+    }
+    for (let i = 0; i < 6; i++) {
+      const rib = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.025, W * 0.62), mats.engineAlu);
+      rib.position.set(-1.75 + i * 0.36, H + 0.185, 0);
+      rib.userData.type = 'roofPodLouverRib';
+      g.add(rib);
+    }
     return { group: g, hatchX: 2.6 };
   }
 
@@ -510,22 +522,23 @@
     tyre.rotation.z=Math.PI/2;tyre.userData.type='hollowTyreCasing';g.add(tyre);
     const rimShape=new THREE.Shape();rimShape.absarc(0,0,r*0.585,0,Math.PI*2,false);
     const bore=new THREE.Path();bore.absarc(0,0,r*0.14,0,Math.PI*2,true);rimShape.holes.push(bore);
-    for(let i=0;i<10;i++){
-      const a=i*Math.PI/5,hole=new THREE.Path();hole.absarc(Math.cos(a)*r*0.43,Math.sin(a)*r*0.43,r*0.063,0,Math.PI*2,true);rimShape.holes.push(hole);
+    for(let i=0;i<8;i++){
+      const a=i*Math.PI/4,hole=new THREE.Path();hole.absarc(Math.cos(a)*r*0.44,Math.sin(a)*r*0.44,r*0.082,0,Math.PI*2,true);rimShape.holes.push(hole);
     }
     const dish=new THREE.Mesh(new THREE.ExtrudeGeometry(rimShape,{depth:0.035,bevelEnabled:true,bevelSegments:1,steps:1,bevelSize:0.004,bevelThickness:0.004,curveSegments:32}),mats.alloy);
-    dish.rotation.y=Math.PI/2;dish.position.x=0.12;dish.userData={type:'ventilatedWheelDish',ventilationHoles:10,visualOnly:true};g.add(dish);
+    dish.rotation.y=Math.PI/2;dish.position.x=0.12;dish.userData={type:'ventilatedWheelDish',ventilationHoles:8,visualOnly:true};g.add(dish);
     for(const side of [-1,1]){
-      const lip=new THREE.Mesh(new THREE.TorusGeometry(r*0.59,0.018,8,40),mats.chrome);lip.rotation.y=Math.PI/2;lip.position.x=side*0.14;lip.userData.type='wheelBeadLip';g.add(lip);
-      const line=new THREE.Mesh(new THREE.TorusGeometry(r*0.85,0.003,4,40),mats.rubber);line.rotation.y=Math.PI/2;line.position.x=side*0.151;line.userData.type='tyreSidewallRib';g.add(line);
+      const lip=new THREE.Mesh(new THREE.TorusGeometry(r*0.63,0.027,8,40),mats.chrome);lip.rotation.y=Math.PI/2;lip.position.x=side*0.14;lip.userData.type='wheelBeadLip';g.add(lip);
+      const line=new THREE.Mesh(new THREE.TorusGeometry(r*0.86,0.0075,4,40),mats.rubber);line.rotation.y=Math.PI/2;line.position.x=side*0.151;line.userData.type='tyreSidewallRib';g.add(line);
+      const line2=new THREE.Mesh(new THREE.TorusGeometry(r*0.78,0.006,4,40),mats.rubber);line2.rotation.y=Math.PI/2;line2.position.x=side*0.151;line2.userData.type='tyreSidewallRib';g.add(line2);
     }
     // Circumferential groove inlays follow the nominal tread radius.
     for(const x of [-0.072,-0.024,0.024,0.072]){
       const groove=new THREE.Mesh(new THREE.TorusGeometry(r-0.0045,0.004,4,48),mats.dark);groove.rotation.y=Math.PI/2;groove.position.x=x;groove.userData.type='tyreTreadGroove';g.add(groove);
     }
-    const hub=new THREE.Mesh(new THREE.CylinderGeometry(r*0.145,r*0.145,0.16,20),mats.chrome);hub.rotation.z=Math.PI/2;hub.position.x=0.10;hub.userData.type='wheelHubCap';g.add(hub);
+    const hub=new THREE.Mesh(new THREE.CylinderGeometry(r*0.175,r*0.175,0.18,20),mats.chrome);hub.rotation.z=Math.PI/2;hub.position.x=0.10;hub.userData.type='wheelHubCap';g.add(hub);
     for(let i=0;i<10;i++){
-      const a=i*Math.PI/5,nut=new THREE.Mesh(new THREE.CylinderGeometry(0.022,0.022,0.03,6),mats.engineAlu);nut.rotation.z=Math.PI/2;nut.position.set(0.18,Math.cos(a)*r*0.25,Math.sin(a)*r*0.25);nut.userData.type='wheelNut';g.add(nut);
+      const a=i*Math.PI/5,nut=new THREE.Mesh(new THREE.CylinderGeometry(0.028,0.028,0.035,6),mats.engineAlu);nut.rotation.z=Math.PI/2;nut.position.set(0.18,Math.cos(a)*r*0.25,Math.sin(a)*r*0.25);nut.userData.type='wheelNut';g.add(nut);
     }
     studyLink(THREE,g,mats.rubber,'wheelValve',[0.15,r*0.50,0],[0.20,r*0.52,0],0.009);
     return {group:g,hub};
@@ -646,7 +659,10 @@
     const wheel = new THREE.Group();
     wheel.position.set(0.62, 0.30, 0.14);
     wheel.rotation.set(0,Math.PI/2,0.35,'ZYX'); // study rim faces the driver (+x), not sideways
-    const rimT = new THREE.Mesh(new THREE.TorusGeometry(0.235, 0.028, 10, 26), mats.dark);
+    const rimT = new THREE.Mesh(new THREE.TorusGeometry(0.235, 0.0325, 12, 32), mats.leatherTrim);
+    rimT.userData={type:'steeringRimLeatherWrap',upholstery:'leather-look study'};
+    wheel.add(rimT);
+    for(const dz of [-0.0205,0.0205]){const seam=new THREE.Mesh(new THREE.TorusGeometry(0.235,0.0032,6,36),mats.cognac);seam.position.set(0,0,dz);seam.userData.type='steeringRimStitchSeam';wheel.add(seam);}
     wheel.add(rimT);
     for (const a of [0.9, -0.9]) {
       const spoke = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.18, 0.035), mats.dark);
@@ -2423,24 +2439,24 @@
     const { W } = dims || {};
     const g = new THREE.Group();
     for (const s of [-1, 1]) {
-      const stem = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.16, 0.30), mats.dark);
+      const stem = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.21, 0.38), mats.dark);
       stem.rotation.x = s * 0.30;
       stem.position.set(0, -0.02, s * 0.16);
       g.add(stem);
-      const blade = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.34, 0.05), mats.dark);
+      const blade = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.44, 0.07), mats.dark);
       blade.rotation.x = s * 0.16;
       blade.position.set(0, 0.14, s * 0.36);
       g.add(blade);
-      const main = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.34, 0.21), mats.dark);
+      const main = new THREE.Mesh(new THREE.BoxGeometry(0.115, 0.44, 0.28), mats.dark);
       main.position.set(0.03, 0.30, s * 0.50);
       g.add(main);
-      const glassM = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.26, 0.15), mats.chrome);
+      const glassM = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.35, 0.21), mats.chrome);
       glassM.position.set(0.08, 0.30, s * 0.50);
       g.add(glassM);
-      const wide = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.14, 0.19), mats.dark);
+      const wide = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.19, 0.25), mats.dark);
       wide.position.set(0.03, 0.08, s * 0.48);
       g.add(wide);
-      const led = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.03, 0.18), mats.lampDRL);
+      const led = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.04, 0.24), mats.lampDRL);
       led.position.set(0.06, 0.47, s * 0.46);
       g.add(led);
     }
@@ -3466,13 +3482,13 @@
     }
     const panes=[splitPane(-1,-0.017,'left'),splitPane(0.017,1,'right')],pane=panes[0];nose.windscreen=pane;nose.windscreens=panes;
     const centre=[];for(let i=0;i<=48;i++)centre.push(new THREE.Vector3(...point(i/48,0,0.018)));
-    const mullion=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(centre),32,0.027,10,false),mats.dark);mullion.userData.type='heavyWindscreenMullion';glazing.add(mullion);
+    const mullion=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(centre),32,0.042,10,false),mats.dark);mullion.userData.type='heavyWindscreenMullion';glazing.add(mullion);
     function ribbon(t0,t1,u0,u1){
       const pos=[],ix=[];for(let i=0;i<=32;i++){const u=u0+(u1-u0)*i/32;pos.push(...point(t0,u,0.009),...point(t1,u,0.009));if(i<32){const a=i*2;ix.push(a,a+2,a+1,a+1,a+2,a+3);}}
       const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(ix);g.computeVertexNormals();const m=new THREE.Mesh(g,mats.dark);m.material=mats.dark.clone();m.material.side=THREE.DoubleSide;glazing.add(m);
     }
     ribbon(0,0.032,-1,1);ribbon(0.94,1,-1,1);ribbon(0,1,-1,-0.97);ribbon(0,1,0.97,1);
-    for(const u of [-1,1]){const points=[];for(let i=0;i<=16;i++)points.push(new THREE.Vector3(...point(i/16,u,0.014)));glazing.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points),24,0.022,8,false),mats.dark));}
+    for(const u of [-1,1]){const points=[];for(let i=0;i<=16;i++)points.push(new THREE.Vector3(...point(i/16,u,0.014)));glazing.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points),24,0.032,8,false),mats.dark));}
     for(const mesh of [surface.mesh,...headlamps])fixed.remove(mesh);
     batchStudyDetails(THREE,fixed,0);group.add(surface.mesh,...headlamps);
     // Full-height rounded glazed door, with a bonded frame and smooth lower kick panel.
@@ -3981,9 +3997,12 @@
     for(const side of [-1,1])studyBox(THREE,parts.rear,mats,'rearServiceJamb',[0.29,1.10,0.42],[-6.40,1.30,side*1.03],'paint');
     const frontQuarters=new THREE.Group();group.add(frontQuarters);
     for(const side of [-1,1]){
-      studyBox(THREE,frontQuarters,mats,'fixedRearQuarter',[0.94,1.95,0.025],[-5.95,1.335,side*1.26],'paint');
+      studyBox(THREE,frontQuarters,mats,'rearQuarterBacking',[1.26,2.02,0.035],[-5.82,1.38,side*1.215],'dark');
+      studyBox(THREE,frontQuarters,mats,'fixedRearQuarter',[1.30,2.05,0.05],[-5.82,1.38,side*1.265],'paint');
+      studyBox(THREE,frontQuarters,mats,'closedRearQuarterCorner',[0.08,2.34,0.42],[-6.565,1.86,side*1.11],'paint');
+      studyBox(THREE,frontQuarters,mats,'rearQuarterUpperClosure',[1.30,0.24,0.05],[-5.82,3.57,side*1.255],'paint');
       const rearQuarterGlass=mats.glass.clone();rearQuarterGlass.opacity=0.78;rearQuarterGlass.depthWrite=false;
-      const rearPane=new THREE.Mesh(new THREE.BoxGeometry(0.94,1.19,0.018),rearQuarterGlass);rearPane.position.set(-5.95,2.92,side*1.26);frontQuarters.add(rearPane);
+      const rearPane=new THREE.Mesh(new THREE.BoxGeometry(1.16,1.24,0.018),rearQuarterGlass);rearPane.position.set(-5.82,2.95,side*1.26);frontQuarters.add(rearPane);
       const pp=[],puv=[],pi=[],lowerEdge=coachGlazingPoint(dims,0,side);
       for(let j=0;j<=12;j++)for(let i=0;i<=32;i++){const f=i/32,t=j/12;pp.push(4.33+(lowerEdge[0]-4.33)*f,0.36+(2.31+(lowerEdge[1]-2.31)*f-0.36)*t,side*1.26*(1-f)+lowerEdge[2]*f);puv.push(f,t);if(j<12&&i<32){const a=j*33+i,b=a+33;pi.push(a,b,a+1,a+1,b,b+1);}}
       const pg=new THREE.BufferGeometry();pg.setAttribute('position',new THREE.Float32BufferAttribute(pp,3));pg.setAttribute('uv',new THREE.Float32BufferAttribute(puv,2));pg.setIndex(pi);pg.computeVertexNormals();

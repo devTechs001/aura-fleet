@@ -6,7 +6,7 @@ function finite(g,max){let n=0;g.updateMatrixWorld(true);g.traverse(o=>{for(cons
 function ray(mesh,origin,dir){mesh.updateMatrixWorld(true);return new T.Raycaster(new T.Vector3(...origin),new T.Vector3(...dir)).intersectObject(mesh,true).length;}
 for(const r of [0.52175,0.53775]){
  const wheel=P.buildWheel(T,m,{r}),wt=types(wheel.group),dish=wt.ventilatedWheelDish[0],tyre=wt.hollowTyreCasing[0];finite(wheel.group,30);
- assert.equal(dish.geometry.type,'ExtrudeGeometry');assert.equal(dish.geometry.parameters.shapes.holes.length,11,'central bore + ten real holes');
+ assert.equal(dish.geometry.type,'ExtrudeGeometry');assert.equal(dish.geometry.parameters.shapes.holes.length,9,'central bore + eight strong lightening holes');
  assert.equal(ray(dish,[0.8,0,-r*0.43],[-1,0,0]),0,'ventilation aperture is empty geometry');
  assert.ok(ray(dish,[0.8,r*0.33,0],[-1,0,0])>0,'metal remains between bore and apertures');
  assert.equal(ray(tyre,[0.8,0,0],[-1,0,0]),0,'tyre casing is hollow through bead');

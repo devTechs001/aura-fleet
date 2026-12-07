@@ -2329,6 +2329,10 @@ void handle(int fd, const std::string& req) {
                 br.setShiftMode((br.shiftMode() + 1) % 3);
             }
             if (name == "epbc_toggle") br.toggleEpbc();
+            if (name == "tyre_pressure_up")
+                br.setPlayerTirePressureScale(br.playerTirePressureScale() + 0.05);
+            if (name == "tyre_pressure_down")
+                br.setPlayerTirePressureScale(br.playerTirePressureScale() - 0.05);
             if (name == "diff_lock") {
                 br.setDriveControls(br.playerReverse(), br.playerRetarder(),
                                     !br.playerDiffLock());

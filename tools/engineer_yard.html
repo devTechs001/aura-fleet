@@ -99,6 +99,13 @@ header{right:auto;gap:10px;align-items:flex-start}
  <label for="coachSeatRecline">Backrest recline</label><input id="coachSeatRecline" data-coach-number="seatRecline" type="range" min="0" max="0.21" step="0.01" value="0.06">
  <label for="coachColumnReach">Column reach</label><input id="coachColumnReach" data-coach-number="columnReach" type="range" min="-0.045" max="0.045" step="0.005" value="0">
  <label for="coachColumnTilt">Column tilt</label><input id="coachColumnTilt" data-coach-number="columnTilt" type="range" min="-0.12" max="0.12" step="0.01" value="0">
+ <div class="coach-controls" aria-label="Precise seat adjustment buttons">
+  <button data-coach-nudge="coachSeatSlide:-0.01">Slide −10 mm</button><button data-coach-nudge="coachSeatSlide:0.01">Slide +10 mm</button>
+  <button data-coach-nudge="coachSeatHeight:-0.005">Height −5 mm</button><button data-coach-nudge="coachSeatHeight:0.005">Height +5 mm</button>
+  <button data-coach-nudge="coachSeatRecline:-0.01">Recline −</button><button data-coach-nudge="coachSeatRecline:0.01">Recline +</button>
+  <button data-coach-nudge="coachColumnReach:-0.005">Reach −</button><button data-coach-nudge="coachColumnReach:0.005">Reach +</button>
+  <button data-coach-nudge="coachColumnTilt:-0.01">Tilt −</button><button data-coach-nudge="coachColumnTilt:0.01">Tilt +</button>
+ </div>
  <button id="coachFitReset">Reset driving position</button><small>Fit seat first, then wheel: back supported, knees clear, pedals reachable. Rails stay bolted to the floor.</small></details>
  <div class="coach-controls"><label><input type="checkbox" data-coach-control="dashLights" checked>Dashboard glow</label><label><input type="checkbox" data-coach-control="frontTopLights" checked>Front-top lights</label><label><input type="checkbox" data-coach-control="sideTopLights" checked>Side-top lights</label><label><input type="checkbox" data-coach-control="rearTopLights" checked>Rear-top lights</label><label><input type="checkbox" data-coach-control="mirrorLights">Mirror downlights</label><label><input type="checkbox" data-coach-control="floorLights" checked>Floor ribbons</label><label><input type="checkbox" data-coach-control="wifi" checked>Cabin Wi-Fi access point</label><label><input type="checkbox" data-coach-control="cooling" checked>Cabin cooling</label></div>
  <small>Wi-Fi and HVAC controls operate local equipment visuals and simulated cabin temperature; they do not create an internet hotspot.</small>
@@ -201,6 +208,9 @@ try{
  el('coachTourExit').onclick=exitInteriorTour;
  function numberReadout(input){const key=input.dataset.coachNumber,n=Number(input.value);input.nextElementSibling.textContent=key==='throttle'?Math.round(n*100)+'%':['seatRecline','columnTilt'].includes(key)?(n*180/Math.PI).toFixed(1)+'°':Math.round(n*1000)+' mm';}
  for(const input of document.querySelectorAll('[data-coach-number]')){const output=document.createElement('output');output.htmlFor=input.id;output.style.fontSize='11px';input.after(output);numberReadout(input);input.oninput=()=>{const key=input.dataset.coachNumber,before=experience.getState()[key];experience.set(key,Number(input.value));if(experienceView==='driver'&&['seatSlide','seatHeight'].includes(key))coachCameraAnchor[key==='seatSlide'?'x':'y']+=experience.getState()[key]-before;numberReadout(input);};}
+// Precise seat/column nudge buttons: clamp to each slider's physical bounds
+// and re-run the slider handler so the 3D seat + readout respond exactly.
+for(const btn of document.querySelectorAll('[data-coach-nudge]')){btn.addEventListener('click',()=>{const [id,stepS]=btn.dataset.coachNudge.split(':'),input=document.getElementById(id);if(!input)return;const lo=Number(input.min),hi=Number(input.max),next=Math.min(hi,Math.max(lo,Number(input.value)+Number(stepS)));input.value=next;if(input.oninput)input.oninput();});}
  el('coachFitReset').onclick=()=>{const old=experience.getState();for(const [key,value]of Object.entries({seatSlide:0,seatHeight:0.04,seatRecline:0.06,columnReach:0,columnTilt:0}))experience.set(key,value);if(experienceView==='driver'){coachCameraAnchor.x-=old.seatSlide;coachCameraAnchor.y+=0.04-old.seatHeight;}syncCoachControls();};
  el('coachVideoFile').onchange=()=>{const file=el('coachVideoFile').files[0];if(file)tvSource.load(file,true);};
  el('coachVideoLoad').onclick=()=>tvSource.load(el('coachVideoURL').value);
