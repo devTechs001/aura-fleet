@@ -26,6 +26,11 @@ changes. No branch switching, force push or bypass of failed checks.
    mapping remain intact. Do not restore instantaneous live wheel snapping just
    to satisfy an obsolete visual expectation.
 
+3. `coach_cabin_controls_tests.js` used a pre-identity minimum cabin engine-gain
+   threshold. Preserve main's per-engine voice levels and test the exact cabin
+   gain including the selected identity, engine-off silence and increased rear
+   proximity, rather than undoing distinct strengths to satisfy an old number.
+
 No Mombasa geometry/source selection, source-city graph, legal access policy,
 Nairobi/Sameer construction or palms changed by these integration fixes.
 
@@ -35,5 +40,9 @@ Nairobi/Sameer construction or palms changed by these integration fixes.
   tests pass after the fixes.
 - Full340 Python tests pass; UI typecheck and production build pass, committed
   UI bundle unchanged; diff/whitespace checks pass.
-- Full merged-branch JavaScript/native and new push/PR CI results are recorded
-  after completion. Do not merge with a failed integration check.
+- Full merged-branch **89/89 JavaScript suites pass**, including every workshop
+  command, source-construction regression and new engine-voice checks.
+- Incremental full native build and **CTest2/2 pass** with main's wear/job/chassis
+  changes retained.
+- New push/PR CI must pass before merging; earlier failed PR runs are historical,
+  not bypassed or treated as success.

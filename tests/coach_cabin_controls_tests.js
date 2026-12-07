@@ -8,7 +8,11 @@ const e=P.buildCurrentVehicle(T),samples=[];e.set('steering',1);for(let i=0;i<12
 for(const fps of [30,60,144]){const a=P.buildCurrentVehicle(T);a.set('steering',1);for(let i=0;i<fps;i++)a.update(1/fps);assert.ok(Math.abs(a.motion.steering-samples.at(-1))<1e-9);}
 const c=D.create(T,P,S),nav=S.cabin();nav.jump('rear');c.group.rotation.y=1.2;c.group.position.set(10,2,4);const cam=c.camera('cabin',0,nav),local=cam.eye.clone().applyMatrix4(c.experience.ride.payload.matrixWorld.clone().invert());assert.ok(local.distanceTo(new T.Vector3(-5.65,2.4,0))<1e-8);c.dispose();
 for(const [i,hz]of [[0,[300,350]],[1,[335,435]],[2,[410,510]],[3,[370,370]]])assert.deepEqual(S.horns[i].hz,hz);
-assert.ok(S.mix({engine:true,rpm:600,inside:true}).engine>.13,'audible cabin engine level');assert.ok(S.mix({engine:true,inside:true,rearProximity:1}).engine>S.mix({engine:true,inside:true,rearProximity:0}).engine);
+const cabinIdle=S.mix({engine:true,rpm:600,inside:true}).engine;
+assert.equal(cabinIdle,.22*S.voiceFor({}).level*.64,'cabin idle gain includes the new engine-identity strength');
+assert.ok(cabinIdle>0,'cabin engine layer remains active');
+assert.equal(S.mix({engine:false,rpm:600,inside:true}).engine,0,'engine-off cabin stays silent');
+assert.ok(S.mix({engine:true,inside:true,rearProximity:1}).engine>S.mix({engine:true,inside:true,rearProximity:0}).engine);
 assert.equal(S.controlKey({userData:{},parent:{userData:{control:'engine'}}},null),'engine');assert.equal(S.touchKey({x:665/800,y:1-329/480}),'engine');assert.equal(S.touchKey({x:0,y:0}),null);
 const html=fs.readFileSync('tools/web_preview3d.html','utf8');for(const token of ['installCityPointerControls','cityControl(hit)','driveEngineFile','walkAllowed()','setInterval(()=>{const now=performance.now()','driveSteering','data-drive-gear'])assert.ok(html.includes(token));
 console.log('PASS: bounded full-cabin 360 navigation, frame-independent monotone steering/reversal, vehicle-relative interior camera, researched horn frequencies, cabin/rear engine levels, physical/touch control resolution and independent city input cadence.');
