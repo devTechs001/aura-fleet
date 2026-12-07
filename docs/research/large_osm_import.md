@@ -83,15 +83,17 @@ attachment uploader is a separate service and cannot be fixed by this importer.
 
 ## Handoff / limits
 
-Run the command in `docs/WORLD_PIPELINE.md` once the actual archive is available.
-Keep the user's full original archive, extraction receipt and bounds. The old
-64 MiB XML cap no longer forces a smaller download. Arena attachment upload is
-still separate; passing a generated >206 MB test does not mean the user's file
-has been transferred, inspected, licensed/pinned or promoted to the city catalog.
-If actual source geometry exceeds the 30 km local radius, retain the original and
-use a subsequent source-preserving multi-cell workflow rather than discarding
-coverage or disabling the bound. Unsupported restrictions still fail closed.
+The user's exact BBBike archive has transferred through their GitHub data
+repository: 15,090,803 compressed bytes / 206,289,104 XML bytes, fully parsed.
+The direct runtime import fails the retained geographic-radius check, not size.
+See [hashes, counts and spatial blocker](nakuru_bbbike_transfer.md).
 
-The user's exact BBBike rectangle has since been matched to a listed14.3 MB
-XML/gzip download. Binary transfer is still pending; no actual source was parsed.
-See [verified link and transfer handoff](nakuru_bbbike_transfer.md).
+A separate [source-preserving local-cell workflow](nakuru_local_cells.md) now
+builds and independently verifies the **full** source as 11 bounded construction
+cells. Every one of the 875,317 original edges is retained; no radius override,
+reduced bounds or source filtering. All source relations remain intact in the
+catalog, with missing referenced objects explicitly inventoried. This pack is
+not runtime worlds, completed restriction validation or connected/drivable
+Nakuru. The runtime compiler still needs reviewed local-cell integration;
+construction/navigation readiness remains false. Original source, provenance,
+OSM attribution and ODbL obligations remain authoritative.
