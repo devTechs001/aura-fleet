@@ -202,6 +202,9 @@ console.log('done');
   for (let i = 0; i < 150; i++) man2.update(0.05);
   const paxTris = collect(man2.group);
   render(paxTris, [8.2, 2.7, 7.2], [0.2, 1.55, 0], 34, W, H, path.join(outDir, 'man_passengers.png'), 'passengers boarding + seated (researched dwell)');
+  // Seated close-up: researched coach posture (hip on the cushion +0.07 m,
+  // thigh horizontal, shin vertical, feet flat, 15 deg backrest recline).
+  render(paxTris, [4.7, 2.85, 1.35], [-1.6, 2.0, 0.35], 42, W, H, path.join(outDir, 'man_seated_closeup.png'), 'seated passengers on the cushions');
   for (const o of hidden2) o.visible = true;
 }
 console.log('passengers done');

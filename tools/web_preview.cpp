@@ -1874,7 +1874,8 @@ void handle(int fd, const std::string& req) {
     } else if (route == "/transit-scene.js" || route == "/passenger-flow.js" ||
                route == "/passenger-figures.js" || route == "/transit-sfx.js" ||
                route == "/rain-fx.js" || route == "/windscreen-water.js" ||
-               route == "/cabin-acoustics.js" || route == "/cruise-ai.js") {
+               route == "/cabin-acoustics.js" || route == "/cruise-ai.js" ||
+               route == "/human-gait.js") {
         payload = readFileOr(route == "/transit-scene.js" ? "tools/transit_scene.js"
                              : route == "/passenger-flow.js" ? "tools/passenger_flow.js"
                              : route == "/passenger-figures.js" ? "tools/passenger_figures.js"
@@ -1882,7 +1883,8 @@ void handle(int fd, const std::string& req) {
                              : route == "/rain-fx.js" ? "tools/rain_fx.js"
                              : route == "/windscreen-water.js" ? "tools/windscreen_water.js"
                              : route == "/cabin-acoustics.js" ? "tools/cabin_acoustics.js"
-                             : "tools/cruise_ai.js", "");
+                             : route == "/cruise-ai.js" ? "tools/cruise_ai.js"
+                             : "tools/human_gait.js", "");
         type = "application/javascript";
     } else if (route == "/scania-coach") {
         payload = readFileOr("tools/scania_irizar.html", "Scania workshop unavailable");

@@ -694,7 +694,7 @@
 <script src="/touring-driver.js"></script>
 <script src="/vehicle-parts.js"></script>
 <script src="/coach-systems.js"></script>
-<script src="/coach-drive.js"></script>
+<script src="/coach-drive.js"></script><script src="/human-gait.js"></script><script src="/transit-sfx.js"></script><script src="/passenger-flow.js"></script><script src="/passenger-figures.js"></script><script src="/transit-scene.js"></script><script src="/rain-fx.js"></script><script src="/windscreen-water.js"></script><script src="/cabin-acoustics.js"></script><script src="/man-profile.js"></script><script src="/man-cabin.js"></script><script src="/man-coach.js"></script><script src="/scania-profile.js"></script><script src="/scania-body-finish.js"></script><script src="/scania-components.js"></script><script src="/scania-driver.js"></script><script src="/scania-cockpit.js"></script><script src="/scania-live-mirrors.js"></script><script src="/scania-experience.js"></script><script src="/scania-smart-controls.js"></script><script src="/scania-irizar.js"></script>
 <script src="/ui-bundle.js"></script>
 <script>window.THREE || document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"><\\/script>');</script>
 <div id="err" style="position:fixed;top:60px;left:50%;transform:translateX(-50%);
@@ -2043,7 +2043,8 @@ function buildWorld(w) {
       const elev0 = a0[3] || 0;
       const term = buildNairobiCoachTerminal(a0, tx2, ty2, nx2, ny2, depYaw, elev0);
       scene.add(term.group);
-      // Park the current garage assembly, not the old brand-display shells.
+      // Park the three manufactured brand coaches nose-in: the current garage
+      // Tourismo plus the enhanced MAN Lion's Coach and Scania / Irizar studies.
       const bay=term.bays[0];
       if(bay){
         const parked=AuraCoachDrive.create(THREE,AuraVehicleParts,AuraCoachSystems,{vehicle:'mercedes_tourismo',trafficSide:w.trafficSide||'left'});
@@ -2052,6 +2053,27 @@ function buildWorld(w) {
         parked.group.position.set(bay[0],elev0+.13,-bay[1]);
         parked.group.rotation.y=depYaw+Math.PI;scene.add(parked.group);
       }
+      try{
+        const bay1=term.bays[1];
+        if(bay1&&window.AuraManCoach){
+          const man=window.AuraManCoach.build(THREE,scene,AuraVehicleParts);
+          man.group.userData.parkedBrandCoach='man_lions_coach';
+          man.group.position.set(bay1[0],elev0+.13,-bay1[1]);
+          man.group.rotation.y=depYaw+Math.PI;
+          man.update&&man.update(0);
+        }
+      }catch(e){console.warn('parked MAN skipped:',e&&e.message);}
+      try{
+        const bay2=term.bays[2];
+        if(bay2&&window.AuraScaniaIrizar){
+          const sc=window.AuraScaniaIrizar.build(THREE,AuraVehicleParts);
+          sc.group.userData.parkedBrandCoach='scania_irizar';
+          sc.group.position.set(bay2[0],elev0+.13,-bay2[1]);
+          sc.group.rotation.y=depYaw+Math.PI;
+          scene.add(sc.group);
+          sc.update&&sc.update(0);
+        }
+      }catch(e){console.warn('parked Scania skipped:',e&&e.message);}
       // Heavy service garage stays behind the terminal (engineering row).
       buildHeavyServiceGarage(a0[0], a0[1], depYaw, 15.5);
     } catch (e) { /* decorative terminal must never break the boot */ }

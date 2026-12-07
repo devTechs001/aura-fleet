@@ -5,6 +5,7 @@
 
 #include "aura/core/test.hpp"
 #include "aura/rt/paths.hpp"
+#include "aura/sim/gait.hpp"
 #include "aura/world/pedestrians.hpp"
 #include "engine/godot/aura_bridge.hpp"
 
@@ -157,4 +158,39 @@ AURA_TEST(controls_smooth_rate_limited_pedals_and_steering) {
     }
     EXPECT_NEAR(br.smoothedSteer(), 0.0, 1e-6);
     EXPECT_NEAR(br.smoothedThrottle(), 0.0, 1e-6);
+}
+
+
+AURA_TEST(human_gait_researched_cycle_and_speed_coupling) {
+    using aura::sim::Gait;
+    // Researched comfortable walk: stride 1.43 m at 1.4 m/s -> cadence 117 spm
+    // (research band 115-120); cycle ~1.02 s (research ~1.1 s).
+    EXPECT_NEAR(Gait::strideM(1.4), 1.43, 0.05);
+    EXPECT_NEAR(Gait::cadenceSpm(1.4), 117.0, 4.0);
+    EXPECT_NEAR(Gait::cycleS(1.4), 1.02, 0.12);
+    // Cadence stays in the researched 90-120 spm band over 0.9-1.5 m/s and the
+    // stride grows logarithmically (faster cadence rise, stride tapering).
+    EXPECT_TRUE(Gait::cadenceSpm(0.9) >= 90.0 && Gait::cadenceSpm(0.9) <= 120.0);
+    EXPECT_TRUE(Gait::cadenceSpm(1.5) <= 125.0);
+    EXPECT_TRUE(Gait::strideM(1.8) > Gait::strideM(1.4));
+    EXPECT_TRUE(Gait::strideM(1.8) - Gait::strideM(1.4) <
+                     Gait::strideM(1.4) - Gait::strideM(0.9)); // log taper
+    // Phase-rate coupling: one cycle advances exactly stride length (the
+    // planted foot travels backward at v and never skates).
+    const double v = 1.2, rate = Gait::phaseRateHz(v);
+    EXPECT_NEAR(rate * Gait::strideM(v), v, 1e-9);
+    // Sagittal joint arcs (degrees): hip +30 at heel strike -> -10 at terminal
+    // stance; knee 5 contact / 18 loading / ~60 swing peak; ankle +10 DF at
+    // heel rise, -20 PF at toe-off.
+    EXPECT_NEAR(Gait::hipDeg(0.0), 30.0, 1e-6);
+    EXPECT_NEAR(Gait::hipDeg(0.50), -10.0, 1e-6);
+    EXPECT_NEAR(Gait::kneeDeg(0.0), 5.0, 1e-6);
+    EXPECT_NEAR(Gait::kneeDeg(0.10), 18.0, 1e-6);
+    EXPECT_TRUE(Gait::kneeSwingPeakDeg() > 55.0 && Gait::kneeSwingPeakDeg() < 65.0);
+    EXPECT_NEAR(Gait::ankleDeg(0.45), 10.0, 1e-6);
+    EXPECT_NEAR(Gait::ankleDeg(0.60), -20.0, 1e-6);
+    // Stance/swing/double-support fractions.
+    EXPECT_NEAR(Gait::kStanceFraction + Gait::kSwingFraction, 1.0, 1e-9);
+    EXPECT_NEAR(Gait::kStanceFraction, 0.61, 1e-9);
+    EXPECT_NEAR(Gait::kDoubleSupportFraction, 0.10, 1e-9);
 }
