@@ -1,5 +1,33 @@
 # Kenya city construction — Mombasa source draft
 
+## Immersive Mombasa scene (batch38)
+
+Open **`/mombasa`** for a full-viewport, street-eye presentation rather than the
+engineering layout. The preview can open it by default with
+`AURA_START_VIEW=mombasa ./build/aura_web_preview` (or that environment setting
+with `python tools/run_preview.py`). `/cities` remains the engineering inspector;
+`/drive` remains the unchanged running simulation.
+
+- Choose Moi Avenue, Digo Road, Nkrumah Road or Jomo Kenyatta Avenue. Each camera
+  destination is one previously accepted original source way, **not an assembled
+  route or a public walking direction**. Changing streets is a camera cut.
+- Drag/touch to look. Focus the canvas and hold W/S or ↑/↓, or hold the on-screen
+  forward/back buttons, to move the camera at 1.6 m/s. It stops at original source
+  endpoints; the position slider is a deliberate camera seek on that same part.
+- Street eye is 1.75 m above the illustrative flat datum; **Aerial orbit** restores
+  the existing orbit controls. **Inspect source** opens the original source drawer.
+- Warm palette, shader-only generic windows, sky/fog and a flat reference ground
+  are illustrative appearance. All Mombasa building heights remain inferred.
+  This is a partial source-based scene, **not a photoreal/current digital twin**.
+- No new source map, city joins, bridge/tunnel decks, landmark models, pathways,
+  drainage, traffic or simulation collisions were added. Earlier exclusions,
+  utilities, artistic palms and bounded source water plans are preserved.
+- `?street=way%2F31020469&mode=street` deep-links to the accepted Moi Avenue part;
+  unknown IDs fall back to the first eligible displayed part, never invented
+  geometry. `?mode=orbit` opens the corresponding aerial view.
+
+See [batch38 research and validation](research/mombasa_scene_38.md).
+
 ## What is implemented
 
 The existing C++ preview now serves `/cities`: a shared 360° construction viewer
