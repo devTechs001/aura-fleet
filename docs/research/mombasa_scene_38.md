@@ -127,3 +127,7 @@ Reproduction: `node tests/mombasa_scene_tests.js` after normal source preparatio
 Set `AURA_TEST_MOMBASA_START=1` only when the server has `AURA_START_VIEW=mombasa`
 to also verify default-root entry. Screenshots/audits live under ignored
 `data/generated/construction-batch38/`, not in Git.
+
+Final review also keeps aerial fog visibility out to 30 km (street-eye remains
+350–3,500 m), so the existing **Fit city** inspector control cannot place the
+entire city beyond the street-level fog. Camera/source geometry is unchanged.
