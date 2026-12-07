@@ -16,6 +16,9 @@
 #include "aura/rt/vehicle_defs.hpp"
 #include "aura/sim/drivetrain.hpp"
 #include "aura/sim/passenger_flow.hpp"
+#include "aura/sim/traffic_flow.hpp"
+#include "aura/sim/cruise_ai.hpp"
+#include "aura/sim/rain_fall.hpp"
 #include "aura/sim/telemetry.hpp"
 #include "aura/sim/vehicle_sim.hpp"
 #include "aura/world/cockpit.hpp"
@@ -260,7 +263,7 @@ AURA_TEST(telemetry_schema_carries_shiftmode_and_parkbrake_columns) {
     // shiftMode/parkBrake are followed by the passenger-flow columns
     // (pax=0, dwell_s=0.000).
     EXPECT_TRUE(row.size() > 15);
-    EXPECT_TRUE(row.substr(row.size() - 15) == ",0,1.0,0,0.000\n");
+    EXPECT_TRUE(row.substr(row.size() - 36) == ",0,1.0,0,0.000,0.000,0.0,0.00,0.000\n");
     std::fclose(f);
     std::remove(path.c_str());
 }
@@ -273,6 +276,9 @@ AURA_TEST(telemetry_schema_carries_passenger_flow_columns) {
         sim::VehicleTelemetryRow row{};
         row.pax = 27;
         row.dwellS = 12.5;
+        row.leadGapM = 23.75;
+        row.trafficKmh = 64.2;
+        row.rainMmPerH = 4.25;
         w.write(row);
     }
     std::FILE* f = std::fopen(path.c_str(), "r");
@@ -284,9 +290,69 @@ AURA_TEST(telemetry_schema_carries_passenger_flow_columns) {
     EXPECT_TRUE(header.find("dwell_s") != std::string::npos);
     EXPECT_TRUE(std::fgets(line, sizeof(line), f) != nullptr);
     const std::string row(line);
-    EXPECT_TRUE(row.find(",27,12.500") != std::string::npos);
+    EXPECT_TRUE(row.find(",27,12.500,23.750,64.2,4.25") != std::string::npos);
     std::fclose(f);
     std::remove(path.c_str());
+}
+
+AURA_TEST(rain_fall_gunn_kinzer_and_marshall_palmer_bounds) {
+    using RF = sim::RainFall;
+    // Gunn-Kinzer: ~4 m/s at 1 mm, ~6.5 at 2 mm, ~9.1 at 5 mm; monotone.
+    EXPECT_TRUE(std::fabs(RF::terminalV(1.0) - 4.0) < 0.3);
+    EXPECT_TRUE(std::fabs(RF::terminalV(5.0) - 9.14) < 0.3);
+    EXPECT_TRUE(RF::terminalV(5.0) > RF::terminalV(2.0) &&
+                RF::terminalV(2.0) > RF::terminalV(1.0));
+    EXPECT_TRUE(RF::terminalV(5.5) <= 9.2 + 1e-9);
+    // Marshall-Palmer lambda and rate self-consistency.
+    EXPECT_TRUE(std::fabs(RF::lambdaFor(1.0) - 4.1) < 1e-6);
+    EXPECT_TRUE(std::fabs(RF::lambdaFor(10.0) - 2.528) < 0.01);
+    for (double r : {1.0, 4.0, 15.0}) {
+        const double self = RF::rateFromDSD(r);
+        EXPECT_TRUE(self > r * 0.7 && self < r * 1.35);
+    }
+    EXPECT_TRUE(RF::fluxPerM2s(15.0) > RF::fluxPerM2s(4.0));
+    EXPECT_TRUE(std::string(RF::classOf(15.0)) == "heavy");
+    EXPECT_TRUE(std::string(RF::classOf(0.2)) == "drizzle");
+}
+
+AURA_TEST(traffic_flow_idm_physical_bounds) {
+    using TF = sim::TrafficFlow;
+    // IDM free-road and equilibrium bounds (Treiber benchmark).
+    sim::TrafficVehicleParams p{};
+    EXPECT_TRUE(std::fabs(TF::accel(0.0, 0.0, 1000.0, p) - p.a) < 1e-4);
+    EXPECT_TRUE(std::fabs(TF::accel(p.v0, 0.0, 1000.0, p)) < 0.01);
+    EXPECT_TRUE(std::fabs(TF::sStar(0.0, 0.0, p) - p.s0) < 1e-9);
+    EXPECT_TRUE(std::fabs(TF::accel(0.0, 0.0, p.s0, p)) < 1e-6); // standstill
+    EXPECT_TRUE(TF::accel(0.0, 0.0, p.s0 * 0.5, p) < -p.a);     // below s0
+    EXPECT_TRUE(TF::accel(20.0, 0.0, 200.0, p) >
+                TF::accel(20.0, 0.0, 40.0, p)); // closer gap brakes harder
+    EXPECT_TRUE(TF::accel(0.0, 0.0, 0.3, p) < -p.b * 2.0); // hard brake
+    // Researched class parameters.
+    const auto car = TF::carHighway(), truck = TF::truckHighway();
+    EXPECT_TRUE(std::fabs(car.v0 - 33.333) < 0.01); // 120 km/h
+    EXPECT_TRUE(std::fabs(truck.v0 - 22.222) < 0.01); // 80 km/h
+    EXPECT_TRUE(truck.T > car.T && truck.s0 > car.s0);
+    // ETS2 time-of-day: peaks 08:30/17:00, night truck share 3.5x.
+    EXPECT_TRUE(TF::densityAt(8.5) > 0.8 && TF::densityAt(17.0) > 0.85);
+    EXPECT_TRUE(TF::densityAt(2.0) < 0.25);
+    EXPECT_TRUE(TF::truckShareAt(23.0) / TF::truckShareAt(12.0) > 3.4);
+    // Ring platoon converges without collisions.
+    TF flow;
+    flow.roadLength = 300.0;
+    for (int i = 0; i < 14; ++i) {
+        TF::Vehicle v;
+        v.x = i * 300.0 / 14.0;
+        v.v = 15.0;
+        v.v0 = 30.0 + (i % 3) * 1.5;
+        v.length = (i % 5 == 0) ? 9.5 : 4.7;
+        v.isTruck = (i % 5 == 0);
+        flow.vehicles.push_back(v);
+    }
+    for (int i = 0; i < 2400; ++i) flow.step(0.05);
+    const auto t = flow.telemetry();
+    EXPECT_TRUE(t.minGapEver > 0.5);          // no collisions
+    EXPECT_TRUE(t.meanKmh > 10.0 && t.meanKmh < 130.0);
+    EXPECT_TRUE(std::isfinite(t.meanSpeed));
 }
 
 AURA_TEST(passenger_flow_dwell_physical_bounds) {
@@ -313,4 +379,38 @@ AURA_TEST(passenger_flow_dwell_physical_bounds) {
     EXPECT_TRUE(over.dwellDueker() <= sim::PassengerFlow::kDwellMaxS + 1e-9);
     EXPECT_TRUE(over.dwellTotal() <= sim::PassengerFlow::kDwellMaxS + 1e-9);
     EXPECT_TRUE(sim::PassengerFlow::kWalkMeanMps > 1.0 && sim::PassengerFlow::kWalkMeanMps < 1.3);
+}
+
+
+AURA_TEST(cruise_ai_geometry_gap_acceptance_and_plan) {
+    using aura::sim::CruiseAi;
+    // AASHTO comfort limits (Green Book Table III-6).
+    EXPECT_NEAR(CruiseAi::aLatComfortG(32.0), 0.17, 1e-9);
+    EXPECT_NEAR(CruiseAi::aLatComfortG(113.0), 0.10, 1e-9);
+    // v = sqrt(0.17 g * 100 m) = 12.9 m/s = 46.5 km/h.
+    EXPECT_NEAR(CruiseAi::speedForCurvature(100.0, 0.17) * 3.6, 46.5, 0.4);
+    EXPECT_TRUE(CruiseAi::speedForCurvature(100.0, 0.17, true) <
+                     CruiseAi::speedForCurvature(100.0, 0.17, false) * 0.9);
+    EXPECT_NEAR(CruiseAi::brakingDistance(20.0, 0.0), 58.8, 0.5);
+    // HCM 2010 give-way + capacity (t_c 4.98 s, t_f 2.61 s).
+    EXPECT_TRUE(CruiseAi::gapAccept(6.0));
+    EXPECT_TRUE(!CruiseAi::gapAccept(4.9));
+    EXPECT_TRUE(!CruiseAi::followUpClear(2.0));
+    EXPECT_NEAR(CruiseAi::entryCapacityPceh(0.0), 1379.0, 2.0);
+    EXPECT_NEAR(CruiseAi::entryCapacityPceh(600.0), 748.0, 10.0);
+    const double vCirc = CruiseAi::circulatingSpeedMps(20.0) * 3.6;
+    EXPECT_TRUE(vCirc > 15.0 && vCirc < 36.0);
+    // Whole-system plan: look-ahead braking tucks the entry speed down.
+    const std::vector<CruiseAi::Segment> way = {
+        {"straight", 0.0, 120.0, 80.0}, {"curve", 80.0, 60.0, 80.0},
+        {"straight", 0.0, 80.0, 80.0},  {"roundabout", 20.0, 30.0, 40.0},
+        {"straight", 0.0, 100.0, 80.0},
+    };
+    const auto plan = CruiseAi::planSpeedsKmh(way, 22.0);
+    EXPECT_TRUE(plan.size() == 5);
+    EXPECT_NEAR(plan[0], 80.0, 1e-6);
+    EXPECT_TRUE(plan[1] > 30.0 && plan[1] < 42.0); // R80 at comfort
+    EXPECT_TRUE(plan[3] < 35.0);                   // roundabout entry
+    EXPECT_NEAR(plan[4], 80.0, 1e-6);              // exit re-accelerates
+    for (double v : plan) EXPECT_TRUE(v <= 80.0 + 1e-6);
 }

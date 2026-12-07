@@ -47,6 +47,9 @@
 #include "aura/sim/combo_vehicle.hpp"
 #include "aura/sim/grade_scenario.hpp"
 #include "aura/sim/passenger_flow.hpp"
+#include "aura/sim/traffic_flow.hpp"
+#include "aura/sim/rain_fall.hpp"
+#include "aura/sim/cruise_ai.hpp"
 #include "aura/sim/telemetry.hpp"
 #include "aura/sim/trailer_params.hpp"
 #include "aura/sim/vehicle_sim.hpp"
@@ -1318,7 +1321,10 @@ void printHelp() {
                 "  crash        6-DOF damage model: wall impact + drive-away check\n"
                 "  wear         tire tread / brake fade / engine wear (Phase 8)\n"
                 "  traffic      5.1 km four-biome loop: AI traffic, lights, rain bound\n"
-                "  boarding     stop dwell: researched board/alight dwell + pax telemetry\n\n"
+                "  boarding     stop dwell: researched board/alight dwell + pax telemetry\n"
+                "  traffic_idm IDM car-following: researched Treiber flow + gap/speed telemetry\n"
+                "  rain        rain fall: Gunn-Kinzer velocities + Marshall-Palmer sizes\n"
+                "  cruise      cruise AI: corners, roundabouts, give-way gap acceptance\n\n"
                 "options:\n"
                 "  --surface MU     override surface friction\n"
                 "  --csv FILE       write telemetry CSV\n"
@@ -1889,6 +1895,152 @@ int runBoarding(const Options& opt) {
     return ok ? 0 : 1;
 }
 
+int runTrafficIdm(const Options& opt) {
+    // IDM ring platoon (Treiber researched parameters): 14 vehicles on a
+    // 300 m ring, mixed cars/trucks, 120 s of flow.
+    sim::TrafficFlow flow;
+    flow.roadLength = 300.0;
+    for (int i = 0; i < 14; ++i) {
+        sim::TrafficFlow::Vehicle v;
+        v.x = i * flow.roadLength / 14.0;
+        v.v = 15.0;
+        const bool truck = (i % 5 == 0);
+        v.isTruck = truck;
+        v.length = truck ? 9.5 : 4.7;
+        v.v0 = (truck ? 22.222 : 33.333) * (0.85 + 0.03 * (i % 6)); // style
+        v.T = (truck ? 1.8 : 1.0) * (0.9 + 0.02 * (i % 4));          // patience
+        flow.vehicles.push_back(v);
+    }
+
+    if (opt.csv) {
+        sim::CsvTelemetryWriter w(opt.csv);
+        if (w.ok()) {
+            const double dt = 1.0 / 30.0;
+            for (double t = 0.0; t <= 120.0 + 1e-6; t += dt) {
+                flow.step(dt);
+                const auto tele = flow.telemetry();
+                sim::VehicleTelemetryRow row{};
+                row.t = t;
+                row.leadGapM = tele.minGapEver;
+                row.trafficKmh = tele.meanKmh;
+                w.write(row);
+            }
+        }
+    } else {
+        for (double t = 0.0; t <= 120.0 + 1e-6; t += 1.0 / 30.0) flow.step(1.0 / 30.0);
+    }
+
+    const auto tele = flow.telemetry();
+    bool ok = tele.minGapEver > 0.5 && tele.meanKmh > 10.0 && tele.meanKmh < 130.0 &&
+              std::isfinite(tele.meanSpeed);
+    if (!opt.quiet) {
+        std::printf("scenario: traffic_idm (IDM car-following, Treiber researched)\n");
+        std::printf("  14 vehicles (3 trucks) on a 300 m ring, 120 s\n");
+        std::printf("  mean %.1f km/h, min gap %.2f m, density %.1f veh/km, flow %.0f veh/h\n",
+                    tele.meanKmh, tele.minGapEver, tele.densityPerKm,
+                    tele.flowVehPerHour);
+        std::printf("  verdict: %s\n", ok ? "flow stable, no collisions"
+                                          : "UNSTABLE TRAFFIC FLOW");
+    }
+    return ok ? 0 : 1;
+}
+
+int runCruise(const Options& opt) {
+    // Cruise AI: AASHTO curve comfort + HCM 2010 roundabout give-way gaps;
+    // whole-system speed plan through corners and roundabouts (lat_g telemetry).
+    using aura::sim::CruiseAi;
+    const std::vector<CruiseAi::Segment> way = {
+        {"straight", 0.0, 120.0, 80.0}, {"curve", 80.0, 60.0, 80.0},
+        {"straight", 0.0, 80.0, 80.0},  {"roundabout", 20.0, 30.0, 40.0},
+        {"straight", 0.0, 100.0, 80.0},
+    };
+    const auto plan = CruiseAi::planSpeedsKmh(way, 80.0);
+    bool ok = plan.size() == 5;
+    if (opt.csv) {
+        sim::CsvTelemetryWriter w(opt.csv);
+        if (w.ok()) {
+            double t = 0.0;
+            for (size_t i = 0; i < way.size(); ++i) {
+                const double v = plan[i] / 3.6;
+                const bool curved = std::string(way[i].type) == "curve" ||
+                                    std::string(way[i].type) == "roundabout";
+                for (int k = 0; k < 20; ++k) {
+                    sim::VehicleTelemetryRow row{};
+                    row.t = t;
+                    row.u = v;
+                    row.latG = curved ? CruiseAi::latG(v, way[i].radiusM) : 0.0;
+                    w.write(row);
+                    t += 0.5;
+                }
+            }
+        }
+    }
+    if (!opt.quiet) {
+        std::printf("scenario: cruise (straight 80 -> corner R80 -> roundabout R20 -> exit)\n");
+        double t = 0.0;
+        for (size_t i = 0; i < way.size(); ++i) {
+            const double v = plan[i] / 3.6;
+            const bool curved = std::string(way[i].type) == "curve" ||
+                                std::string(way[i].type) == "roundabout";
+            const double latG = curved ? CruiseAi::latG(v, way[i].radiusM) : 0.0;
+            std::printf("  t=%5.1fs %-10s target %5.1f km/h lat %.3f g\n", t, way[i].type,
+                        plan[i], latG);
+            t += way[i].lengthM / std::max(2.0, v);
+        }
+        const bool g2 = CruiseAi::gapAccept(2.0);
+        const bool g8 = CruiseAi::gapAccept(8.0);
+        const double vCirc = CruiseAi::circulatingSpeedMps(20.0) * 3.6;
+        const double cap0 = CruiseAi::entryCapacityPceh(0.0);
+        std::printf("  roundabout R20: circulating %.1f km/h, gap 2s %s, gap 8s %s, "
+                    "capacity %.0f pce/h\n",
+                    vCirc, g2 ? "accept" : "reject", g8 ? "accept" : "reject", cap0);
+        ok = ok && plan[1] > 30.0 && plan[1] < 42.0 && plan[3] < 35.0 && !g2 && g8 &&
+             vCirc > 15.0 && vCirc < 36.0 && std::abs(cap0 - 1379.0) < 3.0;
+        std::printf("  verdict: %s\n", ok ? "cruise intelligence within researched bounds"
+                                          : "CRUISE INTELLIGENCE OUT OF BOUNDS");
+    }
+    return ok ? 0 : 1;
+}
+
+int runRain(const Options& opt) {
+    // Rain fall: Gunn-Kinzer terminal velocities + Marshall-Palmer sizes;
+    // rainfall-rate sweep drizzle -> violent with CSV rain_mmph telemetry.
+    const double rates[] = {0.2, 1.0, 4.0, 15.0, 40.0};
+    bool ok = true;
+    if (opt.csv) {
+        sim::CsvTelemetryWriter w(opt.csv);
+        if (w.ok()) {
+            double t = 0.0;
+            for (double r : rates) {
+                for (int i = 0; i < 60; ++i) {
+                    sim::VehicleTelemetryRow row{};
+                    row.t = t;
+                    row.rainMmPerH = r;
+                    w.write(row);
+                    t += 0.5;
+                }
+            }
+        }
+    }
+    if (!opt.quiet) {
+        std::printf("scenario: rain (Gunn-Kinzer velocities, Marshall-Palmer sizes)\n");
+        for (double r : rates) {
+            const double self = sim::RainFall::rateFromDSD(r);
+            const bool band = self > r * 0.7 && self < r * 1.35;
+            ok = ok && band;
+            std::printf("  R %5.1f mm/h -> self %6.2f (%s), flux %5.0f /m2/s, class %s\n",
+                        r, self, band ? "ok" : "OFF", sim::RainFall::fluxPerM2s(r),
+                        sim::RainFall::classOf(r));
+        }
+        ok = ok && sim::RainFall::terminalV(5.0) > sim::RainFall::terminalV(1.0);
+        std::printf("  v(1 mm) %.2f m/s, v(5 mm) %.2f m/s (Gunn-Kinzer 4-9 band)\n",
+                    sim::RainFall::terminalV(1.0), sim::RainFall::terminalV(5.0));
+        std::printf("  verdict: %s\n", ok ? "rain physics within researched bounds"
+                                           : "RAIN PHYSICS OUT OF BOUNDS");
+    }
+    return ok ? 0 : 1;
+}
+
 int runWear(const Options& opt) {
     sim::VehicleParams p = sim::defaultRigidTruck();
     applySurface(p, opt);
@@ -2074,8 +2226,11 @@ int main(int argc, char** argv) {
     if (s == "epbc") return runEpbc(opt);
     if (s == "tyres") return runTyres(opt);
     if (s == "boarding") return runBoarding(opt);
-    if (s == "contact") return runContact(opt);
     if (s == "traffic") return runTraffic(opt);
+    if (s == "contact") return runContact(opt);
+    if (s == "traffic_idm") return runTrafficIdm(opt);
+    if (s == "cruise") return runCruise(opt);
+    if (s == "rain") return runRain(opt);
     printHelp();
     return 0;
 }

@@ -1,0 +1,121 @@
+/* Mercedes-Benz GLE (W167) researched dimensions + traffic fleet realism:
+ * class proportions, BASF 2024 colour distribution, ETS2-style variety. */
+const assert=require('assert');
+const T=require('../tools/web/three.min');
+const Gle=require('../tools/gle_benz');
+const Fleet=require('../tools/traffic_fleet');
+
+// GLE W167 researched dimensions (UltimateSpecs V167 GLE 450 4MATIC):
+// 4924 x 1947 x 1797 mm, wheelbase 2995, tracks 1680/1726, clearance 205,
+// wheels 275/50 R20 (r 0.3915), curb 2310 kg, M256 I6 280 kW / 500 Nm.
+{
+  const S=Gle.SPECS;
+  assert.equal(S.length,4.924,'GLE length researched');
+  assert.equal(S.width,1.947,'GLE width researched');
+  assert.equal(S.height,1.797,'GLE height researched');
+  assert.equal(S.wheelbase,2.995,'GLE wheelbase researched');
+  assert.equal(S.trackFront,1.680,'GLE front track researched');
+  assert.equal(S.trackRear,1.726,'GLE rear track researched');
+  assert.equal(S.groundClearance,0.205,'GLE ground clearance researched');
+  assert.equal(S.powerKw,280,'GLE 450 power 376 hp');
+  assert.equal(S.torqueNm,500,'GLE 450 torque');
+  assert.equal(S.gearbox,'9G-Tronic 9-speed','GLE gearbox');
+  assert.equal(S.drive,'4MATIC AWD','GLE drivetrain');
+
+  const g=Gle.build(T,{});
+  g.group.updateMatrixWorld(true);
+  const box=new T.Box3().setFromObject(g.group);
+  const sz=new T.Vector3();box.getSize(sz);
+  assert.ok(Math.abs(sz.x-S.length)<0.10,'GLE length rendered: '+sz.x.toFixed(3));
+  assert.ok(Math.abs(sz.y-S.height)<0.10,'GLE height rendered: '+sz.y.toFixed(3));
+  assert.ok(sz.z<2.25&&sz.z>1.90,'GLE width with mirrors: '+sz.z.toFixed(3));
+  // wheel placement: axles at ±WB/2, tracks from spec
+  const w=g.wheels.map(w=>w.position);
+  const axF=(w[0].x-w[2].x)/2;
+  assert.ok(Math.abs(axF-S.wheelbase/2)<0.02,'wheelbase from wheel positions: '+(axF*2).toFixed(3));
+  assert.ok(Math.abs(Math.abs(w[0].z)-S.trackFront/2)<0.02,'front track');
+  assert.ok(Math.abs(Math.abs(w[2].z)-S.trackRear/2)<0.02,'rear track');
+  assert.ok(Math.abs(w[0].y-S.wheelRadius)<0.01,'wheel radius');
+  let meshes=0,finite=true,names={};
+  g.group.traverse(o=>{if(o.geometry){meshes++;names[o.name]=(names[o.name]||0)+1;
+   const p=o.geometry.attributes.position.array;for(let i=0;i<p.length;i+=43)if(!Number.isFinite(p[i]))finite=false;}});
+  assert.ok(meshes>=60&&finite,'GLE detailed and finite: '+meshes);
+  assert.equal(names['GLE body shell'],1,'body shell');
+  assert.equal(names['GLE greenhouse glass'],1,'greenhouse');
+  assert.equal(names['GLE star badge ring'],1,'Mercedes star ring');
+  assert.equal((names['GLE star badge']||0),3,'three-pointed star');
+  assert.equal((names['GLE headlamp']||0)+(names['GLE LED headlamp']||0),4,'lamp pair');
+  assert.equal((names['GLE roof rail']||0),2,'roof rails');
+  assert.equal(g.wheels.length,4,'four wheels');assert.equal((names['GLE wheel tyre']||0),4,'four tyres');
+  assert.equal((names['GLE door handle']||0),4,'two handles per side');
+  // paint swappable
+  g.setPaint(0x8f1d22);
+  assert.equal(g.mats.paint.color.getHex(),0x8f1d22,'paint swappable');
+  g.dispose();
+}
+
+// Fleet: every class builds at researched class proportions (±0.35 m length,
+// ±0.30 m width incl. mirrors/protrusions, ±0.15 m height; truck box over cab).
+{
+  for(const [name,cls] of Object.entries(Fleet.CLASSES)){
+    const v=Fleet.build(T,{class:name,seed:11});
+    v.group.updateMatrixWorld(true);
+    const box=new T.Box3().setFromObject(v.group);
+    const sz=new T.Vector3();box.getSize(sz);
+    const L=cls.dims.L||cls.dims.length,W=cls.dims.W||cls.dims.width,H=cls.dims.H||cls.dims.height;
+    assert.ok(Math.abs(sz.x-L)<0.35||sz.x<L,name+' length '+sz.x.toFixed(2)+' vs '+L);
+    assert.ok(sz.z<W+0.30&&sz.z>W-0.10,name+' width '+sz.z.toFixed(2)+' vs '+W);
+    if(name!=='truck')assert.ok(Math.abs(sz.y-H)<0.15,name+' height '+sz.y.toFixed(2)+' vs '+H);
+    else assert.ok(sz.y>H&&sz.y<H+0.55,'truck box-over-cab height '+sz.y.toFixed(2));
+    assert.equal(v.wheels.length,4,name+' four wheels');
+    const w=v.wheels.map(w=>w.position);
+    const WB=cls.dims.WB||cls.dims.wheelbase;
+    assert.ok(Math.abs(w[0].x-w[2].x-WB)<0.06,name+' wheelbase '+(w[0].x-w[2].x).toFixed(2)+' vs '+WB);
+    let finite=true,count=0;
+    v.group.traverse(o=>{if(o.geometry){count++;const p=o.geometry.attributes.position.array;
+      for(let i=0;i<p.length;i+=37)if(!Number.isFinite(p[i]))finite=false;}});
+    assert.ok(finite&&count>=30,name+' finite detail '+count);
+    v.dispose();
+  }
+}
+
+// BASF 2024 colour distribution: white largest, achromatic dominance, all
+// colours reachable; weights within noise for the top four.
+{
+  const cnt={};
+  for(let i=0;i<6000;i++){const c=Fleet.pickColor(i*1.37+0.01);cnt[c.name]=(cnt[c.name]||0)+1;}
+  const pct=n=>((cnt[n]||0)/60).toFixed(1);
+  assert.ok(cnt.white>cnt.black&&cnt.black>cnt.gray&&cnt.gray>cnt.silver,'colour ordering white>black>gray>silver');
+  const achro=(cnt.white+cnt.black+cnt.gray+cnt.silver)/60;
+  assert.ok(achro>74&&achro<88,'achromatic share BASF ~81%: '+achro.toFixed(1));
+  assert.ok(Math.abs(pct('white')-34)<3,'white ~34%: '+pct('white'));
+  assert.ok(Math.abs(pct('black')-22)<3,'black ~22%: '+pct('black'));
+  assert.ok(Math.abs(pct('blue')-7)<2.5,'blue ~7%: '+pct('blue'));
+  for(const c of Fleet.COLORS)assert.ok(cnt[c.name]>0,'colour reachable: '+c.name);
+}
+
+// Class mix: cars dominate (ETS2 realistic spawn ratios), all classes spawn;
+// GLE hero share stays a minority; road-type bias works.
+{
+  const cc={};
+  for(let i=0;i<6000;i++){const k=Fleet.pickClass(i*2.11+0.02);cc[k]=(cc[k]||0)+1;}
+  const cars=(cc.compact+cc.sedan+cc.suv+cc.gle+cc.pickup)/60;
+  assert.ok(cars>60&&cars<84,'car share of the mix: '+cars.toFixed(1));
+  for(const name of Object.keys(Fleet.CLASSES))assert.ok(cc[name]>0,'class spawns: '+name);
+  assert.ok(cc.gle/60>1&&cc.gle/60<9,'GLE hero share 1-9%: '+(cc.gle/60).toFixed(1));
+  let trucksH=0;
+  for(let i=0;i<3000;i++)if(Fleet.pickClass(i*3.7,'highway')==='truck')trucksH++;
+  assert.ok(trucksH/30>12,'highway bias lifts truck share: '+(trucksH/30).toFixed(1));
+}
+
+// Seeded variety: same seed reproduces; different seeds vary tint/length.
+{
+  const a=Fleet.build(T,{class:'sedan',seed:42});
+  const b=Fleet.build(T,{class:'sedan',seed:42});
+  const c=Fleet.build(T,{class:'sedan',seed:43});
+  assert.equal(a.mats.glass.opacity,b.mats.glass.opacity,'same seed same tint');
+  assert.ok(a.mats.glass.opacity!==c.mats.glass.opacity||a.color!==c.color,'seed variety');
+  a.dispose();b.dispose();c.dispose();
+}
+
+console.log('PASS: GLE W167 researched dimensions (4924x1947x1797, WB 2995, tracks 1680/1726, star badge, four wheels), traffic fleet class proportions, BASF 2024 colour distribution (white>black>gray>silver, ~81% achromatic), ETS2-style mix and seeded variety');

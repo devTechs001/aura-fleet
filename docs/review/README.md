@@ -56,3 +56,35 @@ boarding walker moving at the researched 1.2 m/s, and kerb pedestrians in the
 door hiss/motor/beep sounds (`transit_sfx`), and the economy panel uses
 `transit_economics` — 2026 Kenya coach fares (Nairobi–Mombasa KSh 1,200
 Regular / 2,500 VIP, KSh 450 minimum).
+
+`gle_front34.png` / `gle_rear34.png` show the Mercedes-Benz GLE 450 4MATIC
+(W167) built from researched dimensions — 4924 x 1947 x 1797 mm, wheelbase
+2995, tracks 1680/1726, ground clearance 205, wheels 275/50 R20, M256 I6
+376 hp / 500 Nm, 9G-Tronic, 4MATIC — with the three-pointed star, LED
+signature, panoramic roof and five-twin-spoke wheels. `traffic_lineup.png`
+shows the civilian traffic fleet (compact, sedan, SUV, GLE hero, pickup, van,
+minibus, truck) at researched class proportions with BASF 2024 global paint
+colours (white 34 / black 22 / gray 17 / silver 8 / blue 7 / red 4 %) and
+ETS2-style per-vehicle variety. Traffic behaviour follows the researched IDM
+(Treiber): class speeds 120/80/50 km/h, time-gap 1.0-1.8 s, and density peaks
+at 08:30 / 17:00 with 3.5x night truck share.
+
+`rain_windscreen.png` shows heavy rain on the windscreen with the real wiper
+mid-sweep: researched flakes (Gunn-Kinzer terminal velocities 4-9 m/s,
+Marshall-Palmer sizes), droplets and run-down streaks cleared by the blade,
+and the FMVSS-104 sweep rates (38/56 cycles/min, INT pauses 2-20 s). Cabin
+acoustics (`cabin_acoustics`) follow the researched isolation: closed screens
+cut airborne rain/traffic noise ~22 dB (a half-open gap costs +5-8 dB) while
+engine drone keeps a structure-borne floor (SAE 2009-01-2138) — closing all
+screens makes the interior ~14 dB quieter in the studio readout.
+
+The studio **Cruise AI** panel plans the coach through every road situation
+from researched design limits: AASHTO Green Book lateral-comfort curves
+(unbalanced lateral acceleration 0.17 g at 32 km/h falling to 0.10 g at 113
+km/h, curve balance e + f = V²/15R, design braking 3.4 m/s² with look-ahead)
+set corner and roundabout-entry speeds; HCM 2010 give-way rules (critical gap
+4.98 s, follow-up 2.61 s, entry capacity A·e^(−B·Vc)) govern roundabout and
+unsignalised-junction gaps; wet surfaces derate the comfort limit 0.7. The
+same engine runs as `tools/cruise_ai.js`, `aura::sim::CruiseAi` with the
+`runCruise` CLI scenario (straight 80 → corner R80 → roundabout R20 → exit),
+and the shared `lat_g` telemetry column.
