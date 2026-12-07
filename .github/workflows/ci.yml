@@ -56,6 +56,7 @@ jobs:
           node tests/scania_irizar_tests.js
           node tests/scania_manufacturing_tests.js
           node tests/drive_worklet_tests.js
+          node tests/engine_voice_tests.js
           node tests/preview_input_tests.js
 
       - name: Configure

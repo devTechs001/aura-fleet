@@ -401,6 +401,73 @@ AURA_TEST(job_fuel_zone_refuels_and_charges) {
     EXPECT_TRUE(job.state().moneyEur < moneyBefore); // the pump was not free
 }
 
+AURA_TEST(garage_session_services_bay_pads_and_tires) {
+    // Repair systems (Phase 8): the garage mechanic session fixes the
+    // engine bay first, then the wear items the friction model tracks -
+    // brake pads and tyres - at real prices and durations.
+    EXPECT_TRUE(world::sessionPartName(0) == "Oil change");
+    EXPECT_TRUE(world::sessionPartName(world::kSessionBrakePads) == "Brake pads");
+    EXPECT_TRUE(world::sessionPartName(world::kSessionTires) == "Tyres");
+    world::RoadNetwork net;
+    std::string err;
+    EXPECT_TRUE(world::loadRoadNetwork(
+        rt::paths::resolveData("worlds/four_biome_loop.json"), net, err));
+    sim::VehicleParams p = truckParams();
+    sim::VehicleState st = sim::makeVehicleState(p);
+    // Stand in the garage zone (lane 2, s 420-480) with the hood up.
+    const world::LaneSample garage = net.sampleLane(2, 450.0);
+    st.x = garage.x;
+    st.y = garage.y;
+    st.yaw = garage.heading;
+    st.u = 0.0;
+    // Worn friction parts + one tired bay item.
+    for (auto& w : st.wear.axles) {
+        w.padWear = 0.6;
+        w.tireWear = 0.7;
+    }
+    world::JobSystem job;
+    std::vector<world::Zone> zones;
+    EXPECT_TRUE(world::JobSystem::loadZones(
+        rt::paths::resolveData("worlds/four_biome_loop.json"), zones, err));
+    job.setZones(zones);
+    world::JobConfig cfg;
+    job.fuel_start(cfg);
+    world::CockpitState cockpit{};
+    world::CockpitView view{};
+    world::Weather weather;
+    world::EngineBayState bay{};
+    bay.condition[static_cast<int>(world::BayPart::Oil)] = 0.5;
+    world::BodyState body{};
+    body.open[static_cast<int>(world::BodyPart::Hood)] = 1.0;
+    const double moneyBefore = job.state().moneyEur;
+    const int eventsBefore = job.state().events;
+    core::FixedStepClock clock(1000.0);
+    bool sawPadsSession = false, sawTiresSession = false;
+    for (double t = 0.0; t < 30.0; t += 1.0 / 60.0) {
+        clock.advance(1.0 / 60.0);
+        clock.tick([&](double dt) {
+            sim::VehicleInputs in; // parked in the service bay
+            job.step(net, weather, p, st, cockpit, view, body, bay, in, dt);
+            if (job.sessionPart() == world::kSessionBrakePads)
+                sawPadsSession = true;
+            if (job.sessionPart() == world::kSessionTires) sawTiresSession = true;
+        });
+    }
+    // Oil (4 s) -> pads (6 s) -> tyres (10 s): all done inside 30 s.
+    EXPECT_TRUE(bay.condition[static_cast<int>(world::BayPart::Oil)] >= 1.0);
+    EXPECT_TRUE(sawPadsSession);
+    EXPECT_TRUE(sawTiresSession);
+    for (auto& w : st.wear.axles) {
+        EXPECT_NEAR(w.padWear, 0.0, 1e-12);
+        EXPECT_NEAR(w.tireWear, 0.0, 1e-12);
+    }
+    // Services were priced: oil 45 + pads 240 + tyres 1400.
+    EXPECT_TRUE(job.state().moneyEur <= moneyBefore - 1600.0);
+    EXPECT_TRUE(job.state().events >= eventsBefore + 3);
+    // Everything serviced: the session stands down.
+    EXPECT_TRUE(job.sessionPart() < 0);
+}
+
 AURA_TEST(dashboard_audio_ffb_track_sim_state) {
     const sim::VehicleParams p = truckParams();
     sim::VehicleState st = sim::makeVehicleState(p);

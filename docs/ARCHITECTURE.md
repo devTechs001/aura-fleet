@@ -525,3 +525,42 @@ lengthens repeated stops but not gentle ones, slip work dominates rolling wear,
 stress outruns cruise, disc heat/cool cycles are bounded, and the hash is
 stable. Remaining Phase-8 hazards (electrical faults, engine fires, side-impact
 scenarios) stay open.
+
+## 23. Sound Identities, Repair Services & Motion Polish (Phase 8)
+
+**Per-vehicle engine identities (sound engine v3).** The game's sound path
+(`tools/coach_systems.js`) now has a per-model voice table: each engine identity
+(`om470_i6`, `garage_om470`, `man_d26`, `volvo_d11`, `scania_dc13`,
+`scania_v8`, `isuzu_di`, `vintage_om352`, `amg_m177_v8`, `mb_m256_i6`,
+`cummins_isl`) carries its own cylinder count, combustion pulse train
+(cylinder-pulse periodic wave — even-fire six smoothness vs crossplane V8
+unevenness), tone, clatter, turbo boost and **strength** (V8 loud > I6 > small
+four at the same load). The identity comes from the authoritative sim: the
+vehicle def's `engineVoice`/`engineCylinders` reach the client through the
+`/state` audio block (`voice`, `cyl`, `fire` — `fire` is the cylinder-aware
+firing Hz), and `mix()` uses the served firing rate over its own fallback.
+Unknown ids read their configuration hint (`*_v8`, `*_i4`, `*_i6`). The whole
+drivetrain event set is synthesised per load: ignition crank + catch, load/
+overrun (the deceleration diesel rattle is an explicit layer), turbo spool,
+pneumatic gear-shift hiss + clunk, turbo flutter, brake squeal, air release,
+retarder growl, tyre scrub, wind, fuel-pump clicks and service chimes. The
+DSP-worklet prototype keeps its own eight brand voices
+(`tests/drive_worklet_tests.js`); the game path is verified by
+`tests/engine_voice_tests.js` (voice table bounds/distinctness, firing
+authoritativeness, strengths, overrun gating, snapshot mapping) plus the
+browser render smoke (per-voice RMS difference, overrun A/B).
+
+**Repair systems.** The garage mechanic session (`job_system`) now services the
+friction wear §22 tracks after the engine bay, worst item first, hood-open
+gated: brake pads (`kSessionBrakePads`, €240 / 6 s) and tyres
+(`kSessionTires`, €1400 / 10 s) reset `WearState` on completion and are
+priced like the bay parts. The dash exposes `garagePart`/`garageProgress` and
+the client renders a live service strip (refuel flow + mechanic progress) with
+pump/ratchet/chime one-shots. Petrol filling is the metered fuel-zone loop
+(9 L/s @ €1.72/L) with client feedback. Tests: `tests/job_tests.cpp`
+(`garage_session_services_bay_pads_and_tires`).
+
+**Motion polish.** The 10 Hz dead-reckoned pose polls are interpolated at
+render rate: steering-wheel/rim springs now stay active during live driving
+(they were short-circuited), cockpit lean blends the smoothed pose, and the
+cluster rpm/speed needles glide between polls.

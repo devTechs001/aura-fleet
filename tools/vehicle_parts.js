@@ -4069,7 +4069,7 @@
     const ride=buildCoachRideSystem(THREE,mats,group,runningGear,axle,opts);
     fabrication.onAssembly=()=>{handles.pulleys.length=0;engine.traverse(o=>{if(o.userData.type==='engineAccessoryPulley')handles.pulleys.push(o);});};
     const state={driverDoor:false,doors:false,luggage:false,wipers:false,headlights:false,cabinLights:true,hazards:false,screens:true,cutaway:false,engine:false,steering:0,drawers:false,parkingBrake:true,serviceBrake:false,engineBay:false,controlMode:'touch',gear:'N',wiperMode:'low',washer:false,volume:0.5,temperature:22,fanSpeed:2,rideMode:'normal',frontHeight:0,rearHeight:0,stepLights:true,bellyOpen:false,mute:false,phone:false,horn:false,dashPage:'overview',curtains:'half',wheelLights:true,smartBoarding:false,roofMode:'steady',mirrorFold:false,mirrorHeat:false,mirrorAim:0,announcement:false,readingLights:true,mediaMode:'auto',retarder:0,ambientMode:'warm',seatSlide:0,seatHeight:0.04,seatRecline:0.06,columnReach:0,columnTilt:0,throttle:0,dashLights:true,frontTopLights:true,sideTopLights:true,rearTopLights:true,mirrorLights:false,floorLights:true,wifi:true,cooling:true};
-    const motion={steering:0,steeringVelocity:0,door:0,luggage:0,screens:1,drawers:0,brake:1,gear:0,engineBay:0};let time=0,lastIgnition=null,hornTime=0,announcementTime=0;
+    const motion={steering:0,steeringVelocity:0,door:0,luggage:0,screens:1,drawers:0,brake:1,gear:0,engineBay:0};let time=0,lastIgnition=null,hornTime=0,announcementTime=0,liveRpmShown=0,liveSpeedShown=0;
     const telemetry={rpm:0,fuel:76,coolant:24,air:8.2,voltage:24.5,engineHours:0,cabin:27,speed:0,clock:'00:00:00'};
     const clusterCanvas=typeof document!=='undefined'?document.createElement('canvas'):null;
     if(clusterCanvas){clusterCanvas.width=640;clusterCanvas.height=310;}
@@ -4102,6 +4102,9 @@
         state.mirrorFold=(live.rig?.fold||0)>.5;state.wiperMode=d.wiper>=3?'high':d.wiper===1?'intermittent':'low';
         state.engineBay=!!(live.body?.hood||d.hoodOpen);state.luggage=!!live.rig?.hold0;state.cabinLights=live.cabinLights!==false;
         Object.assign(telemetry,{rpm:d.rpm||0,speed:d.speed||0,fuel:(d.fuel??.76)*100,voltage:state.engine?27.8:24.5});
+        // Live polls are stepped (~10 Hz); glide the cluster needles.
+        telemetry.rpm=liveRpmShown+(telemetry.rpm-liveRpmShown)*(1-Math.exp(-dt*10));liveRpmShown=telemetry.rpm;
+        telemetry.speed=liveSpeedShown+(telemetry.speed-liveSpeedShown)*(1-Math.exp(-dt*10));liveSpeedShown=telemetry.speed;
       }else{
       telemetry.rpm+=((state.engine?(opts.idleRpm??650)+state.throttle*(opts.maxRpm==null?1550:(opts.maxRpm-(opts.idleRpm??650))*.94)+Math.sin(time*3)*9:0)-telemetry.rpm)*(1-Math.exp(-dt*3));
       telemetry.coolant+=((state.engine?82+state.throttle*8:24)-telemetry.coolant)*(1-Math.exp(-dt/95));
@@ -4118,7 +4121,7 @@
       }
       if(state.announcement){announcementTime+=dt;if(announcementTime>9){state.announcement=false;announcementTime=0;}}else announcementTime=0;
       if(state.horn){hornTime+=dt;if(hornTime>0.65){state.horn=false;hornTime=0;}}
-      if(!opts.smoothSteering||live||dt===0){motion.steering=state.steering;motion.steeringVelocity=0;}
+      if(!opts.smoothSteering||dt===0){motion.steering=state.steering;motion.steeringVelocity=0;}
       else {const w=12,y=motion.steering-state.steering,c=motion.steeringVelocity+w*y,decay=Math.exp(-w*dt);motion.steering=state.steering+(y+c*dt)*decay;motion.steeringVelocity=(motion.steeringVelocity-w*c*dt)*decay;}
       const steeringState={...state,steering:motion.steering};
       fabrication.update(steeringState,time,dt);passengerMedia.update(state,time,dt);connected.update(state);finalFit.update(state,time);
