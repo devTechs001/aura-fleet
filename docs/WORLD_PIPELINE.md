@@ -14,7 +14,7 @@ relations are unavailable; this is not a verified current extract.
 | Deliverable | Status |
 |---|---|
 | `kenya_cities.json` | **Legacy procedural blockout**, 1:10 distance compression, approximate city anchors, fictional oval streets and interpolated corridors. Not a faithful road reconstruction. |
-| `import_osm_world.py` | Offline compiler for small **complete OSM XML** extracts. Preserves road geometry, node identity, source tags, building/waterway geometry and provenance. Produces a world loadable by the C++ core. |
+| `import_osm_world.py` | Offline streaming compiler for **complete local OSM XML / gzip** extracts. Preserves road geometry, node identity, source tags, building/waterway geometry and provenance. Produces a world loadable by the C++ core. |
 | `world_inspector.html` / `/survey` | Engineering map: pan/zoom, layers, source footprints, city anchors, directed paths, road selection, connectivity and uncertainty warnings. Opens compiled JSON locally; files are not uploaded. |
 | `osm_local.osm` / `.json` | **Synthetic** regression fixture near a Nairobi coordinate origin. It is NOT actual Nairobi streets or a downloaded OSM extract. |
 | Metro 360° atlas | Existing preview `/atlas`: pinned inventory centerlines for Nairobi/Kiambu/limited Machakos, 41 detail cells, city-scale camera and source-part tours. Local evaluation only; source rights/date unresolved; no invented driving graph. [Scope and use](METRO_360_ATLAS.md). |
@@ -126,8 +126,26 @@ approved GIS workstation or storage system.
 
 ### Geometry and units
 
-- Input: OSM XML (`.osm`), max **64 MiB**; clip first. No live Overpass calls,
-  automatic downloads, OSM edits or API credentials. DTDs/entities rejected.
+- Input: OSM XML (`.osm`) or gzip-compressed XML (`.osm.gz`); gzip is detected
+  from its signature. Both input and decompressed XML default to **512 MiB**
+  budgets, with explicit `--max-input-mib` / `--max-uncompressed-mib` overrides
+  up to 1024 MiB. XML is event-parsed and gzip is streamed, not expanded into a
+  full-file byte buffer or DOM. This supersedes the old 64 MiB XML cap.
+- Safety budgets:3 million OSM records,12 million node/member references,
+  100,000 references per record, 1,024 tags per record, 64 XML levels and 20 million
+  XML elements. A budget failure rejects the import; it never silently drops
+  roads/buildings to fit. Retained record dictionaries and world geometry still
+  require memory proportional to source complexity. Not a country-scale compiler.
+- No live Overpass calls, automatic downloads, OSM edits or API credentials.
+  DTD/entity declarations are rejected by the XML parser, including encoded and
+  chunk-split declarations. Gzip truncation/CRC failures reject the import.
+- `geo.source.sha256` remains the SHA-256 of **XML bytes**, preserving plain-file
+  provenance. Gzip imports additionally record `compressedSha256`, `compression`,
+  `inputBytes` and `uncompressedBytes`. Source snapshot date can explicitly be
+  `--source-date unknown` (JSON null); do not substitute retrieval date.
+- CLI output uses streaming JSON serialization and same-directory atomic replace.
+  Parse/validation/serialization failures preserve any previous output. The
+  output path must differ from the source; keep raw archives under `data/raw/`.
 - Origin: WGS84-style latitude, longitude supplied explicitly. Output uses a
   bounded local spherical equirectangular approximation, **1 metre : 1 metre**,
   `+x east, +y north`; inverse defined by `earthRadiusM` and the origin.
@@ -141,6 +159,42 @@ approved GIS workstation or storage system.
   vertical datum. Use PROJ/GDAL + tile-local transforms for production tiles;
   Kenya spans UTM zones and the equator. Do not treat all of Kenya as one UTM
   zone or one single-precision physics world.
+
+### Full BBBike Nakuru extract: local import
+
+Keep the full original archive. A reported ~15 MB `.osm.gz` expanding to
+~205–206 MB XML fits the new default byte budgets; actual geometry, record counts
+and restrictions still need validation after the file is supplied. Place it under
+ignored `data/raw/`, then run:
+
+```sh
+python3 tools/import_osm_world.py data/raw/nakuru.osm.gz \
+  --origin -0.3031 36.08 \
+  --source-url 'REPLACE_WITH_ACTUAL_BBBIKE_EXTRACT_RECEIPT_URL' \
+  --source-date unknown \
+  --output data/generated/nakuru_source_draft.json
+```
+
+Replace the provenance placeholder with the actual extract receipt/source URL;
+this option records provenance and does not download anything. If an authoritative
+snapshot date is documented, use that date instead of `unknown`. Retain receipt,
+extraction bounds, OSM attribution and ODbL obligations with the original file.
+The command accepts the compressed file directly; no 205 MB upload/decompression
+is required by the importer. It does **not** change Arena attachment-upload limits.
+No real Nakuru extract was available when this feature was tested.
+
+`acquire_city_draft.py` remains the pinned **JSON mirror** acquisition path, not
+an XML/gzip adapter. Do not pass `.osm.gz` through that JSON path or promote the
+awaiting-source manifest merely because the generic importer supports large files.
+Import success remains an unreviewed draft, not routing/build readiness.
+
+The 30 km origin radius and complete-way/restriction checks remain strict. If
+an extract exceeds the local spatial bound, preserve the full archive for a
+subsequent source-preserving multi-cell workflow; do not shrink/delete source
+coverage or disable geographic safeguards to make a city world load.
+
+Implementation, measured test limits and remaining scope:
+[`research/large_osm_import.md`](research/large_osm_import.md).
 
 ### Supported road topology
 

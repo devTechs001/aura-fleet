@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compile a SMALL, complete OSM XML extract into an auditable AuraFleet world.
+"""Compile a complete local OSM XML or gzip extract into an auditable AuraFleet world.
 
 Offline, standard library only. No downloads; no synthetic streets, heights,
 traffic-light phases, tolls or river discharge masquerading as observations.
@@ -9,13 +9,17 @@ from __future__ import annotations
 
 import argparse
 from collections import Counter, defaultdict
+import gzip
 import hashlib
 import json
 import math
+import os
 from pathlib import Path
 import re
 import sys
-import xml.etree.ElementTree as ET
+import tempfile
+import zlib
+from xml.parsers import expat
 
 VERSION = 2
 RADIUS = 6371008.8  # spherical local approximation, NOT a surveyed CRS
@@ -61,40 +65,169 @@ class LocalFrame:
                 self.lon + math.degrees(x / (RADIUS * self.cos)))
 
 
-def tags(element):
-    return {t.attrib["k"]: t.attrib["v"] for t in element.findall("tag")}
+MIB = 1024 * 1024
+DEFAULT_MAX_BYTES = 512 * MIB
+MAX_BYTE_BUDGET = 1024 * MIB
+MAX_RECORDS = 3_000_000
+MAX_REFERENCES = 12_000_000
+MAX_RECORD_REFERENCES = 100_000
+MAX_TAGS = 1024
+MAX_XML_DEPTH = 64
+MAX_XML_ELEMENTS = 20_000_000
+READ_CHUNK = 64 * 1024
 
 
-def read_osm(path):
-    # Intended for small, osmium-clipped XML, never the full Kenya PBF.
-    if path.stat().st_size > 64 * 1024 * 1024:
-        raise ValueError("extract exceeds 64 MiB; clip into smaller cells first")
-    raw = path.read_bytes()
-    if b"<!DOCTYPE" in raw.upper() or b"<!ENTITY" in raw.upper():
+class _InputReader:
+    """Hash only bytes actually consumed, with bounded underlying reads."""
+    def __init__(self, stream, limit):
+        self.stream, self.limit = stream, limit
+        self.size = 0
+        self.digest = hashlib.sha256()
+
+    def read(self, size):
+        if size < 0:
+            raise ValueError("unbounded input reads are not supported")
+        data = self.stream.read(min(size, READ_CHUNK, self.limit - self.size + 1))
+        self.size += len(data)
+        if self.size > self.limit:
+            raise ValueError("input byte budget exceeded; review --max-input-mib")
+        self.digest.update(data)
+        return data
+
+
+def _byte_budget(value, label):
+    if type(value) is not int or not 0 < value <= MAX_BYTE_BUDGET:
+        raise ValueError(f"{label} must be positive and at most 1024 MiB")
+    return value
+
+
+def read_osm(path, *, max_xml_bytes=DEFAULT_MAX_BYTES,
+             max_input_bytes=DEFAULT_MAX_BYTES, max_records=MAX_RECORDS,
+             max_references=MAX_REFERENCES):
+    """Stream XML events, not a DOM; return provenance + compiler dictionaries.
+
+    Memory still scales with retained OSM records and the compiled world, not
+    just the fixed read buffer. Nothing is dropped to fit a resource budget.
+    XML SHA-256 is over decompressed bytes, matching historical plain imports.
+    """
+    path = Path(path)
+    _byte_budget(max_xml_bytes, "XML byte budget")
+    _byte_budget(max_input_bytes, "input byte budget")
+    for limit in (max_records, max_references):
+        if type(limit) is not int or limit <= 0:
+            raise ValueError("record/reference budgets must be positive integers")
+    if path.stat().st_size > max_input_bytes:
+        raise ValueError("input exceeds input byte budget; review --max-input-mib")
+    nodes, ways, relations = {}, {}, {}
+    counts = Counter()
+    depth = elements = references = records = 0
+    current = None
+    root_seen = False
+
+    def forbidden(*args):
         raise ValueError("XML DTDs/entities are not accepted")
-    root = ET.fromstring(raw)
-    if root.tag != "osm":
-        raise ValueError("expected OSM XML (.osm); convert PBF with osmium first")
-    nodes, ways, relations = {}, {}, []
-    for el in root:
-        if el.tag == "node":
-            ident = int(el.attrib["id"])
-            lat, lon = finite(el.get("lat"), "latitude"), finite(el.get("lon"), "longitude")
-            if not -90 <= lat <= 90 or not -180 <= lon <= 180:
-                raise ValueError(f"node {ident}: coordinate out of range")
-            if ident in nodes:
-                raise ValueError(f"duplicate node {ident}")
-            nodes[ident] = {"lat": lat, "lon": lon, "tags": tags(el)}
-        elif el.tag == "way":
-            ident = int(el.attrib["id"])
-            if ident in ways:
-                raise ValueError(f"duplicate way {ident}")
-            ways[ident] = {"id": ident, "refs": [int(n.attrib["ref"]) for n in el.findall("nd")],
-                           "tags": tags(el)}
-        elif el.tag == "relation":
-            relations.append({"id": int(el.attrib["id"]), "tags": tags(el),
-                              "members": [dict(m.attrib) for m in el.findall("member")]})
-    return raw, nodes, ways, sorted(relations, key=lambda r: r["id"])
+
+    def start(name, attrs):
+        nonlocal depth, elements, current, root_seen, references, records
+        depth += 1
+        elements += 1
+        if depth > MAX_XML_DEPTH or elements > MAX_XML_ELEMENTS:
+            raise ValueError("XML depth/element budget exceeded")
+        if depth == 1:
+            if name != "osm":
+                raise ValueError("expected OSM XML (.osm or .osm.gz); convert PBF with osmium first")
+            root_seen = True
+        elif depth == 2 and name in {"node", "way", "relation"}:
+            records += 1
+            if records > max_records:
+                raise ValueError("OSM record budget exceeded; source was not clipped")
+            ident = int(attrs["id"])
+            target = nodes if name == "node" else ways if name == "way" else relations
+            if ident in target:
+                raise ValueError(f"duplicate {name} {ident}")
+            current = {"id": ident, "tags": {}}
+            if name == "node":
+                lat, lon = finite(attrs.get("lat"), "latitude"), finite(attrs.get("lon"), "longitude")
+                if not -90 <= lat <= 90 or not -180 <= lon <= 180:
+                    raise ValueError(f"node {ident}: coordinate out of range")
+                current.update(lat=lat, lon=lon)
+            else:
+                current["refs" if name == "way" else "members"] = []
+            current["_kind"] = name
+            current["_tag_count"] = 0
+        elif depth == 3 and current is not None:
+            if name == "tag":
+                current["_tag_count"] += 1
+                if current["_tag_count"] > MAX_TAGS:
+                    raise ValueError("OSM per-record tag budget exceeded")
+                current["tags"][attrs["k"]] = attrs["v"]
+            elif ((name == "nd" and current["_kind"] == "way") or
+                  (name == "member" and current["_kind"] == "relation")):
+                references += 1
+                values = current["refs" if name == "nd" else "members"]
+                if references > max_references or len(values) >= MAX_RECORD_REFERENCES:
+                    raise ValueError("OSM reference budget exceeded; source was not clipped")
+                values.append(int(attrs["ref"]) if name == "nd" else dict(attrs))
+
+    def end(name):
+        nonlocal depth, current
+        if depth == 2 and current is not None:
+            kind = current.pop("_kind")
+            current.pop("_tag_count")
+            ident = current["id"]
+            if kind == "node":
+                current.pop("id")
+                nodes[ident] = current
+            elif kind == "way":
+                ways[ident] = current
+            else:
+                relations[ident] = current
+            counts[kind] += 1
+            current = None
+        depth -= 1
+
+    parser = expat.ParserCreate()
+    parser.StartElementHandler, parser.EndElementHandler = start, end
+    parser.StartDoctypeDeclHandler = forbidden
+    parser.EntityDeclHandler = forbidden
+    parser.ExternalEntityRefHandler = forbidden
+    parser.SetParamEntityParsing(expat.XML_PARAM_ENTITY_PARSING_NEVER)
+    xml_digest, xml_size = hashlib.sha256(), 0
+    try:
+        with path.open("rb") as source:
+            magic = source.read(2)
+            source.seek(0)
+            compressed = magic == b"\x1f\x8b"
+            if path.suffix.lower() == ".gz" and not compressed:
+                raise ValueError("invalid gzip header; supply real .osm.gz or plain .osm")
+            if not compressed and path.stat().st_size > max_xml_bytes:
+                raise ValueError("XML exceeds decompressed byte budget; review --max-uncompressed-mib")
+            raw = _InputReader(source, max_input_bytes)
+            stream = gzip.GzipFile(fileobj=raw, mode="rb") if compressed else raw
+            try:
+                while True:
+                    chunk = stream.read(min(READ_CHUNK, max_xml_bytes - xml_size + 1))
+                    if not chunk:
+                        break
+                    xml_size += len(chunk)
+                    if xml_size > max_xml_bytes:
+                        raise ValueError("XML exceeds decompressed byte budget; review --max-uncompressed-mib")
+                    xml_digest.update(chunk)
+                    parser.Parse(chunk, False)
+                parser.Parse(b"", True)
+            finally:
+                if compressed:
+                    stream.close()
+    except expat.ExpatError as exc:
+        raise ValueError(f"invalid OSM XML (PBF is not supported): {exc}") from exc
+    except (gzip.BadGzipFile, EOFError, zlib.error) as exc:
+        raise ValueError(f"invalid/truncated gzip input: {exc}") from exc
+    if not root_seen:
+        raise ValueError("expected OSM XML")
+    provenance = {"sha256": xml_digest.hexdigest(), "inputSha256": raw.digest.hexdigest(),
+                  "inputBytes": raw.size, "uncompressedBytes": xml_size,
+                  "compression": "gzip" if compressed else "none", "counts": dict(counts)}
+    return provenance, nodes, ways, sorted(relations.values(), key=lambda r: r["id"])
 
 
 def access_allowed(t):
@@ -198,10 +331,12 @@ def graph_report(lanes):
             "directedDeadEnds": [l["id"] for l in lanes if not l["next"]]}
 
 
-def compile_world(path, origin, *, source_url, source_date, synthetic=False):
+def compile_world(path, origin, *, source_url, source_date, synthetic=False,
+                  max_xml_bytes=DEFAULT_MAX_BYTES, max_input_bytes=DEFAULT_MAX_BYTES):
     path = Path(path)
     frame = LocalFrame(*origin)
-    raw, nodes, ways, relations = read_osm(path)
+    provenance, nodes, ways, relations = read_osm(path, max_xml_bytes=max_xml_bytes,
+                                                max_input_bytes=max_input_bytes)
     warnings = set()
     roads = []
     for ident, way in sorted(ways.items()):
@@ -374,7 +509,8 @@ def compile_world(path, origin, *, source_url, source_date, synthetic=False):
                    "rejectedBuildingCount": rejected_buildings, "appliedRestrictions": applied,
                    "warnings": sorted(warnings), "navigationReady": False,
                    "status": "synthetic-test-fixture" if synthetic else "source-derived-unreviewed"})
-    return {"name": path.stem, "description": "OSM-derived local engineering draft; NOT a surveyed or navigation-ready world",
+    name = path.with_suffix("").stem if path.suffix.lower() == ".gz" else path.stem
+    world = {"name": name, "description": "OSM-derived local engineering draft; NOT a surveyed or navigation-ready world",
             "trafficSide": "left", "lanes": lanes, "lights": [], "zones": [], "bridges": [],
             "environment": {"buildings": {"perZone": 0, "roadsideStride": 1e12},
                             "sourceBuildings": buildings},
@@ -383,32 +519,66 @@ def compile_world(path, origin, *, source_url, source_date, synthetic=False):
                     "axis": "+x east, +y north", "scale": 1.0, "units": "metres",
                     "verticalDatum": None, "elevationStatus": "not imported",
                     "source": {"url": source_url, "date": source_date,
-                               "sha256": hashlib.sha256(raw).hexdigest(),
+                               "sha256": provenance["sha256"],
                                "license": "test fixture" if synthetic else "ODbL-1.0",
                                "attribution": "Synthetic test data, not a map of Kenya" if synthetic else "© OpenStreetMap contributors",
                                "licenseUrl": "https://www.openstreetmap.org/copyright",
                                "compilerVersion": VERSION},
                     "features": features, "validation": report}}
 
+    if provenance["compression"] == "gzip":
+        world["geo"]["source"].update(
+            compression="gzip", compressedSha256=provenance["inputSha256"],
+            inputBytes=provenance["inputBytes"], uncompressedBytes=provenance["uncompressedBytes"])
+    return world
+
+
+def write_world(world, output):
+    """Stream JSON into a same-directory temporary, then atomically replace."""
+    output = Path(output)
+    output.parent.mkdir(parents=True, exist_ok=True)
+    temporary = None
+    try:
+        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=output.parent,
+                                         prefix=f".{output.name}.", suffix=".tmp", delete=False) as stream:
+            temporary = Path(stream.name)
+            json.dump(world, stream, indent=2, ensure_ascii=False, allow_nan=False)
+            stream.write("\n")
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.replace(temporary, output)
+    finally:
+        if temporary is not None:
+            temporary.unlink(missing_ok=True)
+
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("input", type=Path, help="complete small OSM XML extract")
+    parser.add_argument("input", type=Path, help="complete local OSM XML (.osm) or gzip (.osm.gz) extract")
     parser.add_argument("--origin", nargs=2, type=float, required=True, metavar=("LAT", "LON"))
     parser.add_argument("--source-url", required=True, help="provenance URL; not fetched")
-    parser.add_argument("--source-date", required=True, help="source snapshot date YYYY-MM-DD")
+    parser.add_argument("--source-date", required=True, help="source snapshot date YYYY-MM-DD, or unknown (not download date)")
     parser.add_argument("--synthetic", action="store_true", help="explicitly mark test data, never real geography")
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--max-uncompressed-mib", type=int, default=512,
+                        help="decompressed XML budget in MiB (default 512, maximum 1024)")
+    parser.add_argument("--max-input-mib", type=int, default=512,
+                        help="input file budget in MiB (default 512, maximum 1024)")
     args = parser.parse_args(argv)
     try:
         import datetime
-        datetime.date.fromisoformat(args.source_date)
+        if args.input.resolve() == args.output.resolve():
+            raise ValueError("input and output must be different files")
+        source_date = None if args.source_date == "unknown" else args.source_date
+        if source_date is not None:
+            datetime.date.fromisoformat(source_date)
         world = compile_world(args.input, args.origin, source_url=args.source_url,
-                              source_date=args.source_date, synthetic=args.synthetic)
-        args.output.parent.mkdir(parents=True, exist_ok=True)
-        args.output.write_text(json.dumps(world, indent=2, ensure_ascii=False, allow_nan=False) + "\n", encoding="utf-8")
+                              source_date=source_date, synthetic=args.synthetic,
+                              max_xml_bytes=args.max_uncompressed_mib * MIB,
+                              max_input_bytes=args.max_input_mib * MIB)
+        write_world(world, args.output)
         print(json.dumps(world["geo"]["validation"], indent=2))
-    except (ValueError, OSError, ET.ParseError, KeyError) as exc:
+    except (ValueError, OSError, KeyError) as exc:
         parser.exit(2, f"import failed: {exc}\n")
     return 0
 

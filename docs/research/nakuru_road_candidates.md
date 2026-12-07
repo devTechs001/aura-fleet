@@ -108,7 +108,7 @@ This is an acquisition handoff, **not an acquired extract or approved city map**
   describes an interactive rectangle/polygon selection followed by a format/name/
   notification form. Raw PBF and OSM XML gzip are available. For the current
   `import_osm_world.py` XML compiler, **OSM XML gzip** is the simplest handoff:
-  decompress locally and inspect the XML before compilation. Tiles/Shapefile
+  stream it directly through the updated importer (see follow-up below). Tiles/Shapefile
   should not replace original node/way/relation topology.
 - A direct Python HTTPS request from the repository workspace to
   `https://extract.bbbike.org/` failed with TLS EOF. No form was submitted,
@@ -129,9 +129,13 @@ This is an acquisition handoff, **not an acquired extract or approved city map**
   editing metadata (versions/authors/timestamps), so do not infer a snapshot date
   from element edits or the date this note was written. Extract receipt/database
   vintage and retrieval date must be recorded separately where available.
-- The compiler currently caps uncompressed XML at64MiB. An oversized receipt
-  requires deliberate source-preserving subdivision, not raising limits or
-  silently dropping buildings. Acquisition alone does not certify legal routing,
+- At this initial review the compiler capped uncompressed XML at 64 MiB. The
+  subsequent streaming-ingestion pass replaces that whole-file/DOM path with
+  bounded XML/gzip ingestion (default 512 MiB decompressed); see
+  `docs/research/large_osm_import.md`. The user reports a 15 MB archive expanding to
+  ~205–206MB, but the archive is not yet present in this workspace. Keep the full
+  extract, not a smaller download solely to fit the former byte cap. Local spatial
+  bounds still apply. Acquisition alone does not certify legal routing,
   DEM/bridge geometry, source completeness or intercity seams.
 
 **Status unchanged:** no BBBike extract acquired, manifest remains
