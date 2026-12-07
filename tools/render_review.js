@@ -170,5 +170,19 @@ const man = MC.build(T, manRoot, P);
 const manTris = collect(man.group);
 const FM = frame(manTris);
 render(manTris, [FM.cx + 13.5, FM.cy + 4, FM.cz + 9.5], [FM.cx, FM.cy + 1.2, FM.cz], 30, W, H, path.join(outDir, 'man_front34.png'), 'man front 3/4');
+man.group.updateMatrixWorld(true);
+const dh = man.driver.head.getWorldPosition(new T.Vector3());
+// Driver close-up: hide glazing, passenger seating and roof furniture so the
+// rasterizer sees the driver, wheel and dash from the gangway; restore after.
+const hidden = [];
+man.group.traverse(o => {
+  if (!o.isMesh || !o.visible) return;
+  const n = (o.name || '').toLowerCase();
+  const occluder = /glaz|pane|windscreen|curtain|screen|luggage|ceiling|hat rack|roof|backrest|headrest|bolster|piping|seam|armrest|cushion|lumbar|folding|seat|table|coat/.test(n);
+  if (occluder) { o.visible = false; hidden.push(o); }
+});
+const driverTris = collect(man.group);
+render(driverTris, [dh.x + 2.9, dh.y + 0.5, dh.z - 1.15], [dh.x - 0.02, dh.y - 0.18, dh.z + 0.02], 38, W, H, path.join(outDir, 'man_driver.png'), 'man driver at the wheel');
+for (const o of hidden) o.visible = true;
 
 console.log('done');

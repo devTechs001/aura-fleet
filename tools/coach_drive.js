@@ -25,7 +25,7 @@
    const pose=response.update(dt,p),bodyPose={pitch:pose.pitch,roll:pose.roll*lateral,heave:pose.heave+(p.roadHeave||0)};
    e.set('cutaway',inspection.xray||inspection.visible.body===false);
    e.update(dt,{...snapshot,presentationPose:bodyPose,cabinLights:view.cabinLights});
-   e.driverSeat.visible=!['cockpit','dash'].includes(view.camera);
+    e.driverSeat.visible=!['cockpit','dash'].includes(view.camera);if(e.driver)e.driver.setFirstPerson(['cockpit','dash'].includes(view.camera));
    for(const w of wheelStates){
     const side=w.side*lateral,corner=(w.front?0:2)+(side>0?1:0),radius=.52175;
     const deflect=Math.max(0,Math.min(radius*.25,(p.tireDeflection||[])[corner]||0));

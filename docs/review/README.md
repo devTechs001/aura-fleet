@@ -29,8 +29,21 @@ design study work throughout.
 | File | Shows |
 |---|---|
 | `man_front34.png` | i8/vision mask front, massive angular mirror pair (0.115 × 0.40 m housings), heavy 85 mm screen division beam, pearl body on strong wheels |
+| `man_driver.png` | Shared touring driver at the wheel through the windscreen cutaway: MakeHuman anatomical head, warm skin, gripping hands with fingers/nails on the leather rim, uniform, seat belt |
 
 MAN underperformers fixed in the review pass: mirror set scaled to the massive
 bar, windscreen division/seals thickened, leather stitched handwheel rim,
 seat nudge buttons with mm/° readouts, and the shared pneumatic tyre pressure
 service (clamped [0.40, 1.45], body squat + sidewall bulge) in the studio.
+
+## Driver character (all coaches)
+
+`tools/touring_driver.js` is the shared realness driver, posed on each coach's
+own steering controls (MAN studio, and the drive-experience cockpits for the
+Mercedes Tourismo, Scania Irizar and MAN): MakeHuman CC0 anatomical head/eyes
+with photographic albedo in three skin tones (see
+`assets/characters/driver/CREDITS.md`), procedural skin-pore and cloth-twill
+texture detail, hands with palm/thenar/knuckles/fingernails, two-bone arm IK
+with a reach clamp, and `driver_life` motion (breathing, blink morphing, gaze
+cues, steering-follow). In cockpit/dash views only the head hides — the real
+hands stay on the rim. The Scania studio keeps its own posed driver.
