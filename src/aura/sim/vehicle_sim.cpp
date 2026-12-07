@@ -48,7 +48,10 @@ void stepVehicle(const VehicleParams& p, VehicleState& s,
     // cascades phantom upshifts and lugs the engine. u IS the road speed.
     stepDrivetrain(p.drivetrain, s.drivetrain, s.omega[1], s.u / p.wheelRadius,
                    in.throttle, s.slopeAngle, in.reverse, dt);
-    double driveTorque = s.drivetrain.wheelTorque;
+    // Engine wear derates available torque (Phase 8); crash damage derates
+    // on the 6-DOF path only - the planar model has no impact damage.
+    double driveTorque = s.drivetrain.wheelTorque *
+                         engineTorqueFactor(p.wear, s.wear.engineWear);
 
     // --- 3. patch kinematics (slips from current state) ------------------
     const double u = s.u;
@@ -92,9 +95,11 @@ void stepVehicle(const VehicleParams& p, VehicleState& s,
 
     // --- 5. tire thermal + inflation (uses last-step forces) -------------
     double tempFactor[2], pressFactor[2];
+    double slipPowerAxle[2] = {0.0, 0.0}; // feed for tread wear (Phase 8)
     for (int i = 0; i < 2; ++i) {
         const double slipPower = std::fabs(s.tireFx[i] * slipVelLong[i]) +
                                  std::fabs(s.tireFy[i] * slipVelLat[i]);
+        slipPowerAxle[i] = slipPower;
         const ThermalOutput th = stepThermal(p.thermal[i], s.thermal[i], slipPower, dt);
         tempFactor[i] = th.tempFactor;
         pressFactor[i] = th.pressureFactor;
@@ -121,7 +126,8 @@ void stepVehicle(const VehicleParams& p, VehicleState& s,
         fzCache[i] = Fz[i];
         alphaCache[i] = alpha[i];
         const double muRoad = s.muAxle[i] > 0.0 ? s.muAxle[i] : p.muSurface;
-        const double muBase = muRoad * tempFactor[i] * pressFactor[i];
+        const double muBase = muRoad * tempFactor[i] * pressFactor[i] *
+                              tireWearGrip(p.wear, s.wear.axles[i].tireWear);
         muBaseCache[i] = muBase;
         TireInput ti;
         ti.kappa = kappa[i];
@@ -172,7 +178,12 @@ void stepVehicle(const VehicleParams& p, VehicleState& s,
     // --- 7. ABS / TC torque modulation (after tire eval: grip-capped) ----
     double brakeTorque[2] = {in.brake * p.brakeTorqueFront,
                              in.brake * p.brakeTorqueRear};
+    double brakePowerAxle[2] = {0.0, 0.0}; // friction power [W] (Phase 8)
     for (int i = 0; i < 2; ++i) {
+        // Pad wear + disc fade degrade the demand BEFORE the grip cap: faded
+        // brakes cannot demand torque the pads can no longer deliver.
+        brakeTorque[i] *= padTorqueFactor(p.wear, s.wear.axles[i].padWear) *
+                          brakeFadeFactor(p.wear, s.wear.axles[i].brakeTempC);
         const bool braking = in.brake > 0.02;
         const bool absOn = in.enableAbs && braking;
         s.abs[i].scale = updateAbs(s.abs[i], std::fabs(kappa[i]), p.absSlipTarget,
@@ -185,6 +196,7 @@ void stepVehicle(const VehicleParams& p, VehicleState& s,
             const double cap = 0.95 * s.lastFxMax[i] * R;
             brakeTorque[i] = std::min(brakeTorque[i], cap) * s.abs[i].scale;
         }
+        brakePowerAxle[i] = brakeTorque[i] * std::fabs(s.omega[i]);
     }
     {
         // TC also guards reverse launches: wheel torque is negative when the
@@ -287,6 +299,20 @@ void stepVehicle(const VehicleParams& p, VehicleState& s,
                          std::max(0.0, std::fabs(freeOmega) - brakeStep);
         }
     }
+
+    // --- 9b. wear & fade accumulators (Phase 8) --------------------------
+    // Energy-driven: slip work + rolling distance eat tread, friction work
+    // eats pads and heats the discs (fade next step), stress-weighted
+    // operating time wears the engine. Pure mechanics - see wear_model.hpp.
+    for (int i = 0; i < 2; ++i) {
+        stepAxleWear(p.wear, s.wear.axles[i], slipPowerAxle[i], Fz[i],
+                     p.tires[i].Fz0, brakePowerAxle[i], std::fabs(u), dt);
+    }
+    s.wear.engineWear = std::clamp(
+        s.wear.engineWear + engineWearStep(p.wear, s.drivetrain.rpm,
+                                           p.drivetrain.maxRpm, in.throttle,
+                                           dt),
+        0.0, 1.0);
 
     // --- 10. standstill hold (static friction clamp) ---------------------
     // Brake OR retarder can hold the vehicle; on a grade the clamp only

@@ -70,6 +70,41 @@ struct ZoneTrigger {
     double laneS;        // where on the lane
 };
 
+// Wear service items (Phase 8 wear & fade): after the engine bay is squared
+// away, the garage session services the friction wear the dynamics track -
+// brake pads and tyres. Session codes live OUTSIDE EngineBayState::condition
+// indexing (>= kBayPartCount) and are handled by the job's garage loop.
+constexpr int kSessionBrakePads = 6;
+constexpr int kSessionTires = 7;
+
+struct WearServiceSpec {
+    double costEur;
+    double durationS;
+};
+
+inline WearServiceSpec wearServiceSpec(int sessionPart) {
+    switch (sessionPart) {
+    case kSessionBrakePads: return {240.0, 6.0};
+    case kSessionTires: return {1400.0, 10.0};
+    }
+    return {0.0, 0.0};
+}
+
+inline const char* wearServiceName(int sessionPart) {
+    switch (sessionPart) {
+    case kSessionBrakePads: return "Brake pads";
+    case kSessionTires: return "Tyres";
+    }
+    return "?";
+}
+
+// Human name for any garage session item (engine-bay part or wear item).
+inline std::string sessionPartName(int sessionPart) {
+    if (sessionPart >= 0 && sessionPart < kBayPartCount)
+        return bayPartName(sessionPart);
+    return wearServiceName(sessionPart);
+}
+
 class JobSystem {
 public:
     // Load zones from a world JSON (looks for the optional "zones" array;

@@ -281,27 +281,70 @@ void JobSystem::step(const RoadNetwork& net, Weather& weather,
                 ++job_.events;
             }
             // Mechanic session: needs the hood open (the mechanic inspects
-            // the bay), worst part first, priced per part, real durations.
+            // the bay), worst item first - engine-bay parts, then the wear
+            // items the friction model tracks (brake pads, tyres). Priced
+            // per item, real durations.
             const bool hoodUp = body.open[static_cast<int>(BodyPart::Hood)] >=
                                 kBodyOpenThreshold;
-            if (!hoodUp || !bay.needsService()) {
+            auto padsWorn = [&]() {
+                return std::max(st.wear.axles[0].padWear,
+                                st.wear.axles[1].padWear) > 0.25;
+            };
+            auto tiresWorn = [&]() {
+                return std::max(st.wear.axles[0].tireWear,
+                                st.wear.axles[1].tireWear) > 0.40;
+            };
+            if (!hoodUp || (!bay.needsService() && !padsWorn() && !tiresWorn())) {
                 sessionPart_ = -1;
                 sessionProgress_ = 0.0;
                 break;
             }
-            if (sessionPart_ < 0 || bay.condition[sessionPart_] >= 1.0) {
-                sessionPart_ = bay.worstPart();
+            auto selectNext = [&]() {
+                if (bay.needsService()) return bay.worstPart();
+                if (padsWorn()) return kSessionBrakePads;
+                if (tiresWorn()) return kSessionTires;
+                return -1;
+            };
+            auto currentDone = [&]() {
+                if (sessionPart_ < 0) return true;
+                if (sessionPart_ < kBayPartCount)
+                    return bay.condition[static_cast<std::size_t>(sessionPart_)] >=
+                           1.0;
+                if (sessionPart_ == kSessionBrakePads) return !padsWorn();
+                return !tiresWorn();
+            };
+            if (currentDone()) {
+                sessionPart_ = selectNext();
                 sessionProgress_ = 0.0;
             }
-            if (sessionPart_ >= 0 &&
-                stepBayRepair(sessionProgress_, sessionPart_, dt)) {
-                const BayServiceSpec spec = bayServiceSpec(sessionPart_);
-                job_.moneyEur -= spec.costEur;
-                sessionSpent_ += spec.costEur;
-                bay.condition[sessionPart_] = 1.0;
-                ++job_.events;
-                sessionPart_ = bay.needsService() ? bay.worstPart() : -1;
-                sessionProgress_ = 0.0;
+            if (sessionPart_ >= 0) {
+                double costEur = 0.0;
+                bool done = false;
+                if (sessionPart_ < kBayPartCount) {
+                    done = stepBayRepair(sessionProgress_, sessionPart_, dt);
+                    costEur = bayServiceSpec(sessionPart_).costEur;
+                    if (done) bay.condition[static_cast<std::size_t>(sessionPart_)] = 1.0;
+                } else {
+                    const WearServiceSpec spec = wearServiceSpec(sessionPart_);
+                    sessionProgress_ += dt / std::max(spec.durationS, 0.1);
+                    done = sessionProgress_ >= 1.0;
+                    costEur = spec.costEur;
+                    if (done) {
+                        for (auto& w : st.wear.axles) {
+                            if (sessionPart_ == kSessionBrakePads)
+                                w.padWear = 0.0;
+                            else
+                                w.tireWear = 0.0;
+                        }
+                    }
+                }
+                if (done) {
+                    job_.moneyEur -= costEur;
+                    sessionSpent_ += costEur;
+                    ++job_.events;
+                    sessionProgress_ = 0.0;
+                    sessionPart_ = selectNext();
+                }
             }
             break;
         }

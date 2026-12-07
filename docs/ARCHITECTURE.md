@@ -35,9 +35,9 @@
 aura-fleet/
 ├── src/aura/core/          L0: math.hpp, hash.hpp, fixed_step.hpp,
 │                               arena.hpp, log.hpp/.cpp, test.hpp
-├── src/aura/sim/           L2: tire_model, tire_thermal, drivetrain,
-│                               abs_tc, vehicle_params, vehicle_sim,
-│                               telemetry, vehicleStateHash()
+├── src/aura/sim/           L2: tire_model, tire_thermal, wear_model,
+│                               drivetrain, abs_tc, vehicle_params,
+│                               vehicle_sim, telemetry, vehicleStateHash()
 ├── src/aura/rt/            L1: ecs.hpp, events.hpp, replay (schedules +
 │                               recorder), vehicle_defs (JSON loader),
 │                               scene (assembly + systems), paths
@@ -490,3 +490,77 @@ configuration and state. See [contract and limits](GEOGRAPHIC_SUNLIGHT.md).
 3. **Determinism** (`aura_sim_cli determinism`, `replay-check`): bit-identical replay, per-vehicle hash match — run in CI.
 4. **Data validation** (`aura_sim_cli vehicles`): every JSON definition parses and validates — run in CI.
 5. **Tuning review**: Python plots from telemetry CSVs (tire curves, brake/blowout/scene traces in `docs/assets/`).
+
+## 22. Wear & Fade Mechanics (Phase 8)
+
+`src/aura/sim/wear_model.{hpp,cpp}` is a pure, deterministic module shared by
+the planar integrator and the 6-DOF chassis: progressive, **energy-based**
+degradation of the friction components (the GDD's tire-wear / hazard physics).
+Both dynamics paths feed it the same quantities (slip power, friction power,
+speed, load) and apply its view functions to grip, brake torque and engine
+torque; nothing is scripted.
+
+* **Tire tread wear** (per axle): Archard-style — slip work (skids, burnouts,
+  ABS cycling) scrubs tread aggressively, loaded rolling distance abrades it
+  slowly. `tireWearGrip` fades μ from 1.0 to `tireGripAtWorn` (0.82 default).
+* **Brake pad wear** (per axle): proportional to friction work; `padTorqueFactor`
+  degrades available brake torque to `padTorqueAtWorn` (0.75).
+* **Brake disc temperature + fade** (per axle): friction power in, free +
+  speed-proportional forced convection out. Above `fadeStartC` (320 °C) the
+  bite falls linearly to `fadeMinFactor` (0.55) at `fadeEndC` (620 °C) — the
+  repeated-stop fade that makes retarders/engine brakes necessary, and it
+  **emerges** in the `wear` CLI scenario (6 stops from 80 km/h: discs 170→500 °C,
+  stop distance grows ~7%).
+* **Engine wear**: stress-weighted operating time (governor-pinned thermal
+  abuse + deep-lugging cylinder pressure), degrading peak torque to
+  `engineTorqueAtWorn` (0.70). Rates are game-scaled (overhaul in hundreds of
+  operating hours) and JSON-tunable for career balancing.
+
+State lives in `WearState` (inside `VehicleState` / `Chassis6dofState`), is
+covered by `vehicleStateHash()` (determinism includes wear), is observable in
+the telemetry CSV (`brakeTempF_C`, `padWear*`, `tireWear*`, `engWear` — plotted
+by `tools/plot_run.py`), and is data-driven via the optional `wear` object in
+vehicle JSON. Tests (`tests/wear_tests.cpp`) assert physical bounds: fade
+lengthens repeated stops but not gentle ones, slip work dominates rolling wear,
+stress outruns cruise, disc heat/cool cycles are bounded, and the hash is
+stable. Remaining Phase-8 hazards (electrical faults, engine fires, side-impact
+scenarios) stay open.
+
+## 23. Sound Identities, Repair Services & Motion Polish (Phase 8)
+
+**Per-vehicle engine identities (sound engine v3).** The game's sound path
+(`tools/coach_systems.js`) now has a per-model voice table: each engine identity
+(`om470_i6`, `garage_om470`, `man_d26`, `volvo_d11`, `scania_dc13`,
+`scania_v8`, `isuzu_di`, `vintage_om352`, `amg_m177_v8`, `mb_m256_i6`,
+`cummins_isl`) carries its own cylinder count, combustion pulse train
+(cylinder-pulse periodic wave — even-fire six smoothness vs crossplane V8
+unevenness), tone, clatter, turbo boost and **strength** (V8 loud > I6 > small
+four at the same load). The identity comes from the authoritative sim: the
+vehicle def's `engineVoice`/`engineCylinders` reach the client through the
+`/state` audio block (`voice`, `cyl`, `fire` — `fire` is the cylinder-aware
+firing Hz), and `mix()` uses the served firing rate over its own fallback.
+Unknown ids read their configuration hint (`*_v8`, `*_i4`, `*_i6`). The whole
+drivetrain event set is synthesised per load: ignition crank + catch, load/
+overrun (the deceleration diesel rattle is an explicit layer), turbo spool,
+pneumatic gear-shift hiss + clunk, turbo flutter, brake squeal, air release,
+retarder growl, tyre scrub, wind, fuel-pump clicks and service chimes. The
+DSP-worklet prototype keeps its own eight brand voices
+(`tests/drive_worklet_tests.js`); the game path is verified by
+`tests/engine_voice_tests.js` (voice table bounds/distinctness, firing
+authoritativeness, strengths, overrun gating, snapshot mapping) plus the
+browser render smoke (per-voice RMS difference, overrun A/B).
+
+**Repair systems.** The garage mechanic session (`job_system`) now services the
+friction wear §22 tracks after the engine bay, worst item first, hood-open
+gated: brake pads (`kSessionBrakePads`, €240 / 6 s) and tyres
+(`kSessionTires`, €1400 / 10 s) reset `WearState` on completion and are
+priced like the bay parts. The dash exposes `garagePart`/`garageProgress` and
+the client renders a live service strip (refuel flow + mechanic progress) with
+pump/ratchet/chime one-shots. Petrol filling is the metered fuel-zone loop
+(9 L/s @ €1.72/L) with client feedback. Tests: `tests/job_tests.cpp`
+(`garage_session_services_bay_pads_and_tires`).
+
+**Motion polish.** The 10 Hz dead-reckoned pose polls are interpolated at
+render rate: steering-wheel/rim springs now stay active during live driving
+(they were short-circuited), cockpit lean blends the smoothed pose, and the
+cluster rpm/speed needles glide between polls.

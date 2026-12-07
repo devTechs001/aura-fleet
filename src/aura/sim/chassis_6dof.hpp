@@ -185,6 +185,10 @@ struct Chassis6dofState {
     bool beyondPrev{false};
 
     DamageState damage;      // crash-derived component damage (v1)
+
+    // Phase 8 wear & fade (per axle: tread/pad wear + disc temperature, plus
+    // engine wear). Shared mechanics with the planar model - wear_model.hpp.
+    WearState wear{};
 };
 
 // Truck-sensible chassis geometry/suspension derived from a planar preset.

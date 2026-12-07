@@ -922,3 +922,39 @@ User direction: continue, open preview.
   (06ff81fe). Preview open: /, /ui-bundle.js (21,424 b), /state 200.
 - B2b migration status: TelemetryPod + HudActions + PaxStrip done;
   remaining legacy chrome: command-menu drawer + hudFlags (queued).
+
+### 2026-12-07 — Physics slice: wear & fade mechanics (Phase 8)
+
+User direction: work on the physics and mechanics, polish with the
+provided tooling, enhance vehicles/systems.
+
+- **New pure module `src/aura/sim/wear_model.{hpp,cpp}`**: energy-based,
+  deterministic degradation shared by the planar integrator and the 6-DOF
+  chassis — (1) tire tread wear (slip work + loaded rolling distance,
+  Archard-style) fading grip to 0.82 at worn-out, (2) brake pad wear from
+  friction work degrading torque to 0.75, (3) brake disc temperature with
+  free + speed-proportional convection and a 320–620 °C fade window down
+  to 0.55 bite, (4) engine wear from stress-weighted operating time
+  (governor-pinned + deep lugging) derating torque to 0.70. All rates are
+  data (`WearParams`, optional `wear` object in vehicle JSON, validated).
+- **Wiring**: `stepVehicle` (grip into the tire μ chain incl. the wheel
+  substeps, fade/wear into brake demand before the ABS grip cap, engine
+  derate into drive torque, accumulators in-step) and `stepChassis6dof`
+  (same hooks per axle/wheel incl. crash-damage interplay); `WearState`
+  rides in `VehicleState`/`Chassis6dofState` and **`vehicleStateHash()`**
+  (determinism covers wear). Combo tractors inherit it via `stepVehicle`.
+- **Observability**: telemetry CSV columns `brakeTempF_C/R`, `padWearF/R`,
+  `tireWearF/R`, `engWear`; `tools/plot_run.py` polished to overlay disc
+  temperatures and emit a second `*_wear.png` figure when the columns
+  exist (verified: sawtooth disc heat 170→500 °C over 6 stops, stepped
+  wear accumulation).
+- **CLI `wear` scenario** (CI smoke-added): 6 stops from 80 km/h fade
+  (discs 172→504 °C, fade 1.00→0.72, stop distance +7.2% — fade only
+  bites once torque demand falls under the grip cap, as physically
+  expected), 12 s TC-off wheelspin scrub (rear tread wear ≫ front),
+  120 s full-power vs light-load engine wear ordering. PASS bounds.
+- Tests: **293/293** (9 new in `tests/wear_tests.cpp`: view-function
+  bounds/monotonicity, energy-driven increments, engine stress ordering,
+  disc heat/cool cycles, fade lengthens repeated hard stops but NOT gentle
+  ones, wheelspin scrub, determinism + hash, JSON schema round-trip +
+  rejection).
