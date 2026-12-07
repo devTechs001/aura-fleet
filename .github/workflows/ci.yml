@@ -100,6 +100,7 @@ jobs:
           node tests/city_appearance_tests.js
           node tests/city_skyline_tests.js
           node tests/iconic_landmarks_tests.js
+          node tests/coastal_landmarks_tests.js
 
       - name: Headless scenario smoke tests
         run: |

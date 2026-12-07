@@ -1,5 +1,31 @@
 # Kenya city construction — Mombasa source draft
 
+## Mombasa coastal polish (batch42)
+
+`/mombasa` keeps its source-derived street-eye/aerial scene and gains a
+**generic illustrative** split-shutter finish on a deterministic subset of
+low-rise buildings (at most 16 m). This is not an Old Town boundary or an
+identification of historic buildings; source rings, heights, roads and palms
+are unchanged. No measured elevations or contemporary paint survey is claimed.
+
+The coastal architecture link opens the shared 3D lab:
+
+- `/architecture-studies?model=swahili` — original coastal townhouse with timber
+  balcony/brackets, split shutters, geometric door panels and baraza benches.
+- `/architecture-studies?model=tusks` — four tapered, crossing aluminium forms.
+- `/architecture-studies?model=fortjesus` — angular ramparts, battered skirts,
+  open courtyard and small lookout; **not a surveyed fort plan**.
+
+These are isolated, labelled **proportional studies**, never replacements for
+map parcels, verified clearances or navigation. Three Tusks source points do
+not establish four bases; no Fort Jesus source footprint was acquired. Both
+city links and the lab return/research links follow the selected city. Nairobi's
+five existing studies and the approved Sameer remain unchanged.
+
+Research, implementation boundaries and validation: [batch42 ledger](research/mombasa_architecture_42.md)
+(served at `/coastal-landmarks-research`). All textures/geometry are original;
+reference photographs are not redistributed.
+
 ## Natural architectural finish — both cities (batch39)
 
 **`/mombasa` and `/nairobi`** now share the full-screen street-eye/aerial viewer.

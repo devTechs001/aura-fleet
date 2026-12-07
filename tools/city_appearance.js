@@ -12,7 +12,7 @@
   if(!palettes[city]||typeof building?.sourceId!=='string'||!Number.isFinite(building.heightM)||building.heightM<.5||building.heightM>1000)throw Error('Invalid city appearance input');
   const n=hash(building.sourceId),height=building.heightM;
   // Aesthetic families, NOT inferred uses, observed storeys or named landmarks.
-  const family=height>=45?(city==='nairobi'?3:4):(n>>>5)%3,bay=[2.7,3.3,1.8,1.55,3.3][family]+((n>>>10)%4)*.12,sourceLevels=building.heightStatus==='inferred-3.2m-per-source-level'&&Number.isInteger(building.floors)&&building.floors>0&&building.floors<=300,storeys=sourceLevels?building.floors:Math.max(1,Math.round(height/(family===1?3.8:3.3)));
+  const baseFamily=height>=45?(city==='nairobi'?3:4):(n>>>5)%3,family=city==='mombasa'&&height<=16&&baseFamily===0?5:baseFamily,bay=[2.7,3.3,1.8,1.55,3.3,2.7][family]+((n>>>10)%4)*.12,sourceLevels=building.heightStatus==='inferred-3.2m-per-source-level'&&Number.isInteger(building.floors)&&building.floors>0&&building.floors<=300,storeys=sourceLevels?building.floors:Math.max(1,Math.round(height/(family===1?3.8:3.3)));
   return {family,bayM:bay,storeyM:height/storeys,seed:(n%997)/997,wall:height>=45?(city==='nairobi'?0x99afb3:0xdacdb5):palettes[city].walls[n%8],roof:palettes[city].roofs[(n>>>12)%4],sourceLevelsUsed:sourceLevels,status:'generic-illustrative-not-surveyed'};
  }
  function color(T,value){return new T.Color(value).convertSRGBToLinear();}
@@ -31,7 +31,8 @@
    shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
     vec2 metric=max(vStyle.xy,vec2(0.5));
     vec2 cell=fract(vFacade/metric), aa=max(fwidth(vFacade/metric)*0.8,vec2(0.001));
-    float commercial=step(1.5,vStyle.z), masonry=step(0.5,vStyle.z)*(1.0-commercial);
+    float shuttered=step(4.5,vStyle.z);
+    float commercial=step(1.5,vStyle.z)*(1.0-shuttered), masonry=step(0.5,vStyle.z)*(1.0-commercial)*(1.0-shuttered);
     vec2 lo=mix(vec2(0.23,0.26),vec2(0.075,0.22),commercial), hi=mix(vec2(0.77,0.79),vec2(0.925,0.83),commercial);
     // Keep both family patterns and edge effects away from roof caps/ground.
     float facadeMask=vWall*smoothstep(0.65,0.85,vFacade.y)*(1.0-smoothstep(vSourceHeight-0.6,vSourceHeight-0.35,vFacade.y));
@@ -44,7 +45,7 @@
     diffuseColor.rgb*=0.97+0.045*plaster+(grit-0.5)*0.07*fineFade;
     float courses=(1.0-smoothstep(0.025,0.045,fract(vFacade.y/.42)))*masonry*vWall;
     diffuseColor.rgb*=1.0-0.065*courses;
-    float coastal=step(3.5,vStyle.z), tallFins=step(2.5,vStyle.z)*(1.0-coastal);
+    float coastal=step(3.5,vStyle.z)*(1.0-shuttered), tallFins=step(2.5,vStyle.z)*(1.0-coastal)*(1.0-shuttered);
     float floorBand=(1.0-smoothstep(0.025,0.065,cell.y))*vWall;
     diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*1.15,floorBand*.45);
     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.62,0.59,0.52),max(0.0,frame)*.66);
@@ -56,6 +57,18 @@
     float mullion=(1.0-smoothstep(.008,.022,abs(cell.x-.5)))*commercial;
     glass=mix(glass,vec3(.20,.22,.21),mullion*.8);
     diffuseColor.rgb=mix(diffuseColor.rgb,glass,pane);
+    // Batch42: split timber panels / louvered upper shutters. Generic aesthetic
+    // only: no historic-building classification, relief or source ring edits.
+    float louverAA=max(fwidth(cell.y*14.0),.015);
+    float louver=1.0-smoothstep(.18-louverAA,.18+louverAA,fract(cell.y*14.0));
+    float upperShutter=smoothstep(.48,.52,cell.y);
+    vec3 timber=mix(vec3(.115,.073,.040),vec3(.065,.14,.12),step(.5,vStyle.w));
+    timber*=.86+.18*upperShutter+.20*louver*upperShutter*fineFade;
+    float meeting=1.0-smoothstep(.009,.022,abs(cell.x-.5));
+    timber*=1.0-.46*meeting;
+    diffuseColor.rgb=mix(diffuseColor.rgb,timber,pane*shuttered);
+    float shutterHead=auraBox(cell,vec2(lo.x-.045,hi.y),vec2(hi.x+.045,hi.y+.045),aa)*facadeMask*shuttered;
+    diffuseColor.rgb*=1.0-.20*shutterHead;
     float sill=auraBox(cell,vec2(lo.x-.04,lo.y-.05),vec2(hi.x+.04,lo.y-.012),aa)*facadeMask;
     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.43,.41,.35),sill*.48);
     float coastalBand=(1.0-smoothstep(.07,.13,cell.y))*coastal*vWall;
@@ -69,9 +82,9 @@
     diffuseColor.rgb*=1.0-base*.19-weather*.07;
     float roofJoint=(1.0-smoothstep(.008,.018,min(fract(vFacade.x/2.4),fract(vFacade.y/2.4))))*(1.0-vWall);
     diffuseColor.rgb*=1.0-roofJoint*.045;`);
-   shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(clamp(roughnessFactor+0.04*(plaster-.5),.65,1.0),.30,pane);');
+   shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(clamp(roughnessFactor+0.04*(plaster-.5),.65,1.0),.30,pane*(1.0-shuttered));');
   };
-  m.customProgramCacheKey=()=> 'aura-city-architecture40-tall-v1';return m;
+  m.customProgramCacheKey=()=> 'aura-city-architecture42-coastal-v1';return m;
  }
  // Composable hook for the already accepted Mombasa road meshes only. Nairobi
  // uses the shared road_surface.js finish (including its reversible wetness).
