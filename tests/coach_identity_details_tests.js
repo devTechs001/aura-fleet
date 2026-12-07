@@ -9,7 +9,7 @@ for(const name of ['aftertreatment packaging canister','formed exhaust outlet','
 const entries=MF.partition(man);for(const [name,id]of [['formed exhaust outlet','powertrain'],['MAN open exhaust lip','powertrain'],['MAN TV bezel','interior_trim'],['graphic WELCOME · MAN STUDY','interior_trim'],['MAN parked wiper blade','mirrors_wipers']])assert.equal(entries.find(e=>e.object===find(man.group,name)).id,id,name);
 const rear=man.group.children.find(g=>g.name==='MAN body study').children.find(o=>o.name==='graphic MAN'&&o.position.x<0);assert.ok(rear);assert.equal(rear.userData.partId,'rear_body');
 for(const model of [scania,man])model.group.traverse(o=>{assert.ok(o.position.toArray().every(Number.isFinite));if(o.geometry?.attributes.position)for(const v of o.geometry.attributes.position.array)assert.ok(Number.isFinite(v));});
-assert.equal(SF.parts.length,26);assert.equal(MF.parts.length,20);assert.equal(scania.seatPositions.length,47);assert.equal(man.getState().passengerPlaces,41);
+assert.equal(SF.parts.length,26);assert.equal(MF.parts.length,21);assert.equal(scania.seatPositions.length,47);assert.equal(man.getState().passengerPlaces,41);
 // Additive detailing belongs to the existing kit, remains hidden until fitted and
 // does not reinterpret saved quantities or change geometry-check semantics.
 const order=MF.createOrder();MF.applyOrder(man,order);assert.ok(entries.every(e=>!e.object.visible));const before=order.snapshot();order.manufacture('powertrain');assert.equal(order.inspect('powertrain',{profile:'wrong'}),false);assert.equal(before.revision,order.snapshot().revision);
