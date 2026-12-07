@@ -1079,3 +1079,16 @@ compiler; these are different inventories, neither a legal-access guarantee.
 `python tools/build_mombasa_remaining.py` writes the detailed ignored JSON and
 readable Markdown audit under `data/generated/construction-batch32/`. It makes
 no network requests. See [batch32 accounting, access flags and local checks](docs/research/mombasa_remaining_32.md).
+
+### Mombasa short source-link strips — batch 33
+
+Open **`/cities?city=mombasa&links=middle-central`** for44 original link-class
+source alignments (**845.730m**): eight source-sector views,44 individual
+inspections and independent estimated pavement/reference-outline controls.
+Every original vertex/end retained; no invented junction fill, traffic islands,
+turns or driving links. Both body/shoulder topology and complete known building,
+bounded-water and fixed-palm exclusions pass at explicitly illustrative widths.
+
+All276 service ways and earlier source-review inventories remain unchanged;
+current/legal access and measured widths are unverified. See the
+[batch33 source, preflight, geometry and browser audit](docs/research/mombasa_links_33.md).

@@ -146,3 +146,12 @@ raw highway ways in the pinned bounded extract. Batch31's two earlier loop
 revisits do not inflate coverage. Existing1,119-way runtime lane inclusion is a
 separate inventory and not public-access evidence. See the
 [batch32 source-only audit and remaining gates](mombasa_remaining_32.md).
+
+## Short link-class source strips
+
+Batch33 separately validates/surfaces the44 source links already audited in
+batch32 (845.730m). Original vertices/endpoints, eight whole-way sector bins,
+individual inspection and independent optional layers; no new source coverage,
+junction fill, legal turns or graph/driving changes. All276 service references
+and earlier exclusions/palms remain unchanged. See the
+[batch33 construction and validation ledger](mombasa_links_33.md).
