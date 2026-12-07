@@ -1024,3 +1024,17 @@ The same arena is part of **`/workshop?site=man`**, on a new plot south of the e
 MAN development 16 adds **manufactured-sample bench exercises**: double-seat recline/headrest lift, fixed-back rear-bench headrest lift, opening entry leaves, a sample handwheel with separate parked-cluster/media reference pages, and cabin/exterior emissive lens groups. They are temporary reference controls, not stock changes or physical acceptance tests. **Installed assembly inspection** now offers cutaway, selected-installed-kit isolation and illustrative exploded views, with exact assembled-pose reset. Existing 20-kit / 41-place saves remain compatible. [Bench scope, isolation and validation](docs/research/man_bench_16.md).
 
 Development 17 adds visible Scania exhaust termination, original Scania/Irizar identity studies and name badges, a static passenger TV and wiper-spindle details. MAN gains its own exhaust packaging, rear/opposite-side lettering, optional static passenger TV, explicit wiper blades and **Rear exhaust / Passenger TV** studio inspection presets. Existing kits/save revisions stay unchanged. [Detailing scope and limits](docs/research/coach_details_17.md).
+
+### Mombasa pedestrian plans and bounded local gaps — batch 29
+
+Open **`/cities?city=mombasa&connections=mapped-park-paths`** for **39 additional
+unnamed street pieces (3.601 km)**, **19 source walking lines (1.758 km)** and
+**one exact closed footway area (264.251 m²)**. Ten views, four independent layers
+and 83 per-way inspections expose original shared source nodes without inventing
+connections or claiming legal/public access.
+
+Twelve footprint conflicts, six grade-tagged ways and six directly connected
+grade-context approaches stay references. No guessed bridge decks, stairs,
+ramps, ferry links, park paths or facilities. Earlier construction, artistic
+palms, city topology and driving remain unchanged. See the
+[batch29 source audit, exclusions and validation](docs/research/mombasa_connections_29.md).

@@ -1,0 +1,302 @@
+{
+  "schemaVersion": 1,
+  "id": "mombasa-connections-29",
+  "city": "mombasa",
+  "originLatLon": [
+    -4.055,
+    39.668
+  ],
+  "sourceSha256": "249830ba1226adec68f94bb78be331d7c695c9285eadf34e78a38563b9907158",
+  "mapPlacement": false,
+  "navigationReady": false,
+  "collision": false,
+  "reviewBoxes": [
+    {
+      "id": "old-town-gaps",
+      "bounds": [
+        500,
+        -1200,
+        1400,
+        -100
+      ]
+    },
+    {
+      "id": "market-gaps",
+      "bounds": [
+        0,
+        -850,
+        1000,
+        100
+      ]
+    },
+    {
+      "id": "uhuru-gaps",
+      "bounds": [
+        -550,
+        -1000,
+        50,
+        -300
+      ]
+    },
+    {
+      "id": "park-gaps",
+      "bounds": [
+        -850,
+        -550,
+        -450,
+        -150
+      ]
+    }
+  ],
+  "roadIds": [
+    31149517,
+    68899570,
+    99394493,
+    99394513,
+    99394521,
+    99394523,
+    99394558,
+    99398725,
+    99398726,
+    99398743,
+    99398771,
+    99398773,
+    99398779,
+    99904241,
+    99904244,
+    99904260,
+    117227927,
+    185943063,
+    185943066,
+    186952631,
+    186952942,
+    228185085,
+    367663506,
+    367663507,
+    367663509,
+    367663510,
+    419541900,
+    535157432,
+    535157433,
+    674949522,
+    680036039,
+    680263110,
+    680265416,
+    680287475,
+    680287476,
+    680302411,
+    680302412,
+    680334926,
+    680334927,
+    931605658,
+    931605659,
+    1027606674,
+    1166009052,
+    1187506466,
+    1413466120,
+    1413466121,
+    1433331434
+  ],
+  "walkingIds": [
+    114199104,
+    114199197,
+    183669227,
+    186953201,
+    186953258,
+    186953460,
+    186953468,
+    527933878,
+    527933888,
+    593766005,
+    593766006,
+    607599996,
+    679196119,
+    679196140,
+    679196142,
+    679196143,
+    679196145,
+    679196151,
+    679196154,
+    679196156,
+    679196157,
+    679221303,
+    700802860,
+    901873627,
+    908723965,
+    1451343025,
+    1451343026,
+    1451343027,
+    1451343028,
+    1451343029,
+    1451343030,
+    1451343031,
+    1526411139,
+    1526411140,
+    1556766511,
+    1567640983
+  ],
+  "views": [
+    {
+      "id": "old-town-gaps",
+      "name": "Old Town review \u00b7 unnamed street pieces",
+      "wayIds": [
+        31149517,
+        68899570,
+        99398726,
+        99398743,
+        99398773,
+        99904244,
+        99904260,
+        117227927,
+        186952631,
+        419541900,
+        535157432,
+        535157433,
+        680287475,
+        680287476,
+        680334926,
+        680334927,
+        1187506466
+      ],
+      "distanceM": 1000
+    },
+    {
+      "id": "market-gaps",
+      "name": "Market vicinity \u00b7 unnamed street pieces",
+      "wayIds": [
+        68899570,
+        99394493,
+        99394513,
+        99394521,
+        99394523,
+        99394558,
+        99398725,
+        99398726,
+        99398743,
+        99398771,
+        99398773,
+        99904241,
+        117227927,
+        535157432,
+        535157433,
+        674949522,
+        680263110,
+        680334926,
+        680334927,
+        931605658,
+        931605659,
+        1027606674,
+        1187506466,
+        1413466120,
+        1413466121,
+        1433331434
+      ],
+      "distanceM": 1050
+    },
+    {
+      "id": "uhuru-gaps",
+      "name": "Uhuru vicinity \u00b7 unnamed street pieces",
+      "wayIds": [
+        99398779,
+        185943063,
+        185943066,
+        186952942,
+        367663506,
+        367663507,
+        367663509,
+        367663510,
+        680036039,
+        680265416,
+        680302412,
+        1166009052
+      ],
+      "distanceM": 750
+    },
+    {
+      "id": "mapped-park-paths",
+      "name": "Mapped park vicinity \u00b7 source footway area / lines",
+      "wayIds": [
+        186953201,
+        186953258,
+        186953460,
+        186953468,
+        1567640983
+      ],
+      "distanceM": 330
+    },
+    {
+      "id": "old-town-paths",
+      "name": "Eastern source paths \u00b7 no invented market links",
+      "wayIds": [
+        114199104,
+        114199197,
+        679196119
+      ],
+      "distanceM": 800
+    },
+    {
+      "id": "central-paths",
+      "name": "Central source paths \u00b7 isolated alignments",
+      "wayIds": [
+        679196145,
+        679196156,
+        679196157
+      ],
+      "distanceM": 650
+    },
+    {
+      "id": "north-paths",
+      "name": "Northern source footways / paths \u00b7 partial coverage",
+      "wayIds": [
+        183669227,
+        527933878,
+        527933888,
+        607599996,
+        679196151,
+        679196154,
+        679221303,
+        700802860,
+        1526411139,
+        1526411140,
+        1556766511
+      ],
+      "distanceM": 2700
+    },
+    {
+      "id": "makupa-grade",
+      "name": "Makupa source walking pieces \u00b7 grade review",
+      "wayIds": [
+        593766005,
+        593766006,
+        1451343025,
+        1451343026,
+        1451343027,
+        1451343028,
+        1451343029,
+        1451343030,
+        1451343031
+      ],
+      "distanceM": 1450
+    },
+    {
+      "id": "floating-reference",
+      "name": "Source floating-bridge tags \u00b7 reference only",
+      "wayIds": [
+        901873627,
+        908723965
+      ],
+      "distanceM": 750
+    },
+    {
+      "id": "southern-paths",
+      "name": "Southern source paths \u00b7 no ferry link",
+      "wayIds": [
+        679196140,
+        679196142,
+        679196143
+      ],
+      "distanceM": 360
+    }
+  ],
+  "policy": "SOURCE ALIGNMENTS / ACCESS AND GRADES UNVERIFIED: unnamed local street pieces and walking lines/one closed footway area retained exactly. Widths, materials and flat display datums are illustrative, not measured paving or accessibility. Steps, inclines, bridges and directly shared grade-context pieces stay references. Shared source nodes are inspection metadata, not legal routes or new joins. No invented paths, market/park gates, stairs, ramps, bridge decks, ferry links, facilities, public access, driving, pedestrian simulation or collision."
+}
