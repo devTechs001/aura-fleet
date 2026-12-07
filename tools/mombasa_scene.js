@@ -4,11 +4,11 @@
  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),validPoint=p=>Array.isArray(p)&&p.length===2&&p.every(n=>Number.isFinite(n)&&Math.abs(n)<30000);
  const length=points=>points.slice(1).reduce((n,b,i)=>n+Math.hypot(b[0]-points[i][0],b[1]-points[i][1]),0);
  function eligible(r){const t=r?.tags;return /^way\/[1-9]\d*$/.test(r?.sourceId||'')&&t&&Array.isArray(r.points)&&r.points.length>=2&&r.points.length<=512&&r.points.every(validPoint)&&Array.isArray(r.nodeIds)&&r.nodeIds.length===r.points.length&&r.nodeIds.every(n=>Number.isSafeInteger(n)&&n>0)&&r.nodeIds[0]!==r.nodeIds.at(-1)&&r.points.slice(1).every((b,i)=>Math.hypot(b[0]-r.points[i][0],b[1]-r.points[i][1])>.01)&&length(r.points)>8&&['residential','living_street','tertiary','secondary','primary','trunk'].includes(t.highway)&&!['bridge','tunnel','ford'].some(k=>t[k]&&t[k]!=='no')&&!['layer','level'].some(k=>t[k]&&t[k]!=='0')&&(!t.incline||['no','0','0%'].includes(t.incline))&&!r.gradeContextSourceIds?.length&&t.area!=='yes'&&!Object.entries(t).some(([k,v])=>k.includes(':conditional')||['access','foot','vehicle','motor_vehicle'].includes(k)&&!['yes','permissive','designated'].includes(v));}
- function destinations(accepted){
+ function destinations(accepted,cityId='mombasa'){
   if(!Array.isArray(accepted)||accepted.length>2000)throw Error('Invalid accepted scene street budget');
   const unique=new Map();for(const r of accepted)if(eligible(r)&&!unique.has(r.sourceId))unique.set(r.sourceId,r);
   const candidates=[...unique.values()].sort((a,b)=>length(b.points)-length(a.points)||a.sourceId.localeCompare(b.sourceId)),chosen=[];
-  for(const name of ['Moi Avenue','Digo Road','Nkrumah Road','Haile Selassie Avenue','Jomo Kenyatta Avenue']){const r=candidates.find(r=>r.tags.name===name);if(r)chosen.push(r);}
+  for(const name of (cityId==='nairobi'?['Kenyatta Avenue','Moi Avenue','Haile Selassie Avenue','Tom Mboya Street','Kimathi Street']:['Moi Avenue','Digo Road','Nkrumah Road','Haile Selassie Avenue','Jomo Kenyatta Avenue'])){const r=candidates.find(r=>r.tags.name===name);if(r)chosen.push(r);}
   if(!chosen.length&&candidates.length)chosen.push(candidates[0]);
   return chosen.slice(0,5).map(r=>({id:r.sourceId,name:r.tags.name||'Retained source street',points:r.points.map(p=>p.slice()),nodeIds:r.nodeIds.slice(),lengthM:length(r.points),navigationReady:false}));
  }
@@ -35,15 +35,16 @@
  function cameraSettings(mode,distance){const d=Number.isFinite(distance)?clamp(distance,25,100000):240;return mode==='street'?{near:.08,far:18000,fogNear:350,fogFar:3500}:{near:Math.max(.5,d*.01),far:Math.max(18000,d*4),fogNear:Math.max(3500,d*.8),fogFar:Math.max(30000,d*4)};}
  function environment(T,city){
   const group=new T.Group(),b=city.bounds;if(!Array.isArray(b)||b.length!==4||b.some(v=>!Number.isFinite(v))||b[2]<=b[0]||b[3]<=b[1])throw Error('Invalid city presentation extent');
-  const g=new T.PlaneGeometry(b[2]-b[0]+600,b[3]-b[1]+600),m=new T.MeshStandardMaterial({color:new T.Color(0xaeb1a2).convertSRGBToLinear(),roughness:1}),ground=new T.Mesh(g,m);ground.rotation.x=-Math.PI/2;ground.position.set((b[0]+b[2])/2,-.5,-(b[1]+b[3])/2);ground.userData={kind:'artistic-flat-reference-datum',physical:false,sourceGeometry:false};group.add(ground);let disposed=false;return {group,dispose(){if(disposed)return;disposed=true;g.dispose();m.dispose();group.removeFromParent();}};
+  const g=new T.PlaneGeometry(b[2]-b[0]+600,b[3]-b[1]+600),m=new T.MeshStandardMaterial({color:new T.Color(0x77786e).convertSRGBToLinear(),roughness:1}),ground=new T.Mesh(g,m);ground.receiveShadow=true;ground.rotation.x=-Math.PI/2;ground.position.set((b[0]+b[2])/2,-.5,-(b[1]+b[3])/2);ground.userData={kind:'artistic-flat-reference-datum',physical:false,sourceGeometry:false};group.add(ground);let disposed=false;return {group,dispose(){if(disposed)return;disposed=true;g.dispose();m.dispose();group.removeFromParent();}};
  }
  function create(T,options){
-  const {city,accepted,rig,scene,canvas,onMode}=options,streets=destinations(accepted),$=id=>document.getElementById(id),camera=new StreetCamera(),listeners=[];let mode='orbit',disposed=false;
+  const {city,accepted,rig,scene,canvas,onMode}=options,streets=destinations(accepted,city.id),$=id=>document.getElementById(id),camera=new StreetCamera(),listeners=[];let mode='orbit',disposed=false;
   for(const id of ['sceneStreet','sceneEye','sceneAerial','sceneMovement','sceneProgress','sceneStatus','sceneDrawer','sceneForward','sceneBack'])if(!$(id))throw Error('City-scene controls missing');
   const env=environment(T,city);scene.add(env.group);
   const listen=(el,type,fn,opts)=>{el.addEventListener(type,fn,opts);listeners.push(()=>el.removeEventListener(type,fn,opts));};
+  if($('sceneTitle'))$('sceneTitle').textContent=city.id==='nairobi'?'Nairobi':'Mombasa';if($('sceneRegion'))$('sceneRegion').textContent=city.id==='nairobi'?'KENYA · THE CAPITAL':'KENYA · THE COAST';$('sceneStreet').setAttribute('aria-label',(city.id==='nairobi'?'Nairobi':'Mombasa')+' street viewpoint');
   $('sceneStreet').replaceChildren();for(const s of streets){const o=document.createElement('option');o.value=s.id;o.textContent=s.name+' · '+s.lengthM.toFixed(0)+' m source part';$('sceneStreet').append(o);}
-  function url(){const u=new URL(location.href);for(const k of ['construction','island','local','connections','neighborhoods','loops','links','roadwork','utilities','finish'])u.searchParams.delete(k);u.searchParams.set('city','mombasa');u.searchParams.set('mode',mode);if(camera.street)u.searchParams.set('street',camera.street.id);history.replaceState(null,'',u);}
+  function url(){const u=new URL(location.href);for(const k of ['construction','island','local','connections','neighborhoods','loops','links','roadwork','utilities','finish'])u.searchParams.delete(k);u.searchParams.set('city',city.id);u.searchParams.set('mode',mode);if(camera.street)u.searchParams.set('street',camera.street.id);history.replaceState(null,'',u);}
   function modeUI(){camera.release();$('sceneEye').setAttribute('aria-pressed',String(mode==='street'));$('sceneAerial').setAttribute('aria-pressed',String(mode==='orbit'));$('sceneMovement').hidden=mode!=='street';onMode?.(mode);url();}
   function orbit(){if(camera.street){const p=camera.sample();rig.target=p.point.slice();rig.distance=240;rig.pitch=.63;rig.yaw=-p.heading+Math.PI;}mode='orbit';modeUI();}
   function street(){if(!camera.street)return;mode='street';modeUI();canvas.focus();}

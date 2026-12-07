@@ -1,5 +1,40 @@
 # Kenya city construction — Mombasa source draft
 
+## Natural architectural finish — both cities (batch39)
+
+**`/mombasa` and `/nairobi`** now share the full-screen street-eye/aerial viewer.
+The top city links switch between them; `/cities?city=nairobi` and
+`/cities?city=mombasa` retain the engineering layout with the same new building
+materials. Use `AURA_START_VIEW=nairobi-city` to opt into Nairobi at the preview
+root, or retain `AURA_START_VIEW=mombasa` for Mombasa. Neither changes the driving
+world or default simulator startup.
+
+Both cities receive eight restrained facade tones, four roof tones and three
+**generic illustrative** architectural families: punched plaster windows,
+stone-toned bays and commercial-style glazing. Frames, inset-looking reveals,
+mullions, sills, floor/coping bands, plaster grain and restrained weathering are
+shader-only. The source prism positions, normals, footprints and heights remain
+unchanged. Where the compiler records original source levels, floor rhythms
+respect that count; other rhythms are artistic defaults, not observed storeys.
+
+Roads gain metric aggregate and edge-dust/roughness variation, without invented
+potholes, lane markings, drains or connections. Existing known/unknown surface
+profiles and Nairobi wetness controls retain their original meaning. The shared
+road shader also improves grain in the driving preview; its building/landmark
+models, physics, data, vehicle world and approved Sameer remain untouched.
+
+Daylight is rebalanced and street-eye mode uses one bounded 1024px local shadow
+map from the original source prisms. Shadow height accuracy is only as good as
+the existing inferred/unverified heights. Aerial mode avoids that local shadow
+patch. The matte reference plane is still nonphysical—not surveyed terrain or
+land cover. No new source imagery or facade elevations have been acquired.
+
+Nairobi camera cuts use only accepted original whole parts of Kenyatta Avenue,
+Moi Avenue, Haile Selassie Avenue and Tom Mboya Street. As in Mombasa, these are
+**not connected navigation routes or public-access directions**.
+
+See [batch39 scope, source limitations and validation](research/city_architecture_39.md).
+
 ## Immersive Mombasa scene (batch38)
 
 Open **`/mombasa`** for a full-viewport, street-eye presentation rather than the

@@ -57,6 +57,7 @@
       envMap:environment, envMapIntensity:0.22});
     // Profile swatches are display sRGB, not linear light. Convert exactly once.
     mat.color.convertSRGBToLinear();mat.userData.colorEncoding='srgb-decoded';
+    mat.extensions={derivatives:true};
     mat.defaultAttributeValues={roadEdge:[0]};
     mat.userData.roadProfile=profiles[key]?key:'unknown';
     mat.userData.roadBaseColor=mat.color.clone();
@@ -70,12 +71,14 @@
         `#include <color_fragment>
         float roadVariation=sin(vRoadPosition.x*0.29+sin(vRoadPosition.z*0.17))*sin(vRoadPosition.z*0.41+vRoadPosition.x*0.13);
         float edgeDust=smoothstep(0.70,1.0,abs(vRoadEdge));
-        diffuseColor.rgb *= 0.96 + 0.04*roadVariation;
+        float aggregate=fract(sin(dot(floor(vRoadPosition.xz*72.0),vec2(127.1,311.7)))*43758.5453);
+        float fineFade=1.0-smoothstep(0.02,0.12,max(fwidth(vRoadPosition.x),fwidth(vRoadPosition.z)));
+        diffuseColor.rgb *= 0.96 + 0.04*roadVariation+(aggregate-0.5)*0.20*fineFade;
         diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.06,1.025,0.94),edgeDust*0.45);`);
       shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>',
         '#include <roughnessmap_fragment>\nroughnessFactor=clamp(roughnessFactor+0.045*roadVariation+0.045*edgeDust,0.22,1.0);');
     };
-    mat.customProgramCacheKey=()=> 'aura-road-surface-v2';
+    mat.customProgramCacheKey=()=> 'aura-road-surface-v3-aggregate';
     updateMaterial(mat,0);
     return mat;
   }
