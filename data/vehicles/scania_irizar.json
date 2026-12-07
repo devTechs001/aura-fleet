@@ -1,0 +1,457 @@
+{
+ "audio": {
+  "cylinders": 6,
+  "exhaustNote": 0.85,
+  "turbo": true
+ },
+ "body": {
+  "liveries": [
+   {
+    "accent": [
+     186,
+     148,
+     92
+    ],
+    "cabinFlavour": "obsidian_cognac",
+    "company": "AURA OBSIDIAN",
+    "name": "AURA Obsidian",
+    "pattern": "solid",
+    "plate": "AURA 055",
+    "priceEur": 0,
+    "rgb": [
+     52,
+     59,
+     67
+    ]
+   },
+   {
+    "accent": [
+     52,
+     59,
+     67
+    ],
+    "cabinFlavour": "obsidian_cognac",
+    "company": "AURA OBSIDIAN",
+    "name": "Mercedes Polar White",
+    "pattern": "solid",
+    "plate": "AURA 056",
+    "priceEur": 450,
+    "rgb": [
+     238,
+     240,
+     242
+    ]
+   },
+   {
+    "accent": [
+     30,
+     36,
+     42
+    ],
+    "cabinFlavour": "obsidian_cognac",
+    "company": "AURA OBSIDIAN",
+    "name": "Silver Arrow Metallic",
+    "pattern": "solid",
+    "plate": "AURA 057",
+    "priceEur": 900,
+    "rgb": [
+     176,
+     181,
+     186
+    ]
+   }
+  ],
+  "paint": {
+   "metallic": 0.45,
+   "name": "AURA Obsidian",
+   "rgb": [
+    52,
+    59,
+    67
+   ],
+   "roughness": 0.18
+  },
+  "rig": {
+   "axleLayout": "6x2",
+   "brakeVoice": "garage_air_disc",
+   "cabinFlavour": "obsidian_cognac",
+   "casing": "scania_touring",
+   "chassisType": "integral_spaceframe",
+   "dashFlavour": "assembled_coach_live",
+   "engine": {
+    "configuration": "I6_turbodiesel",
+    "cylinders": 6,
+    "displacementL": 12.7,
+    "model": "Scania DC13 12.7L I6",
+    "position": "rear"
+   },
+   "engineVoice": "scania_dc13",
+   "hornStyle": "trumpet",
+   "instruments": [
+    "speedo",
+    "tach",
+    "air1",
+    "air2",
+    "fuel",
+    "coolant",
+    "eco"
+   ],
+   "parts": [
+    {
+     "attach": "welded",
+     "h": 2.55,
+     "kind": "panel",
+     "material": "painted",
+     "name": "roof_panel",
+     "w": 12.2,
+     "x": 6.1,
+     "y": 0.0
+    },
+    {
+     "attach": "bolted",
+     "h": 0.5,
+     "kind": "panel",
+     "material": "painted",
+     "name": "skirt_left",
+     "w": 11.2,
+     "x": 6.1,
+     "y": 1.29
+    },
+    {
+     "attach": "bolted",
+     "h": 0.5,
+     "kind": "panel",
+     "material": "painted",
+     "name": "skirt_right",
+     "w": 11.2,
+     "x": 6.1,
+     "y": -1.29
+    },
+    {
+     "attach": "latched",
+     "h": 2.2,
+     "kind": "panel",
+     "material": "alu_polished",
+     "name": "engine_hatch_rear",
+     "w": 1.6,
+     "x": 0.9,
+     "y": 0.0
+    },
+    {
+     "attach": "hinged_front",
+     "h": 2.1,
+     "kind": "door",
+     "material": "painted",
+     "name": "door_front",
+     "w": 1.15,
+     "x": 11.0,
+     "y": -1.28
+    },
+    {
+     "attach": "hinged_front",
+     "h": 2.1,
+     "kind": "door",
+     "material": "painted",
+     "name": "door_mid",
+     "w": 1.15,
+     "x": 6.4,
+     "y": -1.28
+    },
+    {
+     "attach": "arm",
+     "h": 0.26,
+     "kind": "mirror",
+     "material": "plastic",
+     "name": "mirror_left",
+     "w": 0.4,
+     "x": 11.5,
+     "y": 1.55
+    },
+    {
+     "attach": "arm",
+     "h": 0.26,
+     "kind": "mirror",
+     "material": "plastic",
+     "name": "mirror_right",
+     "w": 0.4,
+     "x": 11.5,
+     "y": -1.55
+    },
+    {
+     "attach": "latched",
+     "h": 0.72,
+     "kind": "hold",
+     "material": "alu_polished",
+     "name": "hold_left",
+     "w": 3.0,
+     "x": 4.5,
+     "y": 1.29
+    },
+    {
+     "attach": "latched",
+     "h": 0.72,
+     "kind": "hold",
+     "material": "alu_polished",
+     "name": "hold_right",
+     "w": 3.0,
+     "x": 4.5,
+     "y": -1.29
+    },
+    {
+     "attach": "bolted",
+     "h": 2.1,
+     "kind": "wheel",
+     "material": "rubber",
+     "name": "wheel_front_left",
+     "w": 0.31,
+     "x": 10.225,
+     "y": 1.13
+    },
+    {
+     "attach": "bolted",
+     "h": 2.1,
+     "kind": "wheel",
+     "material": "rubber",
+     "name": "wheel_front_right",
+     "w": 0.31,
+     "x": 10.225,
+     "y": -1.13
+    },
+    {
+     "attach": "bolted",
+     "h": 2.1,
+     "kind": "wheel",
+     "material": "rubber",
+     "name": "wheel_rear_left",
+     "w": 0.62,
+     "x": 4.135,
+     "y": 0.97
+    },
+    {
+     "attach": "bolted",
+     "h": 2.1,
+     "kind": "wheel",
+     "material": "rubber",
+     "name": "wheel_rear_right",
+     "w": 0.62,
+     "x": 4.135,
+     "y": -0.97
+    },
+    {
+     "attach": "bolted",
+     "h": 2.1,
+     "kind": "wheel",
+     "material": "rubber",
+     "name": "wheel_tag_left",
+     "w": 0.31,
+     "x": 2.785,
+     "y": 1.13
+    },
+    {
+     "attach": "bolted",
+     "h": 2.1,
+     "kind": "wheel",
+     "material": "rubber",
+     "name": "wheel_tag_right",
+     "w": 0.31,
+     "x": 2.785,
+     "y": -1.13
+    },
+    {
+     "attach": "bonded",
+     "h": 2.45,
+     "kind": "windscreen",
+     "material": "glass",
+     "name": "windscreen",
+     "w": 0.12,
+     "x": 11.9,
+     "y": 0.0
+    },
+    {
+     "attach": "bolted",
+     "h": 0.4,
+     "kind": "screen",
+     "material": "plastic",
+     "name": "cctv_monitor",
+     "w": 0.28,
+     "x": 11.0,
+     "y": 0.55
+    },
+    {
+     "attach": "bolted",
+     "h": 0.9,
+     "kind": "screen",
+     "material": "plastic",
+     "name": "infotainment",
+     "w": 0.5,
+     "x": 6.0,
+     "y": 0.0
+    }
+   ],
+   "seats": 53,
+   "shell": {
+    "axleLayout": "6x2",
+    "casing": "scania_touring",
+    "height": 3.68,
+    "length": 13.115,
+    "width": 2.55
+   },
+   "suspensionType": "full_air_ecass"
+  }
+ },
+ "chassis": {
+  "cgHeightM": 1.24,
+  "cgToFrontAxleM": 3.9854,
+  "cgToRearAxleM": 2.1046,
+  "massKg": 17400.0,
+  "trackWidthM": 2.55,
+  "yawInertiaKgM2": 182874
+ },
+ "class": "coach",
+ "controls": {
+  "brakeLightOn": 0.08,
+  "brakeRateDown": 20.0,
+  "brakeRateUp": 12.0,
+  "hardBrake": 0.5,
+  "throttleRateDown": 16.0,
+  "throttleRateUp": 8.0
+ },
+ "description": "Custom left-hand-drive garage coach: 55 passengers plus driver, eight tyres with dual drive wheels, independent left driver access and right middle passenger entry. Tourismo-based 13.115 x 2.55 x 3.68 m geometry on the 6.09 m wheelbase, OM 470 LA 10.7 L I6 (Euro VI-E class 335 kW / 2200 Nm, X-Pulse, asymmetric turbo, 3-stage decompression brake) with the GO 250-8 PowerShift 8-speed (6.57-0.63) and RO 440 axle at 3.583:1. Published specs pinned in the manufacturing reference; drive ratios, brake and aero tuned to the Mercedes technical data. The driver installation is fixed across garage and city, independent of road traffic side.",
+ "drivetrain": {
+  "efficiency": 0.94,
+  "engineBrakeNm": 1975.0,
+  "finalDrive": 3.583,
+  "gearRatios": [
+   6.57,
+   4.7,
+   3.5,
+   2.65,
+   2.02,
+   1.52,
+   1.05,
+   0.63
+  ],
+  "idleRpm": 580.0,
+  "maxRpm": 1650.0,
+  "reverseRatio": 6.9,
+  "shiftDownRpm": 1000.0,
+  "shiftTimeS": 0.38,
+  "shiftUpRpm": 1550.0,
+  "torqueCurve": [
+   [
+    600,
+    1450
+   ],
+   [
+    800,
+    2090
+   ],
+   [
+    950,
+    2200
+   ],
+   [
+    1100,
+    2200
+   ],
+   [
+    1450,
+    2200
+   ],
+   [
+    1600,
+    2000
+   ],
+   [
+    1800,
+    1770
+   ],
+   [
+    1950,
+    1520
+   ],
+   [
+    2100,
+    1250
+   ]
+  ]
+ },
+ "name": "Scania Irizar study",
+ "resistances": {
+  "dragAreaCdA": 6.0,
+  "rollingResistance": 0.007
+ },
+ "safety": {
+  "absSlipBand": 0.06,
+  "absSlipTarget": 0.1,
+  "tcSlipBand": 0.06,
+  "tcSlipTarget": 0.12
+ },
+ "steering": {
+  "maxAngleDeg": 29.61456,
+  "rateDegPerS": 76.0
+ },
+ "surface": {
+  "mu": 0.85
+ },
+ "thermal": {
+  "front": {
+   "ambientC": 25.0,
+   "basePressureKPa": 850.0,
+   "baseTempC": 25.0,
+   "blowoutPressureKPa": 1450.0,
+   "blowoutTempC": 230.0,
+   "coolingWPerK": 260.0,
+   "heatEfficiency": 0.1,
+   "muMinAfterBlow": 0.35,
+   "optimalC": 85.0,
+   "thermalMassJPerK": 110000.0,
+   "windowC": 45.0
+  },
+  "rear": {
+   "ambientC": 25.0,
+   "basePressureKPa": 850.0,
+   "baseTempC": 25.0,
+   "blowoutPressureKPa": 1450.0,
+   "blowoutTempC": 230.0,
+   "coolingWPerK": 260.0,
+   "heatEfficiency": 0.1,
+   "muMinAfterBlow": 0.35,
+   "optimalC": 85.0,
+   "thermalMassJPerK": 120000.0,
+   "windowC": 45.0
+  }
+ },
+ "tires": {
+  "front": {
+   "curvatureFactorEx": -0.6,
+   "curvatureFactorEy": -0.6,
+   "loadSensitivity": 0.3,
+   "nominalLoadN": 72000.0,
+   "peakMuLateral": 0.85,
+   "peakMuLongitudinal": 1.0,
+   "shapeFactorCx": 1.65,
+   "shapeFactorCy": 1.35,
+   "stiffnessFactorBx": 12.0,
+   "stiffnessFactorBy": 16.0
+  },
+  "rear": {
+   "curvatureFactorEx": -0.6,
+   "curvatureFactorEy": -0.6,
+   "loadSensitivity": 0.3,
+   "nominalLoadN": 105000.0,
+   "peakMuLateral": 0.85,
+   "peakMuLongitudinal": 1.0,
+   "shapeFactorCx": 1.65,
+   "shapeFactorCy": 1.35,
+   "stiffnessFactorBx": 12.0,
+   "stiffnessFactorBy": 16.0
+  }
+ },
+ "wheels": {
+  "brakeTorqueFrontNm": 40000.0,
+  "brakeTorqueRearNm": 40000.0,
+  "inertiaKgM2": 12.0,
+  "radiusM": 0.5218
+ }
+}

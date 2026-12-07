@@ -757,3 +757,23 @@ the `powershift`/`epbc` verification scenarios.
   `aura_sim_cli tyres` scenario + `tyre_pressure_control_stays_within_physical_bounds`
   test pin the pneumatic contract: clamp [0.40, 1.45], pressure ∝ scale, static
   deflection `0.085·swH/pRatio^0.85` monotone with bulge ∈ [0, 1].
+
+### 27.2 Scania Irizar Review Pass — Underperformer Sweep
+
+Full review of the Scania-powered Irizar stack (`/scania-coach`) against the
+Mercedes heavy-presence bar. Verified strong already: massive swan-neck curved
+mirrors (0.27 × 0.89 × 0.37 m housings + live render-to-texture reflections),
+cross-stitched flat-bottom leather handwheel, sculpted rear cap + corner
+returns, raised condenser crown with louvres, real wheel-arch side skins,
+AM700D chassis + DC13 packaging. Three underperformers fixed:
+
+1. **Split-screen division/seals too thin** (r 0.014–0.019): division beam now
+   r 0.032, visor/lower/A-pillar seals r 0.026–0.027 — the heavy-screen bar.
+2. **Seat/column adjust = sliders only**: precision nudge buttons (recline ±,
+   headrest ±5 mm, tilt ±1°, reach ±5 mm) with exact mm/° readouts, clamped to
+   each control's physical bounds.
+3. **No tyre-pressure control**: `setTyrePressure(scale)` on the model follows
+   the shared pneumatic contract (clamp [0.40, 1.45], kPa ∝ scale, static
+   deflection 0.085·h/p^0.85 → body squat + sidewall bulge), with −/+/nominal
+   buttons and a live kPa readout; pinned by a contract block in
+   `scania_irizar_tests.js`.
