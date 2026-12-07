@@ -91,3 +91,7 @@ has been transferred, inspected, licensed/pinned or promoted to the city catalog
 If actual source geometry exceeds the 30 km local radius, retain the original and
 use a subsequent source-preserving multi-cell workflow rather than discarding
 coverage or disabling the bound. Unsupported restrictions still fail closed.
+
+The user's exact BBBike rectangle has since been matched to a listed14.3 MB
+XML/gzip download. Binary transfer is still pending; no actual source was parsed.
+See [verified link and transfer handoff](nakuru_bbbike_transfer.md).
