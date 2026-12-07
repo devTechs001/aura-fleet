@@ -1470,6 +1470,12 @@ void handle(int fd, const std::string& req) {
     } else if (route == "/cities.js" || route == "/city-core.js") {
         payload = readFileOr(route == "/cities.js" ? "tools/city_network.js" : "tools/city_network_core.js", "");
         type = "application/javascript";
+    } else if (route == "/mombasa-construction.js") {
+        payload = readFileOr("tools/mombasa_construction.js", ""); type = "application/javascript";
+    } else if (route == "/mombasa-construction.json") {
+        payload = readFileOr("data/generated/mombasa-construction.json", "{\"error\":\"Run tools/acquire_mombasa_draft.py first\"}");
+    } else if (route == "/mombasa-construction-research") {
+        payload = readFileOr("docs/research/mombasa_construction_26.md", "Research unavailable"); type = "text/plain; charset=utf-8";
     } else if (route == "/cities.css") {
         payload = readFileOr("tools/city_network.css", "");
         type = "text/css; charset=utf-8";

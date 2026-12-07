@@ -37,6 +37,7 @@ async function context(options={}){
 }
 (async()=>{
  const c=await context();assert.equal(c.$('roads').textContent,'4');assert.equal(c.$('buildings').textContent,'1');assert.equal(c.$('results').children.length,4);
+ assert.equal(c.$('constructionWarning').hidden,false);assert.match(c.$('constructionWarning').textContent,/Earlier source streets and buildings remain available/);assert.equal(c.$('mombasaConstruction').hidden,true);
  assert.match(c.$('simulation').textContent,/synthetic-runtime-world/);assert.match(c.$('warnings').children[0].textContent,/<script>/);
  c.tick(50);const meshesInScene=c.scene().children.filter(o=>o.isMesh);assert.equal(meshesInScene.length,1);
  const bounds=new THREE.Box3().setFromObject(meshesInScene[0]);assert.equal(bounds.max.y,5);assert.equal(bounds.min.z,-5);

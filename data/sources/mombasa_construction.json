@@ -1,0 +1,253 @@
+{
+  "schemaVersion": 1,
+  "id": "mombasa-construction-26",
+  "city": "mombasa",
+  "sourceManifest": "mombasa_mirror.json",
+  "sourceSha256": "249830ba1226adec68f94bb78be331d7c695c9285eadf34e78a38563b9907158",
+  "originLatLon": [
+    -4.055,
+    39.668
+  ],
+  "mapPlacement": false,
+  "navigationReady": false,
+  "collision": false,
+  "roadIds": [
+    26396713,
+    26396716,
+    26396726,
+    26416124,
+    26525632,
+    27050011,
+    27250755,
+    27250757,
+    31002649,
+    31002658,
+    31002671,
+    31019980,
+    31020469,
+    31020470,
+    68899540,
+    68899554,
+    68899564,
+    68899569,
+    68899596,
+    69250374,
+    69250402,
+    69250425,
+    69250432,
+    95855249,
+    97866901,
+    97866906,
+    97866908,
+    98873566,
+    98873577,
+    98922083,
+    98922084,
+    98922097,
+    99384397,
+    99384402,
+    99384416,
+    99394497,
+    99394501,
+    99394544,
+    99398749,
+    99398758,
+    99696230,
+    99698183,
+    99712873,
+    99712883,
+    99712888,
+    131542206,
+    131542207,
+    131542209,
+    131543240,
+    131543245,
+    131543246,
+    131543248,
+    183667362,
+    185943470,
+    419541896,
+    419541903,
+    419541904,
+    419541909,
+    419541910,
+    419541911,
+    419541914,
+    419541915,
+    419589036,
+    419589037,
+    419589038,
+    419589042,
+    419589043,
+    639036770,
+    639362503,
+    642489788,
+    642489789,
+    642493899,
+    642493900,
+    643300090,
+    679213978,
+    679213984,
+    679759341,
+    679841135,
+    679841137,
+    679841139,
+    679965354,
+    680036033,
+    680122151,
+    680122154,
+    680258999,
+    680259002,
+    680259004,
+    680259005,
+    680270198,
+    680270882,
+    702981333,
+    734532808,
+    734532813,
+    734532815,
+    734532816,
+    734532818,
+    734532819,
+    734532822,
+    734532825,
+    734714620,
+    734714622,
+    734714626,
+    734714629,
+    734714630,
+    734714635,
+    734719781,
+    734719783,
+    734719785,
+    734719786,
+    734719788,
+    734719789,
+    734719791,
+    1027606663,
+    1027606664,
+    1027606665,
+    1027606666,
+    1027606667,
+    1027606668,
+    1027606670,
+    1027606671,
+    1027606672,
+    1084695971,
+    1084695972,
+    1084695973,
+    1171981282
+  ],
+  "bridgeIds": [
+    26396716,
+    69250425,
+    679965354,
+    1084695971
+  ],
+  "footprintId": 1451340418,
+  "relationId": 1085459,
+  "landmarkNodeIds": [
+    1131445602,
+    8280330717,
+    11521427810,
+    10243346427
+  ],
+  "views": [
+    {
+      "id": "makupa-bridge",
+      "name": "Makupa Bridge \u00b7 alignment / plan only",
+      "roadIds": [
+        679965354,
+        1084695971
+      ],
+      "distanceM": 750
+    },
+    {
+      "id": "makupa-circus",
+      "name": "Makupa Circus \u00b7 retained ring",
+      "roadIds": [
+        31002649
+      ],
+      "distanceM": 280
+    },
+    {
+      "id": "lumumba",
+      "name": "Lumumba Road \u00b7 island approach",
+      "roadIds": [
+        27050011,
+        31019980,
+        131543245,
+        131543248,
+        419589042,
+        734714620,
+        734714622,
+        734714626,
+        734714629,
+        734714630
+      ],
+      "distanceM": 1200
+    },
+    {
+      "id": "moi",
+      "name": "Moi Avenue \u00b7 island streets",
+      "roadIds": [
+        31020469,
+        98922083,
+        98922084,
+        98922097,
+        131542207,
+        734532813,
+        734532815,
+        734532818,
+        734532822
+      ],
+      "distanceM": 1150
+    },
+    {
+      "id": "tusks",
+      "name": "Mombasa Tusks \u00b7 three source points, not a model",
+      "nodeIds": [
+        1131445602,
+        8280330717,
+        11521427810
+      ],
+      "distanceM": 220
+    },
+    {
+      "id": "digo",
+      "name": "Digo Road \u00b7 retained carriageway pieces",
+      "roadIds": [
+        68899554,
+        734532816
+      ],
+      "distanceM": 650
+    },
+    {
+      "id": "nyali-bridge",
+      "name": "Nyali Bridge \u00b7 alignment only",
+      "roadIds": [
+        26396716,
+        69250425
+      ],
+      "distanceM": 750
+    },
+    {
+      "id": "nyali-road",
+      "name": "Nyali Road \u00b7 northern approaches",
+      "roadIds": [
+        26396726,
+        69250402
+      ],
+      "distanceM": 950
+    },
+    {
+      "id": "old-town",
+      "name": "Old Town \u00b7 published area point, not a boundary",
+      "nodeIds": [
+        10243346427
+      ],
+      "distanceM": 750
+    }
+  ],
+  "policy": "Source-backed arterial visual construction in Mombasa local metres; road widths/shoulders/paint and flat datum are estimates, not lane-accurate or legal navigation. Bridge/tunnel/layer pieces remain reference-only; Makupa footprint is a plan outline, not a surveyed deck or piers. No fabricated sea, ferry links, ramps, landmarks or joins; current conditions and complete coverage unverified."
+}

@@ -854,6 +854,30 @@ coverage, Allsops walkway geometry and Roysambu market evidence remain pending.
 Mombasa is the next city pass, starting from its existing pinned evidence rather
 than copying Nairobi geometry. [Source ledger, checks and handoff](docs/research/nairobi_park_finish.md).
 
+### Mombasa arterial construction — batch 26
+
+The first coast pass is now in **`/cities?city=mombasa`**. Nine source-backed
+inspection views follow **Makupa Bridge / Circus → Lumumba and Moi Avenue →
+Digo → Nyali Bridge / Road**, plus Tusks and Old Town point references.
+
+Adds estimated pavement, shoulders and edge treatment to **111 complete arterial
+pieces (33.700 km of separate source lines)**. Nine pieces are withheld where an
+estimated road envelope conflicts with an existing building; five bridge/elevated
+pieces remain reference-only. Optional gold references show those retained
+pieces, Makupa's source bridge footprint as a **plan outline**, and four landmark
+points. They start hidden. No guessed physical decks, piers, ramps, coastline,
+sea surface or landmark models; heights and current conditions remain unresolved.
+
+The existing **3,498 source building prisms / 4,307 directed source segments**,
+source search/connection inspector and city switching remain. Mombasa uses its
+own local frame; Nairobi, Sameer and the driving world are unchanged. Invalid
+optional evidence leaves the original city visible. `tools/run_preview.py`
+automatically rebuilds the optional evidence from the pinned source input.
+
+Validation: **299 Python tests, 83 JavaScript test files, CTest 2/2, UI
+typecheck/build and Chromium batch26 PASS**.
+[Source ledger, exact inventory and remaining coastal work](docs/research/mombasa_construction_26.md).
+
 ### Supplied-sample refinement (pass 02)
 
 The existing Production models now incorporate sample-informed chassis systems, overhead racks/service lighting, cockpit controls, entry steps, hinged monitors and cooling details. See [evidence, scope and limits](docs/research/garage_sample_refinement_02.md). These remain procedural visual studies; gearbox and harness bench proxies are not completed assemblies.

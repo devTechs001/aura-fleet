@@ -70,7 +70,7 @@ jobs:
       - name: Offline world tooling tests
         run: python3 -m unittest discover -s tests -p 'test_*.py' -v
 
-      - name: Southern / Thika construction, landmarks and park geometry regression
+      - name: Southern / Thika construction, landmarks, park and Mombasa geometry regression
         run: |
           python3 tools/run_preview.py --prepare-only --jobs 2
           node tests/thika_mwiki_tests.js
@@ -80,6 +80,7 @@ jobs:
           node tests/southern_ecosystem_tests.js
           node tests/landmark_guide_tests.js
           node tests/park_finish_tests.js
+          node tests/mombasa_construction_tests.js
 
       - name: Headless scenario smoke tests
         run: |

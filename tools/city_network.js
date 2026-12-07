@@ -4,6 +4,7 @@
 const $=id=>document.getElementById(id),core=AuraCityNetwork,rig=new AuraAtlas.Orbit(),canvas=$('cityCanvas');
 let index,city,lanes=new Map(),selected=null,start=null,end=null,route=null,tour=null,station=0,epoch=0,auto=false;
 let renderer,scene,camera,roads,buildings,highlight,pathLine,drag=null;
+const audit=globalThis.cityConstruction={ready:false,city:null,simulationChanged:false};let construction=null;
 const pointers=new Map();let pinch=null,midpoint=null;
 function message(text){$('message').textContent=text;}
 async function json(url){const r=await fetch(url);if(!r.ok)throw Error(`Cannot load ${url}`);if(Number(r.headers.get('Content-Length'))>32*1024*1024)throw Error('Source response over 32 MiB');const d=await r.json();if(d.error)throw Error(d.error);return d;}
@@ -58,11 +59,11 @@ function anchor(which){if(!selected)return;stop();if(which==='start')start=selec
   $('anchors').textContent=`Start: ${start??'—'} · End: ${end??'—'}`;$('routeStatus').textContent='Anchors changed. Inspect source connectivity again; nothing is automatically linked.';
 }
 async function load(id){
-  const ticket=++epoch;reset();city=null;lanes=new Map();$('search').value='';search();remove(roads);remove(buildings);roads=buildings=null;
+  const ticket=++epoch;reset();construction?.dispose();construction=null;$('mombasaConstruction').hidden=true;$('constructionWarning').hidden=true;$('constructionView').replaceChildren();Object.assign(audit,{ready:false,city:id,construction:null,constructionFocus:null,layers:null,sourceSegments:0,buildingCount:0,frame:null,warning:null,error:null});city=null;lanes=new Map();$('search').value='';search();remove(roads);remove(buildings);roads=buildings=null;
   $('roads').textContent=$('buildings').textContent='—';$('components').textContent=$('source').textContent='';$('warnings').replaceChildren();
   const entry=index.cities.find(c=>c.id===id);$('cityName').textContent=entry.name.toUpperCase()+' / CONSTRUCTION';$('coverage').textContent=entry.review;
   const hash=new URL(location.href);hash.searchParams.set('city',id);history.replaceState(null,'',hash);
-  if(!entry.file){message(`${entry.name}: source acquisition pending. No road geometry or generic city blocks substituted.`);return;}
+  if(!entry.file){message(`${entry.name}: source acquisition pending. No road geometry or generic city blocks substituted.`);audit.ready=true;return;}
   message(`Loading ${entry.name} source geometry…`);
   try{
     if(!/^[a-z0-9-]+\.json$/.test(entry.file))throw Error('Unsafe source filename');
@@ -77,8 +78,24 @@ async function load(id){
     const link=document.createElement('a');link.href=city.source.url;link.textContent='Pinned source ↗';link.target='_blank';link.rel='noopener noreferrer';$('source').append(document.createElement('br'),link);
     for(const warning of city.validation.warnings||[]){const li=document.createElement('li');li.textContent=warning;$('warnings').append(li);}
     search();message('SOURCE DRAFT / Partial coverage. Inspect connected street segments; no missing streets, intercity roads or sea crossings are filled in.');
-  }catch(e){if(ticket===epoch){remove(roads);remove(buildings);roads=buildings=null;city=null;lanes=new Map();search();message(e.message+' · See the acquisition guide. No fallback geography is used.');}}
+    if(id==='mombasa')try{
+      if(typeof AuraMombasaConstruction==='undefined')throw Error('Optional construction renderer unavailable');
+      const evidence=await json('/mombasa-construction.json');if(ticket!==epoch)return;
+      construction=AuraMombasaConstruction.create(THREE,evidence,city);scene.add(construction.group);audit.construction=construction.result;$('mombasaConstruction').hidden=false;
+      for(const v of construction.result.targets){const option=document.createElement('option');option.value=v.id;option.textContent=v.name;$('constructionView').append(option);}
+      syncConstructionLayers();
+      const a=construction.result;$('constructionSummary').textContent=a.pavement.length+' complete arterial pieces constructed / '+a.audit.filter(r=>r.status==='withheld-building-envelope-conflict').length+' building-envelope conflicts withheld / '+a.audit.filter(r=>r.status==='reference-only-grade-unresolved').length+' grade-only pieces. Widths/paint and flat datum are display estimates, not surveyed carriageways.';
+      const requested=new URL(location.href).searchParams.get('construction');focusConstruction(a.targets.some(v=>v.id===requested)?requested:'makupa-circus');
+    }catch(e){if(ticket!==epoch)return;construction?.dispose();construction=null;audit.construction=null;audit.warning=e.message;$('constructionWarning').hidden=false;$('constructionWarning').textContent='Optional Mombasa construction evidence unavailable/invalid. Earlier source streets and buildings remain available; no replacement geometry is invented.';}
+    Object.assign(audit,{ready:true,city:id,sourceSegments:lanes.size,buildingCount:city.buildings.length,frame:city.geo});
+
+  }catch(e){if(ticket===epoch){remove(roads);remove(buildings);roads=buildings=null;city=null;lanes=new Map();search();message(e.message+' · See the acquisition guide. No fallback geography is used.');audit.ready=true;audit.error=e.message;}}
 }
+function focusConstruction(id){if(!construction)return;const targets=construction.result.targets,i=targets.findIndex(v=>v.id===id),v=targets[i];if(!v)return;stop();rig.target=v.point.slice();rig.distance=v.distanceM;rig.pitch=.85;rig.yaw=.6;$('constructionView').value=id;$('constructionEvidence').textContent=v.status;$('constructionPrev').disabled=i===0;$('constructionNext').disabled=i===targets.length-1;audit.constructionFocus=id;const url=new URL(location.href);url.searchParams.set('construction',id);history.replaceState(null,'',url);}
+$('constructionView').onchange=()=>focusConstruction($('constructionView').value);
+for(const [button,delta]of [['constructionPrev',-1],['constructionNext',1]])$(button).onclick=()=>{if(construction){const targets=construction.result.targets,i=targets.findIndex(v=>v.id===$('constructionView').value);focusConstruction(targets[Math.max(0,Math.min(targets.length-1,i+delta))].id);}};
+function syncConstructionLayers(){if(!construction)return;construction.layers.pavement.visible=$('constructionPavement').checked;construction.layers.references.visible=$('constructionReferences').checked;audit.layers={pavement:construction.layers.pavement.visible,references:construction.layers.references.visible};}
+$('constructionPavement').onchange=syncConstructionLayers;$('constructionReferences').onchange=syncConstructionLayers;
 function corridors(){for(const c of index.corridors){const div=document.createElement('div');div.className='corridor';const name=document.createElement('strong');name.textContent=c.name;const status=document.createElement('small');status.textContent='UNBUILT CONNECTION / Continuous source geometry missing';const p=document.createElement('p');p.className='muted';p.textContent='Review areas: '+c.reviewAreas.join(' → ')+'. '+c.referencePolicy;div.append(name,status,p);$('corridors').append(div);}}
 function init(){
   renderer=new THREE.WebGLRenderer({canvas,antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.75));renderer.setClearColor(0x0b161e);
@@ -103,10 +120,10 @@ canvas.addEventListener('pointerup',e=>{if(drag&&Math.hypot(e.clientX-drag.sx,e.
 for(const name of ['pointercancel','lostpointercapture'])canvas.addEventListener(name,e=>{pointers.delete(e.pointerId);drag=null;pinch=midpoint=null;});
 canvas.addEventListener('contextmenu',e=>e.preventDefault());canvas.addEventListener('wheel',e=>{e.preventDefault();stop();rig.zoom(e.deltaY);},{passive:false});
 canvas.addEventListener('keydown',e=>{const pan={ArrowLeft:[60,0],ArrowRight:[-60,0],ArrowUp:[0,60],ArrowDown:[0,-60]};if(pan[e.key]){e.preventDefault();stop();rig.pan(...pan[e.key],canvas.clientHeight);}if(e.key==='+'||e.key==='=')rig.zoom(-150);if(e.key==='-')rig.zoom(150);if(e.key.toLowerCase()==='f'&&city)rig.fit(city.bounds);});
-let previous=performance.now();function frame(now){const dt=Math.min(.05,(now-previous)/1000);previous=now;if(renderer){if(auto&&!drag)rig.yaw+=dt*.12;if(tour){station+=dt*20;const sample=tour.sample(station);rig.target=sample.point;if(sample.done){stop();$('routeStatus').textContent+=' Camera stopped at end of inspected source connection.';}}const pose=rig.pose();camera.position.set(...pose.position);camera.lookAt(...pose.target);renderer.render(scene,camera);$('position').textContent=`E ${rig.target[0].toFixed(0)} / N ${rig.target[1].toFixed(0)} m\n${renderer.info.render.calls} draws · ${(rig.distance/1000).toFixed(2)} km range`;requestAnimationFrame(frame);}}
+let previous=performance.now();function frame(now){const dt=Math.min(.05,(now-previous)/1000);previous=now;if(renderer){if(auto&&!drag)rig.yaw+=dt*.12;if(tour){station+=dt*20;const sample=tour.sample(station);rig.target=sample.point;if(sample.done){stop();$('routeStatus').textContent+=' Camera stopped at end of inspected source connection.';}}const pose=rig.pose();camera.position.set(...pose.position);camera.lookAt(...pose.target);renderer.render(scene,camera);audit.geometries=renderer.info.memory?.geometries||0;audit.layers=construction?{pavement:construction.layers.pavement.visible,references:construction.layers.references.visible}:null;$('position').textContent=`E ${rig.target[0].toFixed(0)} / N ${rig.target[1].toFixed(0)} m\n${renderer.info.render.calls} draws · ${(rig.distance/1000).toFixed(2)} km range`;requestAnimationFrame(frame);}}
 (async()=>{try{init();requestAnimationFrame(frame);index=await json('/city-data/index.json');if(index.type!=='source-city-network'||index.schemaVersion!==1)throw Error('Build the local source-city network first');$('city').replaceChildren();for(const c of index.cities){const o=document.createElement('option');o.value=c.id;o.textContent=c.name+(c.file?' · source draft':' · awaiting source');$('city').append(o);}corridors();$('city').disabled=false;
   const requested=new URL(location.href).searchParams.get('city');$('city').value=index.cities.some(c=>c.id===requested)?requested:'mombasa';
   try{const w=await json('/survey-world');$('simulation').textContent=`Drive / source inspector currently use: ${w.name||'unnamed world'}. Changing this construction view does NOT switch the running simulation.`;}catch(_){$('simulation').textContent='Current driving world unavailable; this viewer never switches it.';}
   await load($('city').value);
-}catch(e){message(e.message+' · Run the city acquisitions, then python3 tools/build_city_network.py. See /city-guide.');}})();
+}catch(e){audit.error=e.message;audit.ready=true;message(e.message+' · Run the city acquisitions, then python3 tools/build_city_network.py. See /city-guide.');}})();
 })();
