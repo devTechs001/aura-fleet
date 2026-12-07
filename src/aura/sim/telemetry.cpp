@@ -12,7 +12,9 @@ CsvTelemetryWriter::CsvTelemetryWriter(const char* path) {
                      "omegaF,omegaR,kappaF,kappaR,alphaF_deg,alphaR_deg,"
                      "FzF,FzR,FxF,FxR,FyF,FyR,"
                      "tempF_C,tempR_C,pressF_kPa,pressR_kPa,"
-                     "absF,absR,tc,blownF,blownR\n");
+                     "absF,absR,tc,blownF,blownR,"
+                     "brakeTempF_C,brakeTempR_C,"
+                     "padWearF,padWearR,tireWearF,tireWearR,engWear\n");
     }
 }
 
@@ -27,14 +29,17 @@ void CsvTelemetryWriter::write(const VehicleTelemetryRow& row) {
                  "%.4f,%.4f,%.5f,%.5f,%.3f,%.3f,"
                  "%.1f,%.1f,%.1f,%.1f,%.1f,%.1f,"
                  "%.2f,%.2f,%.1f,%.1f,"
-                 "%.2f,%.2f,%.2f,%d,%d\n",
+                 "%.2f,%.2f,%.2f,%d,%d,"
+                 "%.2f,%.2f,"
+                 "%.5f,%.5f,%.5f,%.5f,%.8f\n",
                  row.t, row.x, row.y, row.yawDeg, row.u, row.v, row.r, row.ax,
                  row.ay, row.steerDeg, row.gear, row.rpm, row.omegaF,
                  row.omegaR, row.kappaF, row.kappaR, row.alphaFdeg,
                  row.alphaRdeg, row.FzF, row.FzR, row.FxF, row.FxR, row.FyF,
                  row.FyR, row.tempFC, row.tempRC, row.pressFkPa,
                  row.pressRkPa, row.absF, row.absR, row.tc, row.blownF,
-                 row.blownR);
+                 row.blownR, row.brakeTempFC, row.brakeTempRC, row.padWearF,
+                 row.padWearR, row.tireWearF, row.tireWearR, row.engWear);
 }
 
 void captureVehicleTelemetry(const VehicleState& s, VehicleTelemetryRow& row) {
@@ -71,6 +76,13 @@ void captureVehicleTelemetry(const VehicleState& s, VehicleTelemetryRow& row) {
     row.tc = s.tc.scale;
     row.blownF = s.thermal[0].blown ? 1 : 0;
     row.blownR = s.thermal[1].blown ? 1 : 0;
+    row.brakeTempFC = s.wear.axles[0].brakeTempC;
+    row.brakeTempRC = s.wear.axles[1].brakeTempC;
+    row.padWearF = s.wear.axles[0].padWear;
+    row.padWearR = s.wear.axles[1].padWear;
+    row.tireWearF = s.wear.axles[0].tireWear;
+    row.tireWearR = s.wear.axles[1].tireWear;
+    row.engWear = s.wear.engineWear;
 }
 
 } // namespace aura::sim

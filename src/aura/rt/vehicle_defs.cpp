@@ -308,6 +308,32 @@ bool loadVehicleDef(const std::filesystem::path& path, VehicleDef& out, std::str
             numField(sf, "tcSlipBand", p.tcSlipBand, c, false, 0.005, 0.5);
         }
 
+        // Optional wear & fade rates (Phase 8): tread/pad wear, disc fade
+        // window and engine wear. Struct defaults for omitted fields.
+        if (j.contains("wear") && j.at("wear").is_object()) {
+            const json& w = j.at("wear");
+            c.path = "wear.";
+            numField(w, "tireWearPerMJ", p.wear.tireWearPerMJ, c, false, 0.0, 10.0);
+            numField(w, "tireWearPerKm", p.wear.tireWearPerKm, c, false, 0.0, 1.0);
+            numField(w, "tireGripAtWorn", p.wear.tireGripAtWorn, c, false, 0.3, 1.0);
+            numField(w, "padWearPerMJ", p.wear.padWearPerMJ, c, false, 0.0, 10.0);
+            numField(w, "padTorqueAtWorn", p.wear.padTorqueAtWorn, c, false, 0.3, 1.0);
+            numField(w, "discThermalMassJPerK", p.wear.discThermalMassJPerK,
+                     c, false, 1000.0, 1.0e6);
+            numField(w, "discCoolingWPerK", p.wear.discCoolingWPerK, c, false, 1.0, 5000.0);
+            numField(w, "discCoolingPerMsWPerK", p.wear.discCoolingPerMsWPerK,
+                     c, false, 0.0, 200.0);
+            numField(w, "ambientC", p.wear.ambientC, c, false, -40.0, 60.0);
+            numField(w, "fadeStartC", p.wear.fadeStartC, c, false, 100.0, 1500.0);
+            numField(w, "fadeEndC", p.wear.fadeEndC, c, false, 100.0, 2500.0);
+            numField(w, "fadeMinFactor", p.wear.fadeMinFactor, c, false, 0.2, 1.0);
+            numField(w, "engineWearPerHour", p.wear.engineWearPerHour, c, false, 0.0, 1.0);
+            numField(w, "engineTorqueAtWorn", p.wear.engineTorqueAtWorn, c, false, 0.3, 1.0);
+            if (p.wear.fadeEndC <= p.wear.fadeStartC) {
+                c.err("fadeEndC: must be greater than fadeStartC");
+            }
+        }
+
         if (j.contains("tires") && j.at("tires").is_object()) {
             const json& tr = j.at("tires");
             for (const auto& [key, idx] : std::initializer_list<std::pair<const char*, int>>{

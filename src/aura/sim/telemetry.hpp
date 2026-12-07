@@ -21,6 +21,9 @@ struct VehicleTelemetryRow {
     double tempFC, tempRC, pressFkPa, pressRkPa;
     double absF, absR, tc;
     int blownF, blownR;
+    // Phase 8 wear & fade (per axle: front / rear)
+    double brakeTempFC, brakeTempRC;
+    double padWearF, padWearR, tireWearF, tireWearR, engWear;
 };
 
 class CsvTelemetryWriter {

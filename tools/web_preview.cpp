@@ -244,6 +244,10 @@ struct GameServer {
     std::string html3d;
     std::string threeJs;
     std::string vehicleName{"mercedes_tourismo"};
+    // Per-vehicle sound identity (sound engine v3): engine voice profile id +
+    // real cylinder count, cached at vehicle switch and served in /state.
+    std::string audioVoice{"om470_i6"};
+    int audioCyl{6};
     double manualTh{0.0}, manualBr{0.0}, manualSt{0.0};
     double brakeHoldTime{0.0};
     bool autopilotEnabled{true};
@@ -391,6 +395,17 @@ struct GameServer {
         }
         if (sourceDraft) autopilotEnabled=false;
         vehicleName = name;
+        {
+            // Cache the sound identity from the vehicle definition.
+            rt::VehicleDef vdef;
+            std::string verr;
+            if (rt::loadVehicleDef(rt::paths::resolveData(defPath(name)), vdef,
+                                   verr)) {
+                audioVoice = vdef.rig.engineVoice.empty() ? "om470_i6"
+                                                          : vdef.rig.engineVoice;
+                audioCyl = std::max(2, vdef.rig.engineCylinders);
+            }
+        }
         bridge.setCockpitTargets(-1.0, -1.0, -1.0, -1.0, -1, false, false,
                                  false); // retain the applied parking brake at spawn
         bridge.setGearMode(0); // explicit N at spawn, no implicit direction
@@ -1103,7 +1118,9 @@ struct GameServer {
           << ",\"cloud\":\"" << bridge.cloudRegime() << "\",\"snow\":" << bridge.snow01() << ",\"snowAcc\":" << bridge.snowAccum01() << ",\"wind\":" << bridge.wind01() << "},\"surf\":{\"t\":" << bridge.surfaceType()
           << ",\"n\":\"" << surfaceName(bridge.surfaceType())
           << "\",\"mu\":" << bridge.surfaceMu() << "},\"river\":[" << riverJson << "]" << ",\"amb\":[" << ambJson << "]" << ",\"terrain\":{\"graded\":true,\"c\":" << bridge.terrainCols() << ",\"r\":" << bridge.terrainRows() << ",\"cell\":" << bridge.terrainCell() << ",\"x0\":" << bridge.terrainX0() << ",\"y0\":" << bridge.terrainY0() << ",\"h\":[" << terrainH << "]}" << ",\"cross\":[" << crossJson << "],\"gas\":[" << gsJson << "],\"curve\":[" << curveJson << "],\"treeSway\":" << treeSway << ",\"audio\":{\"cls\":\""
-          << jsonEscape(bridge.playerClass()) << "\",\"fire\":"
+          << jsonEscape(bridge.playerClass()) << "\",\"voice\":\""
+          << jsonEscape(audioVoice) << "\",\"cyl\":" << audioCyl
+          << ",\"fire\":"
           << (engineState == 2 ? a.engine.firingHz
                                : (engineState == 1 ? 14.0 : 0.0))
           << ",\"load\":" << (engineState == 2 ? a.engine.load : 0.0)

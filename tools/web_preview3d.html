@@ -567,6 +567,7 @@
 
 <div id="bpModal"><img id="bpModalImg" alt="Blueprint"><div class="cap" id="bpModalCap"></div></div>
 
+<div id="svcStatus" aria-live="polite" style="position:fixed;left:12px;bottom:118px;z-index:86;padding:5px 10px;background:#10232fe8;border:1px solid #68869b;border-radius:8px;color:#bfe3d0;font:12px sans-serif;display:none"></div>
 <section id="coachAccess" aria-label="Coach mouse, cabin and sound controls" style="position:fixed;left:12px;bottom:12px;z-index:85;max-width:min(660px,calc(100vw - 24px));padding:8px;background:#10232ff0;border:1px solid #68869b;border-radius:9px;color:#e4eff5;font:12px sans-serif">
  <button id="walkCabin">Walk cabin [F8]</button> <button data-interior-jump="driver">Driver [2]</button><button data-interior-jump="front">Front</button><button data-interior-jump="middle">Middle</button><button data-interior-jump="rear">Rear lounge</button>
  <label>Horn <select id="coachHornType" aria-label="Horn type"></select></label><button id="coachHornTest">Horn [N]</button>
@@ -2390,6 +2391,7 @@ function stepDeadReckonedPoses(now, dt) {
     smoothPose.x = targetX;
     smoothPose.y = targetY;
     smoothPose.yaw = predYaw;
+    smoothPose.steer = p.steer || 0;
   } else {
     // 1. Advance continuously using local 60 FPS kinematic velocity integration
     smoothPose.yaw = wrapAng(smoothPose.yaw + yr * dt);
@@ -2400,6 +2402,9 @@ function stepDeadReckonedPoses(now, dt) {
     smoothPose.x += (targetX - smoothPose.x) * kBlend;
     smoothPose.y += (targetY - smoothPose.y) * kBlend;
     smoothPose.yaw = lerpAng(smoothPose.yaw, predYaw, Math.min(1, kBlend * 1.15));
+    // 3. Steering: polls arrive stepped; the visual steer (cockpit lean, wheel
+    //    rim, chase anticipation) must glide, not stair-step.
+    smoothPose.steer += ((p.steer || 0) - smoothPose.steer) * (1 - Math.exp(-9.0 * dt));
   }
 
   // Smooth velocity-extrapolated AI traffic poses
@@ -3168,8 +3173,57 @@ function renderBlueprintGallery() {
   }
 }
 
+// Service loop visibility (petrol filling + garage repairs): the job module
+// refuels metered at pumps and runs mechanic sessions; this makes both
+// audible and visible instead of silent wallet drain.
+const svcStatus = { fuelPrev: null, part: -1, progress: 0, pumpAt: 0, ratchetAt: 0 };
+function updateServiceStatus(d) {
+  const el = $('svcStatus');
+  if (!el) return;
+  const lines = [];
+  const fuel = d.fuel;
+  if (fuel !== undefined && fuel !== null) {
+    if (svcStatus.fuelPrev !== null && fuel > svcStatus.fuelPrev + 2e-5) {
+      lines.push('REFUELLING · +' + ((fuel - svcStatus.fuelPrev) * 100).toFixed(1) + '%/s');
+      const now = performance.now();
+      if (AudioSys.ctx && now > svcStatus.pumpAt) {
+        svcStatus.pumpAt = now + 650;
+        AudioSys.event('fuel_pump', 0.8);
+      }
+    }
+    svcStatus.fuelPrev = fuel;
+  }
+  const part = d.garagePart;
+  if (part !== undefined && part >= 0) {
+    const names = ['Oil change', 'Coolant top-up', 'Brake fluid', 'Air filter',
+                   'Drive belt', 'Battery', 'Brake pads', 'Tyres'];
+    const pct = Math.round((d.garageProgress || 0) * 100);
+    lines.push('MECHANIC · ' + (names[part] || 'part ' + part) + ' ' + pct + '%');
+    const now = performance.now();
+    if (part !== svcStatus.part) {
+      AudioSys.event('tool_ratchet', 1);
+      svcStatus.ratchetAt = now + 900;
+    } else if (AudioSys.ctx && now > svcStatus.ratchetAt) {
+      svcStatus.ratchetAt = now + 1100;
+      AudioSys.event('tool_ratchet', 0.5);
+    }
+    if (svcStatus.progress > 0.98 && (d.garageProgress || 0) < 0.02) {
+      AudioSys.event('service_done', 1);
+    }
+    svcStatus.part = part;
+    svcStatus.progress = d.garageProgress || 0;
+  } else {
+    if (svcStatus.part >= 0) AudioSys.event('service_done', 1);
+    svcStatus.part = -1;
+    svcStatus.progress = 0;
+  }
+  el.textContent = lines.join('   ·   ');
+  el.style.display = lines.length ? 'block' : 'none';
+}
+
 function updateHud() {
   const d = state.dash, a = state.audio, t = state.tod, j = state.job, r = state.rig;
+  updateServiceStatus(d);
   const drv = state.drive || {};
   const engState = drv.engState !== undefined ? drv.engState : 2;
   const maxRpm = drv.maxRpm || 2500;

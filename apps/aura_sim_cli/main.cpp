@@ -79,8 +79,11 @@ sim::VehicleState runScenario(const sim::VehicleParams& p, double duration,
     core::FixedStepClock clock(kSimHz);
 
     sim::CsvTelemetryWriter* csv = nullptr;
-    sim::CsvTelemetryWriter csvWriter{opt.csv};
-    if (emitCsv && opt.csv && csvWriter.ok()) csv = &csvWriter;
+    // Only open (and truncate) the telemetry file when this run should emit:
+    // multi-part scenarios (wear) let earlier parts own the CSV.
+    const char* csvPath = (emitCsv && opt.csv) ? opt.csv : "";
+    sim::CsvTelemetryWriter csvWriter{csvPath};
+    if (csvPath[0] != '\0' && csvWriter.ok()) csv = &csvWriter;
 
     const double frameDt = 1.0 / 60.0;
     std::uint64_t stepCount = 0;
@@ -1302,6 +1305,7 @@ void printHelp() {
                 "  chassis6     6-DOF Jolt chassis: settle/brake/steer/tilt-table\n"
                 "  axles        4x2/6x2/8x4 settle, split-mu diff lock, 8x4 launch\n"
                 "  crash        6-DOF damage model: wall impact + drive-away check\n"
+                "  wear         tire tread / brake fade / engine wear (Phase 8)\n"
                 "  traffic      5.1 km four-biome loop: AI traffic, lights, rain bound\n\n"
                 "options:\n"
                 "  --surface MU     override surface friction\n"
@@ -1333,6 +1337,134 @@ int runCoach(const Options& opt) {
                     st.drivetrain.gear);
     }
     return 0;
+}
+
+// Phase 8 wear & fade demo: brake fade on repeated hard stops, tread scrub
+// from raw wheelspin, and stress-ordered engine wear. Physical bounds only.
+int runWear(const Options& opt) {
+    sim::VehicleParams p = sim::defaultRigidTruck();
+    applySurface(p, opt);
+    bool ok = true;
+
+    if (!opt.quiet) {
+        std::printf("scenario: wear (tire tread / brake fade / engine wear, mu %.2f)\n",
+                    p.muSurface);
+        std::printf("  brake fade: 6 stops from 80 km/h, 6 s rests\n");
+    }
+
+    // --- part 1: repeated hard stops -> disc fade -------------------------
+    struct StopRec { double dist, tempF, tempR; };
+    std::vector<StopRec> stops;
+    const double vTarget = 80.0 * kKmh;
+    enum class Ph { Accel, Brake, Rest };
+    Ph ph = Ph::Accel;
+    double x0 = 0.0, tPhase = 0.0;
+    const sim::VehicleState fadeEnd = runScenario(
+        p, 6.0 * 45.0,
+        [&](double, sim::VehicleInputs& in, sim::VehicleState& st) {
+            switch (ph) {
+            case Ph::Accel:
+                in.throttle = 1.0;
+                if (st.u >= vTarget) {
+                    ph = Ph::Brake;
+                    x0 = st.x;
+                }
+                break;
+            case Ph::Brake:
+                in.brake = 1.0;
+                if (st.u <= 0.10) {
+                    stops.push_back({st.x - x0, st.wear.axles[0].brakeTempC,
+                                     st.wear.axles[1].brakeTempC});
+                    ph = Ph::Rest;
+                    tPhase = st.time;
+                }
+                break;
+            case Ph::Rest:
+                in.brake = 0.4;
+                if (st.time - tPhase > 6.0 && stops.size() < 6) ph = Ph::Accel;
+                break;
+            }
+        },
+        opt, true);
+    for (std::size_t i = 0; i < stops.size(); ++i) {
+        const double fadeF = sim::brakeFadeFactor(p.wear, stops[i].tempF);
+        const double fadeR = sim::brakeFadeFactor(p.wear, stops[i].tempR);
+        if (!opt.quiet) {
+            std::printf("    stop %zu: %6.2f m   discs %3.0f/%3.0f C   fade %.2f/%.2f\n",
+                        i + 1, stops[i].dist, stops[i].tempF, stops[i].tempR,
+                        fadeF, fadeR);
+        }
+    }
+    double growth = -1.0;
+    if (stops.size() == 6) {
+        growth = stops[5].dist / std::max(stops[0].dist, 1e-3) - 1.0;
+        if (!opt.quiet) {
+            std::printf("    distance growth %+.1f%%   pad wear F/R %.4f/%.4f   "
+                        "tire wear F/R %.5f/%.5f\n",
+                        100.0 * growth, fadeEnd.wear.axles[0].padWear,
+                        fadeEnd.wear.axles[1].padWear,
+                        fadeEnd.wear.axles[0].tireWear,
+                        fadeEnd.wear.axles[1].tireWear);
+        }
+        // Fade must be real: discs hot, bite reduced, stops longer.
+        if (!(fadeEnd.wear.axles[0].brakeTempC > p.wear.fadeStartC &&
+              sim::brakeFadeFactor(p.wear, fadeEnd.wear.axles[0].brakeTempC) < 0.98 &&
+              growth > 0.03)) {
+            ok = false;
+        }
+    } else {
+        ok = false;
+    }
+
+    // --- part 2: raw wheelspin scrubs driven tread -------------------------
+    // CSV telemetry (opt-in via --csv) keeps the fade run above - the most
+    // interesting trace; parts 2-3 are summary-only.
+    sim::VehicleParams ps = p;
+    const sim::VehicleState spin = runScenario(
+        ps, 12.0,
+        [](double, sim::VehicleInputs& in, sim::VehicleState& st) {
+            (void)st;
+            in.throttle = 1.0;
+            in.enableTc = false;
+        },
+        opt, false);
+    const double wearF = spin.wear.axles[0].tireWear;
+    const double wearR = spin.wear.axles[1].tireWear;
+    if (!opt.quiet) {
+        std::printf("  tire scrub: 12 s full-throttle launch (TC off)\n");
+        std::printf("    tire wear F/R %.5f/%.5f   grip %.4f/%.4f\n", wearF, wearR,
+                    sim::tireWearGrip(p.wear, wearF),
+                    sim::tireWearGrip(p.wear, wearR));
+    }
+    if (!(wearR > 5.0 * wearF && wearR > 0.001)) ok = false;
+
+    // --- part 3: stress-ordered engine wear -------------------------------
+    const sim::VehicleState full = runScenario(
+        p, 120.0, [](double, sim::VehicleInputs& in, sim::VehicleState& st) {
+            (void)st;
+            in.throttle = 1.0;
+        },
+        opt, false);
+    const sim::VehicleState light = runScenario(
+        p, 120.0, [](double, sim::VehicleInputs& in, sim::VehicleState& st) {
+            (void)st;
+            in.throttle = 0.15;
+        },
+        opt, false);
+    if (!opt.quiet) {
+        std::printf("  engine stress: 120 s full power vs light load\n");
+        std::printf("    wear %.3e vs %.3e   torque factor %.4f/%.4f\n",
+                    full.wear.engineWear, light.wear.engineWear,
+                    sim::engineTorqueFactor(p.wear, full.wear.engineWear),
+                    sim::engineTorqueFactor(p.wear, light.wear.engineWear));
+    }
+    if (!(full.wear.engineWear > light.wear.engineWear)) ok = false;
+
+    if (!opt.quiet) {
+        std::printf("  bounds: fade present, slip wear dominates, stress ordered  %s\n",
+                    ok ? "PASS" : "FAIL: bounds violated");
+    }
+    return ok ? 0 : 1;
 }
 
 } // namespace
@@ -1388,6 +1520,7 @@ int main(int argc, char** argv) {
     if (s == "chassis6") return runChassis6(opt);
     if (s == "axles") return runAxles(opt);
     if (s == "crash") return runCrash(opt);
+    if (s == "wear") return runWear(opt);
     if (s == "traffic") return runTraffic(opt);
     printHelp();
     return 0;
