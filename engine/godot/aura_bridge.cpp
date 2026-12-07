@@ -88,6 +88,7 @@ bool SimLoopBridge::loadWorld(const std::string& worldJsonPath,
         player_.x = sm.x - std::sin(sm.heading) * playerLat;
         player_.y = sm.y + std::cos(sm.heading) * playerLat;
         player_.yaw = sm.heading;
+        contactPrevInit_ = false; // fresh spawn: no swept motion to test
         cockpit_ = world::CockpitState{}; // parked: handbrake on, doors shut
         playerLane_ = net_.spawnLane;
         surface_ = world::effectiveSurface(net_.lane(playerLane_), weather_.surfaceWetness01);
@@ -732,6 +733,68 @@ void SimLoopBridge::stepFrame(double frameDt) {
                             }
                         }
                     }
+                }
+                // Swept obstacle contact (no tunneling): the whole step
+                // displacement is tested against trunk discs and building
+                // footprints; movement clamps at the time of impact and the
+                // impulse applies there. Fast motion can never pass through
+                // an object in one step. The discrete blocks below remain as
+                // a spawn-overlap safety net.
+                if (!contactPrevInit_) {
+                    contactPrevX_ = player_.x;
+                    contactPrevY_ = player_.y;
+                    contactPrevInit_ = true;
+                }
+                {
+                    const double sdx = player_.x - contactPrevX_;
+                    const double sdy = player_.y - contactPrevY_;
+                    // A jump this large is a teleport/reposition, not a
+                    // drive: re-anchor instead of sweeping the whole map.
+                    const bool teleported =
+                        sdx * sdx + sdy * sdy > 2500.0;
+                    if (!teleported) {
+                        const world::ObstacleSweep sw = world::sweepObstaclesAt(
+                            env_, contactPrevX_, contactPrevY_, sdx, sdy,
+                            world::kPlayerCollisionRadius);
+                        if (sw.hit && sw.toi < 1.0) {
+                            const double bounce = sw.tree != nullptr
+                                ? world::kTreeBounce
+                                : world::kBuildingBounce;
+                            player_.x = contactPrevX_ + sw.toi * sdx + sw.nx * 0.015;
+                            player_.y = contactPrevY_ + sw.toi * sdy + sw.ny * 0.015;
+                            const double cyS = std::cos(player_.yaw);
+                            const double syS = std::sin(player_.yaw);
+                            double wxS = player_.u * cyS - player_.v * syS;
+                            double wyS = player_.u * syS + player_.v * cyS;
+                            const double vnS = wxS * sw.nx + wyS * sw.ny;
+                            if (vnS < 0.0) {
+                                const double jS = (1.0 + bounce) * vnS;
+                                const double rxS = wxS - jS * sw.nx;
+                                const double ryS = wyS - jS * sw.ny;
+                                player_.u = rxS * cyS + ryS * syS;
+                                player_.v = -rxS * syS + ryS * cyS;
+                                const double vtXS = rxS + jS * sw.nx;
+                                const double vtYS = ryS + jS * sw.ny;
+                                const double vtMagS =
+                                    std::max(std::sqrt(vtXS * vtXS + vtYS * vtYS), 1e-6);
+                                const double jtS =
+                                    -world::kContactFrictionMu * std::fabs(jS);
+                                const double jxS = jtS * vtXS / vtMagS;
+                                const double jyS = jtS * vtYS / vtMagS;
+                                const double levRS = sw.tree != nullptr
+                                    ? sw.tree->trunkR + world::kPlayerCollisionRadius
+                                    : world::kPlayerCollisionRadius;
+                                player_.r += world::contactYawKick(
+                                    sw.nx * levRS, sw.ny * levRS, jxS, jyS);
+                                player_.r *= 0.55;
+                                lastImpactVn_ = -vnS;
+                                if (sw.tree != nullptr) ++treeHits_;
+                                else ++buildingHits_;
+                            }
+                        }
+                    }
+                    contactPrevX_ = player_.x;
+                    contactPrevY_ = player_.y;
                 }
                 // Environment (Phase 7.4): trees are hard obstacles, rivers
                 // flood the contact patch. Player-only (AI stays on lanes).
@@ -1564,6 +1627,8 @@ double SimLoopBridge::jobCargoKg() const { return job_.state().cargoKg; }
 double SimLoopBridge::jobMoneyEur() const { return job_.state().moneyEur; }
 double SimLoopBridge::jobFuelFrac() const { return dash_.fuelFrac; }
 int SimLoopBridge::jobEvents() const { return job_.state().events; }
+bool SimLoopBridge::buyUpgrade(int id) { return job_.buyUpgrade(id); }
+std::uint32_t SimLoopBridge::jobUpgrades() const { return job_.state().upgrades; }
 
 void SimLoopBridge::setBodyTargets(double hood, double boot, double fuelFlap,
                                    double batteryCover, bool toggleHood,

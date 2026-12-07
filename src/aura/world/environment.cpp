@@ -498,6 +498,58 @@ const Building* buildingAt(const EnvironmentWorld& env, double x, double y,
     return nullptr;
 }
 
+ObstacleSweep sweepObstaclesAt(const EnvironmentWorld& env, double x, double y,
+                               double dx, double dy, double vehicleRadius) {
+    ObstacleSweep out;
+    if (!std::isfinite(x) || !std::isfinite(y) || !std::isfinite(dx) ||
+        !std::isfinite(dy) || !std::isfinite(vehicleRadius) || vehicleRadius < 0)
+        return out;
+    // Trunk discs: exact swept-circle quadratic (no sampling).
+    for (const TreeObstacle& t : env.trees) {
+        const SweepContact c = sweepCircleDisc(x, y, dx, dy, vehicleRadius,
+                                               t.x, t.y, t.trunkR);
+        if (c.hit && c.toi < out.toi) {
+            out.hit = true;
+            out.toi = c.toi;
+            out.nx = c.nx;
+            out.ny = c.ny;
+            out.penetration = c.penetration;
+            out.tree = &t;
+            out.building = nullptr;
+        }
+    }
+    // Building footprints: source polygons or legacy rectangles, with an
+    // AABB broadphase over the whole swept path.
+    const double loX = std::min(x, x + dx), hiX = std::max(x, x + dx);
+    const double loY = std::min(y, y + dy), hiY = std::max(y, y + dy);
+    const double margin = vehicleRadius + 0.5;
+    for (const Building& b : env.buildings) {
+        if (hiX < b.x - 0.5 * b.w - margin || loX > b.x + 0.5 * b.w + margin ||
+            hiY < b.y - 0.5 * b.h - margin || loY > b.y + 0.5 * b.h + margin)
+            continue;
+        SweepContact c;
+        if (!b.footprint.empty()) {
+            c = sweepCirclePolygon(b.footprint, x, y, dx, dy, vehicleRadius);
+        } else {
+            const Polygon2 rect = {{b.x - 0.5 * b.w, b.y - 0.5 * b.h},
+                                   {b.x + 0.5 * b.w, b.y - 0.5 * b.h},
+                                   {b.x + 0.5 * b.w, b.y + 0.5 * b.h},
+                                   {b.x - 0.5 * b.w, b.y + 0.5 * b.h}};
+            c = sweepCirclePolygon(rect, x, y, dx, dy, vehicleRadius);
+        }
+        if (c.hit && c.toi < out.toi) {
+            out.hit = true;
+            out.toi = c.toi;
+            out.nx = c.nx;
+            out.ny = c.ny;
+            out.penetration = c.penetration;
+            out.building = &b;
+            out.tree = nullptr;
+        }
+    }
+    return out;
+}
+
 void generateBuildings(const RoadNetwork& net,
                        const std::vector<Zone>& zones,
                        const BuildingConfig& cfg,

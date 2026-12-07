@@ -1089,6 +1089,7 @@ struct GameServer {
           << ",\"hoodOpen\":" << (d.hoodOpen ? "true" : "false")
           << ",\"garagePart\":" << d.garagePart
           << ",\"garageProgress\":" << d.garageProgress
+          << ",\"upgrades\":" << bridge.jobUpgrades()
           << ",\"doorAjar\":" << (d.doorAjar ? "true" : "false")
           << "},\"tod\":{\"h\":" << h << ",\"mm\":" << mm << ",\"phase\":\""
           << dayPhase(h) << "\",\"dark\":" << bridge.darkness01()
@@ -2050,6 +2051,18 @@ void handle(int fd, const std::string& req) {
             }
             if (name == "handbrake")
                 br.setCockpitTargets(-1, -1, -1, -1, -1, false, false, true);
+            if (name == "upgrade_brakes" || name == "upgrade_tyres" ||
+                name == "upgrade_engine") {
+                const int id = name == "upgrade_brakes" ? world::kUpgradeBrakes
+                               : name == "upgrade_tyres" ? world::kUpgradeTyres
+                                                         : world::kUpgradeEngine;
+                if (!br.buyUpgrade(id)) {
+                    name.clear();
+                    payload =
+                        "{\"ok\":false,\"err\":\"Upgrade needs the garage zone, "
+                        "enough money and an empty slot\"}";
+                }
+            }
             if (name == "lights")
                 br.setCockpitTargets(-1, -1, -1, -1, -1, false, true, false);
             if (name == "wiper")

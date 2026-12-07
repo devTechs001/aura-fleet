@@ -49,6 +49,7 @@ struct JobState {
     double loadingTimer{0.0};
     double completeTimer{0.0};  // Phase 8: Complete -> NeedsLoad window
     int events{0};              // zone/job transitions (shell can log them)
+    std::uint32_t upgrades{0};  // bought garage upgrades (bitmask)
 };
 
 struct JobConfig {
@@ -105,6 +106,29 @@ inline std::string sessionPartName(int sessionPart) {
     return wearServiceName(sessionPart);
 }
 
+// Garage upgrades: bolt-on improvements bought in the garage zone. Effects
+// land in the wear model view functions (real physics): better pads keep
+// torque as they wear and shrug off fade, the tyre compound keeps grip when
+// worn, the tune keeps engine torque with wear.
+constexpr int kUpgradeBrakes = 0;
+constexpr int kUpgradeTyres = 1;
+constexpr int kUpgradeEngine = 2;
+constexpr int kUpgradeCount = 3;
+
+struct UpgradeSpec {
+    const char* name;
+    double costEur;
+};
+
+inline UpgradeSpec upgradeSpec(int id) {
+    switch (id) {
+    case kUpgradeBrakes: return {"Brake upgrade", 320.0};
+    case kUpgradeTyres: return {"Tyre compound", 1100.0};
+    case kUpgradeEngine: return {"Engine tune", 2400.0};
+    }
+    return {"?", 0.0};
+}
+
 class JobSystem {
 public:
     // Load zones from a world JSON (looks for the optional "zones" array;
@@ -149,6 +173,13 @@ public:
     int sessionPart() const { return sessionPart_; }
     double sessionProgress() const { return sessionProgress_; }
     double sessionSpentEur() const { return sessionSpent_; }
+    // Garage upgrades: buy while standing in the garage zone (one purchase
+    // per id; effects re-apply to the vehicle params every step).
+    bool buyUpgrade(int id);
+    bool ownsUpgrade(int id) const {
+        return id >= 0 && id < kUpgradeCount &&
+               (job_.upgrades & (1u << static_cast<unsigned>(id))) != 0;
+    }
 
 private:
     std::vector<Zone> zones_;
@@ -160,6 +191,8 @@ private:
     int sessionPart_{-1};
     double sessionProgress_{0.0};
     double sessionSpent_{0.0};
+    bool garageNow_{false}; // standing in the garage zone this step
+    void applyUpgrades(sim::VehicleParams& p) const;
     // param mutation bases (derate/drag scale from these each step)
     bool basesCaptured_{false};
     std::vector<std::pair<double, double>> baseTorqueCurve_;

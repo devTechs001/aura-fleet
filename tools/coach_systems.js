@@ -6,29 +6,62 @@
  const pedals=Object.freeze({thUp:8,thDown:16,brUp:12,brDown:20,hardBrake:0.5,brakeLight:0.08});
  const profiles=Object.freeze({mercedes_tourismo:pedals,man_lions_coach:Object.freeze({thUp:2.6,thDown:4.5,brUp:4.1,brDown:6,hardBrake:.55,brakeLight:.07}),scania_touring:Object.freeze({thUp:3,thDown:5,brUp:4.6,brDown:6.5,hardBrake:.55,brakeLight:.06})});
  function slew(value,target,up,down,dt){return value+clamp(target-value,-down*clamp(dt,0,0.25),up*clamp(dt,0,0.25));}
- // Frequency references: HELLA commercial-vehicle catalogue, Europe 2023.
+ // Frequency references: HELLA commercial-vehicle catalogue, Europe 2023
+ // (verified: S92 335/435, TE30 410/510, CA30 370, CA32 370/415, CA34
+ // 300/350, DL50 310/380, S92E 300/400 Hz; 110-122 dB(A) @2 m).
  const horns=Object.freeze([
   Object.freeze({id:'air',label:'CA34-style air trumpets · 300 / 350 Hz',hz:[300,350],type:'sawtooth',level:.23}),
   Object.freeze({id:'disc',label:'S92-style disc pair · 335 / 435 Hz',hz:[335,435],type:'square',level:.18}),
   Object.freeze({id:'trumpet',label:'TE30-style electric trumpets · 410 / 510 Hz',hz:[410,510],type:'sawtooth',level:.20}),
-  Object.freeze({id:'low',label:'CA30-style low air trumpet · 370 Hz',hz:[370,370],type:'triangle',level:.26})
+  Object.freeze({id:'low',label:'CA30-style low air trumpet · 370 Hz',hz:[370,370],type:'triangle',level:.26}),
+  Object.freeze({id:'s130',label:'S130-style disc set · 280 / 380 Hz',hz:[280,380],type:'square',level:.19}),
+  Object.freeze({id:'dl50',label:'DL50-style disc set · 310 / 380 Hz',hz:[310,380],type:'square',level:.19}),
+  Object.freeze({id:'ca32',label:'CA32-style twin air · 370 / 415 Hz',hz:[370,415],type:'sawtooth',level:.24}),
+  Object.freeze({id:'s92e',label:'S92E electronic pair · 300 / 400 Hz',hz:[300,400],type:'triangle',level:.17})
  ]);
+ // Sound research (sound engine v4) - verified ranges used by the synthesis:
+ //  * Engine orders (NVH): firing = rpm/60*cyl/2 (4-stroke). Inline-six is
+ //    dominated by the 3rd/6th/9th orders and cancels 1st/2nd; inline-four
+ //    carries a strong 2nd order (= firing) plus 1st-order imbalance; a
+ //    crossplane V8 alternates bank firings and burbles at half-order; half
+ //    orders (2.5x/3.5x firing) add exhaust throat. Firing harmonics build
+ //    the timbre; injector clatter sits 500-2000 Hz; turbo whistle 2-6 kHz.
+ //  * Brakes: judder 10-100 Hz, creep groan 15-500 Hz (stick-slip near
+ //    standstill), moan ~100 Hz, squeal 1-5 kHz, squeak >5 kHz.
+ //  * Door close: impact burst 500 Hz-10 kHz in the first ~100 ms + body/
+ //    cavity mode 30-40 Hz, door panel mode 60-70 Hz, ~100 Hz decay; the
+ //    1720-3150 Hz band correlates NEGATIVELY with quality (good slams roll
+ //    it off); whole event ~0.5 s. Door open = latch claw/striker click.
+ //  * Pneumatics: quick-release valve hiss ~100-500 Hz core ("psshh",
+ //    0.2-1 s), AMT/clutch-servo vent hiss on every shift, air-suspension
+ //    dump valves hiss on ride-height changes, governor purges softly.
+ //  * Tyre/road: multi-coincidence peak 700-1300 Hz (air pumping 1-3 kHz,
+ //    horn effect 600-2000 Hz); rough surfaces shift energy down to
+ //    200-1000 Hz snap-out impacts + 20-500 Hz megatexture thumps
+ //    (off-road/gravel).
+ const layouts=Object.freeze({
+  i4:Object.freeze({pattern:[1,.97,1.03,.99],bank:0,half:.04,label:'inline four'}),
+  i6:Object.freeze({pattern:[1,.985,1.015,.995,1.01,.99],bank:0,half:.05,label:'inline six'}),
+  v8cross:Object.freeze({pattern:[1,.96,1.02,.98],bank:.11,half:.10,label:'crossplane V8'}),
+  v8flat:Object.freeze({pattern:[1,.99,1.01,.995],bank:.03,half:.03,label:'flat-plane V8'}),
+  v12:Object.freeze({pattern:[1,.995,1.005],bank:.015,half:.02,label:'vee twelve'})
+ });
  // Per-vehicle engine identities (sound engine v3): each model gets its own
  // firing pattern, combustion pulse train, rumble, clatter and strength. The
  // patterns follow the real configuration (inline-six smoothness, V8
  // crossplane rumble, small four-pot clatter), not recorded OEM audio.
  const engineVoices=Object.freeze({
-  om470_i6:    Object.freeze({cyl:6,sub:0,   tone:1.00,level:.84,clatter:.15,boost:1.0,label:'OM470-style inline six'}),
-  garage_om470:Object.freeze({cyl:6,sub:0,   tone:.98, level:.85,clatter:.16,boost:1.0,label:'garage OM470 inline six'}),
-  man_d26:     Object.freeze({cyl:6,sub:0,   tone:.93, level:.80,clatter:.19,boost:.9, label:'D26-style inline six'}),
-  volvo_d11:   Object.freeze({cyl:6,sub:0,   tone:1.10,level:.82,clatter:.13,boost:1.1,label:'D11-style inline six'}),
-  scania_dc13: Object.freeze({cyl:6,sub:0,   tone:.95, level:.86,clatter:.14,boost:1.0,label:'DC13-style inline six'}),
-  scania_v8:   Object.freeze({cyl:8,sub:.20, tone:.86, level:.95,clatter:.11,boost:.8, crossplane:true,label:'V8 crossplane diesel'}),
-  isuzu_di:    Object.freeze({cyl:4,sub:0,   tone:1.30,level:.70,clatter:.24,boost:.6, label:'small DI four-cylinder'}),
-  vintage_om352:Object.freeze({cyl:6,sub:0,  tone:1.14,level:.75,clatter:.28,boost:.5, label:'vintage mechanical diesel'}),
-  amg_m177_v8: Object.freeze({cyl:8,sub:.13, tone:1.60,level:.98,clatter:.08,boost:1.2, crossplane:true,label:'high-performance V8'}),
-  mb_m256_i6:  Object.freeze({cyl:6,sub:0,   tone:1.25,level:.80,clatter:.07,boost:1.3,label:'smooth turbo inline six'}),
-  cummins_isl: Object.freeze({cyl:6,sub:0,   tone:1.08,level:.88,clatter:.17,boost:1.0,label:'ISL-style inline six'})
+  om470_i6:    Object.freeze({cyl:6,layout:'i6',sub:0,   tone:1.00,level:.84,clatter:.15,boost:1.0,label:'OM470-style inline six'}),
+  garage_om470:Object.freeze({cyl:6,layout:'i6',sub:0,   tone:.98, level:.85,clatter:.16,boost:1.0,label:'garage OM470 inline six'}),
+  man_d26:     Object.freeze({cyl:6,layout:'i6',sub:0,   tone:.93, level:.80,clatter:.19,boost:.9, label:'D26-style inline six'}),
+  volvo_d11:   Object.freeze({cyl:6,layout:'i6',sub:0,   tone:1.10,level:.82,clatter:.13,boost:1.1,label:'D11-style inline six'}),
+  scania_dc13: Object.freeze({cyl:6,layout:'i6',sub:0,   tone:.95, level:.86,clatter:.14,boost:1.0,label:'DC13-style inline six'}),
+  scania_v8:   Object.freeze({cyl:8,layout:'v8cross',sub:.20,tone:.86,level:.95,clatter:.11,boost:.8,crossplane:true,label:'V8 crossplane diesel'}),
+  isuzu_di:    Object.freeze({cyl:4,layout:'i4',sub:.06, tone:1.30,level:.70,clatter:.24,boost:.6, label:'small DI four-cylinder'}),
+  vintage_om352:Object.freeze({cyl:6,layout:'i6',sub:.03, tone:1.14,level:.75,clatter:.28,boost:.5, label:'vintage mechanical diesel'}),
+  amg_m177_v8: Object.freeze({cyl:8,layout:'v8cross',sub:.13,tone:1.60,level:.98,clatter:.08,boost:1.2,crossplane:true,label:'high-performance V8'}),
+  mb_m256_i6:  Object.freeze({cyl:6,layout:'i6',sub:0,   tone:1.25,level:.80,clatter:.07,boost:1.3,label:'smooth turbo inline six'}),
+  cummins_isl: Object.freeze({cyl:6,layout:'i6',sub:0,   tone:1.08,level:.88,clatter:.17,boost:1.0,label:'ISL-style inline six'})
  });
  function voiceFor(s={}){if(s.voice&&engineVoices[s.voice])return engineVoices[s.voice];
   // Unknown identity: read the configuration hint out of the id, else fall
@@ -37,13 +70,18 @@
   const hinted=/v8/i.test(id)?8:/i4|_di|di_/i.test(id)?4:/i6|_i6/i.test(id)?6:0;
   const cyl=Math.max(2,Math.min(12,Math.round(hinted||Number(s.cyl)||6)));
   return Object.freeze({cyl,sub:cyl>=8?.10:0,tone:1,level:.82,clatter:.16,boost:.9,crossplane:cyl>=8,generic:true});}
- // One 720-degree crank cycle as a periodic wave: `cyl` combustion pulses,
- // deterministic per-cylinder strength spread (even-fire inline smoothness vs
- // crossplane bank unevenness), sharp pressure rise + blowdown tail.
+ // One 720-degree crank cycle as a periodic wave: `cyl` combustion pulses
+ // shaped by the layout's firing pattern (even-fire inline smoothness vs
+ // crossplane bank unevenness), bank-level half-order modulation, sharp
+ // pressure rise + blowdown tail. Per NVH order analysis: the wave's n-th
+ // harmonic = engine order n/2, so firing harmonics (n = cyl, 2cyl, ...)
+ // carry the timbre and n = cyl/2 is the half-order bank burble.
  function buildCombustionWave(ctx,voice){
-  const cyl=voice.cyl,real=new Float32Array(129),imag=new Float32Array(129),N=2048,pulses=new Float32Array(N);
+  const cyl=voice.cyl,layout=layouts[voice.layout]||layouts.i6,
+        real=new Float32Array(129),imag=new Float32Array(129),N=2048,pulses=new Float32Array(N);
   for(let i=0;i<N;i++){const cycle=i/N*cyl,k=Math.floor(cyl*(i/N))%cyl,t=cycle-Math.floor(cycle);
-   const jitter=voice.crossplane?(k%2?1.10:.92)*[1,.96,1.02,.98][k%4]:[1,.94,1.03,.97,1.01,.95][k%6];
+   const bank=1+layout.bank*((k>>1)%2?1:-1),half=1+layout.half*Math.sin(Math.PI*(k%cyl)/cyl*2);
+   const jitter=layout.pattern[k%layout.pattern.length]*bank*half;
    pulses[i]=jitter*(Math.exp(-t*19)-.38*Math.exp(-t*5)+.17*Math.exp(-t*9)*Math.sin(t*42));}
   for(let n=1;n<real.length;n++)for(let i=0;i<N;i++){real[n]+=pulses[i]*Math.cos(2*Math.PI*n*i/N)*2/N;imag[n]+=pulses[i]*Math.sin(2*Math.PI*n*i/N)*2/N;}
   return ctx.createPeriodicWave(real,imag);
@@ -77,11 +115,19 @@
   // Overrun: throttle closed with the engine spinning (engine braking /
   // downhill) - the diesel rattle layer real trucks make on deceleration.
   const throttle=clamp(s.throttle),overrun=run*clamp((rpm-750)/900)*(1-throttle)*clamp(speed/6)*voice.clatter*2.2;
+  // Off-road: rough surfaces shift tyre energy down (200-1000 Hz snap-out +
+  // 20-500 Hz megatexture thumps) with gravel crackle on top.
+  const offroad=clamp((rough-.28)/.72)*clamp(speed/9)*(.05+.09*rough);
+  // Brake friction families: creep groan (15-500 Hz stick-slip, near
+  // standstill at light pressure) and occasional high-speed squeal (1-5 kHz).
+  const brakeN=clamp(s.brake);
+  const groan=brakeN*clamp((2.6-speed)/2.6)*clamp(speed/.35)*.09;
+  const squeal=brakeN*clamp((speed-7)/12)*(.006+.01*rough);
   return {firing,engine:run*(.22+.30*load)*voice.level*(inside?(.64+.26*clamp(s.rearProximity)):1),starter:ignition===1?.15:0,ignition,turbo:s.engine?load*clamp((rpm-650)/1500)*0.025*(voice.boost||1):0,
    road:clamp(speed/27)*(.018+.045*rough+.025*wet),roadHz:180+rough*1300+wet*700,
    brake:clamp(s.brake)*clamp(speed/3)*0.045,retarder:clamp(s.retarder,0,5)/5*clamp(speed/8)*0.035,
    wind:clamp(speed/32)*0.025,gear:s.engine&&s.gear&&!s.shifting?clamp(speed/18)*(.006+.01*load):0,
-   overrun,voice,voiceId:s.voice||null,horn:s.horn?(horns.find(h=>h.id===s.hornStyle)||horns[0]).level:0,wet,load,rpm,speed};
+   overrun,offroad,groan,squeal,voice,voiceId:s.voice||null,horn:s.horn?(horns.find(h=>h.id===s.hornStyle)||horns[0]).level:0,wet,load,rpm,speed};
  }
  // Authoritative driving state -> the same garage sound graph. No catalogue
  // voice selector and no second throttle/RPM simulation.
@@ -95,6 +141,33 @@
    driverDoor:s.doors?.dl>0.01,
    inside:!!view.inside,rearProximity:view.rearProximity||0,volume:1};
  }
+ // Inertial chase rig (physics, not scripting): a second-order spring pulls
+ // the camera toward an anchor behind the vehicle. Under-damped enough to
+ // boom and settle like a real camera jib; heading is its own spring so
+ // corner exit keeps the rig trailing through the turn. No exponential
+ // lerp: response is velocity-continuous and converges for any dt.
+ function chaseRig(){
+  const state={x:0,y:0,z:0,vx:0,vy:0,vz:0,yaw:0,yawV:0,fov:62};
+  function reset(p={}){state.x=+p.x||0;state.y=+p.y||0;state.z=+p.z||0;state.vx=state.vy=state.vz=0;
+   state.yaw=+p.yaw||0;state.yawV=0;state.fov=Number.isFinite(p.fov)?p.fov:62;return state;}
+  function update(dt,anchor={},opts={}){
+   const h=clamp(dt,0,0.25)/Math.max(1,Math.ceil(clamp(dt,0,0.25)*240));
+   const w=clamp(opts.stiffness??3.1,0.2,12),zeta=clamp(opts.damping??0.85,0.15,1.25);
+   const steps=Math.max(1,Math.ceil(clamp(dt,0,0.25)*240));
+   for(let k=0;k<steps;k++){
+    state.vx+=(w*w*((anchor.x||0)-state.x)-2*zeta*w*state.vx)*h;
+    state.vy+=(w*w*((anchor.y||0)-state.y)-2*zeta*w*state.vy)*h;
+    state.vz+=(w*w*((anchor.z||0)-state.z)-2*zeta*w*state.vz)*h;
+    state.x+=state.vx*h;state.y+=state.vy*h;state.z+=state.vz*h;
+    const dy=Math.atan2(Math.sin((anchor.yaw||0)-state.yaw),Math.cos((anchor.yaw||0)-state.yaw));
+    state.yawV+=(w*w*dy-2*zeta*w*state.yawV)*h;state.yaw+=state.yawV*h;
+   }
+   const fovGoal=Number.isFinite(opts.fov)?opts.fov:62;
+   state.fov+=(fovGoal-state.fov)*(1-Math.exp(-2.4*Math.max(dt,0)));
+   return state;
+  }
+  return {state,update,reset};
+ }
  function suspension(){
   const pose={pitch:0,roll:0,heave:0},velocity={pitch:0,roll:0,heave:0};
   return {pose,update(dt,p={}){dt=clamp(dt,0,0.25);const goals={pitch:clamp((p.ax||0)*0.0034,-0.045,0.035)+(p.roadPitch||0),roll:clamp((p.yawRate||0)*(p.u||0)*0.0035,-0.055,0.055),heave:clamp(-(p.jolt||0)*0.0025,-0.04,0.04)};
@@ -102,7 +175,7 @@
   }};
  }
  function create(providedContext){
-  let ctx=providedContext||null,initialized=false,master,engineBus,sfxBus,musicBus,noiseBuffer,voices=[],turbo,road,wind,gear,brakes,retarder,starter,starterNoise,mechanical,fan,engineFilter,overrun,currentVoiceKey=null,sample=null,sampleGain,horn=[],last=null,nextBeat=0,beat=0,musicWas=false,disposed=false;
+  let ctx=providedContext||null,initialized=false,master,engineBus,sfxBus,musicBus,noiseBuffer,voices=[],turbo,road,wind,gear,brakes,retarder,starter,starterNoise,mechanical,fan,engineFilter,overrun,gravel,gravelHi,groan,squeal,currentVoiceKey=null,sample=null,sampleGain,horn=[],last=null,nextBeat=0,beat=0,musicWas=false,disposed=false;
   const eventCounts={},eventTimes={};let stopLatched=false;
   const live=new Set();let lastMix=mix(),scheduledNotes=0;
   function track(source,...nodes){live.add(source);source.onended=()=>{source.disconnect();nodes.forEach(n=>n.disconnect());live.delete(source);};return source;}
@@ -120,6 +193,12 @@
    mechanical=noise(engineFilter);mechanical.f.type='bandpass';mechanical.f.Q.value=.7;fan=noise(engineFilter);sampleGain=gain(engineFilter);
    turbo=osc(engineBus);road=noise(engineBus);wind=noise(engineBus);gear=osc(engineBus);brakes=noise(engineBus);brakes.f.type='bandpass';brakes.f.frequency.value=1100;brakes.f.Q.value=.55;
    overrun=noise(engineBus);overrun.f.type='bandpass';overrun.f.frequency.value=380;overrun.f.Q.value=1.1;
+   // Off-road layers: snap-out tread impacts (200-1000 Hz) + gravel crackle
+   // air-pumping (1-3 kHz); creep groan (15-500 Hz) and squeal (1-5 kHz).
+   gravel=noise(engineBus);gravel.f.type='bandpass';gravel.f.frequency.value=560;gravel.f.Q.value=.55;
+   gravelHi=noise(engineBus);gravelHi.f.type='bandpass';gravelHi.f.frequency.value=2200;gravelHi.f.Q.value=.8;
+   groan=noise(engineBus);groan.f.type='bandpass';groan.f.frequency.value=170;groan.f.Q.value=1.2;
+   squeal=noise(engineBus);squeal.f.type='bandpass';squeal.f.frequency.value=2800;squeal.f.Q.value=2.6;
    starter=osc(sfxBus,'sawtooth');starterNoise=noise(sfxBus);starterNoise.f.type='bandpass';starterNoise.f.frequency.value=950;retarder=osc(engineBus,'triangle');horn=[osc(sfxBus,'sawtooth'),osc(sfxBus,'sawtooth')];
    initialized=true;applyVoice(null);
   }
@@ -140,7 +219,18 @@
    if(live.size>110)return;const o=ctx.createOscillator(),g=gain(bus);o.type=type;o.frequency.value=hz;o.connect(g);g.gain.setValueAtTime(0,start);g.gain.linearRampToValueAtTime(level,start+0.025);g.gain.exponentialRampToValueAtTime(0.0001,start+duration);track(o,g);o.start(start);o.stop(start+duration+0.05);scheduledNotes++;
   }
   function burst(level=0.06,duration=0.20,hz=1500,hold=0){if(!initialized||live.size>110)return;const o=ctx.createBufferSource(),f=ctx.createBiquadFilter(),g=gain(sfxBus);o.buffer=noiseBuffer;f.type='bandpass';f.frequency.value=hz;f.Q.value=0.7;o.connect(f).connect(g);const t=ctx.currentTime;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(level,t+0.012);if(hold>.012)g.gain.setValueAtTime(level,t+hold);g.gain.exponentialRampToValueAtTime(0.0001,t+duration);track(o,f,g);o.start();o.stop(t+duration+0.03);}
-  function impact(strength=0.5){if(!initialized)return;const i=clamp(strength);burst(i*0.18,0.24,350);note(58,ctx.currentTime,0.28,i*0.10,sfxBus,'triangle');}
+  function impact(strength=0.5){if(!initialized)return;const i=clamp(strength);
+   // Body impact: 30-120 Hz boom + 300-1200 Hz structural clatter; heavier
+   // hits add a panel ring. Scales with closing speed.
+   burst(i*0.16,0.30,520);note(42+i*22,ctx.currentTime,0.34,i*0.13,sfxBus,'triangle');
+   burst(i*0.07,0.18,1150);if(i>0.55)note(150,ctx.currentTime+0.02,0.22,i*0.05,sfxBus,'square');
+  }
+  function click(level=0.02,hz=3500){ // tactile switch: ~10-20 ms, 2-5 kHz
+   if(!initialized||live.size>110)return;burst(level,0.022,hz);
+  }
+  function hiss(level=0.1,duration=0.35,hz=320){ // pneumatic valve exhaust
+   if(!initialized||live.size>110)return;burst(level,duration,hz,duration*0.45);
+  }
   function update(s={},options={}){
    lastMix=mix(s);if(!initialized||disposed){last={...s};return lastMix;}
    const voice=lastMix.voice;
@@ -155,6 +245,10 @@
    if(sample){sample.source.playbackRate.setTargetAtTime(clamp(lastMix.rpm/sample.rpm,.35,3),now,.08);sampleGain.gain.setTargetAtTime(s.engine?lastMix.engine*.85:0,now,.08);}
    turbo.o.frequency.setTargetAtTime(1050+lastMix.rpm*0.8,now,0.10);turbo.g.gain.setTargetAtTime(lastMix.turbo,now,0.12);
    overrun.f.frequency.setTargetAtTime(320+lastMix.rpm*.22,now,.10);overrun.g.gain.setTargetAtTime(sample?0:lastMix.overrun*.055,now,.08);
+   gravel.f.frequency.setTargetAtTime(420+lastMix.speed*22,now,.12);gravel.g.gain.setTargetAtTime(lastMix.offroad*(s.inside?.55:1),now,.09);
+   gravelHi.f.frequency.setTargetAtTime(1800+lastMix.speed*38,now,.12);gravelHi.g.gain.setTargetAtTime(lastMix.offroad*.8*(s.inside?.4:1),now,.09);
+   groan.f.frequency.setTargetAtTime(90+lastMix.speed*42,now,.08);groan.g.gain.setTargetAtTime(lastMix.groan,now,.06);
+   squeal.g.gain.setTargetAtTime(lastMix.squeal,now,.12);
    road.f.frequency.setTargetAtTime(lastMix.roadHz,now,0.10);road.g.gain.setTargetAtTime(lastMix.road,now,0.10);
    wind.f.frequency.setTargetAtTime(600+lastMix.speed*35,now,.15);wind.g.gain.setTargetAtTime(lastMix.wind*(s.inside?.4:1),now,.15);
    gear.o.frequency.setTargetAtTime(180+lastMix.speed*22,now,.08);gear.g.gain.setTargetAtTime(lastMix.gear,now,.1);
@@ -169,9 +263,10 @@
     if(!stopLatched&&Math.abs(last.speed||0)>.12&&lastMix.speed<=.12&&(s.brake||0)>.15){event('brake_stop');stopLatched=true;}
     if((last.brake||0)>.15&&(s.brake||0)<.1)event('air_brake_release');
    }
-   if(last&&enabled&&!options.externalEvents){if(s.gear!==last.gear)burst(0.035,0.08,600);
-    if(s.parkingBrake!==last.parkingBrake)burst(0.07,0.32,1250);if(s.doors!==last.doors||s.driverDoor!==last.driverDoor)burst(0.05,0.35,1800);
-    if((s.brake||0)>(last.brake||0)+0.15)burst(0.045,0.14,1900);
+   if(last&&enabled&&!options.externalEvents){if(s.gear!==last.gear)event('gear_shift');
+    if(s.parkingBrake!==last.parkingBrake)event(s.parkingBrake?'park_apply':'air_brake_release');
+    if(s.doors!==last.doors||s.driverDoor!==last.driverDoor)event(s.doors||s.driverDoor?'door_open':'door_close');
+    if((s.brake||0)>(last.brake||0)+0.15)event('pedal_brake');
     if((last.load||0)-(s.load||0)>0.3&&lastMix.rpm>1000)burst(0.025,0.18,1100);if(s.announcement&&!last.announcement){note(659,now,0.35,0.04,sfxBus);note(523,now+0.3,0.4,0.04,sfxBus);}
    }
    const music=active&&!!options.music&&!s.mute;musicBus.gain.setTargetAtTime(music?(s.horn||s.announcement?0.20:0.7):0,now,0.12);
@@ -191,23 +286,85 @@
   function event(name,intensity=1){
    if(!initialized||disposed||root.document?.hidden)return;
    const i=clamp(intensity),now=ctx.currentTime;
-   const category=name==='engine_start'||name==='engine_start_catch'?'catch':name==='engine_stop'?'shutdown':name==='engine_crank'?'crank':name==='brake_stop'?'brake_stop':name.includes('brake')||name.includes('air')?'air_release':name;
+   const category=name==='engine_start'||name==='engine_start_catch'?'catch':name==='engine_stop'?'shutdown':name==='engine_crank'?'crank':name==='brake_stop'?'brake_stop':name.includes('shift')?'gear_shift':name.includes('door')?'door':name.includes('pedal')?'pedal':name==='menu_hover'?'menu_hover':name.includes('menu')?'menu':name.includes('money')||name.includes('coin')||name.includes('token')?'money':name;
    if(eventTimes[category]!=null&&now-eventTimes[category]<.18)return;eventTimes[category]=now;eventCounts[category]=(eventCounts[category]||0)+1;
    if(category==='catch'||category==='shutdown'||category==='crank')engineTransient(category,.65*i);
-   else if(category==='brake_stop'){burst(.38*i,.55,1100,.12);burst(.10*i,.20,160);}
-   else if(category==='air_release')burst(.38*i,.60,1550,.12);
-   else if(name==='impact'||name==='collision'||name==='suspension_thump'||name==='vehicle_hit'||name==='pothole_thud'||name==='tree_hit')impact(i);
-   else if(name.includes('shift')){
-    // AMT shift: pneumatic actuator hiss + mechanical torque-path clunk,
-    // heavier on the low gears where the dog rings carry more inertia.
-    burst(.075*i,.16,2600);burst(.055*i,.09,150);note(96,now,0.09,.06*i,sfxBus,'triangle');
+   else if(category==='brake_stop'){ // final stick-slip groan + air release
+    burst(.16*i,.55,180,.35);hiss(.16*i,.42,260);note(64,now,0.32,i*.05,sfxBus,'triangle');
+   }
+   else if(name==='air_brake_release'){ // quick-release valve: sharp psshh + pop
+    hiss(.30*i,.55,340);burst(.12*i,.05,2600);note(118,now,0.05,.05*i,sfxBus,'square');
+   }
+   else if(name==='park_apply'){ // spring brake: dump + mechanical lock
+    hiss(.22*i,.45,220);burst(.10*i,.12,140);note(88,now,0.14,.07*i,sfxBus,'triangle');
+   }
+   else if(name==='air_suspension'||name==='kneel'||name==='level'||name==='ride'){ // dump/level valves
+    hiss(.13*i,.32,300);
+   }
+   else if(name==='impact'||name==='collision'||name==='suspension_thump'||name==='vehicle_hit'||name==='pothole_thud'||name==='tree_hit'||name==='tree_impact'||name==='building_hit'||name==='object_hit')impact(i);
+   else if(name==='rail_graze'){burst(.09*i,.25,1600);burst(.05*i,.35,3400);}
+   else if(name==='tire_blowout'){burst(.22*i,.30,900);note(70,now,0.4,i*.12,sfxBus,'triangle');burst(.10*i,.8,1400);}
+   else if(name==='water_splash'||name==='mud_splash'||name==='ford_cross'){
+    burst(.12*i,.45,1100);burst(.07*i,.6,2600);note(95,now,0.3,i*.04,sfxBus,'triangle');
+   }
+   else if(name==='jake_brake'){note(120,now,0.5,.07*i,sfxBus,'square');burst(.06*i,.45,220);}
+   else if(name==='handbrake_ratchet'){for(let k=0;k<5;k++)note(1900+k*240,now+k*.055,.035,.030*i,sfxBus,'square');}
+   else if(name==='handbrake_release'){hiss(.12*i,.22,300);click(.028*i,2100);}
+   else if(name==='door_air'){hiss(.10*i,.20,340);click(.026*i,2600);}
+   else if(category==='gear_shift'){
+    // AMT: pneumatic actuator vent hiss (100-500 Hz core + broadband,
+    // ~90-160 ms) + torque-path engagement clunk; a missed shift grinds.
+    if(name.includes('grind')||name.includes('bad')){burst(.10*i,.26,1250);burst(.07*i,.22,1850);}
+    else{hiss(.10*i,.14,300);burst(.07*i,.09,170);note(84,now,0.10,.06*i,sfxBus,'triangle');}
+   }
+   else if(category==='door'){
+    if(name.includes('open')){
+     // Latch claw releases the striker: click + handle spring, light event.
+     click(.032*i,3200);burst(.022*i,.07,900);note(190,now,0.06,.014*i,sfxBus,'triangle');
+    }else{
+     // Slam: broad impact 500 Hz-10 kHz in the first ~100 ms, body/cavity
+     // boom ~35 Hz + door panel ~66 Hz ringing ~0.35 s; quality = rich low
+     // end with the tinny 1.7-3.2 kHz band rolled off.
+     burst(.11*i,.12,900);note(36,now,0.42,i*.10,sfxBus,'triangle');note(66,now+0.01,0.30,i*.045,sfxBus,'triangle');
+     click(.022*i,2800);
+    }
+   }
+   else if(category==='pedal'){
+    // Foot controls: short tap = mechanical click + tiny groan; long press
+    // = full actuation (creep groan at low speed / air application).
+    const long=name.includes('long');
+    if(name.includes('brake')){
+     click(.028*i,2400);burst((long?.075:.035)*i,long?.30:.12,170);
+     if(long)hiss(.07*i,.18,320);
+    }else{ // throttle / accelerator
+     click(.020*i,2900);if(long)burst(.026*i,.16,320);
+    }
+   }
+   else if(category==='menu_hover')click(.010,4500);
+   else if(category==='menu'){
+    if(name.includes('confirm')||name.includes('accept')){note(660,now,0.10,.028,sfxBus,'sine');note(880,now+0.07,0.16,.028,sfxBus,'sine');}
+    else if(name.includes('cancel')||name.includes('back')){note(620,now,0.10,.026,sfxBus,'sine');note(440,now+0.07,0.16,.026,sfxBus,'sine');}
+    else if(name.includes('error')||name.includes('deny')){note(140,now,0.22,.035,sfxBus,'square');}
+    else if(name.includes('open'))burst(.02,.12,2600);
+    else if(name.includes('close'))burst(.02,.12,1400);
+    else click(.02,3800);
+   }
+   else if(category==='money'){
+    // Coin/token: two-partial bell (988/1319 Hz) + register ding.
+    note(988,now,0.22,.030,sfxBus,'sine');note(1319,now+0.06,0.30,.026,sfxBus,'sine');
+    if(name.includes('in')||name.includes('earn'))note(1568,now+0.16,0.35,.022,sfxBus,'sine');
    }
    else if(name==='turbo_flutter'){burst(.05*i,.12,2400);burst(.032*i,.10,2850);burst(.022*i,.09,3200);}
    else if(name==='fuel_pump'||name==='refuel'){burst(.018,.05,2600);note(1200,now,0.05,.02,sfxBus,'square');}
    else if(name==='tool_ratchet'){for(let k=0;k<3;k++)note(2400+k*380,now+k*.07,.045,.018,sfxBus,'square');}
+   else if(name==='tool_impact'){ // air impact wrench: ~30 Hz hammering bursts
+    for(let k=0;k<7;k++)note(82+k*15,now+k*0.042,0.028,.042*i,sfxBus,'square');
+    note(70,now,0.28,.05*i,sfxBus,'triangle');
+   }
    else if(name==='service_done'){note(523,now,0.18,.035,sfxBus);note(659,now+0.12,0.22,.035,sfxBus);note(784,now+0.26,0.3,.03,sfxBus);}
-   else if(name.includes('door'))burst(.08*i,.35,1800);
    else if(name==='thunder'){burst(.12*i,1.2,90);note(38,now,1.5,.07*i,sfxBus,'triangle');}
+   else if(name==='button'){click(.024*i,3500);}
+   else if(name==='horn_switch'){click(.02,2200);}
   }
   async function loadEngineRecording(bytes,rpm=600){if(bytes.byteLength>24*1024*1024)throw Error('Choose an engine recording under 24 MB');if(!await unlock())throw Error('Audio unavailable');const decoded=await ctx.decodeAudioData(bytes.slice(0));if(decoded.duration<1||decoded.duration>120)throw Error('Use a steady engine clip between 1 and 120 seconds');clearEngineRecording();const source=ctx.createBufferSource();const fade=Math.min(Math.floor(decoded.sampleRate*.04),Math.floor(decoded.length/8)),loop=ctx.createBuffer(decoded.numberOfChannels,decoded.length-fade,decoded.sampleRate);
    for(let ch=0;ch<decoded.numberOfChannels;ch++){const input=decoded.getChannelData(ch),out=loop.getChannelData(ch);out.set(input.subarray(fade));for(let i=0;i<fade;i++){const t=i/fade;out[out.length-fade+i]=input[input.length-fade+i]*(1-t)+input[i]*t;}}
@@ -215,5 +372,16 @@
   function clearEngineRecording(){if(sample){sample.source.stop();sample.source.disconnect();live.delete(sample.source);sample=null;}if(sampleGain)sampleGain.gain.value=0;}
   return {unlock,update,impact,event,loadEngineRecording,clearEngineRecording,pause(){if(initialized){master.gain.setTargetAtTime(0,ctx.currentTime,0.02);musicWas=false;}},dispose(){disposed=true;if(initialized){master.gain.value=0;for(const o of live){try{o.stop();}catch(_){}o.disconnect();}live.clear();if(!providedContext)ctx.close?.();}},get context(){return ctx;},get debug(){return {initialized,engineSource:sample?'local recording':'six-cylinder combustion synthesis',liveNodes:live.size,scheduledNotes,events:{...eventCounts},music:musicWas,mix:{...lastMix}};}};
  }
- const api={horns,engineVoices,voiceFor,cabin,controlKey,touchKey,pedals,vehiclePedals:slug=>profiles[slug]||null,fromDrivingSnapshot,mix,slew,suspension,create};root.AuraCoachSystems=api;if(typeof module!=='undefined')module.exports=api;
+ // Brand horn preference (researched sets): air trumpets on the heavy trucks
+ // and the OM470 coach, electric pairs on the light-duty ids.
+ function hornFor(voiceId){
+  const id=String(voiceId||'');
+  if(/om470|mercedes|garage|mb_/i.test(id))return 'air';
+  if(/man_|volvo/i.test(id))return 'trumpet';
+  if(/scania_v8|cummins/i.test(id))return 'ca32';
+  if(/isuzu/i.test(id))return 's92e';
+  if(/vintage/i.test(id))return 'low';
+  return 'disc';
+ }
+ const api={horns,hornFor,engineVoices,engineLayouts:layouts,voiceFor,cabin,controlKey,touchKey,pedals,vehiclePedals:slug=>profiles[slug]||null,fromDrivingSnapshot,mix,slew,suspension,chaseRig,create};root.AuraCoachSystems=api;if(typeof module!=='undefined')module.exports=api;
 })(typeof window!=='undefined'?window:globalThis);

@@ -567,6 +567,7 @@
 
 <div id="bpModal"><img id="bpModalImg" alt="Blueprint"><div class="cap" id="bpModalCap"></div></div>
 
+<div id="upgradeBar" aria-label="Garage upgrades" style="position:fixed;left:12px;bottom:142px;z-index:86;display:flex;gap:6px;font:11px sans-serif"></div>
 <div id="svcStatus" aria-live="polite" style="position:fixed;left:12px;bottom:118px;z-index:86;padding:5px 10px;background:#10232fe8;border:1px solid #68869b;border-radius:8px;color:#bfe3d0;font:12px sans-serif;display:none"></div>
 <section id="coachAccess" aria-label="Coach mouse, cabin and sound controls" style="position:fixed;left:12px;bottom:12px;z-index:85;max-width:min(660px,calc(100vw - 24px));padding:8px;background:#10232ff0;border:1px solid #68869b;border-radius:9px;color:#e4eff5;font:12px sans-serif">
  <button id="walkCabin">Walk cabin [F8]</button> <button data-interior-jump="driver">Driver [2]</button><button data-interior-jump="front">Front</button><button data-interior-jump="middle">Middle</button><button data-interior-jump="rear">Rear lounge</button>
@@ -648,6 +649,30 @@ let world = null, state = null, vehGroup = null, vehParts = null;
 let animClock = 0;
 
 const playedAudioSnapshots = new WeakSet();
+// Foot controls + wallet: a tap and a held press are different sounds
+// (researched: pedal click + creep groan vs full air application), and every
+// money change chimes (charge) or rings (earning).
+const inputSounds = { th: 0, br: 0, thAt: 0, brAt: 0, money: null };
+function trackInputSounds(snapshot) {
+  const inp = (snapshot && snapshot.input) || {};
+  const now = performance.now();
+  const th = Math.min(1, Math.max(0, inp.th || 0));
+  const br = Math.min(1, Math.max(0, inp.br || 0));
+  if (th > 0.05 && inputSounds.th <= 0.05) inputSounds.thAt = now;
+  if (br > 0.05 && inputSounds.br <= 0.05) inputSounds.brAt = now;
+  if (th <= 0.05 && inputSounds.th > 0.05)
+    AudioSys.event(now - inputSounds.thAt < 350 ? 'pedal_throttle' : 'pedal_throttle_long', 1);
+  if (br <= 0.05 && inputSounds.br > 0.05)
+    AudioSys.event(now - inputSounds.brAt < 350 ? 'pedal_brake' : 'pedal_brake_long', 1);
+  inputSounds.th = th;
+  inputSounds.br = br;
+}
+// UI: every control makes its tactile click; sliders/keys too via pointerdown.
+document.addEventListener('pointerdown', (e) => {
+  const t = e.target;
+  const hit = t && t.closest && t.closest('button, .actBtn, select, summary, input[type=checkbox], input[type=range], kbd');
+  if (hit && AudioSys.ctx) AudioSys.event('button', 0.7);
+}, true);
 let xrayMode = false, explodedMode = false, explodeLerp = 0;
 let starPts = null, boulevardLights = [];
 let cityLighting = null;
@@ -769,6 +794,8 @@ function ensureTermPaxPool(n) {
 }
 
 let chasePos = null;
+// Physical chase rig (spring-damper camera boom) replacing the scripted lerp.
+const chaseSpring = AuraCoachSystems.chaseRig();
 // Camera modes: cockpit | chase | free360 | cabin | dash | mech | orbit
 let camMode = 'chase';
 let scenicIndex = 0;
@@ -2730,11 +2757,19 @@ function update(stateNow, pose, dt) {
     const upH = stateNow.class === 'car' ? 3.2 : (longCoach ? 7.8 : (rig.hgt > 3.9 ? 7.4 : 6.4));
     const desired = busPos.clone().addScaledVector(fwd, -backDist)
         .add(new THREE.Vector3(0, upH + stateNow.cam.fov * 0.05, 0));
-    if (!chasePos || chasePos.distanceTo(desired) > 35) chasePos = desired.clone();
-    chasePos.lerp(desired, 1 - Math.exp(-7.5 * dt));
-    camera.position.copy(chasePos);
+    // Physical chase rig: a second-order spring booms the camera toward the
+    // anchor — velocity-continuous, it trails through corner exit and
+    // settles like a real jib instead of sliding on an exponential lerp.
+    if (!chasePos || chasePos.distanceTo(desired) > 35) {
+      chasePos = desired.clone();
+      chaseSpring.reset({ x: desired.x, y: desired.y, z: desired.z });
+    }
+    const cr = chaseSpring.update(dt,
+        { x: desired.x, y: desired.y, z: desired.z },
+        { stiffness: 3.1, damping: 0.85, fov: (longCoach ? 54 : 58) + stateNow.cam.fov });
+    camera.position.set(cr.x, cr.y, cr.z);
     camera.lookAt(busPos.clone().addScaledVector(fwd, 5.5).add(new THREE.Vector3(0, rig.hgt * 0.50, 0)));
-    camera.fov = (longCoach ? 54 : 58) + stateNow.cam.fov;
+    camera.fov = cr.fov;
   } else if (camMode === 'cabin') {
     const isPassenger = stateNow.class === 'coach' || stateNow.class === 'bus';
     if (isPassenger) {
@@ -3177,7 +3212,31 @@ function renderBlueprintGallery() {
 // refuels metered at pumps and runs mechanic sessions; this makes both
 // audible and visible instead of silent wallet drain.
 const svcStatus = { fuelPrev: null, part: -1, progress: 0, pumpAt: 0, ratchetAt: 0 };
+// Garage upgrades: buy in the garage zone (server-gated), effects are real
+// wear-model floors (pads/tyres/tune).
+const UPGRADE_OFFERS = [['upgrade_brakes', 'BRAKES €320'], ['upgrade_tyres', 'TYRES €1100'], ['upgrade_engine', 'TUNE €2400']];
+function renderUpgrades(d) {
+  const el = $('upgradeBar');
+  if (!el) return;
+  const owned = d.upgrades || 0;
+  if (el.childElementCount !== UPGRADE_OFFERS.length) {
+    el.innerHTML = '';
+    for (const [id, label] of UPGRADE_OFFERS) {
+      const b = document.createElement('button');
+      b.textContent = label;
+      b.style.cssText = 'padding:4px 8px;background:#16324a;color:#bfe3d0;border:1px solid #68869b;border-radius:6px;cursor:pointer';
+      b.addEventListener('click', () => act(id));
+      el.appendChild(b);
+    }
+  }
+  [...el.children].forEach((b, i) => {
+    const has = owned & (1 << i);
+    b.style.opacity = has ? 0.45 : 1;
+    b.textContent = UPGRADE_OFFERS[i][1] + (has ? ' ✓' : '');
+  });
+}
 function updateServiceStatus(d) {
+  renderUpgrades(d);
   const el = $('svcStatus');
   if (!el) return;
   const lines = [];
@@ -3224,6 +3283,14 @@ function updateServiceStatus(d) {
 function updateHud() {
   const d = state.dash, a = state.audio, t = state.tod, j = state.job, r = state.rig;
   updateServiceStatus(d);
+  // Wallet chime on every priced change (fuel, wash, service, pay).
+  if (state.car && Number.isFinite(state.car.bal)) {
+    if (inputSounds.money !== null && Math.abs(state.car.bal - inputSounds.money) > 0.4) {
+      AudioSys.event(state.car.bal > inputSounds.money ? 'money_in' : 'money',
+        Math.min(1, Math.abs(state.car.bal - inputSounds.money) / 120 + 0.25));
+    }
+    inputSounds.money = state.car.bal;
+  }
   const drv = state.drive || {};
   const engState = drv.engState !== undefined ? drv.engState : 2;
   const maxRpm = drv.maxRpm || 2500;
@@ -4060,7 +4127,7 @@ startCityScene();
 let prevFrameT = performance.now();
 let inputSendAccum = 0;
 let lastControlTime=performance.now();
-setInterval(()=>{const now=performance.now(),dt=Math.min(.1,Math.max(0,(now-lastControlTime)/1000));lastControlTime=now;if(!document.hidden){if(camMode==='cabin'&&walkAllowed())interiorNav.move(keys,dt);flushInputImmediate(dt);if(state)AudioSys.apply(state.audio,state,dt);}},25);
+setInterval(()=>{const now=performance.now(),dt=Math.min(.1,Math.max(0,(now-lastControlTime)/1000));lastControlTime=now;if(!document.hidden){if(camMode==='cabin'&&walkAllowed())interiorNav.move(keys,dt);flushInputImmediate(dt);if(state){AudioSys.apply(state.audio,state,dt);trackInputSounds(state);}}},25);
 function frame(now) {
   if(window._graphicsLost||!renderer){requestAnimationFrame(frame);return;}
   const dt = Math.min(0.05, Math.max(0.001, (now - prevFrameT) / 1000));

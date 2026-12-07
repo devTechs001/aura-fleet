@@ -95,6 +95,34 @@ void JobSystem::decorateDashboard(Dashboard& d, const EngineBayState& bay,
     d.engineWarning = job_.fuelL < 0.08 * cfg_.tankCapacityL;
 }
 
+void JobSystem::applyUpgrades(sim::VehicleParams& p) const {
+    // Garage upgrades: real wear-model effects. Each purchase improves the
+    // FLOOR of the wear view functions - the vehicle degrades more gracefully
+    // (and the brake upgrade also shrugs off disc fade).
+    if (ownsUpgrade(kUpgradeBrakes)) {
+        p.wear.padTorqueAtWorn = std::max(p.wear.padTorqueAtWorn, 0.85);
+        p.wear.fadeMinFactor = std::max(p.wear.fadeMinFactor, 0.62);
+    }
+    if (ownsUpgrade(kUpgradeTyres)) {
+        p.wear.tireGripAtWorn = std::max(p.wear.tireGripAtWorn, 0.88);
+    }
+    if (ownsUpgrade(kUpgradeEngine)) {
+        p.wear.engineTorqueAtWorn = std::max(p.wear.engineTorqueAtWorn, 0.80);
+    }
+}
+
+bool JobSystem::buyUpgrade(int id) {
+    if (id < 0 || id >= kUpgradeCount) return false;
+    if (ownsUpgrade(id)) return false;           // one purchase per id
+    if (!garageNow_) return false;               // garage zone only
+    const UpgradeSpec spec = upgradeSpec(id);
+    if (job_.moneyEur < spec.costEur) return false;
+    job_.moneyEur -= spec.costEur;
+    job_.upgrades |= (1u << static_cast<unsigned>(id));
+    ++job_.events;
+    return true;
+}
+
 void JobSystem::step(const RoadNetwork& net, Weather& weather,
                      sim::VehicleParams& paramsInOut, sim::VehicleState& st,
                      const CockpitState& cockpit,
@@ -129,6 +157,7 @@ void JobSystem::step(const RoadNetwork& net, Weather& weather,
         }
     }
     paramsInOut.CdA = baseCdA_ * computeBodyDragFactor(body);
+    applyUpgrades(paramsInOut);
 
     // --- cockpit effects on the inputs -------------------------------------
     const sim::VehicleInputs in =
@@ -242,6 +271,7 @@ void JobSystem::step(const RoadNetwork& net, Weather& weather,
     }
     // --- services (any time, standing in the zone) --------------------------
     bool inGarageNow = false;
+    garageNow_ = false;
     for (const Zone& z : zones_) {
         const ZoneTrigger trig = zoneProbe(net, st, z);
         if (z.type == ZoneType::Garage && !trig.entered && sessionPart_ >= 0) {
@@ -249,7 +279,7 @@ void JobSystem::step(const RoadNetwork& net, Weather& weather,
             sessionProgress_ = 0.0;
         }
         if (!trig.entered) continue;
-        if (z.type == ZoneType::Garage) inGarageNow = true;
+        if (z.type == ZoneType::Garage) inGarageNow = garageNow_ = true;
         switch (z.type) {
         case ZoneType::Fuel: {
             const double want = cfg_.tankCapacityL - job_.fuelL;
