@@ -1117,3 +1117,16 @@ labelled unknown. No invented drains, flyover decks, tunnel or through-city link
 This is a mixed-date illustrative source finish, not surveyed/current streets
 or a complete Nairobi reconstruction. See [batch35 audit and Changamwe entry
 underpass research / remaining corridor and drainage gates](docs/research/nairobi_roadwork_35.md).
+
+### City-link continuity review — batch 36
+
+Open **`/city-links#corridor=coast`** (also linked from each `/cities` corridor
+card) for source-bound intercity review: six studies, 148 separate source parts,
+142 ordered unjoined boundaries and 12 city-approach inspections. Each retained
+edge carries original source row, segment, way ID and orientation; ambiguous
+owners remain explicit. **No gap connectors or through-driving are added.**
+Common way IDs, coordinate contacts and nearest-edge distances do not verify
+source-node topology. Nairobi–Mombasa still has 48 parts/47 boundaries.
+`tools/run_preview.py` reproduces the ignored report offline after initial pinned
+source acquisition; `python tools/audit_city_links.py --check-report` verifies it.
+See [batch36 findings, seam evidence and construction gates](docs/research/city_links_36.md).

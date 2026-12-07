@@ -114,6 +114,10 @@ def prepare_cities(root=ROOT, *, offline=False, env=None, run=subprocess.run,
     command([sys.executable,'tools/build_thika_side.py']+(['--fetch'] if missing else []))
     command([sys.executable,'tools/build_ordered_roads.py'])
     command([sys.executable,'tools/build_southern_ecosystem.py'])
+    # Bind the approximate skeleton back to exact retained source edges; never
+    # publish snapped joins or promote endpoint proximity to through-driving.
+    command([sys.executable,'tools/extract_corridors.py','--check'])
+    command([sys.executable,'tools/audit_city_links.py'])
 
 
 def main(argv=None):

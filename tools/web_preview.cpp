@@ -1534,6 +1534,12 @@ void handle(int fd, const std::string& req) {
     } else if (route == "/cities.js" || route == "/city-core.js") {
         payload = readFileOr(route == "/cities.js" ? "tools/city_network.js" : "tools/city_network_core.js", "");
         type = "application/javascript";
+    } else if (route == "/city-links" || route == "/city-links/") {
+        payload = readFileOr("data/generated/city_links/review.html", "City-link audit missing: run tools/audit_city_links.py after preview preparation"); type = "text/html; charset=utf-8";
+    } else if (route == "/city-links.json") {
+        payload = readFileOr("data/generated/city_links/review.json", "{\"error\":\"Run tools/audit_city_links.py first\"}"); type = "application/json";
+    } else if (route == "/city-links-research") {
+        payload = readFileOr("docs/research/city_links_36.md", "Research unavailable"); type = "text/plain; charset=utf-8";
     } else if (route == "/nairobi-roadwork.js") {
         payload = readFileOr("tools/nairobi_roadwork.js", ""); type = "application/javascript";
     } else if (route == "/nairobi-roadwork.json") {
