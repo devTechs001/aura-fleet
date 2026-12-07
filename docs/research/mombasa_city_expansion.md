@@ -128,3 +128,21 @@ Nine whole-way source sectors are inspection bins, not administrative boundaries
 No service-yard access, new buildings/vegetation, physical grades, graph joins
 or driving added. Earlier source data and all prior construction remain intact.
 See [batch30 evidence and validation](mombasa_neighborhoods_30.md).
+
+## Deferred closed-source loops
+
+Batch31 separately validates and surfaces the two batch30 closed-loop references
+(194.908 m of original polygonal source lines) with welded seam indices and no
+centre fill. Both pass whole-strip exclusions; no fitted circles or invented
+islands/traffic controls. Earlier selection/status inventories and source graph
+remain unchanged; no new driving/access approval. See the
+[batch31 source, seam-topology and clearance ledger](mombasa_loops_31.md).
+
+## Remaining source-way and service-access accounting
+
+Batch32 audits276 service and44 short link ways without new pavement/permissions.
+Together with the earlier851 distinct selections, this accounts for all1,171
+raw highway ways in the pinned bounded extract. Batch31's two earlier loop
+revisits do not inflate coverage. Existing1,119-way runtime lane inclusion is a
+separate inventory and not public-access evidence. See the
+[batch32 source-only audit and remaining gates](mombasa_remaining_32.md).
