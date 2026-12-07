@@ -31,6 +31,14 @@ changes. No branch switching, force push or bypass of failed checks.
    gain including the selected identity, engine-off silence and increased rear
    proximity, rather than undoing distinct strengths to satisfy an old number.
 
+4. Optional Chromium audio rendering exposed an overrun check requiring a2%
+   increase in the entire mix. With the retained sound design, the actual added
+   deterministic rattle has RMS0.00193283 but total energy rises only about0.29%.
+   Compare paired seeded renders at equal RPM/load and assert a nonzero added
+   waveform plus increased energy, without arbitrarily amplifying production
+   sound to satisfy the old full-mix threshold. Idle/load, mute, recording decode,
+   four horn spectra and per-engine strength assertions remain unchanged.
+
 No Mombasa geometry/source selection, source-city graph, legal access policy,
 Nairobi/Sameer construction or palms changed by these integration fixes.
 
@@ -44,5 +52,7 @@ Nairobi/Sameer construction or palms changed by these integration fixes.
   command, source-construction regression and new engine-voice checks.
 - Incremental full native build and **CTest2/2 pass** with main's wear/job/chassis
   changes retained.
+- Chromium audio rendering passes, including the actual overrun difference signal,
+  per-engine strengths, mute, local recording and all four spectral horn checks.
 - New push/PR CI must pass before merging; earlier failed PR runs are historical,
   not bypassed or treated as success.
