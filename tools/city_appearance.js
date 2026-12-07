@@ -12,8 +12,8 @@
   if(!palettes[city]||typeof building?.sourceId!=='string'||!Number.isFinite(building.heightM)||building.heightM<.5||building.heightM>1000)throw Error('Invalid city appearance input');
   const n=hash(building.sourceId),height=building.heightM;
   // Aesthetic families, NOT inferred uses, observed storeys or named landmarks.
-  const family=(n>>>5)%3,bay=[2.7,3.3,1.8][family]+((n>>>10)%4)*.12,sourceLevels=building.heightStatus==='inferred-3.2m-per-source-level'&&Number.isInteger(building.floors)&&building.floors>0&&building.floors<=300,storeys=sourceLevels?building.floors:Math.max(1,Math.round(height/(family===1?3.8:3.3)));
-  return {family,bayM:bay,storeyM:height/storeys,seed:(n%997)/997,wall:palettes[city].walls[n%8],roof:palettes[city].roofs[(n>>>12)%4],sourceLevelsUsed:sourceLevels,status:'generic-illustrative-not-surveyed'};
+  const family=height>=45?(city==='nairobi'?3:4):(n>>>5)%3,bay=[2.7,3.3,1.8,1.55,3.3][family]+((n>>>10)%4)*.12,sourceLevels=building.heightStatus==='inferred-3.2m-per-source-level'&&Number.isInteger(building.floors)&&building.floors>0&&building.floors<=300,storeys=sourceLevels?building.floors:Math.max(1,Math.round(height/(family===1?3.8:3.3)));
+  return {family,bayM:bay,storeyM:height/storeys,seed:(n%997)/997,wall:height>=45?(city==='nairobi'?0x99afb3:0xdacdb5):palettes[city].walls[n%8],roof:palettes[city].roofs[(n>>>12)%4],sourceLevelsUsed:sourceLevels,status:'generic-illustrative-not-surveyed'};
  }
  function color(T,value){return new T.Color(value).convertSRGBToLinear();}
  const noise=`
@@ -44,6 +44,7 @@
     diffuseColor.rgb*=0.97+0.045*plaster+(grit-0.5)*0.07*fineFade;
     float courses=(1.0-smoothstep(0.025,0.045,fract(vFacade.y/.42)))*masonry*vWall;
     diffuseColor.rgb*=1.0-0.065*courses;
+    float coastal=step(3.5,vStyle.z), tallFins=step(2.5,vStyle.z)*(1.0-coastal);
     float floorBand=(1.0-smoothstep(0.025,0.065,cell.y))*vWall;
     diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*1.15,floorBand*.45);
     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.62,0.59,0.52),max(0.0,frame)*.66);
@@ -57,6 +58,10 @@
     diffuseColor.rgb=mix(diffuseColor.rgb,glass,pane);
     float sill=auraBox(cell,vec2(lo.x-.04,lo.y-.05),vec2(hi.x+.04,lo.y-.012),aa)*facadeMask;
     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.43,.41,.35),sill*.48);
+    float coastalBand=(1.0-smoothstep(.07,.13,cell.y))*coastal*vWall;
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.57,.53,.43),coastalBand*.7);
+    float verticalFin=(1.0-smoothstep(.025,.065,cell.x))*tallFins*vWall;
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.44,.47,.45),verticalFin*.85);
     float roofBand=smoothstep(vSourceHeight-.3,vSourceHeight-.18,vFacade.y)*vWall;
     diffuseColor.rgb*=1.0-roofBand*.13;
     float base=(1.0-smoothstep(.15,.7,vFacade.y))*vWall;
@@ -66,7 +71,7 @@
     diffuseColor.rgb*=1.0-roofJoint*.045;`);
    shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(clamp(roughnessFactor+0.04*(plaster-.5),.65,1.0),.30,pane);');
   };
-  m.customProgramCacheKey=()=> 'aura-city-architecture39-v1';return m;
+  m.customProgramCacheKey=()=> 'aura-city-architecture40-tall-v1';return m;
  }
  // Composable hook for the already accepted Mombasa road meshes only. Nairobi
  // uses the shared road_surface.js finish (including its reversible wetness).

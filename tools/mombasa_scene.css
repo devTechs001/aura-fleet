@@ -30,3 +30,5 @@ body.cityScene.scene-inspect .sceneControls{left:365px}
 @media(prefers-reduced-motion:reduce){.sceneControls{backdrop-filter:none}}
 
 .sceneCityLink{font:11px system-ui;color:#304c3f;background:#f9f6e9e8;border-radius:5px;padding:10px 12px}.sceneHeader{gap:20px}@media(max-width:700px){.sceneHeader{gap:9px;flex-wrap:wrap}.scenePlace{min-width:130px}.sceneCityLink{font-size:9px;padding:5px 9px;order:2}.sceneHeader #sceneDrawer{margin-left:auto}}
+
+#sceneTower{width:100%;margin:6px 0 8px}#skylineStudyLink{display:inline-block;color:#355343;font:12px system-ui;text-decoration:underline;margin:3px 0 5px}

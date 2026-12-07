@@ -38,7 +38,7 @@
   const g=new T.PlaneGeometry(b[2]-b[0]+600,b[3]-b[1]+600),m=new T.MeshStandardMaterial({color:new T.Color(0x77786e).convertSRGBToLinear(),roughness:1}),ground=new T.Mesh(g,m);ground.receiveShadow=true;ground.rotation.x=-Math.PI/2;ground.position.set((b[0]+b[2])/2,-.5,-(b[1]+b[3])/2);ground.userData={kind:'artistic-flat-reference-datum',physical:false,sourceGeometry:false};group.add(ground);let disposed=false;return {group,dispose(){if(disposed)return;disposed=true;g.dispose();m.dispose();group.removeFromParent();}};
  }
  function create(T,options){
-  const {city,accepted,rig,scene,canvas,onMode}=options,streets=destinations(accepted,city.id),$=id=>document.getElementById(id),camera=new StreetCamera(),listeners=[];let mode='orbit',disposed=false;
+  const {city,accepted,rig,scene,canvas,onMode}=options,streets=destinations(accepted,city.id),$=id=>document.getElementById(id),camera=new StreetCamera(),listeners=[];let mode='orbit',disposed=false,towerFocus=null;
   for(const id of ['sceneStreet','sceneEye','sceneAerial','sceneMovement','sceneProgress','sceneStatus','sceneDrawer','sceneForward','sceneBack'])if(!$(id))throw Error('City-scene controls missing');
   const env=environment(T,city);scene.add(env.group);
   const listen=(el,type,fn,opts)=>{el.addEventListener(type,fn,opts);listeners.push(()=>el.removeEventListener(type,fn,opts));};
@@ -46,8 +46,16 @@
   $('sceneStreet').replaceChildren();for(const s of streets){const o=document.createElement('option');o.value=s.id;o.textContent=s.name+' · '+s.lengthM.toFixed(0)+' m source part';$('sceneStreet').append(o);}
   function url(){const u=new URL(location.href);for(const k of ['construction','island','local','connections','neighborhoods','loops','links','roadwork','utilities','finish'])u.searchParams.delete(k);u.searchParams.set('city',city.id);u.searchParams.set('mode',mode);if(camera.street)u.searchParams.set('street',camera.street.id);history.replaceState(null,'',u);}
   function modeUI(){camera.release();$('sceneEye').setAttribute('aria-pressed',String(mode==='street'));$('sceneAerial').setAttribute('aria-pressed',String(mode==='orbit'));$('sceneMovement').hidden=mode!=='street';onMode?.(mode);url();}
-  function orbit(){if(camera.street){const p=camera.sample();rig.target=p.point.slice();rig.distance=240;rig.pitch=.63;rig.yaw=-p.heading+Math.PI;}mode='orbit';modeUI();}
-  function street(){if(!camera.street)return;mode='street';modeUI();canvas.focus();}
+  function orbit(){towerFocus=null;if(camera.street){const p=camera.sample();rig.target=p.point.slice();rig.distance=240;rig.pitch=.63;rig.yaw=-p.heading+Math.PI;}mode='orbit';modeUI();}
+  const tall=typeof AuraCitySkyline!=='undefined'?AuraCitySkyline.sourceTargets(city):[];
+  if($('skylineStudyLink'))$('skylineStudyLink').href='/skyline-study?city='+city.id;
+  if($('sceneTower')){
+   $('sceneTower').replaceChildren();const placeholder=document.createElement('option');placeholder.value='';placeholder.textContent='Inspect a mapped tall building…';$('sceneTower').append(placeholder);
+   for(const t of tall){const o=document.createElement('option');o.value=t.id;o.textContent=t.name+' · '+t.heightM.toFixed(0)+' m · '+t.heightStatus;o.title=t.id+' · '+t.heightStatus+' · identity unverified';$('sceneTower').append(o);}
+   $('sceneTower').disabled=!tall.length;
+   listen($('sceneTower'),'change',()=>{const t=tall.find(t=>t.id===$('sceneTower').value);if(!t)return;orbit();rig.target=t.point.slice();rig.distance=t.distanceM;rig.pitch=.48;rig.yaw=.5;towerFocus=t;});
+  }
+  function street(){if(!camera.street)return;towerFocus=null;if($('sceneTower'))$('sceneTower').value='';mode='street';modeUI();canvas.focus();}
   function choose(id){const s=streets.find(s=>s.id===id);if(!s)return false;camera.choose(s);$('sceneStreet').value=s.id;street();return true;}
   listen($('sceneStreet'),'change',()=>choose($('sceneStreet').value));listen($('sceneEye'),'click',street);listen($('sceneAerial'),'click',orbit);
   listen($('sceneProgress'),'input',()=>{if(camera.street){mode='street';camera.seek(Number($('sceneProgress').value));modeUI();}});
@@ -59,7 +67,7 @@
   function keyUp(e){const key={w:'forward',s:'back',arrowup:'forward',arrowdown:'back'}[e.key.toLowerCase()];if(key)camera.held.delete(key);}
   const q=new URL(location.href).searchParams,initial=streets.find(s=>s.id===q.get('street'))||streets[0],initialMode=q.get('mode');if(initial)choose(initial.id);else{$('sceneEye').disabled=true;$('sceneStreet').disabled=true;$('sceneStatus').textContent='No eligible displayed street part. Aerial source view only; no replacement road invented.';}
   if(initialMode==='orbit')orbit();
-  return {get mode(){return mode;},streets,camera,orbit,release:()=>camera.release(),keyDown,keyUp,look:(dx,dy)=>{if(mode==='street')camera.look(dx,dy);},pose(dt){if(disposed||!camera.street)return null;const p=camera.update(mode==='street'?dt:0);$('sceneProgress').value=String(p.stationM/p.lengthM);$('sceneStatus').textContent=(mode==='street'?'Street eye · 1.75 m display height':'Aerial orbit')+' · '+camera.street.name+' · '+p.stationM.toFixed(0)+' / '+p.lengthM.toFixed(0)+' m'+(p.atEnd?' · Source endpoint: stopped':'');return mode==='street'?p:null;},summary(){return {mode,street:camera.street?.id||null,stationM:camera.station,eyeHeightM:mode==='street'?1.75:null,atEnd:camera.atEnd,partCount:streets.length,geometryModified:false,navigationReady:false};},dispose(){if(disposed)return;disposed=true;camera.release();listeners.forEach(fn=>fn());env.dispose();}};
+  return {get mode(){return mode;},streets,camera,orbit,release:()=>camera.release(),keyDown,keyUp,look:(dx,dy)=>{if(mode==='street')camera.look(dx,dy);},pose(dt){if(disposed||!camera.street)return null;const p=camera.update(mode==='street'?dt:0);$('sceneProgress').value=String(p.stationM/p.lengthM);$('sceneStatus').textContent=towerFocus?('Mapped building · '+towerFocus.name+' · '+towerFocus.heightM.toFixed(1)+' m · '+towerFocus.heightStatus+' · identity not verified; appearance illustrative'):(mode==='street'?'Street eye · 1.75 m display height':'Aerial orbit')+' · '+camera.street.name+' · '+p.stationM.toFixed(0)+' / '+p.lengthM.toFixed(0)+' m'+(p.atEnd?' · Source endpoint: stopped':'');return mode==='street'?p:null;},summary(){return {mode,towerFocus:towerFocus?.id||null,street:camera.street?.id||null,stationM:camera.station,eyeHeightM:mode==='street'?1.75:null,atEnd:camera.atEnd,partCount:streets.length,geometryModified:false,navigationReady:false};},dispose(){if(disposed)return;disposed=true;camera.release();listeners.forEach(fn=>fn());env.dispose();}};
  }
  const api={eligible,destinations,StreetCamera,palette,facadeMaterial,finishExisting,cameraSettings,environment,create};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.AuraMombasaScene=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

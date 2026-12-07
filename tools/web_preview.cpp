@@ -1608,6 +1608,14 @@ void handle(int fd, const std::string& req) {
         payload = readFileOr("docs/research/mombasa_construction_26.md", "Research unavailable"); type = "text/plain; charset=utf-8";
     } else if (route == "/mombasa" || route == "/mombasa/" || route == "/nairobi" || route == "/nairobi/") {
         payload = readFileOr("tools/city_network.html", "City scene unavailable"); type = "text/html; charset=utf-8";
+    } else if (route == "/skyline-study") {
+        payload = readFileOr("tools/skyline_study.html", "Skyline study unavailable"); type = "text/html; charset=utf-8";
+    } else if (route == "/skyline-study.js") {
+        payload = readFileOr("tools/skyline_study.js", ""); type = "application/javascript";
+    } else if (route == "/city-skyline.js") {
+        payload = readFileOr("tools/city_skyline.js", ""); type = "application/javascript";
+    } else if (route == "/skyline-research") {
+        payload = readFileOr("docs/research/skyline_balance_40.md", "Research unavailable"); type = "text/plain; charset=utf-8";
     } else if (route == "/city-appearance.js") {
         payload = readFileOr("tools/city_appearance.js", ""); type = "application/javascript";
     } else if (route == "/mombasa-scene.js") {

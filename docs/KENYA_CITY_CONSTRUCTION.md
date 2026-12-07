@@ -348,3 +348,15 @@ inventory0 is incomplete evidence, not absence on the ground. Reproduce through
 the preview launcher or `python tools/build_mombasa_utilities.py`, then
 `node tests/mombasa_utilities_tests.js`. Full ledger:
 [batch37 source points, conflicts and next gates](research/mapped_utilities_37.md).
+
+
+### Balanced skylines / architectural studies (batch40)
+
+Both `/nairobi` and `/mombasa` now expose original-source tall-building camera
+cuts and link to `/skyline-study?city=nairobi` or `?city=mombasa`. The latter is a
+**separate illustrative composition**, with stepped street-front rows and
+research-informed abstract tower forms; it is not added to the mapped city or
+driving collision/navigation world. Source footprints/heights remain unchanged.
+See `/skyline-research` (`docs/research/skyline_balance_40.md`) for references,
+Mombasa source conflicts and validation. No named-building replica or current
+construction claim is implied.
