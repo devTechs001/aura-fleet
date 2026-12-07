@@ -124,6 +124,8 @@ def main():
         build_island(a.input.read_bytes())
         from build_mombasa_local import build as build_local
         build_local(a.input.read_bytes())
+        from build_mombasa_connections import build as build_connections
+        build_connections(a.input.read_bytes())
         print(json.dumps(world['geo']['validation'], indent=2))
     except (OSError, ValueError, KeyError, TypeError) as exc:
         p.exit(2, f'Mombasa acquisition failed: {exc}\n')

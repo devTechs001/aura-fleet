@@ -109,3 +109,12 @@ and 131 explicitly artistic palm-inspired trees confined to five mapped parks.
 All raw street/path ways guard the original planting; no guessed park paths,
 private plots, facilities or new city/driving links. See the
 [batch28 evidence and validation](mombasa_local_28.md).
+
+## Pedestrian source geometry and bounded local gaps
+
+Batch29 audits all 36 walking-class source ways and 47 complete unnamed street
+pieces inside explicit review boxes. Adds 39 street surfaces, 19 walking ribbons
+and one exact footway area; 12 conflicts and 12 grade/grade-context pieces remain
+references. Original node memberships are inspectable, not new graph or legal
+route links. Existing palms, earlier construction, city data and driving remain
+unchanged. See the [batch29 audit and validation](mombasa_connections_29.md).
