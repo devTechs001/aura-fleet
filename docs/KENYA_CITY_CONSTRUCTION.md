@@ -222,3 +222,17 @@ candidates, railway plan intersections, source tags and acquisition blockers.
 No candidate is auto-connected and no road surfaces are authored. Complete local
 extracts/source-node topology, access/turn rules, widths and terrain/deck review
 are still required before construction or through-driving.
+
+## Batch34 — separately staged Mombasa original-node runs
+
+Continue the road work without reversing whole-road exclusions:141 complete
+source-node runs/7.322km on79 of the123 earlier conflict parents, at an illustrative
+5m body/5.8m envelope. Of877 original edges,476 are staged/401 remain unbuilt.
+Six failed maximal candidates stay wholly withheld, without split-and-retry.
+No new/moved nodes, source graph links, gap bridging, junction fill or surveyed/
+legal-access claim. Earlier whole-way review,276 service references, palms,
+source-city/driving and approved Sameer are unchanged.
+
+`/cities?city=mombasa&roadwork=middle-central` has eight sectors/270 individual
+parent/candidate inspections and independent pavement/withheld/reference layers.
+See [batch34 source partition, guard measurements and validation](research/mombasa_roadwork_34.md).

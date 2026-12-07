@@ -1092,3 +1092,15 @@ bounded-water and fixed-palm exclusions pass at explicitly illustrative widths.
 All276 service ways and earlier source-review inventories remain unchanged;
 current/legal access and measured widths are unverified. See the
 [batch33 source, preflight, geometry and browser audit](docs/research/mombasa_links_33.md).
+
+### Mombasa staged original-node road work — batch 34
+
+Open **`/cities?city=mombasa&roadwork=middle-central`** for **141 separately staged
+source-node runs (7.322km)** on79 earlier conflict parents. Every original edge
+is accounted for:476 staged/401 unbuilt, with no invented nodes or gap bridges.
+Eight sector views,270 parent/candidate inspections and independent pavement,
+unbuilt-edge and full-parent reference layers make the gaps explicit.
+
+All123 whole-road exclusions and276 service references remain unchanged; this is
+illustrative partial staging, not surveyed construction or legal-access approval.
+See the [batch34 geometry, provenance and browser audit](docs/research/mombasa_roadwork_34.md).
