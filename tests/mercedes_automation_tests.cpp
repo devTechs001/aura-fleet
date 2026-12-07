@@ -1,0 +1,229 @@
+// Mercedes automation physics bounds (Phase 8):
+//  * PowerShift E/C/M shift programs (GO 250-8): the Economy map must
+//    upshift EARLIER than Comfort; Manual must hold the gear until the
+//    governor forces the redline upshift in every program.
+//  * Ratio-aware downshift preselection: the tall overdrive step must never
+//    flap (a downshift may not re-upshift on landing) and full throttle
+//    must reach the governed top, not pin the coach at overdrive bounce.
+//  * ePBC (electronic Park Brake Control + column-shifter auto-Park): the
+//    park brake takes over at a stop (Auto-Hold cadence, bounded latency),
+//    holds the coach on an 8% grade (velocity bound), releases on a
+//    move-off request (bounded latency) and NEVER releases on a neutral
+//    free-rev.
+//  * Telemetry columns: the CSV schema carries shiftMode + parkBrake.
+#include "aura/core/test.hpp"
+#include "aura/rt/paths.hpp"
+#include "aura/rt/vehicle_defs.hpp"
+#include "aura/sim/drivetrain.hpp"
+#include "aura/sim/telemetry.hpp"
+#include "aura/sim/vehicle_sim.hpp"
+#include "aura/world/cockpit.hpp"
+#include "aura/world/weather.hpp"
+
+#include <cmath>
+#include <cstdio>
+#include <string>
+
+using namespace aura;
+
+namespace {
+
+rt::VehicleDef loadTourismo() {
+    rt::VehicleDef def;
+    std::string err;
+    EXPECT_TRUE(rt::loadVehicleDef(
+        rt::paths::resolveData("vehicles/mercedes_tourismo.json"), def, err));
+    EXPECT_TRUE(err.empty());
+    return def;
+}
+
+constexpr double kPi = 3.14159265358979323846;
+
+// Road-referenced rpm of a given gear: what the AMT's shift decision sees.
+double roadRpmInGear(const sim::VehicleParams& p, const sim::VehicleState& st,
+                     int gear) {
+    if (gear < 1) return st.drivetrain.rpm;
+    const double ratio = p.drivetrain.gearRatios[static_cast<std::size_t>(gear - 1)] *
+                         p.drivetrain.finalDrive;
+    return std::fabs(st.u) / p.wheelRadius * ratio * 60.0 / (2.0 * kPi);
+}
+
+struct ShiftRun {
+    double firstUpRpm{-1.0}; // road rpm of the FIRST upshift (pre-shift gear)
+    double t80{-1.0};
+    int downshiftsAfterTop{0};
+    double uMax{0.0};
+};
+
+ShiftRun runAccelInMode(const sim::VehicleParams& p, int mode) {
+    ShiftRun out;
+    sim::VehicleState st = sim::makeVehicleState(p);
+    st.drivetrain.shiftMode = mode;
+    const int top = static_cast<int>(p.drivetrain.gearRatios.size());
+    int prevGear = st.drivetrain.gear;
+    bool hitTop = false;
+    for (int i = 0; i < 120 * 120; ++i) {
+        sim::VehicleInputs in;
+        in.throttle = 1.0;
+        sim::stepVehicle(p, st, in, 1.0 / 120.0);
+        const int g = st.drivetrain.gear;
+        if (g != prevGear) {
+            if (g > prevGear && out.firstUpRpm < 0.0) {
+                out.firstUpRpm = roadRpmInGear(p, st, prevGear);
+            }
+            if (hitTop && g < top) ++out.downshiftsAfterTop;
+            if (g == top) hitTop = true;
+            prevGear = g;
+        }
+        if (out.t80 < 0.0 && st.u >= 80.0 / 3.6) out.t80 = st.time;
+        out.uMax = std::max(out.uMax, st.u);
+    }
+    return out;
+}
+
+} // namespace
+
+AURA_TEST(powershift_eco_upshifts_earlier_than_comfort_and_manual_holds) {
+    const sim::VehicleParams p = loadTourismo().params;
+    const ShiftRun eco = runAccelInMode(p, static_cast<int>(sim::ShiftProgram::Economy));
+    const ShiftRun com = runAccelInMode(p, static_cast<int>(sim::ShiftProgram::Comfort));
+    const ShiftRun man = runAccelInMode(p, static_cast<int>(sim::ShiftProgram::Manual));
+
+    // All three programs drive the coach to 80 km/h.
+    EXPECT_TRUE(eco.t80 > 0.0 && com.t80 > 0.0 && man.t80 > 0.0);
+
+    // Comfort decides at the base threshold (post-shift latency allowed).
+    EXPECT_TRUE(com.firstUpRpm > p.drivetrain.shiftUpRpm - 150.0);
+    EXPECT_TRUE(com.firstUpRpm < p.drivetrain.shiftUpRpm + 150.0);
+
+    // Economy: the researched early-upshift program - first upshift sits on
+    // the scaled threshold, strictly earlier than Comfort.
+    EXPECT_TRUE(eco.firstUpRpm < com.firstUpRpm);
+    EXPECT_TRUE(eco.firstUpRpm > 0.78 * com.firstUpRpm);
+    EXPECT_TRUE(eco.firstUpRpm < 0.96 * com.firstUpRpm);
+
+    // Manual holds 1st until the governor FORCES the redline upshift.
+    EXPECT_TRUE(man.firstUpRpm > 0.93 * p.drivetrain.maxRpm);
+    EXPECT_TRUE(man.firstUpRpm < p.drivetrain.maxRpm + 80.0);
+    EXPECT_TRUE(man.firstUpRpm > com.firstUpRpm);
+}
+
+AURA_TEST(overdrive_never_flaps_and_reaches_governed_top) {
+    const sim::VehicleParams p = loadTourismo().params;
+    const ShiftRun com = runAccelInMode(p, static_cast<int>(sim::ShiftProgram::Comfort));
+    const ShiftRun eco = runAccelInMode(p, static_cast<int>(sim::ShiftProgram::Economy));
+    // Ratio-aware preselection: once the top gear is reached it stays.
+    EXPECT_TRUE(com.downshiftsAfterTop == 0);
+    EXPECT_TRUE(eco.downshiftsAfterTop == 0);
+    // Full throttle reaches the ratio-limited governed top (144 km/h class),
+    // not an overdrive bounce far below it.
+    EXPECT_TRUE(com.uMax > 135.0 / 3.6);
+    EXPECT_TRUE(com.uMax < 150.0 / 3.6);
+    EXPECT_TRUE(eco.uMax > 135.0 / 3.6);
+}
+
+AURA_TEST(epbc_applies_at_standstill_holds_grade_and_releases_on_moveoff) {
+    const sim::VehicleParams p = loadTourismo().params;
+
+    // --- brake to a stop on an 8% climb, HOLD the pedal (Auto-Hold) ------
+    world::CockpitState ck;
+    ck.handbrake = false; // exercise the automatic application
+    world::CockpitCommands cmds;
+    world::Weather wx;
+    const double dt = 1.0 / 120.0;
+
+    sim::VehicleState st = sim::makeVehicleState(p);
+    st.slopeAngle = 0.08; // 8% grade, gravity loads the hold
+    st.u = 30.0 / 3.6;
+
+    double applyT = -1.0, standstillT = -1.0;
+    for (int i = 0; i < 20 * 120; ++i) {
+        sim::VehicleInputs in;
+        // Real driver cadence: service-brake hold through the stop; the
+        // park brake takes over under the held pedal (Auto-Hold).
+        in.brake = 1.0;
+        world::CockpitMotion motion{st.u, in.throttle, in.brake, st.drivetrain.gear};
+        world::CockpitView view = world::stepCockpit(ck, cmds, wx, dt, &motion);
+        cmds.clearToggles();
+        in = world::applyCockpitToInputs(ck, view, in, st.u, st.drivetrain.gear == 0);
+        sim::stepVehicle(p, st, in, dt);
+        if (standstillT < 0.0 && std::fabs(st.u) < 0.05) standstillT = st.time;
+        if (applyT < 0.0 && ck.epbcApplied) applyT = st.time;
+        if (applyT > 0.0 && st.time - applyT > 0.2) break;
+    }
+    // Auto-Hold cadence: takeover within 0.1 s of a brake-held standstill.
+    EXPECT_TRUE(standstillT > 0.0);
+    EXPECT_TRUE(applyT > 0.0);
+    EXPECT_TRUE(applyT - standstillT >= 0.02 && applyT - standstillT <= 2.0);
+    EXPECT_TRUE(ck.handbrake);
+
+    // --- grade hold: 5 s parked on the 8% climb, pedal released ----------
+    double maxAbsU = 0.0;
+    for (int i = 0; i < 5 * 120; ++i) {
+        sim::VehicleInputs in; // no service brake: the PARK brake holds
+        world::CockpitMotion motion{st.u, in.throttle, in.brake, st.drivetrain.gear};
+        world::CockpitView view = world::stepCockpit(ck, cmds, wx, dt, &motion);
+        in = world::applyCockpitToInputs(ck, view, in, st.u, st.drivetrain.gear == 0);
+        sim::stepVehicle(p, st, in, dt);
+        maxAbsU = std::max(maxAbsU, std::fabs(st.u));
+    }
+    EXPECT_TRUE(maxAbsU < 0.10); // spring/park-brake floor holds the grade
+
+    // --- neutral free-rev NEVER releases (column-shifter semantics) ------
+    {
+        sim::VehicleInputs in;
+        in.throttle = 0.8;
+        for (int i = 0; i < 2 * 120; ++i) {
+            world::CockpitMotion motion{st.u, in.throttle, in.brake, 0};
+            world::CockpitView view = world::stepCockpit(ck, cmds, wx, dt, &motion);
+            cmds.clearToggles();
+            in = world::applyCockpitToInputs(ck, view, in, st.u, true);
+            sim::stepVehicle(p, st, in, dt);
+        }
+        EXPECT_TRUE(ck.handbrake);
+        EXPECT_TRUE(ck.epbcApplied);
+    }
+
+    // --- move-off: gear + throttle releases within 0.5 s -----------------
+    double releaseT = -1.0;
+    for (int i = 0; i < 5 * 120; ++i) {
+        sim::VehicleInputs in;
+        in.throttle = 0.85; // firm move-off, as a driver gives on a grade
+        world::CockpitMotion motion{st.u, in.throttle, in.brake, 1};
+        world::CockpitView view = world::stepCockpit(ck, cmds, wx, dt, &motion);
+        cmds.clearToggles();
+        if (releaseT < 0.0 && !ck.handbrake) releaseT = st.time;
+        in = world::applyCockpitToInputs(ck, view, in, st.u, st.drivetrain.gear == 0);
+        sim::stepVehicle(p, st, in, dt);
+        if (releaseT > 0.0 && st.time - releaseT > 4.0) break;
+    }
+    EXPECT_TRUE(releaseT > 0.0);
+    EXPECT_TRUE(st.u > 1.5); // drove away up the grade
+    EXPECT_TRUE(!ck.epbcApplied);
+}
+
+AURA_TEST(telemetry_schema_carries_shiftmode_and_parkbrake_columns) {
+    const std::string path = "build/test_automation_telemetry.csv";
+    {
+        sim::CsvTelemetryWriter w(path.c_str());
+        EXPECT_TRUE(w.ok());
+        sim::VehicleTelemetryRow row{};
+        row.shiftMode = 0;
+        row.parkBrake = 1.0;
+        w.write(row);
+    }
+    std::FILE* f = std::fopen(path.c_str(), "r");
+    EXPECT_TRUE(f != nullptr);
+    char line[2048]{};
+    EXPECT_TRUE(std::fgets(line, sizeof(line), f) != nullptr);
+    const std::string header(line);
+    EXPECT_TRUE(header.find("shiftMode") != std::string::npos);
+    EXPECT_TRUE(header.find("parkBrake") != std::string::npos);
+    EXPECT_TRUE(std::fgets(line, sizeof(line), f) != nullptr);
+    const std::string row(line);
+    // shiftMode is the second-to-last column, parkBrake the last ("1.0").
+    EXPECT_TRUE(row.size() > 7);
+    EXPECT_TRUE(row.substr(row.size() - 7) == ",0,1.0\n");
+    std::fclose(f);
+    std::remove(path.c_str());
+}

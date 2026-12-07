@@ -36,6 +36,16 @@ struct CockpitCommands {
     }
 };
 
+// Live motion context for the ePBC automations (electronic Park Brake
+// Control, Mercedes ePBC + column-shifter auto-Park semantics). Passed to
+// stepCockpit; nullptr keeps the historical no-automation behavior.
+struct CockpitMotion {
+    double speedMs{0.0};   // longitudinal speed
+    double throttle{0.0};  // RAW driver throttle request (before brake floor)
+    double brake{0.0};     // RAW driver brake request (Auto-Hold trigger)
+    int gear{1};           // 0 = neutral, 1..N forward, -1 reverse
+};
+
 struct CockpitState {
     double doorLeft{0.0};    // 0 closed .. 1 fully open (animated by slew)
     double doorRight{0.0};
@@ -48,6 +58,13 @@ struct CockpitState {
     bool lightsOnEffective{false}; // manual OR auto (darkness) - the real
                                    // lamp state, fed to the dashboard
     bool handbrake{true};    // parked at spawn: handbrake pulled
+    // ePBC (Mercedes electronic Park Brake Control): the park brake applies
+    // itself at a standstill and releases on a move-off request (drive or
+    // reverse gear + throttle). Neutral free-rev never releases it. A manual
+    // toggle always takes ownership and disables the automatic state.
+    bool epbcAuto{true};       // automation armed (default, as on the coach)
+    bool epbcApplied{false};   // THIS application came from the automation
+    double epbcStandstillS{0.0}; // accumulated standstill time
 };
 
 struct CockpitView {
@@ -57,9 +74,11 @@ struct CockpitView {
 };
 
 // Slew the animated states toward their targets, resolve auto wiper from the
-// rain intensity, return the derived view (interlocks etc.).
+// rain intensity, run the ePBC park-brake automations when `motion` is
+// supplied, return the derived view (interlocks etc.).
 CockpitView stepCockpit(CockpitState& c, const CockpitCommands& cmds,
-                        const Weather& weather, double dt);
+                        const Weather& weather, double dt,
+                        const CockpitMotion* motion = nullptr);
 
 // Apply cockpit effects to the vehicle inputs: an ajar door zeroes the
 // throttle (drive interlock); the handbrake imposes a graduated brake floor
@@ -88,6 +107,9 @@ struct Dashboard {
     bool hoodOpen{false};      // body part state (dashboard + shell)
     int garagePart{-1};        // active mechanic session part (−1 = idle)
     double garageProgress{0.0};
+    int shiftMode{1};          // PowerShift program: 0 E, 1 C, 2 M
+    bool epbcActive{false};    // automatic park-brake application in effect
+    bool epbcArmed{true};      // ePBC automation armed (vs manual-only)
 };
 
 Dashboard computeDashboard(const sim::VehicleState& st,

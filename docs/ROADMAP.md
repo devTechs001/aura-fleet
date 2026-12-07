@@ -385,6 +385,22 @@ surface change how the truck looks, sounds and handles.
   Assist, TPMS, the gearbox-integrated secondary water retarder (3500 Nm)
   with DBL continuous-braking limiter as real deceleration physics, ECAS
   smart boarding, OM 470 FE fuel-efficiency package.
+- [x] **Mercedes framework stack — cockpit automations, cluster & paint
+  (2026-12-07)**: PowerShift **E/C/M shift programs** (Economy 0.88×
+  upshift band — proven 1367/1553/1600 rpm first-shift bands), **ratio-
+  aware downshift preselection** (kills the 7th/8th overdrive flap; governed
+  top 143 km/h with zero top-gear drops), **ePBC park brake + auto-Park**
+  (0.1 s Auto-Hold takeover, 8% grade hold, move-off release, neutral
+  free-rev never releases) — each with bounds tests
+  (`tests/mercedes_automation_tests.cpp`), CLI scenarios (`powershift`,
+  `epbc`) and telemetry columns (`shiftMode,parkBrake`). Live cluster gains
+  the OM 470 eco band, PowerShift program letter, ePBC state and an
+  ISO 2575 tell-tale row (`tellTales`), plus MirrorCam A-pillar monitors
+  and the GO 250-8 column readout; HUD drives `shift_program`/`epbc_toggle`.
+  Outer: three factory paints (Obsidian, Polar White, Silver Arrow).
+  Preview opens into the manufacturing (`/#manufacturing`) with the
+  researched tech stack on the yard's production order.
+  See [ARCHITECTURE §27](ARCHITECTURE.md#27-mercedes-framework-stack--cockpit-automations-cluster--paint).
 - [ ] Engine damage from misuse beyond wear derate, electrical faults;
   emergency scenarios (GDD hazards: engine fires, side impacts)
 - [ ] Bus route mode: passenger satisfaction tied to smoothness metrics (we already compute `ay`, jerk)

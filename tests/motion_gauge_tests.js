@@ -94,4 +94,32 @@ const AuraCoachSystems = require('../tools/coach_systems.js');
   void A0; void A1;
 }
 
-console.log('PASS: pose glider keeps motion continuous through stepped polls (bounded step/accel, smooth yaw, clean teleports) and gauge layout keeps arc/ticks/needle on one angle mapping');
+// Mercedes tell-tale semantics (ISO 2575 classes): the cluster lamp map is
+// pure and bounded - every lamp resolves to a class color or stays dark.
+{
+  const T = AuraCoachSystems.tellTales;
+  const dark = T({});
+  for (const [k, v] of Object.entries(dark)) {
+    if (k === 'program') assert.equal(v, 'comfort', 'default program is Comfort');
+    else assert.equal(v, null, `idle state keeps ${k} dark`);
+  }
+  const lit = T({ parkBrake: true, epbc: true, doors: true, fuel: 0.05,
+    coolant: 99, engine: true, rpm: 200, retarder: 3, headlights: true,
+    highBeam: true, shiftProgram: 'economy', warn: true, hazard: true,
+    indL: true, absFault: true });
+  assert.equal(lit.park, 'red', 'park brake is a red stop lamp');
+  assert.equal(lit.coolant, 'red', 'overtemp is red');
+  assert.equal(lit.oil, 'red', 'oil pressure at idle rpm is red');
+  assert.equal(lit.warn, 'red');
+  for (const k of ['epbc', 'door', 'fuel', 'abs', 'hazard'])
+    assert.equal(lit[k], 'amber', `${k} is amber warning class`);
+  assert.equal(lit.ret, 'green');
+  assert.equal(lit.indL, 'green');
+  assert.equal(lit.beam, 'blue', 'main beam is blue');
+  assert.equal(lit.program, 'economy');
+  assert.equal(T({ shiftProgram: 'manual' }).program, 'manual');
+  assert.equal(T({ shiftProgram: 'manual' }).park, null);
+  // Running engine with healthy pressure: oil lamp dark again.
+  assert.equal(T({ engine: true, rpm: 1200 }).oil, null);
+}
+console.log('PASS: pose glider keeps motion continuous through stepped polls (bounded step/accel, smooth yaw, clean teleports), gauge layout keeps arc/ticks/needle on one angle mapping and Mercedes tell-tale classes resolve with physical thresholds');

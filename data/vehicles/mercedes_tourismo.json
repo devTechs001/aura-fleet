@@ -407,6 +407,42 @@
         "plate": "AURA 055",
         "company": "AURA OBSIDIAN",
         "priceEur": 0
+      },
+      {
+        "name": "Mercedes Polar White",
+        "rgb": [
+          238,
+          240,
+          242
+        ],
+        "accent": [
+          52,
+          59,
+          67
+        ],
+        "pattern": "solid",
+        "cabinFlavour": "obsidian_cognac",
+        "plate": "AURA 056",
+        "company": "AURA OBSIDIAN",
+        "priceEur": 450
+      },
+      {
+        "name": "Silver Arrow Metallic",
+        "rgb": [
+          176,
+          181,
+          186
+        ],
+        "accent": [
+          30,
+          36,
+          42
+        ],
+        "pattern": "solid",
+        "cabinFlavour": "obsidian_cognac",
+        "plate": "AURA 057",
+        "company": "AURA OBSIDIAN",
+        "priceEur": 900
       }
     ]
   },

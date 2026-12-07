@@ -106,7 +106,7 @@ target_compile_options(aura_jolt PRIVATE
 add_executable(aura_sim_cli
     apps/aura_sim_cli/main.cpp
 )
-target_link_libraries(aura_sim_cli PRIVATE aura_sim aura_rt aura_jolt)
+target_link_libraries(aura_sim_cli PRIVATE aura_sim aura_rt aura_jolt aura_world)
 target_compile_options(aura_sim_cli PRIVATE
     $<$<NOT:$<CXX_COMPILER_ID:MSVC>>:-Wall -Wextra -Wpedantic>)
 
@@ -153,6 +153,7 @@ add_executable(aura_tests
     tests/jolt_tests.cpp
     tests/manufacturing_tests.cpp
     tests/vehicle_def_bounds_tests.cpp
+    tests/mercedes_automation_tests.cpp
     tests/wear_tests.cpp
     tests/contact_tests.cpp
 )

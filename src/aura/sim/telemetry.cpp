@@ -14,7 +14,8 @@ CsvTelemetryWriter::CsvTelemetryWriter(const char* path) {
                      "tempF_C,tempR_C,pressF_kPa,pressR_kPa,"
                      "absF,absR,tc,blownF,blownR,"
                      "brakeTempF_C,brakeTempR_C,"
-                     "padWearF,padWearR,tireWearF,tireWearR,engWear\n");
+                     "padWearF,padWearR,tireWearF,tireWearR,engWear,"
+                     "shiftMode,parkBrake\n");
     }
 }
 
@@ -31,7 +32,8 @@ void CsvTelemetryWriter::write(const VehicleTelemetryRow& row) {
                  "%.2f,%.2f,%.1f,%.1f,"
                  "%.2f,%.2f,%.2f,%d,%d,"
                  "%.2f,%.2f,"
-                 "%.5f,%.5f,%.5f,%.5f,%.8f\n",
+                 "%.5f,%.5f,%.5f,%.5f,%.8f,"
+                 "%d,%.1f\n",
                  row.t, row.x, row.y, row.yawDeg, row.u, row.v, row.r, row.ax,
                  row.ay, row.steerDeg, row.gear, row.rpm, row.omegaF,
                  row.omegaR, row.kappaF, row.kappaR, row.alphaFdeg,
@@ -39,7 +41,8 @@ void CsvTelemetryWriter::write(const VehicleTelemetryRow& row) {
                  row.FyR, row.tempFC, row.tempRC, row.pressFkPa,
                  row.pressRkPa, row.absF, row.absR, row.tc, row.blownF,
                  row.blownR, row.brakeTempFC, row.brakeTempRC, row.padWearF,
-                 row.padWearR, row.tireWearF, row.tireWearR, row.engWear);
+                 row.padWearR, row.tireWearF, row.tireWearR, row.engWear,
+                 row.shiftMode, row.parkBrake);
 }
 
 void captureVehicleTelemetry(const VehicleState& s, VehicleTelemetryRow& row) {
@@ -83,6 +86,8 @@ void captureVehicleTelemetry(const VehicleState& s, VehicleTelemetryRow& row) {
     row.tireWearF = s.wear.axles[0].tireWear;
     row.tireWearR = s.wear.axles[1].tireWear;
     row.engWear = s.wear.engineWear;
+    row.shiftMode = s.drivetrain.shiftMode;
+    row.parkBrake = 0.0; // scenario-fed: cockpit state lives outside VehicleState
 }
 
 } // namespace aura::sim

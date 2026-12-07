@@ -22,5 +22,5 @@ assert.ok(html.includes('AuraCoachSystems.create()'));assert.ok(html.includes('A
 // legitimately references vehicles/ too, but is not another factory roster entry.
 const roster=server.match(/static constexpr CatalogueItem kRoster\[\]\s*=\s*\{([\s\S]*?)\n    \};/)[1];
 assert.equal((roster.match(/vehicles\//g)||[]).length,1);assert.ok(!server.includes('vehicles/rigid_truck.json'));assert.ok(!server.includes('worlds/four_biome_loop.json'));assert.ok(!server.includes('tools/dsp_worklet.js'));
-const def=JSON.parse(fs.readFileSync('data/vehicles/mercedes_tourismo.json'));assert.equal(def.body.liveries.length,1);assert.equal(def.body.rig.cabinFlavour,'obsidian_cognac');assert.equal(def.body.rig.hornStyle,'coach_dual_air');
+const def=JSON.parse(fs.readFileSync('data/vehicles/mercedes_tourismo.json'));assert.equal(def.body.liveries.length,3,'factory paint range: Obsidian + Polar White + Silver Arrow');assert.equal(def.body.rig.cabinFlavour,'obsidian_cognac');assert.equal(def.body.rig.hornStyle,'coach_dual_air');
 console.log('PASS: single current garage factory, rejected retired IDs, no attached legacy geometry even after inspection toggles, current-only server roster/config, shared authoritative sound inputs and no old city builder/worklet path.');

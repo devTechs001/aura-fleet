@@ -34,7 +34,7 @@ const trans=P.buildTransmissionStudy(T,m).group;assert.equal(trans.userData.inte
 const harness=P.buildHarnessStudy(T,m).group,ht=types(harness);assert.equal(harness.userData.circuitValidated,false);assert.equal(ht.harnessConnector.length,4);assert.equal(ht.pneumaticSampleTube.length,2);finite(harness,40);
 const door=P.buildDoorAssembly(T,m,{}).group;assert.equal(types(door).doorHingeCover.length,2);assert.equal(types(door).doorThresholdBrush.length,1);finite(door,50);
 const monitors=P.buildPassengerScreens(T,m,{}).group;assert.equal(types(monitors).monitorStatusLed.length,3);assert.ok(types(monitors).monitorFace.every(o=>o.userData.staticContent));finite(monitors,25);
-const dash=P.buildCockpit(T,m,{W:2.55}),dt=types(dash.group);assert.equal(dt.steeringThumbGrip.length,2);assert.equal(dt.driverPedalPad.length,1);finite(dash.group,80);
+const dash=P.buildCockpit(T,m,{W:2.55}),dt=types(dash.group);assert.equal(dt.steeringThumbGrip.length,2);assert.equal(dt.driverPedalPad.length,1);finite(dash.group,96);
 assert.equal(P.showroomKit(T).length,19);assert.equal(Y.productionParts.length,24);
 for(const id of ['rear','luggage','wipers','side_lights','cabin','gearbox','harness']){const p=Y.productionParts.find(p=>p.id===id);assert.ok(p.plinthId&&!p.proxy);assert.ok(p.sampleSources.length);}
 // DOM with no context must not prevent static monitor/part creation.

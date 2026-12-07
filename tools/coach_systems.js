@@ -430,5 +430,30 @@
    tickAngle(i,ticks){return a0+(ticks>0?clamp(i/ticks,0,1):0)*(a1-a0);},
    pointAt(v,rr){const a=this.angleFor(v);return[cx+Math.cos(a)*rr,cy+Math.sin(a)*rr];}};
  }
- const api={horns,hornFor,engineVoices,engineLayouts:layouts,voiceFor,cabin,controlKey,touchKey,pedals,vehiclePedals:slug=>profiles[slug]||null,fromDrivingSnapshot,mix,slew,suspension,chaseRig,poseGlider,gaugeLayout,create};root.AuraCoachSystems=api;if(typeof module!=='undefined')module.exports=api;
+ // Mercedes commercial-vehicle tell-tale semantics (ISO 2575 pictogram
+// classes as used on the coach cluster): red = stop/danger (park brake,
+// oil pressure, coolant), amber = warning (fuel low, ABS, door), green /
+// blue = active systems (retarder, main beam, indicators). Pure: a state
+// snapshot in, an authoritative lamp map out.
+function tellTales(s={}){
+ const speed=Math.abs(s.speed||0),rpm=clamp(s.rpm,0,2600),engine=!!s.engine;
+ const program={economy:'economy',comfort:'comfort',manual:'manual'}[s.shiftProgram]||'comfort';
+ return Object.freeze({
+  park: s.parkBrake? 'red':null,
+  epbc: s.epbc? 'amber':null,
+  oil: engine&&rpm>50&&rpm<380? 'red':null,
+  coolant: (s.coolant??24)>=98? 'red':null,
+  fuel: (s.fuel??1)<0.12? 'amber':null,
+  door: s.doors? 'amber':null,
+  abs: s.absFault? 'amber':null,
+  beam: s.highBeam? 'blue':(s.headlights? 'green':null),
+  ret: (s.retarder||0)>0? 'green':null,
+  indL: s.indL? 'green':null,
+  indR: s.indR? 'green':null,
+  hazard: s.hazard? 'amber':null,
+  warn: s.warn? 'red':null,
+  program
+ });
+}
+const api={horns,hornFor,engineVoices,engineLayouts:layouts,voiceFor,cabin,controlKey,touchKey,pedals,vehiclePedals:slug=>profiles[slug]||null,fromDrivingSnapshot,mix,slew,suspension,chaseRig,poseGlider,gaugeLayout,tellTales,create};root.AuraCoachSystems=api;if(typeof module!=='undefined')module.exports=api;
 })(typeof window!=='undefined'?window:globalThis);

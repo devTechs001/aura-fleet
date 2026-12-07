@@ -392,8 +392,15 @@ void SimLoopBridge::stepFrame(double frameDt) {
                     if (player_.drivetrain.gear == 0)
                         player_.drivetrain.gear = 1;
                 }
+                // ePBC input context: raw driver request (before the brake
+                // floor) plus the resolved gear - released inside stepCockpit.
+                cockpitMotion_.speedMs = player_.u;
+                cockpitMotion_.throttle = playerInputs_.throttle;
+                cockpitMotion_.brake = playerInputs_.brake;
+                cockpitMotion_.gear = player_.drivetrain.gear;
                 cockpitView_ = world::stepCockpit(cockpit_, cockpitCmds_,
-                                                  weather_, dt);
+                                                  weather_, dt,
+                                                  &cockpitMotion_);
                 cockpitCmds_.clearToggles(); // targets latch, toggles are edges
                 world::stepBody(body_, bodyCmds_, weather_, 0.0, dt);
                 bodyCmds_.clearToggles(); // same latch/edge protocol
@@ -1357,6 +1364,18 @@ void SimLoopBridge::setGearMode(int mode) {
                                      std::max(1, gearCount()));
         }
     }
+}
+
+void SimLoopBridge::setShiftMode(int mode) {
+    if (mode < 0 || mode > 2) return;
+    player_.drivetrain.shiftMode = mode;
+}
+
+int SimLoopBridge::shiftMode() const { return player_.drivetrain.shiftMode; }
+
+void SimLoopBridge::toggleEpbc() {
+    cockpit_.epbcAuto = !cockpit_.epbcAuto;
+    if (!cockpit_.epbcAuto) cockpit_.epbcApplied = false; // manual ownership
 }
 
 void SimLoopBridge::shiftManualGear(int delta) {

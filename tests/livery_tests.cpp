@@ -91,16 +91,22 @@ AURA_TEST(tourismo_current_garage_finish_is_the_only_live_configuration) {
     rt::VehicleDef def;
     std::string err;
     EXPECT_TRUE(rt::loadVehicleDef(rt::paths::resolveData("vehicles/mercedes_tourismo.json"), def, err));
-    EXPECT_TRUE(def.liveries.size() == 1);
+    // Factory paint range: Obsidian + Polar White + Silver Arrow Metallic.
+    EXPECT_TRUE(def.liveries.size() == 3);
     EXPECT_TRUE(def.liveries[0].name == "AURA Obsidian");
-    EXPECT_TRUE(def.liveries[0].pattern == "solid");
+    EXPECT_TRUE(def.liveries[1].name == "Mercedes Polar White");
+    EXPECT_TRUE(def.liveries[2].name == "Silver Arrow Metallic");
+    for (const auto& l : def.liveries) {
+        EXPECT_TRUE(l.pattern == "solid");
+        EXPECT_TRUE(l.price >= 0.0);
+    }
     EXPECT_TRUE(def.rig.cabinFlavour == "obsidian_cognac");
     EXPECT_TRUE(def.rig.engineVoice == "garage_om470");
     EXPECT_TRUE(def.rig.hornStyle == "coach_dual_air");
     engine::SimLoopBridge br;
     EXPECT_TRUE(br.loadWorld(rt::paths::resolveData("worlds/four_biome_loop.json"),
                              rt::paths::resolveData("vehicles/mercedes_tourismo.json"), 0, true, err));
-    EXPECT_TRUE(br.liveryCount() == 1);
+    EXPECT_TRUE(br.liveryCount() == 3);
     EXPECT_TRUE(br.liveryColorAt(0, 0) == 52);
     EXPECT_TRUE(br.liveryColorAt(-1, 0) == 0);
     const auto before = br.stateHash();

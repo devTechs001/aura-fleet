@@ -480,6 +480,8 @@
         <button class="actBtn" data-act="handbrake"><span>Park Brake</span><kbd>Spc</kbd></button>
         <button class="actBtn" data-act="retarder"><span>Retarder</span><kbd>R</kbd></button>
         <button class="actBtn" data-act="diff_lock"><span>Diff-Lock</span><kbd>Z</kbd></button>
+        <button class="actBtn" data-act="shift_program"><span id="progBtnTxt">PowerShift E·C·M</span><kbd>P</kbd></button>
+        <button class="actBtn" data-act="epbc_toggle"><span id="epbcBtnTxt">ePBC Hold</span><kbd>H</kbd></button>
       </div>
 
       <div class="secTitle">7 Separate Assembled Subsystems (Live Visibility)</div>
@@ -3771,6 +3773,8 @@ function updateHud() {
   if ($('engIgnTxt')) $('engIgnTxt').textContent = engState === 2 ? 'Engine Running (Stop)' : 'Start Engine';
   if ($('btnEngineIgn')) $('btnEngineIgn').classList.toggle('on', engState === 2);
   $('apBtnTxt').textContent = state.auto ? 'Autopilot: ON' : 'Autopilot: OFF';
+  if ($('progBtnTxt')) $('progBtnTxt').textContent = 'PowerShift ' + (['E','C','M'][d.shiftMode ?? 1]);
+  if ($('epbcBtnTxt')) $('epbcBtnTxt').textContent = 'ePBC: ' + (d.epbcArmed ? (d.epbc ? 'HELD' : 'AUTO') : 'OFF');
 
   // Passenger bar (visible on buses & coaches!) — content via the typed
   // PaxStrip bridge (B2b remainder) when present; visibility + state logic
@@ -4161,6 +4165,14 @@ $('displayBtn').addEventListener('click',()=>{
   const open=$('displayMenu').hidden; $('displayMenu').hidden=!open;
   $('displayBtn').setAttribute('aria-expanded',String(open));
 });
+// #manufacturing: the preview opens focused on the manufacturing entry -
+// the PANELS menu arrives scrolled to the engineer's manufacturing yard.
+if(location.hash==='#manufacturing'){
+  const menu=$('displayMenu');
+  if(menu.hidden){menu.hidden=false;$('displayBtn').setAttribute('aria-expanded','true');}
+  const link=menu.querySelector('a[href="/workshop"]');
+  if(link){link.scrollIntoView({block:'center'});link.style.outline='2px solid #ffcd80';link.style.outlineOffset='3px';}
+}
 for(const [control,panel] of [['showRouteStudy','routeStudy'],['showMiniMap','miniWrap'],['showTelemetry','hudPod']]){
   $(control).addEventListener('change',()=>{$(panel).hidden=!$(control).checked;});
 }

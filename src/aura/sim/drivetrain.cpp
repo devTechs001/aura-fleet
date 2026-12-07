@@ -96,7 +96,17 @@ void stepDrivetrain(const DrivetrainParams& p, DrivetrainState& st,
     const bool atRedline = roadRpm > p.maxRpm - 50.0;
     if (st.gear >= 1 && (st.decisionGuard <= 0.0 || atRedline)) {
         const int top = static_cast<int>(p.gearRatios.size());
-        if ((roadRpm > p.shiftUpRpm || atRedline) && st.gear < top && thr > 0.05) {
+        // PowerShift program: Economy scales the thresholds down (earlier
+        // upshifts / earlier downshifts), Comfort runs the base map, Manual
+        // holds the engaged gear — but the AMT never lets the engine sit on
+        // the governor or overspeed: the redline upshift and the overspeed
+        // net stay armed in every program.
+        const bool eco = st.shiftMode == static_cast<int>(ShiftProgram::Economy);
+        const bool manual = st.shiftMode == static_cast<int>(ShiftProgram::Manual);
+        const double upRpm = p.shiftUpRpm * (eco ? p.shiftUpEcoFactor : 1.0);
+        const double downRpm = p.shiftDownRpm * (eco ? p.shiftDownEcoFactor : 1.0);
+        if ((roadRpm > upRpm || atRedline) && st.gear < top && thr > 0.05 &&
+            (!manual || atRedline)) {
             ++st.gear;
             ++st.shifts;
             st.shifting = true;
@@ -104,13 +114,25 @@ void stepDrivetrain(const DrivetrainParams& p, DrivetrainState& st,
             st.wheelTorque = 0.0;
             return;
         }
-        if (roadRpm < p.shiftDownRpm && st.gear > 1) {
-            --st.gear;
-            ++st.shifts;
-            st.shifting = true;
-            st.shiftTimer = p.shiftTime;
-            st.wheelTorque = 0.0;
-            return;
+        if (roadRpm < downRpm && st.gear > 1 && !manual) {
+            // Ratio-aware preselection (real AMT behavior): a downshift must
+            // not land the engine back on the upshift threshold - the tall
+            // overdrive step (1.05 -> 0.63) would otherwise drop roadRpm
+            // below the downshift rule and flap 7th/8th forever, capping the
+            // coach far below its governed top.
+            const double ratioNowD =
+                p.gearRatios[static_cast<std::size_t>(st.gear - 1)];
+            const double ratioNextD =
+                p.gearRatios[static_cast<std::size_t>(st.gear - 2)];
+            const bool reups = roadRpm * ratioNextD / ratioNowD >= upRpm;
+            if (!reups) {
+                --st.gear;
+                ++st.shifts;
+                st.shifting = true;
+                st.shiftTimer = p.shiftTime;
+                st.wheelTorque = 0.0;
+                return;
+            }
         }
         // Engine-brake hill mode: coasting downhill, downshift toward the
         // lowest gear whose rpm stays under the braking-band ceiling (0.95 *
@@ -119,7 +141,8 @@ void stepDrivetrain(const DrivetrainParams& p, DrivetrainState& st,
         // same (hill descent / engine brake management).
         const bool coasting = thr < 0.05;
         const bool descending = slopeAngle < -0.005; // steeper than -0.5%
-        if (coasting && descending && st.gear > 1 && st.gear <= top) {
+        if (coasting && descending && st.gear > 1 && st.gear <= top &&
+            (!manual || roadRpm > p.maxRpm * 1.02)) {
             const double ratioNow = p.gearRatios[static_cast<std::size_t>(st.gear - 1)];
             const double ratioNext = p.gearRatios[static_cast<std::size_t>(st.gear - 2)];
             const double rpmNext = roadRpm * ratioNext / ratioNow;

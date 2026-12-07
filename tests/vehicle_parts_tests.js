@@ -192,7 +192,7 @@ assert.ok(door.kind==='plug');
 
 // Cockpit: two-spoke wheel + digital cluster + angled centre display.
 const cockpit=P.buildCockpit(THREE,mats,{W:2.55});
-assertFinite(cockpit.group,'cockpit');
+assertFinite(cockpit.group,'cockpit',96); // + MirrorCam monitors, ISO 2575 tell-tale row, GO 250-8 readout
 assert.ok(cockpit.wheel,'steer wheel exposed');
 cockpit.wheel.rotation.x=0.5; // steering animation path
 
@@ -210,7 +210,7 @@ for(const item of kit){
  assert.ok(item.id&&item.label&&item.caption,'kit item fields');
  assert.ok(fs.existsSync(path.join(imgDir,item.image)),'image on disk: '+item.image);
  const built=item.build(P.makeMaterials(THREE,{}),dims);
- assertFinite(built,item.id+' showroom build',item.id==='tourismo_chassis_study'?120:80);
+ assertFinite(built,item.id+' showroom build',item.id==='tourismo_chassis_study'?120:item.id==='cockpit_deck'?96:80);
 }
 
 // In headless node there is no document: canvas textures must degrade to the

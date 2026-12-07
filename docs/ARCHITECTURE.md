@@ -694,3 +694,46 @@ Assist 5 + Stop&Go, Predictive Powertrain Control (GPS horizon shifting),
 Sideguard Assist, TPMS, the gearbox-integrated secondary water retarder
 (3500 Nm) with DBL continuous braking limiter as real deceleration
 physics, ECAS smart boarding, and the OM 470 FE fuel-efficiency package.
+
+## 27. Mercedes Framework Stack — Cockpit Automations, Cluster & Paint
+
+The cockpit "framework stack" ships as layered Mercedes tech over the
+fine-tuned drivetrain:
+
+**Physics automations (each with bounds tests + CLI + telemetry):**
+- **PowerShift E/C/M programs** (`DrivetrainState::shiftMode`): Economy
+  scales the shift thresholds (`shiftUpEcoFactor` 0.88, `shiftDownEcoFactor`
+  0.90), Comfort is the base map, Manual holds gears until the governor
+  forces the redline upshift. `aura_sim_cli powershift` proves the bands:
+  first upshift E 1367 / C 1553 / M 1600 rpm on the tourismo.
+- **Ratio-aware downshift preselection**: a downshift may not land the
+  engine back on the upshift threshold — without it the 1.05→0.63 overdrive
+  step flapped 7th/8th forever and capped the coach at 86 km/h; with it the
+  governed top is 143 km/h (published class) with zero top-gear drops.
+- **ePBC electronic park brake + column-shifter auto-Park**
+  (`CockpitMotion` + `stepCockpit`): Auto-Hold takes over within 0.1 s of a
+  brake-held standstill (0.4 s unassisted), holds an 8% grade against
+  gravity (velocity bound), releases on a move-off request (gear + throttle)
+  and never releases on a neutral free-rev. `aura_sim_cli epbc` proves it;
+  telemetry carries `shiftMode,parkBrake` columns.
+
+**Cockpit presentation (Mercedes Multimedia Cockpit Interactive study):**
+the live digital cluster (`drawModernCoachCluster`, signature-redraw + needle
+glide) gains the OM 470 green economy band (1000–1450 r/min), the PowerShift
+program letter (E/C/M), the ePBC park state and an ISO 2575 tell-tale lamp
+row driven by the pure `AuraCoachSystems.tellTales()` map (red stop / amber
+warning / green-blue active classes). Cockpit geometry gains the researched
+MirrorCam A-pillar monitors and a GO 250-8 column-shifter R-N-D / E-C-M
+readout. The HUD drives `shift_program` / `epbc_toggle` commands through the
+bridge (`setShiftMode`, `toggleEpbc`).
+
+**Outer coloring:** the factory paint range grows to three researched
+finishes — AURA Obsidian (dark), Mercedes Polar White (standard delivery
+white), Silver Arrow Metallic — selectable through the existing livery
+system with per-finish plates and pricing.
+
+**Manufacturing entry:** the preview opens into the manufacturing via
+`/#manufacturing` (PANELS menu scrolled to the engineer's yard) and the
+yard's production order presents the researched tech stack (OM 470 LA,
+GO 250-8, RO 440, decompression brake, ePBC, MirrorCam) with pointers to
+the `powershift`/`epbc` verification scenarios.
