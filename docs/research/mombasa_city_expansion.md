@@ -92,3 +92,20 @@ Batch 26 adds optional source-backed arterial pavement and bridge-plan/landmark
 references in the existing city viewer. It does not alter the flat source graph,
 resolve deck heights, fill an ocean or invent current conditions. See the
 [batch 26 source ledger and validation](mombasa_construction_26.md).
+
+## Island streets and bounded water evidence
+
+Batch27 adds additional tertiary street surfaces, two existing market-plan
+references and only the two complete simple water polygons established in the
+pinned source. Tudor Creek and Kilindini Harbour relations remain incomplete
+and unfilled; no complete coastline or physical water/bridge reconstruction is
+claimed. See [batch27 ledger and validation](mombasa_island_27.md).
+
+## Named local streets and mapped green space
+
+Batch28 adds 182 whole named local-street surfaces, 24 exact simple green plans
+and 131 explicitly artistic palm-inspired trees confined to five mapped parks.
+39 estimated-width conflicts and one grade-only source piece remain unpaved.
+All raw street/path ways guard the original planting; no guessed park paths,
+private plots, facilities or new city/driving links. See the
+[batch28 evidence and validation](mombasa_local_28.md).

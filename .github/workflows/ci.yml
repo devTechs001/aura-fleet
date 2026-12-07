@@ -81,6 +81,8 @@ jobs:
           node tests/landmark_guide_tests.js
           node tests/park_finish_tests.js
           node tests/mombasa_construction_tests.js
+          node tests/mombasa_island_tests.js
+          node tests/mombasa_local_tests.js
 
       - name: Headless scenario smoke tests
         run: |

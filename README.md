@@ -878,6 +878,50 @@ Validation: **299 Python tests, 83 JavaScript test files, CTest 2/2, UI
 typecheck/build and Chromium batch26 PASS**.
 [Source ledger, exact inventory and remaining coastal work](docs/research/mombasa_construction_26.md).
 
+### Mombasa island streets and bounded water — batch 27
+
+**`/cities?city=mombasa`** now opens the next island-street pass: **62 additional
+complete tertiary road pieces (13.434 km of source lines)**, with nine estimated
+building-envelope conflicts withheld rather than reshaped. Nine new views cover
+Nkrumah, Haile Selassie, Archbishop Makarios, Mwembe Tayari, Dedan Kimathi,
+MacKinnon Market, Majengo Sokoni, Likoni Channel and Barge Wharf.
+
+Two existing source market footprints gain nonphysical plan outlines—not duplicate
+buildings, stalls, measured roofs or authentic facades. Two complete closed water
+polygons now show their retained concave shape on an **illustrative flat datum**,
+not a tide/sea-level model, ocean fill, ferry link or access permission. Tudor
+Creek is missing 27/29 source members and Kilindini Harbour 3/6; neither incomplete
+relation is filled. Bridges remain unresolved. Streets, water plans, market
+references and withheld lines have independent controls.
+
+Use `&island=mackinnon` or `&island=likoni-water` for new views; older
+`&construction=nyali-bridge` links remain valid. Earlier arterial geometry,
+3,498 building prisms, source graph, Nairobi and the driving world are unchanged.
+Invalid optional evidence preserves the previous city. Source evidence rebuilds
+automatically through existing acquisition / offline preview preparation.
+
+Validation: **306 Python tests, 84 JavaScript test files, CTest 2/2, UI checks,
+offline preparation and Chromium batches27/26 PASS**.
+[Source audit, bounded water evidence and remaining gaps](docs/research/mombasa_island_27.md).
+
+### Mombasa local streets and mapped green space — batch 28
+
+In **`/cities?city=mombasa&local=uhuru-garden`**, inspect **182 additional complete
+named local-street pieces (39.515 km of source lines)**, **24 exact mapped
+green-space plans**, and **131 original artistic palms** inside five mapped
+parks. Palms are not surveyed positions or species; source wood plans remain
+flat, not assumed palm groves. Crown exclusions cover every source road/path,
+known building, bounded water and Tusks reference point. No park paths or
+facilities are invented.
+
+Ten source-backed views and four independent layer controls. **39 street
+pieces withheld** for estimated-width/building conflicts; **Bamkele Road stays
+grade-reference-only**. Earlier Mombasa construction/water, source-city graph,
+Nairobi and driving remain unchanged. This is a bounded historical-source
+construction study, not full Mombasa, current access approval or navigation.
+See the [batch28 evidence, placement rules and validation](docs/research/mombasa_local_28.md).
+
+
 ### Supplied-sample refinement (pass 02)
 
 The existing Production models now incorporate sample-informed chassis systems, overhead racks/service lighting, cockpit controls, entry steps, hinged monitors and cooling details. See [evidence, scope and limits](docs/research/garage_sample_refinement_02.md). These remain procedural visual studies; gearbox and harness bench proxies are not completed assemblies.
