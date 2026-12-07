@@ -1,0 +1,186 @@
+{
+  "schemaVersion": 1,
+  "id": "mombasa-island-27",
+  "city": "mombasa",
+  "originLatLon": [
+    -4.055,
+    39.668
+  ],
+  "sourceSha256": "249830ba1226adec68f94bb78be331d7c695c9285eadf34e78a38563b9907158",
+  "mapPlacement": false,
+  "navigationReady": false,
+  "collision": false,
+  "roadIds": [
+    26525637,
+    26525639,
+    26525640,
+    31002737,
+    31020033,
+    31020065,
+    31149541,
+    31659755,
+    31659768,
+    88210218,
+    95854833,
+    96236311,
+    97731089,
+    97731092,
+    98865900,
+    98865901,
+    98866609,
+    98924322,
+    99355182,
+    99394495,
+    99394548,
+    99394555,
+    99904221,
+    99904261,
+    114199126,
+    114199169,
+    131543952,
+    136787920,
+    183669343,
+    387714770,
+    387714771,
+    419541897,
+    419541898,
+    419541907,
+    419541908,
+    419541912,
+    419541913,
+    419541925,
+    419541926,
+    419589039,
+    419589040,
+    642092734,
+    642489791,
+    643334096,
+    643384954,
+    660437937,
+    679213313,
+    679213394,
+    679798725,
+    679806204,
+    679820268,
+    680122145,
+    680122160,
+    680122163,
+    680265414,
+    680265415,
+    680267870,
+    680267871,
+    680284719,
+    680398520,
+    680398521,
+    680471952,
+    680471953,
+    680549369,
+    680549371,
+    734532811,
+    734532812,
+    734532824,
+    1253290435,
+    1575515590,
+    1575515591
+  ],
+  "marketIds": [
+    114199185,
+    549557327
+  ],
+  "waterIds": [
+    215553805,
+    215553810
+  ],
+  "incompleteRelationIds": [
+    13410119,
+    14248642
+  ],
+  "views": [
+    {
+      "id": "nkrumah",
+      "name": "Nkrumah Road \u00b7 retained tertiary pieces",
+      "roadIds": [
+        99904221,
+        99904261,
+        680284719,
+        734532811,
+        1253290435
+      ],
+      "distanceM": 650
+    },
+    {
+      "id": "haile",
+      "name": "Haile Selassie Road \u00b7 retained tertiary pieces",
+      "roadIds": [
+        31020033,
+        99394495,
+        99394555,
+        734532824
+      ],
+      "distanceM": 700
+    },
+    {
+      "id": "makarios",
+      "name": "Archbishop Makarios Road \u00b7 retained tertiary pieces",
+      "roadIds": [
+        31020065,
+        97731089,
+        419541907,
+        419541908,
+        680398520,
+        680398521
+      ],
+      "distanceM": 850
+    },
+    {
+      "id": "mwembe",
+      "name": "Mwembe Tayari Road \u00b7 retained tertiary pieces",
+      "roadIds": [
+        31659768,
+        734532812
+      ],
+      "distanceM": 500
+    },
+    {
+      "id": "dedan",
+      "name": "Dedan Kimathi Avenue \u00b7 retained tertiary pieces",
+      "roadIds": [
+        26525639,
+        26525640,
+        95854833,
+        114199126,
+        114199169,
+        680267870,
+        680267871,
+        680471952,
+        680471953
+      ],
+      "distanceM": 1000
+    },
+    {
+      "id": "mackinnon",
+      "name": "MacKinnon Market \u00b7 source building plan",
+      "marketId": 114199185,
+      "distanceM": 170
+    },
+    {
+      "id": "majengo",
+      "name": "Majengo Sokoni \u00b7 source building plan",
+      "marketId": 549557327,
+      "distanceM": 190
+    },
+    {
+      "id": "likoni-water",
+      "name": "Likoni Channel \u00b7 bounded source water polygon",
+      "waterId": 215553805,
+      "distanceM": 2900
+    },
+    {
+      "id": "barge-water",
+      "name": "Barge Wharf \u00b7 bounded source water polygon",
+      "waterId": 215553810,
+      "distanceM": 650
+    }
+  ],
+  "policy": "SOURCE PLANS / ARTISTIC CROSS-SECTIONS: complete tertiary alignments, existing market building plans and two closed water polygons only. Widths, shoulders, paint and water display datum are illustrative, not surveyed. Market names are historical source tags; no stalls, authentic facades or new buildings inferred. Water polygons are not ocean coverage, tide levels, navigable water, ferry links or port permissions. Incomplete Tudor Creek and Kilindini Harbour relations remain unfilled. No source joins, bridge structures, navigation or collision changes."
+}
