@@ -5,8 +5,8 @@
 (function(root) {
   'use strict';
   const profiles = Object.freeze({
-    asphalt: {label:'Weathered asphalt', color:0x727570, dry:0.88, wet:0.38, normal:0.36, darken:0.32, tileM:0.8, map:'road01'},
-    fresh: {label:'Fresh asphalt · study only', color:0x454b47, dry:0.83, wet:0.30, normal:0.24, darken:0.24, tileM:0.8, map:'road01'},
+    asphalt: {label:'Weathered asphalt', color:0x555856, dry:0.88, wet:0.38, normal:0.14, darken:0.32, tileM:0.8, map:'road01'},
+    fresh: {label:'Fresh asphalt · study only', color:0x454b47, dry:0.83, wet:0.30, normal:0.10, darken:0.24, tileM:0.8, map:'road01'},
     chipseal: {label:'Surface dressing · study only', color:0xa19b8e, dry:0.96, wet:0.56, normal:0.58, darken:0.28, tileM:1.8, map:'gravel01'},
     concrete: {label:'Concrete · study only', color:0xbab7aa, dry:0.91, wet:0.53, normal:0.10, darken:0.17, tileM:3, map:null},
     sett: {label:'Stone setts', color:0xb5aea1, dry:0.94, wet:0.48, normal:0.15, darken:0.24, tileM:2, map:'stone01'},
@@ -16,7 +16,7 @@
     grass: {label:'Grass', color:0x9caa79, dry:1, wet:0.91, normal:0.36, darken:0.21, tileM:2, map:'grass01'},
     sand: {label:'Loose sand', color:0xd6c29a, dry:1, wet:0.87, normal:0.25, darken:0.30, tileM:3, map:'gravel01'},
     rock: {label:'Exposed rock', color:0xb5ada0, dry:0.96, wet:0.64, normal:0.56, darken:0.24, tileM:3, map:'rocks01'},
-    unknown: {label:'Artistic asphalt fallback · source surface unknown', color:0x727570, dry:0.90, wet:0.43, normal:0.28, darken:0.24, tileM:0.8, map:'road01'}
+    unknown: {label:'Artistic asphalt fallback · source surface unknown', color:0x555856, dry:0.90, wet:0.43, normal:0.12, darken:0.24, tileM:0.8, map:'road01'}
   });
   for (const p of Object.values(profiles)) Object.freeze(p);
   const surfaceKeys = Object.freeze(['asphalt','sett','gravel','dirt','mud','grass','sand','rock']);
@@ -63,27 +63,53 @@
     mat.userData.roadBaseColor=mat.color.clone();
     mat.userData.roadWetness={value:0};
     const waterResponse=['asphalt','fresh','unknown','sett','concrete'].includes(mat.userData.roadProfile)?1:.25;
-    // Low-frequency world-space modulation breaks long ribbon tiling. No displacement.
+    const projectedAsphalt=['asphalt','fresh','unknown'].includes(mat.userData.roadProfile);
+    mat.userData.roadProjection=projectedAsphalt?'world-xz-offset-blend':'metric-ribbon';
+    // Asphalt joins must not restart a woven photographic motif on each graph edge.
+    // Same world projection on ribbons, junction discs and existing bump overlays.
+    // Other surface types retain their established metric UV mapping. No displacement.
     mat.onBeforeCompile=shader=>{
       shader.uniforms=shader.uniforms||{};shader.uniforms.uRoadWet=mat.userData.roadWetness;
       shader.vertexShader='attribute float roadEdge; varying float vRoadEdge; varying vec3 vRoadPosition;\n'+shader.vertexShader;
       shader.vertexShader=shader.vertexShader.replace('#include <worldpos_vertex>',
         '#include <worldpos_vertex>\nvRoadPosition=(modelMatrix*vec4(transformed,1.0)).xyz;vRoadEdge=roadEdge;');
       shader.fragmentShader='uniform float uRoadWet; varying float vRoadEdge; varying vec3 vRoadPosition;\nfloat roadHash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }\nfloat roadNoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(roadHash(i),roadHash(i+vec2(1,0)),f.x),mix(roadHash(i+vec2(0,1)),roadHash(i+vec2(1,1)),f.x),f.y); }\n'+shader.fragmentShader;
+      if(projectedAsphalt) {
+        // Two unrotated, offset samples: compatible tangent frame for colour/normal.
+        // Do not rotate normals independently or derive tangents from ribbon UVs.
+        const projectedUV=`(vRoadPosition.xz/${p.tileM.toFixed(3)})`;
+        shader.fragmentShader=shader.fragmentShader.replace('#include <normalmap_pars_fragment>',
+          THREE.ShaderChunk.normalmap_pars_fragment.replace(/vUv\.st/g,projectedUV));
+        const sampling=`
+          vec2 roadUV=${projectedUV};
+          float roadBlend=smoothstep(.15,.85,roadNoise(vRoadPosition.xz*.19));
+          vec2 roadOffset=vec2(.371,.683);
+        `;
+        shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',
+          sampling+THREE.ShaderChunk.map_fragment.replace('texture2D( map, vUv )',
+            'mix(texture2D(map,roadUV),texture2D(map,roadUV+roadOffset),roadBlend)')
+            .replace('diffuseColor *= sampledDiffuseColor;',
+              // Keep photographic aggregate, suppress baked lighting / coarse dark veins.
+              'diffuseColor *= vec4(mix(vec3(1.0),sampledDiffuseColor.rgb,.32),sampledDiffuseColor.a);'));
+        shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_maps>',
+          THREE.ShaderChunk.normal_fragment_maps.replace(/texture2D\( normalMap, vUv \)/g,
+            'mix(texture2D(normalMap,roadUV),texture2D(normalMap,roadUV+roadOffset),roadBlend)'));
+
+      }
       shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',
         `#include <color_fragment>
-        float roadVariation=roadNoise(vRoadPosition.xz*.37)*2.0-1.0;
+        float roadVariation=(.65*roadNoise(vRoadPosition.xz*.055)+.35*roadNoise(vRoadPosition.xz*.31))*2.0-1.0;
         float wetPatch=smoothstep(.25,.76,roadNoise(vRoadPosition.xz*.48)+.17*roadNoise(vRoadPosition.xz*1.9));
-        float edgeDust=smoothstep(0.70,1.0,abs(vRoadEdge));
+        float edgeDust=smoothstep(.82+.08*roadNoise(vRoadPosition.xz*1.3),1.0,abs(vRoadEdge));
         float aggregate=fract(sin(dot(floor(vRoadPosition.xz*72.0),vec2(127.1,311.7)))*43758.5453);
         float fineFade=1.0-smoothstep(0.02,0.12,max(fwidth(vRoadPosition.x),fwidth(vRoadPosition.z)));
-        diffuseColor.rgb *= 0.96 + 0.04*roadVariation+(aggregate-0.5)*0.20*fineFade;
-        diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.06,1.025,0.94),edgeDust*0.45*(1.0-uRoadWet*.7));
+        diffuseColor.rgb *= 0.98 + ${projectedAsphalt?'0.16':'0.04'}*roadVariation+(aggregate-0.5)*0.20*fineFade;
+        diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.06,1.025,0.94),edgeDust*(.15+.25*roadNoise(vRoadPosition.xz*.7))*(1.0-uRoadWet*.7));
         diffuseColor.rgb*=1.0-uRoadWet*${waterResponse.toFixed(2)}*wetPatch*.08;`);
       shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>',
-        `#include <roughnessmap_fragment>\nroughnessFactor=clamp(roughnessFactor+0.045*roadVariation+0.045*edgeDust+uRoadWet*${waterResponse.toFixed(2)}*(.06-.14*wetPatch),0.22,1.0);`);
+        `${projectedAsphalt?THREE.ShaderChunk.roughnessmap_fragment.replace(/vUv/g,'roadUV'):'#include <roughnessmap_fragment>'}\nroughnessFactor=clamp(roughnessFactor+0.045*roadVariation+0.045*edgeDust+uRoadWet*${waterResponse.toFixed(2)}*(.06-.14*wetPatch),0.22,1.0);`);
     };
-    mat.customProgramCacheKey=()=> 'aura-road-surface-v4-broken-wet-'+waterResponse;
+    mat.customProgramCacheKey=()=> 'aura-road-surface-v5-projected-'+(projectedAsphalt?p.tileM:'ribbon')+'-'+waterResponse;
     updateMaterial(mat,0);
     return mat;
   }
