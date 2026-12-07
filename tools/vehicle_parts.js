@@ -2237,21 +2237,21 @@
     const { W } = dims || {};
     const g = new THREE.Group();
     for (const s of [-1, 1]) {
-      const arm = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, 0.52), mats.dark);
+      const arm = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.075, 0.62), mats.dark);
       arm.rotation.x = s * 0.10;
-      arm.position.set(0, 0.06, s * 0.26);
+      arm.position.set(0, 0.06, s * 0.31);
       g.add(arm);
-      const main = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.26, 0.20), mats.dark);
-      main.position.set(0.03, -0.08, s * 0.52);
+      const main = new THREE.Mesh(new THREE.BoxGeometry(0.115, 0.40, 0.26), mats.dark);
+      main.position.set(0.03, -0.10, s * 0.62);
       g.add(main);
-      const glassM = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.20, 0.14), mats.chrome);
-      glassM.position.set(0.08, -0.08, s * 0.52);
+      const glassM = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.32, 0.19), mats.chrome);
+      glassM.position.set(0.10, -0.10, s * 0.62);
       g.add(glassM);
-      const wide = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.13, 0.18), mats.dark);
-      wide.position.set(0.03, -0.29, s * 0.50);
+      const wide = new THREE.Mesh(new THREE.BoxGeometry(0.095, 0.18, 0.23), mats.dark);
+      wide.position.set(0.03, -0.36, s * 0.60);
       g.add(wide);
-      const led = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.03, 0.17), mats.lampDRL);
-      led.position.set(0.06, 0.08, s * 0.48);
+      const led = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.04, 0.22), mats.lampDRL);
+      led.position.set(0.07, 0.13, s * 0.58);
       g.add(led);
     }
     return { group: g };
@@ -2267,7 +2267,7 @@
     lower.position.set(0, 0, 0);
     lower.rotation.z = rake;
     g.add(lower);
-    const beam = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.055, W * 0.78), mats.grilleDark);
+    const beam = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.085, W * 0.78), mats.grilleDark);
     beam.position.set(0.02, 0.72, 0);
     beam.rotation.z = rake;
     g.add(beam);
@@ -2276,7 +2276,7 @@
     upper.rotation.z = rake;
     g.add(upper);
     for (const sz of [-1, 1]) {
-      const seal = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.76, 0.05), mats.rubber);
+      const seal = new THREE.Mesh(new THREE.BoxGeometry(0.15, 1.76, 0.065), mats.rubber);
       seal.position.set(0.01, 0.30, sz * (W * 0.402));
       seal.rotation.z = rake;
       g.add(seal);

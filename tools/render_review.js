@@ -163,4 +163,12 @@ const scaniaTris = collect(scania.group);
 const FS = frame(scaniaTris);
 render(scaniaTris, [FS.cx + 17, FS.cy + 5, FS.cz + 11], [FS.cx, FS.cy + 1.2, FS.cz], 30, W, H, path.join(outDir, 'scania_front34.png'), 'scania front 3/4');
 
+console.log('building MAN Lion’s Coach…');
+const MC = require('../tools/man_coach');
+const manRoot = new T.Scene();
+const man = MC.build(T, manRoot, P);
+const manTris = collect(man.group);
+const FM = frame(manTris);
+render(manTris, [FM.cx + 13.5, FM.cy + 4, FM.cz + 9.5], [FM.cx, FM.cy + 1.2, FM.cz], 30, W, H, path.join(outDir, 'man_front34.png'), 'man front 3/4');
+
 console.log('done');

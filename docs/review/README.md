@@ -23,3 +23,14 @@ painter's algorithm; no GPU needed).
 
 Renders are study output, not OEM imagery; geometry is original/research-based
 design study work throughout.
+
+## MAN Lion's Coach (review pass)
+
+| File | Shows |
+|---|---|
+| `man_front34.png` | i8/vision mask front, massive angular mirror pair (0.115 × 0.40 m housings), heavy 85 mm screen division beam, pearl body on strong wheels |
+
+MAN underperformers fixed in the review pass: mirror set scaled to the massive
+bar, windscreen division/seals thickened, leather stitched handwheel rim,
+seat nudge buttons with mm/° readouts, and the shared pneumatic tyre pressure
+service (clamped [0.40, 1.45], body squat + sidewall bulge) in the studio.

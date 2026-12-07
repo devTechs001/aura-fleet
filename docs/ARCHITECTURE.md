@@ -777,3 +777,12 @@ AM700D chassis + DC13 packaging. Three underperformers fixed:
    deflection 0.085·h/p^0.85 → body squat + sidewall bulge), with −/+/nominal
    buttons and a live kPa readout; pinned by a contract block in
    `scania_irizar_tests.js`.
+
+### 27.3 MAN Review Pass
+
+Underperformer sweep of the MAN Lion's Coach (studio + brand pack) against the
+heavy bar: massive angular mirrors (housing 0.115 × 0.40 m, thick arms), heavy
+85 mm windscreen division beam + 65 mm seals, leather handwheel rim with twin
+stitch seams, seat nudge buttons with exact readouts, and the shared pneumatic
+tyre pressure service (clamp [0.40, 1.45], 0.085·h/p^0.85 → body squat +
+sidewall bulge) with contract tests in `man_coach_tests.js`.
