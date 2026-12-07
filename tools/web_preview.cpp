@@ -1554,6 +1554,14 @@ void handle(int fd, const std::string& req) {
         payload = readFileOr("tools/thika_side.js", ""); type = "application/javascript";
     } else if (route == "/thika-side.json") {
         payload = readFileOr("data/generated/nairobi-thika-side.json", "{}"); type = "application/json";
+    } else if (route == "/mwiki-finishing.js") {
+        payload = readFileOr("tools/mwiki_finishing.js", ""); type = "application/javascript";
+    } else if (route == "/mwiki-finishing.json") {
+        payload = readFileOr("data/sources/thika_mwiki_finishing.json", "{}"); type = "application/json";
+    } else if (route == "/mwiki-ground-research") {
+        payload = readFileOr("docs/research/mwiki_ground_details.md", "Research unavailable"); type = "text/plain; charset=utf-8";
+    } else if (route == "/mwiki-finishing-research") {
+        payload = readFileOr("docs/research/mwiki_bulk_finishing.md", "Research unavailable"); type = "text/plain; charset=utf-8";
     } else if (route == "/thika-mwiki.js") {
         payload = readFileOr("tools/thika_mwiki.js", ""); type = "application/javascript";
     } else if (route == "/thika-mwiki.json") {

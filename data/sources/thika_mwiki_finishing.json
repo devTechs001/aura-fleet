@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "id": "mwiki-bulk-finishing-20",
+  "sourcePlan": "thika_mwiki_expansion.json",
+  "sourceSha256": "01c345fa63fbd48c63e1b2bd4de575d13508a9d4b18fa2a59325aec9eecb4bbb",
+  "mapPlacement": false,
+  "collision": false,
+  "navigationReady": false,
+  "asBuiltVerified": false,
+  "appearance": "fictional-finishing-on-existing-fictional-massing",
+  "maxBuildings": 473,
+  "balconyWidthM": 3.2,
+  "balconyDepthM": 1.25,
+  "parapetHeightM": 0.8,
+  "storeyM": 3.2,
+  "externalClearanceM": 0.35,
+  "clusterCount": 12,
+  "policy": "ARTISTIC / FICTIONAL: balconies, shutters, roof terraces, solar panels and service pads on the existing fictional corridor infill only. No new source footprints, business identities, parcel boundaries, market stalls, road access or driving links. The actual Allsops walkway plan, Roysambu market boundary and surveyed pier style remain unresolved.",
+  "groundDetails": {
+    "revision": 21,
+    "portalWidthM": 1.6,
+    "canopyDepthM": 1.1,
+    "canopyTopM": 3.12,
+    "rearDepthM": 0.42,
+    "clearanceM": 0.35,
+    "policy": "ARTISTIC / FICTIONAL: entrance panels and canopies are appearance studies only, not public access, real business frontages or operational building services."
+  }
+}
