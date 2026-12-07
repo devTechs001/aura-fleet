@@ -1,7 +1,7 @@
 {
   "name": "AURA Obsidian · left-hand-drive coach",
   "class": "coach",
-  "description": "Custom left-hand-drive garage coach: 55 passengers plus driver, eight tyres with dual drive wheels, independent left driver access and right middle passenger entry. Tourismo-based 13.115 x 2.55 x 3.68 m geometry, OM470 10.7 L I6 and GO 250-8-derived powertrain. The driver installation is fixed across garage and city, independent of road traffic side.",
+  "description": "Custom left-hand-drive garage coach: 55 passengers plus driver, eight tyres with dual drive wheels, independent left driver access and right middle passenger entry. Tourismo-based 13.115 x 2.55 x 3.68 m geometry on the 6.09 m wheelbase, OM 470 LA 10.7 L I6 (Euro VI-E class 335 kW / 2200 Nm, X-Pulse, asymmetric turbo, 3-stage decompression brake) with the GO 250-8 PowerShift 8-speed (6.57-0.63) and RO 440 axle at 3.583:1. Published specs pinned in the manufacturing reference; drive ratios, brake and aero tuned to the Mercedes technical data. The driver installation is fixed across garage and city, independent of road traffic side.",
   "audio": {
     "cylinders": 6,
     "turbo": true,
@@ -22,7 +22,7 @@
     "brakeTorqueRearNm": 40000.0
   },
   "resistances": {
-    "dragAreaCdA": 7.5,
+    "dragAreaCdA": 6.0,
     "rollingResistance": 0.007
   },
   "steering": {
@@ -94,52 +94,60 @@
   },
   "drivetrain": {
     "idleRpm": 580.0,
-    "maxRpm": 2100.0,
-    "shiftUpRpm": 1680.0,
-    "shiftDownRpm": 1020.0,
+    "maxRpm": 1650.0,
+    "shiftUpRpm": 1550.0,
+    "shiftDownRpm": 1000.0,
     "shiftTimeS": 0.38,
-    "engineBrakeNm": 980.0,
-    "reverseRatio": 11.2,
-    "finalDrive": 3.42,
+    "engineBrakeNm": 1975.0,
+    "reverseRatio": 6.9,
+    "finalDrive": 3.583,
     "efficiency": 0.94,
     "gearRatios": [
-      10.38,
-      7.42,
-      5.24,
-      3.86,
-      2.75,
-      1.95,
-      1.38,
-      1.0
+      6.57,
+      4.7,
+      3.5,
+      2.65,
+      2.02,
+      1.52,
+      1.05,
+      0.63
     ],
     "torqueCurve": [
       [
-        550,
-        1200
+        600,
+        1450
       ],
       [
         800,
-        1850
+        2090
       ],
       [
-        1050,
+        950,
         2200
       ],
       [
-        1400,
+        1100,
         2200
       ],
       [
-        1700,
-        1920
+        1450,
+        2200
+      ],
+      [
+        1600,
+        2000
+      ],
+      [
+        1800,
+        1770
       ],
       [
         1950,
-        1580
+        1520
       ],
       [
         2100,
-        1100
+        1250
       ]
     ]
   },

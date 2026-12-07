@@ -369,6 +369,22 @@ surface change how the truck looks, sounds and handles.
   aligns cluster + `[I]` mirror speedometers; manufacturing arenas launch
   study vehicles into the main Fleet menu (self-validating `/launch`).
   See [ARCHITECTURE §25](ARCHITECTURE.md#25-menus-hud-route-narrator-motion-glide--manufacturing-launch-phase-8).
+- [x] **Mercedes bus drivetrain fine-tune to the researched tech (2026-12-07)**:
+  the AURA Obsidian runs the real **GO 250-8 PowerShift ratios (6.57→0.63)
+  with the RO 440 3.583 axle**, the OM 470 Euro VI-E torque curve (95%
+  torque at 800 rpm, power plateau to 1900), a 1650 rpm coach governor
+  (ratio-limited top 144 km/h), the 3-stage decompression engine brake at
+  341 kW, and coach-class aero (CdA 6.0) — 100 km/h cruise drops to
+  1147 rpm. Dynamic proof: `./build/aura_sim_cli tourismo` (0–80 20.4 s,
+  80–0 37.4 m, steady full-steer circle 21.48 m vs published 21.43).
+  Pinned research (dyno/geometry/tyre gates) untouched and re-verified.
+  Tests: `tests/vehicle_def_bounds_tests.cpp` + `tourismo` CLI scenario.
+  See [ARCHITECTURE §26](ARCHITECTURE.md#26-mercedes-bus-fine-tune--researched-drivetrain-phase-8).
+  **Researched next avenues (not simulated yet):** Active Brake Assist 5 +
+  Stop&Go, Predictive Powertrain Control (GPS horizon shifting), Sideguard
+  Assist, TPMS, the gearbox-integrated secondary water retarder (3500 Nm)
+  with DBL continuous-braking limiter as real deceleration physics, ECAS
+  smart boarding, OM 470 FE fuel-efficiency package.
 - [ ] Engine damage from misuse beyond wear derate, electrical faults;
   emergency scenarios (GDD hazards: engine fires, side impacts)
 - [ ] Bus route mode: passenger satisfaction tied to smoothness metrics (we already compute `ay`, jerk)

@@ -28,6 +28,7 @@
 #include "aura/core/math.hpp"
 #include "aura/rt/paths.hpp"
 #include "aura/rt/scene.hpp"
+#include "aura/rt/vehicle_defs.hpp"
 
 #include "aura/sim/chassis_6dof.hpp"
 
@@ -1467,6 +1468,81 @@ int runContact(const Options& opt) {
     return (ok && determinism) ? 0 : 1;
 }
 
+// Mercedes bus fine-tune bounds: the researched technical data must show up
+// in dynamic behaviour, not only in the JSON (unit tests assert the data;
+// this scenario drives it).
+int runTourismo(const Options& opt) {
+    rt::VehicleDef def;
+    std::string err;
+    if (!rt::loadVehicleDef(
+            rt::paths::resolveData("vehicles/mercedes_tourismo.json"), def,
+            err)) {
+        std::fprintf(stderr, "tourismo: cannot load def: %s\n", err.c_str());
+        return 1;
+    }
+    sim::VehicleParams p = def.params;
+    applySurface(p, opt);
+
+    double t80 = -1;
+    DriverFn accel = [&](double, sim::VehicleInputs& in,
+                         const sim::VehicleState& st) {
+        in.throttle = 1.0;
+        if (t80 < 0 && st.u >= 80.0 * kKmh) t80 = st.time;
+    };
+    runScenario(p, 90.0, accel, opt, true);
+
+    bool braking = false;
+    double tBrake = 0, xBrake = 0, tStop = -1, xStop = 0;
+    DriverFn brake = [&](double t, sim::VehicleInputs& in,
+                         const sim::VehicleState& st) {
+        if (!braking) {
+            in.throttle = 1.0;
+            if (st.u >= 80.0 * kKmh) {
+                braking = true;
+                tBrake = t;
+                xBrake = st.x;
+            }
+        } else {
+            in.throttle = 0.0;
+            in.brake = 1.0;
+            if (tStop < 0.0 && st.u < 0.05) {
+                tStop = t - tBrake;
+                xStop = st.x - xBrake;
+            }
+        }
+    };
+    runScenario(p, 60.0, brake, opt, true);
+
+    sim::VehicleState st = sim::makeVehicleState(p);
+    st.u = 20.0 / 3.6;
+    for (int i = 0; i < 3600; ++i) {
+        sim::VehicleInputs in;
+        in.throttle = st.u < 20.0 / 3.6 ? 0.25 : 0.06;
+        in.steer = 1.0;
+        sim::stepVehicle(p, st, in, 1.0 / 120.0);
+    }
+    const double circle = st.u / std::fabs(st.r) * 2.0;
+    const double cruiseRpm =
+        (100.0 / 3.6) / p.wheelRadius * p.drivetrain.gearRatios.back() *
+        p.drivetrain.finalDrive * 60.0 / core::kTwoPi;
+
+    bool ok = t80 > 0 && t80 <= 45.0;
+    ok = ok && xStop >= 20.0 && xStop <= 60.0;
+    ok = ok && std::fabs(circle - 21.428) <= 21.428 * 0.08;
+    ok = ok && cruiseRpm >= 1000.0 && cruiseRpm <= 1300.0;
+    if (!opt.quiet) {
+        std::printf("scenario: tourismo (Mercedes fine-tune bounds)\n");
+        std::printf("  0-80 km/h              : %6.1f s\n", t80);
+        std::printf("  80-0 km/h              : %6.1f m in %.2f s\n", xStop, tStop);
+        std::printf("  steady full-steer circle: %6.2f m (published 21.43)\n", circle);
+        std::printf("  100 km/h cruise top gear: %6.0f rpm\n", cruiseRpm);
+        std::printf("  verdict: %s\n",
+                    ok ? "tuning within researched Mercedes bounds"
+                       : "OUT OF RESEARCHED BOUNDS");
+    }
+    return ok ? 0 : 1;
+}
+
 int runWear(const Options& opt) {
     sim::VehicleParams p = sim::defaultRigidTruck();
     applySurface(p, opt);
@@ -1647,6 +1723,7 @@ int main(int argc, char** argv) {
     if (s == "axles") return runAxles(opt);
     if (s == "crash") return runCrash(opt);
     if (s == "wear") return runWear(opt);
+    if (s == "tourismo") return runTourismo(opt);
     if (s == "contact") return runContact(opt);
     if (s == "traffic") return runTraffic(opt);
     printHelp();

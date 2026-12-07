@@ -664,3 +664,33 @@ bounded.
 Tests: `tests/motion_gauge_tests.js` (pose continuity + gauge alignment
 bounds) and extended `tests/tour_voice_tests.js` (route clips, menu/launch
 wiring) — both in CI.
+
+## 26. Mercedes Bus Fine-Tune — Researched Drivetrain (Phase 8)
+
+The AURA Obsidian (Tourismo-based coach) drivetrain is re-tuned to the
+published Mercedes-Benz technical data while keeping every pinned research
+value the manufacturing gates verify (2200 Nm / 335 kW @ 1600, wheelbase
+6.09 m, turning circle 21.428 m, 295/80 R 22.5, idle 580):
+
+| Item | Was | Now (source) |
+| --- | --- | --- |
+| Gearbox | 10.38–1.0, final 3.42 | **GO 250-8 PowerShift: 6.57→0.63**, progressive steps, final **3.583** (RO 440 axle, Daimler sheets) |
+| Torque curve | flat-ish 2200 plateau | OM 470 Euro VI-E shape: **95% torque at 800 rpm**, plateau 950–1450, power band 1450–1900, rated 1600 |
+| Governor | 2100 rpm | **1650 rpm** — end of the OM 470 power plateau; with the real ratios the ratio-limited top is 144 km/h (published coach class, and the manufacturing gearbox gate) |
+| Engine brake | 980 Nm | **1975 Nm at max rpm = 341 kW** (OM 470 3-stage decompression brake, 340 kW) |
+| Shift strategy | 1680/1020 | 1550/1000 (PowerShift eco inside the plateaus) |
+| Aero | CdA 7.5 (truck-ish) | **6.0** (Cd ≈ 0.63 over the 2.55 × 3.68 m face) |
+| Cruise | ~1720 rpm @ 100 | **1147 rpm @ 100 km/h** in 8th — the Mercedes coach economy signature |
+
+Dynamic evidence (`./build/aura_sim_cli tourismo`): 0–80 km/h 20.4 s,
+80–0 km/h 37.4 m, steady full-steer circle 21.48 m (published 21.43),
+verdict green. Tests: `tests/vehicle_def_bounds_tests.cpp` (GO 250-8
+endpoints & spacing, RO 440 ratio, governed-top class, OM 470 curve shape,
+decompression brake, coach aero, dynamic steady-turn circle); the
+manufacturing dyno/geometry gates stay the authority on the pinned data.
+
+**Researched further ways (roadmap, not simulated yet):** Active Brake
+Assist 5 + Stop&Go, Predictive Powertrain Control (GPS horizon shifting),
+Sideguard Assist, TPMS, the gearbox-integrated secondary water retarder
+(3500 Nm) with DBL continuous braking limiter as real deceleration
+physics, ECAS smart boarding, and the OM 470 FE fuel-efficiency package.

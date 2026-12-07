@@ -152,6 +152,7 @@ add_executable(aura_tests
     tests/kenya_cities_tests.cpp
     tests/jolt_tests.cpp
     tests/manufacturing_tests.cpp
+    tests/vehicle_def_bounds_tests.cpp
     tests/wear_tests.cpp
     tests/contact_tests.cpp
 )
