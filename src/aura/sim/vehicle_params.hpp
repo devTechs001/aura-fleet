@@ -8,6 +8,7 @@
 #include "aura/sim/drivetrain.hpp"
 #include "aura/sim/tire_model.hpp"
 #include "aura/sim/tire_thermal.hpp"
+#include "aura/sim/wear_model.hpp"
 
 namespace aura::sim {
 
@@ -64,6 +65,7 @@ struct VehicleParams {
 
     TireParams tires[2];
     ThermalParams thermal[2];
+    WearParams wear; // tread / pad / disc fade / engine wear rates (Phase 8)
     DrivetrainParams drivetrain;
     AudioFlavour audio; // per-vehicle sound flavour (Phase 7.6)
     ControlFeel controls; // per-vehicle pedal rates + thresholds (Phase 9.7)

@@ -269,7 +269,8 @@ void stepChassis6dof(const ChassisParams& p, Chassis6dofState& s,
     stepDrivetrain(v.drivetrain, s.drivetrain, drivenOmega, roadOmega,
                    in.throttle, 0.0, in.reverse, dt);
     double driveTorque = s.drivetrain.wheelTorque *
-                         (1.0 - 0.7 * s.damage.engine);
+                         (1.0 - 0.7 * s.damage.engine) *
+                         engineTorqueFactor(v.wear, s.wear.engineWear);
     // Inter-axle split: driven axles share the prop-shaft torque equally;
     // within an axle the (open or locked) differential halves it per wheel.
     const double drivePerWheel =
@@ -313,11 +314,17 @@ void stepChassis6dof(const ChassisParams& p, Chassis6dofState& s,
     std::array<double, kMaxWheels> baseF{};
     std::array<double, kMaxWheels> groundMu{};
     std::array<double, kMaxWheels> brakeTq{};
+    std::array<double, kMaxAxles> slipPowerAxle{};
+    std::array<double, kMaxAxles> brakePowerAxle{};
     for (int i = 0; i < wheelCount; ++i) {
         const int ax = chassisAxle(i);
+        // Pad wear + disc fade degrade demand before the ABS grip cap
+        // (Phase 8 wear & fade, shared with the planar model).
         brakeTq[static_cast<std::size_t>(i)] =
             in.brake * p.axles[static_cast<std::size_t>(ax)].brakeTorquePerWheel *
-            (1.0 - 0.6 * s.damage.brakesPerAxle[static_cast<std::size_t>(ax)]);
+            (1.0 - 0.6 * s.damage.brakesPerAxle[static_cast<std::size_t>(ax)]) *
+            padTorqueFactor(v.wear, s.wear.axles[static_cast<std::size_t>(ax)].padWear) *
+            brakeFadeFactor(v.wear, s.wear.axles[static_cast<std::size_t>(ax)].brakeTempC);
     }
 
     for (int i = 0; i < wheelCount; ++i) {
@@ -440,6 +447,7 @@ void stepChassis6dof(const ChassisParams& p, Chassis6dofState& s,
             std::fabs(s.tireFx[static_cast<std::size_t>(i)] *
                       (s.omega[static_cast<std::size_t>(i)] * R - vf)) +
             std::fabs(s.tireFy[static_cast<std::size_t>(i)] * vlat);
+        slipPowerAxle[static_cast<std::size_t>(ax)] += slipPower;
         const ThermalOutput th = stepThermal(
             v.thermal[static_cast<std::size_t>(tset)],
             s.thermal[static_cast<std::size_t>(i)], slipPower, dt);
@@ -453,7 +461,9 @@ void stepChassis6dof(const ChassisParams& p, Chassis6dofState& s,
         ti.Fz = s.Fz[static_cast<std::size_t>(i)];
         ti.kappa = kap;
         ti.slipAngle = alpha;
-        ti.muSurface = muRoad * th.tempFactor * th.pressureFactor;
+        ti.muSurface = muRoad * th.tempFactor * th.pressureFactor *
+                       tireWearGrip(v.wear,
+                                    s.wear.axles[static_cast<std::size_t>(ax)].tireWear);
         if (s.blown[static_cast<std::size_t>(i)]) {
             ti.muSurface *=
                 v.thermal[static_cast<std::size_t>(tset)].muMinAfterBlow;
@@ -481,6 +491,14 @@ void stepChassis6dof(const ChassisParams& p, Chassis6dofState& s,
                               fworld.x * o.Fx + latv.x * Fy,
                               fworld.y * o.Fx + latv.y * Fy,
                               fworld.z * o.Fx + latv.z * Fy, cx, cy, cz);
+    }
+
+    // Brake friction power per axle (post-ABS demand x wheel speed): feeds
+    // pad wear + disc temperature (Phase 8).
+    for (int i = 0; i < wheelCount; ++i) {
+        brakePowerAxle[static_cast<std::size_t>(chassisAxle(i))] +=
+            brakeTq[static_cast<std::size_t>(i)] *
+            std::fabs(s.omega[static_cast<std::size_t>(i)]);
     }
 
     // --- 6. TC caps + wheel spin integration (per wheel) --------------------
@@ -577,6 +595,22 @@ void stepChassis6dof(const ChassisParams& p, Chassis6dofState& s,
     }
     // Cooling damage creeps engine damage up (v1 stand-in for engine temps).
     s.damage.engine = clamp01(s.damage.engine + 0.02 * s.damage.cooling * dt);
+
+    // --- 8b. wear & fade accumulators (Phase 8, shared with planar) --------
+    for (int a = 0; a < p.axleCount; ++a) {
+        // Tire nominal load for the wear load factor: the axle's tire set.
+        const double Fz0 = v.tires[p.axles[a].tireSet].Fz0;
+        stepAxleWear(v.wear, s.wear.axles[static_cast<std::size_t>(a)],
+                     slipPowerAxle[static_cast<std::size_t>(a)],
+                     s.Fz[static_cast<std::size_t>(2 * a)] +
+                         s.Fz[static_cast<std::size_t>(2 * a + 1)],
+                     Fz0, brakePowerAxle[static_cast<std::size_t>(a)],
+                     std::fabs(s.u), dt);
+    }
+    s.wear.engineWear = clamp01(
+        s.wear.engineWear + engineWearStep(v.wear, s.drivetrain.rpm,
+                                           v.drivetrain.maxRpm, in.throttle,
+                                           dt));
 
     // --- 9. rollover detection (edge-counted, like jackknife) ---------------
     const bool rolled = std::fabs(s.roll) > kRolloverRad || up.y < kUpDot;

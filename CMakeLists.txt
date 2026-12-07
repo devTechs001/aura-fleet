@@ -29,6 +29,7 @@ add_library(aura_sim
     src/aura/sim/tire_model.cpp
     src/aura/sim/drivetrain.cpp
     src/aura/sim/tire_thermal.cpp
+    src/aura/sim/wear_model.cpp
     src/aura/sim/vehicle_params.cpp
     src/aura/sim/trailer_params.cpp
     src/aura/sim/vehicle_sim.cpp
@@ -151,6 +152,7 @@ add_executable(aura_tests
     tests/kenya_cities_tests.cpp
     tests/jolt_tests.cpp
     tests/manufacturing_tests.cpp
+    tests/wear_tests.cpp
 )
 target_link_libraries(aura_tests PRIVATE aura_sim aura_rt aura_jolt aura_core aura_world)
 target_compile_options(aura_tests PRIVATE

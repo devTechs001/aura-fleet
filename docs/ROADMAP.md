@@ -336,7 +336,14 @@ surface change how the truck looks, sounds and handles.
 
 ## Phase 8 — Simulation Depth & Polish · ongoing
 
-- [ ] Tire wear, brake wear/fade, engine damage,-electrical faults; emergency scenarios (GDD hazards)
+- [x] **Wear & fade mechanics (2026-12-07)**: energy-based tire tread wear,
+  brake pad wear + disc thermal fade, and engine wear derate — shared pure
+  module (`wear_model`) driving the planar and 6-DOF paths, JSON-tunable
+  rates, telemetry columns + `wear` CLI scenario (repeated stops fade:
+  discs 170→500 °C, stops lengthen; wheelspin scrubs driven tread). See
+  [ARCHITECTURE §22](ARCHITECTURE.md#22-wear--fade-mechanics-phase-8).
+- [ ] Engine damage from misuse beyond wear derate, electrical faults;
+  emergency scenarios (GDD hazards: engine fires, side impacts)
 - [ ] Bus route mode: passenger satisfaction tied to smoothness metrics (we already compute `ay`, jerk)
 - [ ] Advanced weather (snow accumulation, fog), night lighting
 - [ ] Photo mode, replays, ghost runs

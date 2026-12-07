@@ -87,6 +87,7 @@ jobs:
           ./build/aura_sim_cli determinism
           ./build/aura_sim_cli brake
           ./build/aura_sim_cli accel
+          ./build/aura_sim_cli wear
 
       - name: Grade physics (Phase 2 - Jolt terrain)
         run: ./build/aura_sim_cli grade

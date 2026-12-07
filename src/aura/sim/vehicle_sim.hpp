@@ -74,6 +74,11 @@ struct VehicleState {
     SlipControllerState abs[2]{};
     SlipControllerState tc{};
 
+    // Phase 8 wear & fade: per-axle tread/pad wear + disc temperature, and
+    // engine wear (all [0,1] except brakeTempC). Degrades grip, brake
+    // torque and engine torque as they accumulate - see wear_model.hpp.
+    WearState wear{};
+
     int blowoutEvents{0};
 };
 
@@ -100,6 +105,10 @@ inline std::uint64_t vehicleStateHash(const VehicleState& s) {
         s.thermal[0].pressureKPa, s.thermal[1].pressureKPa,
         s.thermal[0].blown ? 1.0 : 0.0, s.thermal[1].blown ? 1.0 : 0.0,
         static_cast<double>(s.blownSide[0]), static_cast<double>(s.blownSide[1]),
+        s.wear.axles[0].tireWear, s.wear.axles[1].tireWear,
+        s.wear.axles[0].padWear, s.wear.axles[1].padWear,
+        s.wear.axles[0].brakeTempC, s.wear.axles[1].brakeTempC,
+        s.wear.engineWear,
     });
 }
 
