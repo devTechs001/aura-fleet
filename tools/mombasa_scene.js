@@ -32,9 +32,10 @@
   // Decode once for this scene's sRGB output; never modify positions or evidence.
   const seen=new Set();for(const root of roots)root?.traverse(o=>{for(const m of Array.isArray(o.material)?o.material:[o.material])if(m?.color&&!seen.has(m)){seen.add(m);if(!m.userData.scene38Decoded){m.color.convertSRGBToLinear();m.userData.scene38Decoded=true;}}});return seen.size;
  }
+ function cameraSettings(mode,distance){const d=Number.isFinite(distance)?clamp(distance,25,100000):240;return mode==='street'?{near:.08,far:18000,fogNear:350,fogFar:3500}:{near:Math.max(.5,d*.01),far:Math.max(18000,d*4),fogNear:Math.max(3500,d*.8),fogFar:Math.max(30000,d*4)};}
  function environment(T,city){
   const group=new T.Group(),b=city.bounds;if(!Array.isArray(b)||b.length!==4||b.some(v=>!Number.isFinite(v))||b[2]<=b[0]||b[3]<=b[1])throw Error('Invalid city presentation extent');
-  const g=new T.PlaneGeometry(b[2]-b[0]+600,b[3]-b[1]+600),m=new T.MeshStandardMaterial({color:new T.Color(0xaeb1a2).convertSRGBToLinear(),roughness:1}),ground=new T.Mesh(g,m);ground.rotation.x=-Math.PI/2;ground.position.set((b[0]+b[2])/2,-.08,-(b[1]+b[3])/2);ground.userData={kind:'artistic-flat-reference-datum',physical:false,sourceGeometry:false};group.add(ground);let disposed=false;return {group,dispose(){if(disposed)return;disposed=true;g.dispose();m.dispose();group.removeFromParent();}};
+  const g=new T.PlaneGeometry(b[2]-b[0]+600,b[3]-b[1]+600),m=new T.MeshStandardMaterial({color:new T.Color(0xaeb1a2).convertSRGBToLinear(),roughness:1}),ground=new T.Mesh(g,m);ground.rotation.x=-Math.PI/2;ground.position.set((b[0]+b[2])/2,-.5,-(b[1]+b[3])/2);ground.userData={kind:'artistic-flat-reference-datum',physical:false,sourceGeometry:false};group.add(ground);let disposed=false;return {group,dispose(){if(disposed)return;disposed=true;g.dispose();m.dispose();group.removeFromParent();}};
  }
  function create(T,options){
   const {city,accepted,rig,scene,canvas,onMode}=options,streets=destinations(accepted),$=id=>document.getElementById(id),camera=new StreetCamera(),listeners=[];let mode='orbit',disposed=false;
@@ -59,5 +60,5 @@
   if(initialMode==='orbit')orbit();
   return {get mode(){return mode;},streets,camera,orbit,release:()=>camera.release(),keyDown,keyUp,look:(dx,dy)=>{if(mode==='street')camera.look(dx,dy);},pose(dt){if(disposed||!camera.street)return null;const p=camera.update(mode==='street'?dt:0);$('sceneProgress').value=String(p.stationM/p.lengthM);$('sceneStatus').textContent=(mode==='street'?'Street eye · 1.75 m display height':'Aerial orbit')+' · '+camera.street.name+' · '+p.stationM.toFixed(0)+' / '+p.lengthM.toFixed(0)+' m'+(p.atEnd?' · Source endpoint: stopped':'');return mode==='street'?p:null;},summary(){return {mode,street:camera.street?.id||null,stationM:camera.station,eyeHeightM:mode==='street'?1.75:null,atEnd:camera.atEnd,partCount:streets.length,geometryModified:false,navigationReady:false};},dispose(){if(disposed)return;disposed=true;camera.release();listeners.forEach(fn=>fn());env.dispose();}};
  }
- const api={eligible,destinations,StreetCamera,palette,facadeMaterial,finishExisting,environment,create};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.AuraMombasaScene=api;
+ const api={eligible,destinations,StreetCamera,palette,facadeMaterial,finishExisting,cameraSettings,environment,create};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.AuraMombasaScene=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

@@ -131,3 +131,15 @@ to also verify default-root entry. Screenshots/audits live under ignored
 Final review also keeps aerial fog visibility out to 30 km (street-eye remains
 350–3,500 m), so the existing **Fit city** inspector control cannot place the
 entire city beyond the street-level fog. Camera/source geometry is unchanged.
+
+Final aerial-fit screenshot exposed overlap between the new reference plane and
+older bounded water (water is displayed at −0.2 m). Put **only the new artistic
+plane** below it at −0.5 m, leaving all source water/road/building coordinates
+untouched. Scale aerial camera near/far clipping and fog with orbit distance to
+preserve depth precision and full-city visibility; street-eye clipping remains
+0.08–18,000 m. Added pure finite/range/depth-order tests. This is a presentation
+ordering correction, not terrain, tide, coastline or source-level reconstruction.
+
+Focused final Chromium aerial-fit/reference-plane-depth/return-to-street-eye
+check PASS with 0 page/console/WebGL errors; screenshot visually reviewed to
+confirm bounded water is visible without reference-plane overlap.
