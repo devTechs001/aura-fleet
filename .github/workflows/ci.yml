@@ -85,6 +85,7 @@ jobs:
           node tests/mombasa_local_tests.js
           node tests/mombasa_connections_tests.js
           node tests/mombasa_neighborhoods_tests.js
+          node tests/mombasa_loops_tests.js
 
       - name: Headless scenario smoke tests
         run: |
