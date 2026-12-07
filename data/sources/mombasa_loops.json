@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "mombasa-loops-31",
+  "city": "mombasa",
+  "originLatLon": [-4.055, 39.668],
+  "sourceSha256": "249830ba1226adec68f94bb78be331d7c695c9285eadf34e78a38563b9907158",
+  "mapPlacement": false,
+  "navigationReady": false,
+  "collision": false,
+  "roadIds": [516368609, 642513393],
+  "views": [
+    {"id": "source-roundabout", "name": "way/516368609 · source roundabout tag", "roadId": 516368609, "distanceM": 180},
+    {"id": "source-closed-road", "name": "way/642513393 · closed source residential", "roadId": 642513393, "distanceM": 220}
+  ],
+  "policy": "SOURCE LOOP / ILLUSTRATIVE CLOSED CROSS-SECTION: original 19-node polygonal alignments, not fitted circles. Widths, material and flat display datum are estimates, not surveyed carriageways or verified current access. GPU seam is welded; centre stays an unfilled hole with no invented island, landscaping, signs, arrows, curbs or junction turns. Seam guides are nonphysical diagnostics. Earlier batch30 review statuses remain historical and unchanged. No new source joins, buildings, bridge decks, collision or navigation."
+}

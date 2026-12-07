@@ -4102,9 +4102,10 @@
         state.mirrorFold=(live.rig?.fold||0)>.5;state.wiperMode=d.wiper>=3?'high':d.wiper===1?'intermittent':'low';
         state.engineBay=!!(live.body?.hood||d.hoodOpen);state.luggage=!!live.rig?.hold0;state.cabinLights=live.cabinLights!==false;
         Object.assign(telemetry,{rpm:d.rpm||0,speed:d.speed||0,fuel:(d.fuel??.76)*100,voltage:state.engine?27.8:24.5});
-        // Live polls are stepped (~10 Hz); glide the cluster needles.
-        telemetry.rpm=liveRpmShown+(telemetry.rpm-liveRpmShown)*(1-Math.exp(-dt*10));liveRpmShown=telemetry.rpm;
-        telemetry.speed=liveSpeedShown+(telemetry.speed-liveSpeedShown)*(1-Math.exp(-dt*10));liveSpeedShown=telemetry.speed;
+        // Live polls are stepped (~10 Hz); glide only the displayed needles.
+        // Telemetry stays authoritative for consumers outside the cluster.
+        liveRpmShown+=(telemetry.rpm-liveRpmShown)*(1-Math.exp(-dt*10));
+        liveSpeedShown+=(telemetry.speed-liveSpeedShown)*(1-Math.exp(-dt*10));
       }else{
       telemetry.rpm+=((state.engine?(opts.idleRpm??650)+state.throttle*(opts.maxRpm==null?1550:(opts.maxRpm-(opts.idleRpm??650))*.94)+Math.sin(time*3)*9:0)-telemetry.rpm)*(1-Math.exp(-dt*3));
       telemetry.coolant+=((state.engine?82+state.throttle*8:24)-telemetry.coolant)*(1-Math.exp(-dt/95));
@@ -4116,8 +4117,9 @@
       ergonomics.update(state,dt);driverDoor.update(state,dt,live?live.doors?.dl:undefined);
       const clusterSignature=Math.floor(time*(opts.driving?10:2))+'|'+[state.engine,state.gear,state.parkingBrake,state.doors,state.dashPage,state.retarder,state.dashLights].join('|');
       if(lastIgnition!==clusterSignature){lastIgnition=clusterSignature;
-        if(clusterContext){drawModernCoachCluster(clusterContext,{...state,telemetry});clusterTexture.needsUpdate=true;}
-        if(clusterFace)clusterFace.userData.engineRpm=Math.round(telemetry.rpm);
+        const clusterTelemetry=live?{...telemetry,rpm:liveRpmShown,speed:liveSpeedShown}:telemetry;
+        if(clusterContext){drawModernCoachCluster(clusterContext,{...state,telemetry:clusterTelemetry});clusterTexture.needsUpdate=true;}
+        if(clusterFace)clusterFace.userData.engineRpm=Math.round(clusterTelemetry.rpm);
       }
       if(state.announcement){announcementTime+=dt;if(announcementTime>9){state.announcement=false;announcementTime=0;}}else announcementTime=0;
       if(state.horn){hornTime+=dt;if(hornTime>0.65){state.horn=false;hornTime=0;}}

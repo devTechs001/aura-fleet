@@ -3,6 +3,12 @@ const assert=require('node:assert/strict'),T=require('../tools/web/three.min.js'
 for(const trafficSide of ['left','right']){
  const c=D.create(T,P,S,{trafficSide}),e=c.experience,side=1;
  const snapshot={trafficSide,player:{u:10,ax:2,steer:.3,stSt:.6,wSpin:19,wSpinF:18,cgFront:3.9854,wb:6.09,roadWheelHeight:[.03,.01,-.01,0],tireDeflection:[.015,.02,.025,.03]},input:{th:.4,br:0},dash:{speed:36,rpm:1400,fuel:.6,gear:3,handbrake:false,lights:true},drive:{mode:1,engState:2,retarder:.4},doors:{dl:0,dr:0}};
+ // Needle gliding is presentation-only: live telemetry is exact even before convergence.
+ c.update(snapshot,0,{camera:'cockpit',cabinLights:true});
+ assert.equal(e.getTelemetry().speed,36);assert.equal(e.getTelemetry().rpm,1400);
+ c.update(snapshot,.01,{camera:'cockpit',cabinLights:true});
+ assert.equal(e.getTelemetry().speed,36);assert.equal(e.getTelemetry().rpm,1400);
+ assert.ok(e.clusterFace.userData.engineRpm<1400,'cluster needles retain live-poll smoothing without filtering authoritative telemetry');
  for(let i=0;i<120;i++)c.update(snapshot,1/120,{camera:'cockpit',cabinLights:true});c.group.updateMatrixWorld(true);
  assert.equal(e.parts.underbody.visible,false,'obsolete inspection chassis must not reappear or overflow the shell');assert.equal(c.subGroups.chassis,e.fabrication.records.get('underbody').mount);
  assert.equal(c.wheelStates.length,8);assert.equal(e.seatPositions.length,55);assert.equal(e.fabrication.list().length,14);assert.equal(e.getTelemetry().speed,36);assert.equal(e.getTelemetry().rpm,1400);assert.equal(e.getTelemetry().fuel,60);assert.equal(e.getState().retarder,2);assert.equal(e.getState().driving,true);

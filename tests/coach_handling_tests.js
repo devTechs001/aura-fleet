@@ -7,13 +7,17 @@ for(const trafficSide of ['left','right',undefined]){
  const c=D.create(T,P,S,{trafficSide}),e=c.experience;
  assert.equal(e.group.scale.z,1,'traffic side never mirrors the manufactured LHD vehicle');
  const snapshot={trafficSide,player:{steer:.25,stSt:.8,u:4},dash:{handbrake:true},drive:{mode:0,engState:2},doors:{dl:0,dr:0}};
+ let steeringElapsed=0;
  for(const yaw of [0,Math.PI/2,Math.PI,-Math.PI/2]){
-  c.group.position.set(18,3,-7);c.group.rotation.y=yaw;c.update(snapshot,1/60,{camera:'cockpit'});c.group.updateMatrixWorld(true);
+  c.group.position.set(18,3,-7);c.group.rotation.y=yaw;c.update(snapshot,1/60,{camera:'cockpit'});steeringElapsed+=1/60;c.group.updateMatrixWorld(true);
   const frame=c.group.matrixWorld.clone().invert(),view=c.camera('cockpit'),eye=view.eye.clone().applyMatrix4(frame),look=view.look.clone().applyMatrix4(frame);
   assert.ok(eye.z<0,'driver camera remains on vehicle LEFT at every world heading');assert.ok(look.x>eye.x,'camera looks forward, not along a world-fixed axis');
   assert.ok(c.camera('cockpit',.25).look.clone().applyMatrix4(frame).z<look.z,'head look uses the same left-positive frame');
-  near(e.cockpit.spin.rotation.z,.25/.516876*Math.PI);
-  snapshot.trafficSide=snapshot.trafficSide==='left'?'right':'left';c.update(snapshot,.01);assert.equal(e.group.scale.z,1);
+  near(e.getState().steering,.25/.516876); // Authoritative state does not acquire visual lag.
+  const target=.25/.516876*Math.PI,expected=target*(1-(1+12*steeringElapsed)*Math.exp(-12*steeringElapsed));
+  near(e.cockpit.spin.rotation.z,expected); // Live handwheel uses the analytic damped presentation response.
+  assert.ok(e.cockpit.spin.rotation.z>0&&e.cockpit.spin.rotation.z<target);
+  snapshot.trafficSide=snapshot.trafficSide==='left'?'right':'left';c.update(snapshot,.01);steeringElapsed+=.01;assert.equal(e.group.scale.z,1);
  }
  snapshot.doors.dl=1;for(let i=0;i<240;i++)c.update(snapshot,1/120);assert.ok(e.driverDoor.motion>.99);assert.equal(e.getState().doors,false);
  snapshot.doors.dl=0;snapshot.doors.dr=1;for(let i=0;i<240;i++)c.update(snapshot,1/120);assert.ok(e.motion.door>.99);assert.ok(e.driverDoor.motion<.01);

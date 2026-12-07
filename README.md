@@ -1053,3 +1053,42 @@ no new buildings, vegetation changes, service yards, graph joins or driving link
 Earlier construction, source-city and Nairobi/driving data remain unchanged.
 This is not full/current Mombasa coverage or access approval. See the
 [batch30 partition, exclusions and validation](docs/research/mombasa_neighborhoods_30.md).
+
+### Mombasa deferred closed-source loops — batch 31
+
+Open **`/cities?city=mombasa&loops=source-roundabout`** to inspect the two closed
+residential source alignments deferred in batch30: **194.908 m combined**, each
+with its original 19-vertex outline, shared GPU seam indices and an unfilled
+centre. No fitted circles, invented central islands, landscaping, signs or turns.
+
+Two views and independent pavement/source-outline/nonphysical seam-guide layers.
+Both loops pass offset-topology and known building/water/fixed-palm exclusions
+at illustrative widths. Only one has a source roundabout tag; current operation,
+measured widths and public/legal access remain unverified. Earlier batch30 review
+counts stay historical and unchanged; all earlier city/Nairobi/driving data and
+palms remain intact. See [batch31 geometry and clearance audit](docs/research/mombasa_loops_31.md).
+
+### Mombasa remaining-source evidence audit — batch 32
+
+Local-only source accounting now covers the **320** ways outside the earlier
+selections: **276 service +44 link ways**, all kept **reference-only**. No new
+pavement, access permission or graph/driving links. The pinned raw extract has
+1,171 highway ways, of which1,119 are retained by the unchanged source-city lane
+compiler; these are different inventories, neither a legal-access guarantee.
+
+`python tools/build_mombasa_remaining.py` writes the detailed ignored JSON and
+readable Markdown audit under `data/generated/construction-batch32/`. It makes
+no network requests. See [batch32 accounting, access flags and local checks](docs/research/mombasa_remaining_32.md).
+
+### Mombasa short source-link strips — batch 33
+
+Open **`/cities?city=mombasa&links=middle-central`** for44 original link-class
+source alignments (**845.730m**): eight source-sector views,44 individual
+inspections and independent estimated pavement/reference-outline controls.
+Every original vertex/end retained; no invented junction fill, traffic islands,
+turns or driving links. Both body/shoulder topology and complete known building,
+bounded-water and fixed-palm exclusions pass at explicitly illustrative widths.
+
+All276 service ways and earlier source-review inventories remain unchanged;
+current/legal access and measured widths are unverified. See the
+[batch33 source, preflight, geometry and browser audit](docs/research/mombasa_links_33.md).
