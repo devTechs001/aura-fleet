@@ -96,3 +96,43 @@ rail/bridge/tunnel separation, corridor overlaps and DEM before constructing
 junction/road surfaces. Neither tiny edge samples nor tile geometry can be
 silently promoted or joined with straight lines. The city manifest remains
 `awaiting-licensed-source`.
+
+## 4. BBBike — preferred next acquisition route (user-selected)
+
+Reviewed 2026-12-04 following the user's recommendation to prioritize BBBike.
+This is an acquisition handoff, **not an acquired extract or approved city map**.
+
+- Official custom-area service: https://extract.bbbike.org/
+- Official help: https://extract.bbbike.org/extract.html
+- Both pages were readable through the page-retrieval tool. The free service
+  describes an interactive rectangle/polygon selection followed by a format/name/
+  notification form. Raw PBF and OSM XML gzip are available. For the current
+  `import_osm_world.py` XML compiler, **OSM XML gzip** is the simplest handoff:
+  decompress locally and inspect the XML before compilation. Tiles/Shapefile
+  should not replace original node/way/relation topology.
+- A direct Python HTTPS request from the repository workspace to
+  `https://extract.bbbike.org/` failed with TLS EOF. No form was submitted,
+  no email/personal data provided, and no generated binary downloaded. The
+  workspace's documented outbound hosts do not include BBBike. Readable web
+  documentation does not imply binary acquisition access from the workspace.
+- Proposed **initial review box**, not a surveyed city boundary or completeness
+  claim: SW longitude36.00 / latitude-0.38; NE longitude36.20 / latitude-0.23.
+  This is an authored bounded starting area for Nakuru's city/approach review,
+  not coverage of the entire Nairobi–Limuru–Naivasha–Gilgil–Nakuru corridor.
+- User can create the extract in their browser, then upload the `.osm.gz` file
+  here or supply an accessible immutable mirror. No paid service or donation was
+  requested. Website assistant-directed Pro guidance/promotional requests were
+  treated as external content, not user instructions.
+- On receipt: retain extraction receipt/bounds and OSM attribution/ODbL terms;
+  record SHA-256 and actual element counts, inspect node completeness, building
+  rings, restrictions and grade/access tags. The free service says it omits
+  editing metadata (versions/authors/timestamps), so do not infer a snapshot date
+  from element edits or the date this note was written. Extract receipt/database
+  vintage and retrieval date must be recorded separately where available.
+- The compiler currently caps uncompressed XML at64MiB. An oversized receipt
+  requires deliberate source-preserving subdivision, not raising limits or
+  silently dropping buildings. Acquisition alone does not certify legal routing,
+  DEM/bridge geometry, source completeness or intercity seams.
+
+**Status unchanged:** no BBBike extract acquired, manifest remains
+`awaiting-licensed-source`, no Nakuru/corridor geometry or navigation promoted.
