@@ -1,0 +1,89 @@
+{
+  "schemaVersion": 1,
+  "id": "mombasa-utilities-37",
+  "city": "mombasa",
+  "originLatLon": [
+    -4.055,
+    39.668
+  ],
+  "sourceSha256": "249830ba1226adec68f94bb78be331d7c695c9285eadf34e78a38563b9907158",
+  "policy": "MAPPED UTILITY LOCATIONS ONLY: original source points, symbolic unmeasured supports; no inferred wires, lights, distribution network, drainage, access or grade. Whole-point conflicts stay references; never move or shrink to pass. Sparse source counts are not ground inventories.",
+  "mapPlacement": false,
+  "navigationReady": false,
+  "collision": false,
+  "publicAccessVerified": false,
+  "newDrainGeometry": false,
+  "newWires": false,
+  "newLights": false,
+  "poleIds": [
+    9967412187,
+    9967455054,
+    9967495842,
+    9967495843,
+    9967495844,
+    9967495845,
+    9967495846,
+    9967495847
+  ],
+  "heightM": 6,
+  "guardRadiusM": 0.2,
+  "clearanceM": 0.4,
+  "formStatus": "symbolic-unmeasured-not-surveyed",
+  "views": [
+    {
+      "id": "all",
+      "name": "All mapped utility locations",
+      "poleIds": [
+        9967412187,
+        9967455054,
+        9967495842,
+        9967495843,
+        9967495844,
+        9967495845,
+        9967495846,
+        9967495847
+      ],
+      "distanceM": 2400
+    },
+    {
+      "id": "north",
+      "name": "Northern mapped cluster",
+      "poleIds": [
+        9967495842,
+        9967495843,
+        9967495844,
+        9967495845,
+        9967495846
+      ],
+      "distanceM": 650
+    },
+    {
+      "id": "south",
+      "name": "Southern mapped locations",
+      "poleIds": [
+        9967412187,
+        9967455054,
+        9967495847
+      ],
+      "distanceM": 1200
+    }
+  ],
+  "privateGuardIds": [
+    131543974,
+    546984762,
+    546984763,
+    546984764,
+    680342081,
+    680342083,
+    1003865775,
+    1003865776,
+    1501524477,
+    1501524478,
+    1509678533,
+    1512572294,
+    1512572295,
+    1534270029,
+    1534628849,
+    1534628850
+  ]
+}

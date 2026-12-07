@@ -118,6 +118,7 @@ def prepare_cities(root=ROOT, *, offline=False, env=None, run=subprocess.run,
     # publish snapped joins or promote endpoint proximity to through-driving.
     command([sys.executable,'tools/extract_corridors.py','--check'])
     command([sys.executable,'tools/audit_city_links.py'])
+    command([sys.executable,'tools/build_mombasa_utilities.py'])
 
 
 def main(argv=None):

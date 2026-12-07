@@ -1130,3 +1130,15 @@ source-node topology. Nairobi–Mombasa still has 48 parts/47 boundaries.
 `tools/run_preview.py` reproduces the ignored report offline after initial pinned
 source acquisition; `python tools/audit_city_links.py --check-report` verifies it.
 See [batch36 findings, seam evidence and construction gates](docs/research/city_links_36.md).
+
+### Mapped utility poles — batch 37
+
+Open **`/cities?city=mombasa&utilities=node%2F9967412187`** for exact mapped
+utility locations: **3 symbolic supports /5 withheld points from8 source nodes**.
+Heights/forms are unmeasured defaults, not an authentic utility survey. Guards
+retain all1,171 source highway ways (including36 walking ways and16 private
+service ways), buildings, water and existing131 palms. Eight point inspections,
+three views and independent layers; no moved points or inferred wires/lights.
+The partial source contains0 drain/ditch ways, not evidence that none exist.
+Existing paths, roadwork, Nairobi/Sameer and the blocked city links are unchanged.
+See [batch37 sources, exclusions and validation](docs/research/mapped_utilities_37.md).
