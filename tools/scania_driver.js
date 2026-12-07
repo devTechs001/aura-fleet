@@ -34,7 +34,7 @@ function build(T,cockpit,wheelMount,handwheel){
  const eyes=new T.Mesh(geometry(Human.eyes),eyeMaterial);eyes.name='fitted anatomical eye pair';head.add(eyes);
  // Styled hair: crown cap, nape, sideburns and eyebrows for a human read at
  // cockpit distance (shared look with tools/touring_driver.js).
- const hairMat=new T.MeshStandardMaterial({color:0x241a12,roughness:.58,sheen:.25,sheenRoughness:.7,sheenColor:{r:.55,g:.42,b:.3}});
+ const hairMat=new T.MeshStandardMaterial({color:0x241a12,roughness:.58});
  const hair=new T.Mesh(new T.SphereGeometry(1,24,16,0,Math.PI*2,0,Math.PI*.62),hairMat);hair.name='styled hair crown';hair.position.set(-.030,.025,0);hair.scale.set(.108,.115,.105);head.add(hair);
  ellipsoid(head,'hair nape',[-.102,-.032,0],[.026,.058,.078],hairMat);
  for(const side of[-1,1]){

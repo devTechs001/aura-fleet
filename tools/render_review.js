@@ -186,3 +186,22 @@ render(driverTris, [dh.x + 2.9, dh.y + 0.5, dh.z - 1.15], [dh.x - 0.02, dh.y - 0
 for (const o of hidden) o.visible = true;
 
 console.log('done');
+
+// Passengers: seated travellers, a boarding walker and kerb pedestrians on
+// the researched dwell, seen through the cutaway saloon.
+{
+  const ManCoach = require('./man_coach.js');
+  const manScene = new T.Scene();
+  const man2 = ManCoach.build(T, manScene, P);
+  const hidden2 = [];
+  man2.group.traverse(o => {
+    const n = o.name || '';
+    if (/skin panel|side trim|side skirt|window frame|roof edge|exterior skins|wheel-arch|glaz|glass/.test(n)) { o.visible = false; hidden2.push(o); }
+  });
+  man2.setDoor(true);
+  for (let i = 0; i < 150; i++) man2.update(0.05);
+  const paxTris = collect(man2.group);
+  render(paxTris, [8.2, 2.7, 7.2], [0.2, 1.55, 0], 34, W, H, path.join(outDir, 'man_passengers.png'), 'passengers boarding + seated (researched dwell)');
+  for (const o of hidden2) o.visible = true;
+}
+console.log('passengers done');

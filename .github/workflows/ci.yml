@@ -47,6 +47,8 @@ jobs:
           node tests/scania_driver_steering_tests.js
           node tests/touring_driver_tests.js
           node tests/passenger_flow_tests.js
+          node tests/transit_economics_tests.js
+          node tests/transit_scene_tests.js
           node tests/scania_human_assets_tests.js
           node tests/driver_life_tests.js
           node tests/man_coach_tests.js
