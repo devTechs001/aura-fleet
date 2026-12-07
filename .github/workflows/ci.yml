@@ -59,6 +59,7 @@ jobs:
           node tests/engine_voice_tests.js
           node tests/sound_layers_tests.js
           node tests/chase_rig_tests.js
+          node tests/tour_voice_tests.js
           node tests/preview_input_tests.js
 
       - name: Configure

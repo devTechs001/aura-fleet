@@ -614,3 +614,11 @@ the wear-model view-function floors (pad torque 0.75→0.85 + fade resilience,
 worn-tyre grip 0.82→0.88, worn-engine torque 0.70→0.80) — real physics
 effects through `WearParams`. `/action upgrade_*`, dash `upgrades` bitmask,
 client buy bar. Tests: `garage_upgrades_purchase_apply_and_charge`.
+
+**Tour narration.** Original generated guide speech (`data/audio/tour/*.mp3`,
+served locally from `/audio/tour/` — no remote downloads, no autoplay)
+covers the five SHA-verified southern landmarks plus a welcome line. The
+client projects `data/sources/southern_landmarks.json` (`/tour.json`) through
+the world's `geo` frame, plays each line once per proximity visit behind the
+`TOUR GUIDE` toggle, and respects the volume/mute state.
+Tests: `tests/tour_voice_tests.js` (CI).

@@ -568,6 +568,7 @@
 <div id="bpModal"><img id="bpModalImg" alt="Blueprint"><div class="cap" id="bpModalCap"></div></div>
 
 <div id="upgradeBar" aria-label="Garage upgrades" style="position:fixed;left:12px;bottom:142px;z-index:86;display:flex;gap:6px;font:11px sans-serif"></div>
+<button id="tourBtn" aria-pressed="false" style="position:fixed;right:12px;bottom:12px;z-index:86;padding:6px 12px;background:#16324a;color:#bfe3d0;border:1px solid #68869b;border-radius:8px;cursor:pointer;font:12px sans-serif">TOUR GUIDE</button>
 <div id="svcStatus" aria-live="polite" style="position:fixed;left:12px;bottom:118px;z-index:86;padding:5px 10px;background:#10232fe8;border:1px solid #68869b;border-radius:8px;color:#bfe3d0;font:12px sans-serif;display:none"></div>
 <section id="coachAccess" aria-label="Coach mouse, cabin and sound controls" style="position:fixed;left:12px;bottom:12px;z-index:85;max-width:min(660px,calc(100vw - 24px));padding:8px;background:#10232ff0;border:1px solid #68869b;border-radius:9px;color:#e4eff5;font:12px sans-serif">
  <button id="walkCabin">Walk cabin [F8]</button> <button data-interior-jump="driver">Driver [2]</button><button data-interior-jump="front">Front</button><button data-interior-jump="middle">Middle</button><button data-interior-jump="rear">Rear lounge</button>
@@ -637,7 +638,7 @@ const AudioSys = (() => {
     input.horn=performance.now()<hornUntil;input.hornStyle=style;input.volume=volume;input.mute=muted;
     sound.update(input,{active:!document.hidden,externalEvents:true});
   }
-  return {init,apply,horn,activeHornStyle:()=>style,setHorn:id=>{if(HORN_STYLE_IDS.includes(id))style=id;},setVolume:v=>volume=Math.max(0,Math.min(1,v)),setMute:v=>muted=!!v,loadEngineRecording:(...args)=>sound.loadEngineRecording(...args),clearEngineRecording:()=>sound.clearEngineRecording(),
+  return {init,apply,horn,activeHornStyle:()=>style,setHorn:id=>{if(HORN_STYLE_IDS.includes(id))style=id;},setVolume:v=>volume=Math.max(0,Math.min(1,v)),setMute:v=>muted=!!v,get muted(){return muted;},get volume(){return volume;},loadEngineRecording:(...args)=>sound.loadEngineRecording(...args),clearEngineRecording:()=>sound.clearEngineRecording(),
     event:(name,intensity)=>sound.event(name,intensity),thunder:event=>sound.event('thunder',event?.strength??.5),
     get ctx(){return sound.context;},get debug(){return {...sound.debug,hornActivations};}};
 })();
@@ -3208,6 +3209,80 @@ function renderBlueprintGallery() {
   }
 }
 
+// Tour narration: original generated guide lines (data/audio/tour/*.mp3,
+// served locally - no downloads, no autoplay) played near the southern
+// landmarks. Anchors come from the SHA-verified source plan (/tour.json),
+// projected through the world's geo frame (same projection as the scene).
+const tour = { enabled: false, points: [], played: new Map(), audio: null, at: 0, welcome: false, ready: false };
+async function initTour() {
+  if (tour.ready) return;
+  tour.ready = true;
+  try {
+    const plan = await (await fetch('/tour.json')).json();
+    const geo = (window._worldGeo) || {};
+    const refLat = Number.isFinite(geo.referenceLat) ? geo.referenceLat : -1.286389;
+    const refLon = Number.isFinite(geo.referenceLon) ? geo.referenceLon : 36.817223;
+    const R = geo.earthRadiusM || 6371008.8;
+    const kM = Math.PI / 180 * R, kE = kM * Math.cos(refLat * Math.PI / 180);
+    const pts = [];
+    for (const l of plan.landmarks || []) {
+      const g = l.feature && l.feature.geometry;
+      if (!g) continue;
+      let lon, lat;
+      if (g.type === 'Point') { lon = g.coordinates[0]; lat = g.coordinates[1]; }
+      else {
+        const flat = [];
+        (function walk(c) { if (typeof c[0] === 'number') flat.push(c); else for (const q of c) walk(q); })(g.coordinates);
+        lon = flat.reduce((s, c) => s + c[0], 0) / flat.length;
+        lat = flat.reduce((s, c) => s + c[1], 0) / flat.length;
+      }
+      pts.push({ id: l.id, name: (l.feature.properties || {}).name || l.id,
+        x: (lon - refLon) * kE, y: (lat - refLat) * kM, radius: l.id === 'national-park' ? 1600 : 750 });
+    }
+    tour.points = pts;
+  } catch (_) { tour.points = []; }
+}
+function playTour(id) {
+  try {
+    if (!tour.audio) tour.audio = new Audio();
+    tour.audio.src = '/audio/tour/' + encodeURIComponent(id) + '.mp3';
+    tour.audio.volume = Math.max(0, Math.min(1, 0.6 * (AudioSys.volume ?? 0.8))) * (AudioSys.muted ? 0 : 1);
+    tour.audio.play().catch(() => {});
+  } catch (_) {}
+}
+function tourTick() {
+  if (!tour.enabled || !state) return;
+  initTour();
+  const now = performance.now();
+  if (now < tour.at) return;
+  tour.at = now + 2000;
+  if (!tour.welcome) { tour.welcome = true; playTour('welcome'); return; }
+  const p = state.player;
+  if (!p || !Number.isFinite(p.x) || !Number.isFinite(p.y)) return;
+  let best = null, bestD = 1e9;
+  for (const q of tour.points) {
+    const d = Math.hypot(q.x - p.x, q.y - p.y);
+    const rel = d / q.radius;
+    if (rel < bestD) { bestD = rel; best = q; }
+  }
+  if (best && bestD < 1) {
+    const last = tour.played.get(best.id) || 0;
+    if (now - last > 150000) { tour.played.set(best.id, now); playTour(best.id); }
+  }
+}
+(function wireTour() {
+  const btn = $('tourBtn');
+  if (!btn) return;
+  btn.addEventListener('click', () => {
+    tour.enabled = !tour.enabled;
+    btn.setAttribute('aria-pressed', String(tour.enabled));
+    btn.style.background = tour.enabled ? '#1e4d3a' : '#16324a';
+    btn.textContent = tour.enabled ? 'TOUR GUIDE · ON' : 'TOUR GUIDE';
+    if (tour.enabled) { AudioSys.init(); tour.at = 0; tourTick(); }
+    else if (tour.audio) tour.audio.pause();
+  });
+})();
+
 // Service loop visibility (petrol filling + garage repairs): the job module
 // refuels metered at pumps and runs mechanic sessions; this makes both
 // audible and visible instead of silent wallet drain.
@@ -3987,6 +4062,7 @@ async function fetchSceneWorld(){
         const response=await fetch('/world',{cache:'no-store',signal:controller.signal});
         if(!response.ok)throw new Error('City request returned HTTP '+response.status);
         const w=await response.json();
+        window._worldGeo=w.geo||null; // tour narration projection frame
         if(!Array.isArray(w.lanes)||!w.lanes.length||!Array.isArray(w.buildings))throw new Error('City response is missing roads/buildings');
         return w;
       }finally{clearTimeout(timer);}
@@ -4127,7 +4203,7 @@ startCityScene();
 let prevFrameT = performance.now();
 let inputSendAccum = 0;
 let lastControlTime=performance.now();
-setInterval(()=>{const now=performance.now(),dt=Math.min(.1,Math.max(0,(now-lastControlTime)/1000));lastControlTime=now;if(!document.hidden){if(camMode==='cabin'&&walkAllowed())interiorNav.move(keys,dt);flushInputImmediate(dt);if(state){AudioSys.apply(state.audio,state,dt);trackInputSounds(state);}}},25);
+setInterval(()=>{const now=performance.now(),dt=Math.min(.1,Math.max(0,(now-lastControlTime)/1000));lastControlTime=now;if(!document.hidden){if(camMode==='cabin'&&walkAllowed())interiorNav.move(keys,dt);flushInputImmediate(dt);if(state){AudioSys.apply(state.audio,state,dt);trackInputSounds(state);tourTick();}}},25);
 function frame(now) {
   if(window._graphicsLost||!renderer){requestAnimationFrame(frame);return;}
   const dt = Math.min(0.05, Math.max(0.001, (now - prevFrameT) / 1000));

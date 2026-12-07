@@ -1916,6 +1916,23 @@ void handle(int fd, const std::string& req) {
                 type = png ? "image/png" : (webp ? "image/webp" : "image/jpeg");
         }
         if (payload.empty()) payload = "{\"err\":\"not found\"}";
+    } else if (route == "/tour.json") {
+        // Tour narration anchors: the SHA-verified southern landmark plan.
+        // The client projects lat/lon through the world's geo frame.
+        payload = readFileOr("data/sources/southern_landmarks.json", "{}");
+        type = "application/json";
+    } else if (route.rfind("/audio/tour/", 0) == 0) {
+        std::string fname = route.substr(12);
+        const std::size_t q = fname.find('?');
+        if (q != std::string::npos) fname.resize(q);
+        const bool mp3 = fname.size() > 4 && fname.substr(fname.size() - 4) == ".mp3";
+        const bool safe = mp3 && fname.find('/') == std::string::npos &&
+                          fname.find("..") == std::string::npos;
+        if (safe) {
+            payload = readFileOr("data/audio/tour/" + fname, "");
+            if (!payload.empty()) type = "audio/mpeg";
+        }
+        if (payload.empty()) payload = "{\"err\":\"not found\"}";
     } else if (route == "/vehicle-parts.js") {
         payload = readFileOr("tools/vehicle_parts.js", "");
         type = "application/javascript";
