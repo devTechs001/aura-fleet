@@ -78,6 +78,7 @@ jobs:
       - name: Southern / Thika construction, landmarks, park and Mombasa geometry regression
         run: |
           python3 tools/run_preview.py --prepare-only --jobs 2
+          python3 tools/audit_city_links.py --check-report
           node tests/thika_mwiki_tests.js
           node tests/mwiki_finishing_tests.js
           node tests/mwiki_ground_details_tests.js

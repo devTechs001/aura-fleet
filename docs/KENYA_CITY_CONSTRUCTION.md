@@ -39,10 +39,10 @@ landmark identity and facade materials have not been reconstructed.
   not yet carry intercity geometry). Separately, a **corridor skeleton** is now
   extracted from a pinned ODbL major-roads source and published to
   `data/generated/corridor_geometry.json` (see
-  [Rift Valley & Western corridor research](../research/rift_western_corridors.md));
-  it connects Nakuru–Kisumu, Nakuru–Eldoret and the Nairobi/Mombasa links, so
-  Nakuru, Kisumu and Eldoret are reachable through the network.
-- Nakuru, Kisumu, Eldoret and Malindi are connected by the **corridor skeleton**
+  [Rift Valley & Western corridor research](research/rift_western_corridors.md)).
+  Its six ordered fragment studies retain source gaps; neither its approximate
+  `reaches` flag nor the catalog means those cities have connected road geometry.
+- Nakuru, Kisumu, Eldoret and Malindi are covered by **corridor-fragment studies**
   but remain acquisition states, **not built maps** — selecting one in `/cities`
   still clears the city geometry and shows why it is empty. Their detailed street
   grids and building footprints are not yet sourced. The work does not claim their
@@ -252,3 +252,19 @@ Changamwe underpass and the Miritini–Kipevu covered road are provisional
 Mombasa-entry tunnel research leads; identity, portals/levels/as-built geometry
 remain unverified. See [batch35 provenance,
 geometry/browser checks and remaining delivery sequence](research/nairobi_roadwork_35.md).
+
+### City-link source continuity — batch 36
+
+The corridor cards now open `/city-links#corridor=coast` (or their respective
+study IDs). The generated review binds every retained edge to original source
+rows/segments/way IDs/orientation without changing coordinates. Six studies:
+148 separate paths, 142 ordered boundaries, 1,418 unique coordinate edges and
+12 city endpoint inspections. Point markers only; **no gap connector lines,
+new road surfaces or physical city seams**. Original canonical city node/way
+identities select original lon/lat for nearest-edge evidence. Matching way IDs
+and even exact coordinate equality never establish a verified source-node join.
+Eight endpoint reviews await missing city extracts. Existing local roadwork,
+source-city and driving graphs remain unchanged. Reproduce via the preview
+launcher, check with `python tools/audit_city_links.py --check-report`; strict
+`--require-ready` deliberately exits2. Full findings and future acquisition
+requirements: [batch36 ledger](research/city_links_36.md).
