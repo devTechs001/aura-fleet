@@ -33,6 +33,8 @@ struct VehicleTelemetryRow {
     // Traffic (IDM car-following; mirrors tools/traffic_ai.js)
     double leadGapM;  // bumper gap to the lead vehicle, m
     double trafficKmh; // mean traffic-stream speed, km/h
+    // Weather (rain fall model; mirrors tools/rain_fx.js)
+    double rainMmPerH; // rainfall rate, mm/h
 };
 
 class CsvTelemetryWriter {

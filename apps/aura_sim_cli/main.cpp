@@ -48,6 +48,7 @@
 #include "aura/sim/grade_scenario.hpp"
 #include "aura/sim/passenger_flow.hpp"
 #include "aura/sim/traffic_flow.hpp"
+#include "aura/sim/rain_fall.hpp"
 #include "aura/sim/telemetry.hpp"
 #include "aura/sim/trailer_params.hpp"
 #include "aura/sim/vehicle_sim.hpp"
@@ -1320,7 +1321,8 @@ void printHelp() {
                 "  wear         tire tread / brake fade / engine wear (Phase 8)\n"
                 "  traffic      5.1 km four-biome loop: AI traffic, lights, rain bound\n"
                 "  boarding     stop dwell: researched board/alight dwell + pax telemetry\n"
-                "  traffic_idm IDM car-following: researched Treiber flow + gap/speed telemetry\n\n"
+                "  traffic_idm IDM car-following: researched Treiber flow + gap/speed telemetry\n"
+                "  rain        rain fall: Gunn-Kinzer velocities + Marshall-Palmer sizes\n\n"
                 "options:\n"
                 "  --surface MU     override surface friction\n"
                 "  --csv FILE       write telemetry CSV\n"
@@ -1941,6 +1943,45 @@ int runTrafficIdm(const Options& opt) {
     return ok ? 0 : 1;
 }
 
+int runRain(const Options& opt) {
+    // Rain fall: Gunn-Kinzer terminal velocities + Marshall-Palmer sizes;
+    // rainfall-rate sweep drizzle -> violent with CSV rain_mmph telemetry.
+    const double rates[] = {0.2, 1.0, 4.0, 15.0, 40.0};
+    bool ok = true;
+    if (opt.csv) {
+        sim::CsvTelemetryWriter w(opt.csv);
+        if (w.ok()) {
+            double t = 0.0;
+            for (double r : rates) {
+                for (int i = 0; i < 60; ++i) {
+                    sim::VehicleTelemetryRow row{};
+                    row.t = t;
+                    row.rainMmPerH = r;
+                    w.write(row);
+                    t += 0.5;
+                }
+            }
+        }
+    }
+    if (!opt.quiet) {
+        std::printf("scenario: rain (Gunn-Kinzer velocities, Marshall-Palmer sizes)\n");
+        for (double r : rates) {
+            const double self = sim::RainFall::rateFromDSD(r);
+            const bool band = self > r * 0.7 && self < r * 1.35;
+            ok = ok && band;
+            std::printf("  R %5.1f mm/h -> self %6.2f (%s), flux %5.0f /m2/s, class %s\n",
+                        r, self, band ? "ok" : "OFF", sim::RainFall::fluxPerM2s(r),
+                        sim::RainFall::classOf(r));
+        }
+        ok = ok && sim::RainFall::terminalV(5.0) > sim::RainFall::terminalV(1.0);
+        std::printf("  v(1 mm) %.2f m/s, v(5 mm) %.2f m/s (Gunn-Kinzer 4-9 band)\n",
+                    sim::RainFall::terminalV(1.0), sim::RainFall::terminalV(5.0));
+        std::printf("  verdict: %s\n", ok ? "rain physics within researched bounds"
+                                           : "RAIN PHYSICS OUT OF BOUNDS");
+    }
+    return ok ? 0 : 1;
+}
+
 int runWear(const Options& opt) {
     sim::VehicleParams p = sim::defaultRigidTruck();
     applySurface(p, opt);
@@ -2129,6 +2170,7 @@ int main(int argc, char** argv) {
     if (s == "traffic") return runTraffic(opt);
     if (s == "contact") return runContact(opt);
     if (s == "traffic_idm") return runTrafficIdm(opt);
+    if (s == "rain") return runRain(opt);
     printHelp();
     return 0;
 }

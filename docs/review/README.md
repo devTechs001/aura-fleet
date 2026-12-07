@@ -68,3 +68,12 @@ colours (white 34 / black 22 / gray 17 / silver 8 / blue 7 / red 4 %) and
 ETS2-style per-vehicle variety. Traffic behaviour follows the researched IDM
 (Treiber): class speeds 120/80/50 km/h, time-gap 1.0-1.8 s, and density peaks
 at 08:30 / 17:00 with 3.5x night truck share.
+
+`rain_windscreen.png` shows heavy rain on the windscreen with the real wiper
+mid-sweep: researched flakes (Gunn-Kinzer terminal velocities 4-9 m/s,
+Marshall-Palmer sizes), droplets and run-down streaks cleared by the blade,
+and the FMVSS-104 sweep rates (38/56 cycles/min, INT pauses 2-20 s). Cabin
+acoustics (`cabin_acoustics`) follow the researched isolation: closed screens
+cut airborne rain/traffic noise ~22 dB (a half-open gap costs +5-8 dB) while
+engine drone keeps a structure-borne floor (SAE 2009-01-2138) — closing all
+screens makes the interior ~14 dB quieter in the studio readout.

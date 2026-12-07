@@ -17,6 +17,7 @@
 #include "aura/sim/drivetrain.hpp"
 #include "aura/sim/passenger_flow.hpp"
 #include "aura/sim/traffic_flow.hpp"
+#include "aura/sim/rain_fall.hpp"
 #include "aura/sim/telemetry.hpp"
 #include "aura/sim/vehicle_sim.hpp"
 #include "aura/world/cockpit.hpp"
@@ -261,7 +262,7 @@ AURA_TEST(telemetry_schema_carries_shiftmode_and_parkbrake_columns) {
     // shiftMode/parkBrake are followed by the passenger-flow columns
     // (pax=0, dwell_s=0.000).
     EXPECT_TRUE(row.size() > 15);
-    EXPECT_TRUE(row.substr(row.size() - 25) == ",0,1.0,0,0.000,0.000,0.0\n");
+    EXPECT_TRUE(row.substr(row.size() - 30) == ",0,1.0,0,0.000,0.000,0.0,0.00\n");
     std::fclose(f);
     std::remove(path.c_str());
 }
@@ -276,6 +277,7 @@ AURA_TEST(telemetry_schema_carries_passenger_flow_columns) {
         row.dwellS = 12.5;
         row.leadGapM = 23.75;
         row.trafficKmh = 64.2;
+        row.rainMmPerH = 4.25;
         w.write(row);
     }
     std::FILE* f = std::fopen(path.c_str(), "r");
@@ -287,9 +289,29 @@ AURA_TEST(telemetry_schema_carries_passenger_flow_columns) {
     EXPECT_TRUE(header.find("dwell_s") != std::string::npos);
     EXPECT_TRUE(std::fgets(line, sizeof(line), f) != nullptr);
     const std::string row(line);
-    EXPECT_TRUE(row.find(",27,12.500,23.750,64.2") != std::string::npos);
+    EXPECT_TRUE(row.find(",27,12.500,23.750,64.2,4.25") != std::string::npos);
     std::fclose(f);
     std::remove(path.c_str());
+}
+
+AURA_TEST(rain_fall_gunn_kinzer_and_marshall_palmer_bounds) {
+    using RF = sim::RainFall;
+    // Gunn-Kinzer: ~4 m/s at 1 mm, ~6.5 at 2 mm, ~9.1 at 5 mm; monotone.
+    EXPECT_TRUE(std::fabs(RF::terminalV(1.0) - 4.0) < 0.3);
+    EXPECT_TRUE(std::fabs(RF::terminalV(5.0) - 9.14) < 0.3);
+    EXPECT_TRUE(RF::terminalV(5.0) > RF::terminalV(2.0) &&
+                RF::terminalV(2.0) > RF::terminalV(1.0));
+    EXPECT_TRUE(RF::terminalV(5.5) <= 9.2 + 1e-9);
+    // Marshall-Palmer lambda and rate self-consistency.
+    EXPECT_TRUE(std::fabs(RF::lambdaFor(1.0) - 4.1) < 1e-6);
+    EXPECT_TRUE(std::fabs(RF::lambdaFor(10.0) - 2.528) < 0.01);
+    for (double r : {1.0, 4.0, 15.0}) {
+        const double self = RF::rateFromDSD(r);
+        EXPECT_TRUE(self > r * 0.7 && self < r * 1.35);
+    }
+    EXPECT_TRUE(RF::fluxPerM2s(15.0) > RF::fluxPerM2s(4.0));
+    EXPECT_TRUE(std::string(RF::classOf(15.0)) == "heavy");
+    EXPECT_TRUE(std::string(RF::classOf(0.2)) == "drizzle");
 }
 
 AURA_TEST(traffic_flow_idm_physical_bounds) {

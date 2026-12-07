@@ -236,3 +236,17 @@ console.log('gle done');
   for (const v of built) v.dispose();
 }
 console.log('traffic lineup done');
+
+// Rain on the windscreen: researched flakes, droplets and the real wiper
+// mid-sweep (heavy rain, wipers on HI).
+{
+  const ManCoach = require('./man_coach.js');
+  const rainScene = new T.Scene();
+  const man3 = ManCoach.build(T, rainScene, P);
+  man3.setRain(15);
+  man3.setWiper('hi');
+  for (let i = 0; i < 40; i++) man3.update(0.05); // mid-sweep, droplets on glass
+  const rainTris = collect(man3.group);
+  render(rainTris, [8.6, 3.4, 4.2], [5.5, 2.0, -0.2], 34, W, H, path.join(outDir, 'rain_windscreen.png'), 'heavy rain on the windscreen · wipers sweeping · researched flakes');
+}
+console.log('rain done');
