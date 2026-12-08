@@ -30,4 +30,6 @@ assert.equal(coverOwnerTiles(Array.from({length:20},(_,i)=>({...forest,tileId:'t
 
 for(const type of ['hump','table']){const r=structuredClone(base);r.type=type;r.tags.traffic_calming=type;const g=makeCalming(T,[r],tile,()=>[0,0]);assert.equal(g.userData.raised,1);assert.ok(g.children[0].geometry.position.array.every(Number.isFinite));}
 const all={...data,records,counts:{calming:1,raisedCalming:1,cover:1,forest:1,lamp:1}};validateLandscape(all,manifest,'digest');
+const kisumuReceipt={...receipt,id:'kisumu-bbbike-xml'};
+validateLandscape({...all,kind:'source-city-landscape-index',sourceReceipt:kisumuReceipt},{city:{id:'kisumu'},sourceReceipt:kisumuReceipt,tiles:[{id:'x0_y0'}]},'digest');
 for(const field of ['cameraSpanM','cameraLatLon','cameraBoundsLatLon']){const broken=structuredClone(all);delete broken.records[1][field];assert.throws(()=>validateLandscape(broken,manifest,'digest'));}

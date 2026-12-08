@@ -71,6 +71,16 @@ class CountyModelTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'source details missing'):
             county.verify_models(self.root/'models',self.catalog,self.receipt)
 
+    def test_kisumu_source_profile_has_full_detail_and_tag_conservation(self):
+        self.receipt['id']='kisumu-bbbike-xml'
+        self.receipt['coverageSummary']='Whole supplied Kisumu city-area extract, not all Kisumu County'
+        manifest,verified=self.build()
+        self.assertEqual(manifest['city']['id'],'kisumu')
+        self.assertEqual(manifest['sourceReceipt']['id'],'kisumu-bbbike-xml')
+        self.assertIn('sourceDetails',manifest)
+        self.assertIn('buildingIndex',manifest)
+        self.assertTrue(verified['mappedPlaceIndexChecked'])
+
     def test_rehashed_building_camera_index_cannot_shift_source_building(self):
         self.receipt['id']='nairobi-upload-xml'
         manifest,_=self.build()

@@ -1,0 +1,202 @@
+{
+  "schemaVersion": 1,
+  "kind": "source-road-construction-review-index",
+  "sourceReceipt": {
+    "id": "kisumu-bbbike-xml",
+    "commit": "444e68aa8627565690007692e74b0a88c2c2ef29",
+    "compressedSha256": "de9a3cd87d80f446c9cf065842cf0a2f9b01728a7ff76da1fab63ea1738e308a",
+    "xmlSha256": "afc9b71240d9488d5286168fa5558a047b7e73d22deb6d6d436a1f0d9b45de10"
+  },
+  "snapshotDate": null,
+  "geometryAdded": false,
+  "constructionReady": false,
+  "navigationReady": false,
+  "records": [
+    {
+      "sourceId": "way/698714114",
+      "name": "Kisumu-Busia Road",
+      "tags": {
+        "bridge": "yes",
+        "construction": "primary",
+        "highway": "construction",
+        "layer": "1",
+        "name": "Kisumu-Busia Road",
+        "ref": "B1"
+      },
+      "nodeIds": [
+        6561215575,
+        6561215574
+      ],
+      "anchorNodeId": 6561215574,
+      "latLon": [
+        -0.0709499,
+        34.6670818
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only",
+      "status": "unverified-map-construction-tag-not-live-works"
+    },
+    {
+      "sourceId": "way/698714115",
+      "name": "Kisumu-Busia Road",
+      "tags": {
+        "construction": "primary",
+        "highway": "construction",
+        "name": "Kisumu-Busia Road",
+        "ref": "B1"
+      },
+      "nodeIds": [
+        415580184,
+        9196794257,
+        6561215579,
+        9194784000,
+        9194784202,
+        6561215578,
+        6561215577,
+        9196794383,
+        6561215576,
+        6561215575
+      ],
+      "anchorNodeId": 6561215578,
+      "latLon": [
+        -0.0716723,
+        34.6654848
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "eligible-source-fragment-review-only",
+      "status": "unverified-map-construction-tag-not-live-works"
+    },
+    {
+      "sourceId": "way/698714116",
+      "name": "Kisumu-Busia Road",
+      "tags": {
+        "construction": "primary",
+        "highway": "construction",
+        "name": "Kisumu-Busia Road",
+        "ref": "B1"
+      },
+      "nodeIds": [
+        6560269827,
+        9196796451,
+        6561215565,
+        6561215564,
+        6561215563,
+        11303042878,
+        6561215562,
+        6561215561,
+        11303042690,
+        6561215560,
+        6561215559,
+        6561215558,
+        6561215557,
+        6561215556,
+        6561215555,
+        6561215554,
+        4711712847
+      ],
+      "anchorNodeId": 11303042690,
+      "latLon": [
+        -0.0719387,
+        34.6728643
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "eligible-source-fragment-review-only",
+      "status": "unverified-map-construction-tag-not-live-works"
+    },
+    {
+      "sourceId": "way/995758185",
+      "name": "Kisumu-Busia Road",
+      "tags": {
+        "construction": "primary",
+        "highway": "construction",
+        "name": "Kisumu-Busia Road",
+        "ref": "B1"
+      },
+      "nodeIds": [
+        6561215574,
+        9196797500,
+        6561215573,
+        6561215572,
+        6561215571,
+        9192019270,
+        6561215570,
+        9192019269,
+        6561215569,
+        6561215568,
+        9196794454,
+        6561215567,
+        9196794524,
+        6560269827
+      ],
+      "anchorNodeId": 9192019269,
+      "latLon": [
+        -0.0708003,
+        34.6684842
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "eligible-source-fragment-review-only",
+      "status": "unverified-map-construction-tag-not-live-works"
+    },
+    {
+      "sourceId": "way/1551032153",
+      "name": "",
+      "tags": {
+        "construction": "primary",
+        "highway": "construction"
+      },
+      "nodeIds": [
+        14107269857,
+        14107269856,
+        14107269855,
+        14107269854,
+        14107269853,
+        14107269838,
+        14107269837,
+        14107269835,
+        14107269836,
+        14107269834,
+        14107269833,
+        14107269852,
+        14107269832,
+        14107269831,
+        14107269830,
+        14107269829,
+        14107269828,
+        14107269851,
+        14107269827,
+        14107269850,
+        14107269849,
+        14107269848,
+        14107269847,
+        14107269826,
+        14107269846,
+        14107269845,
+        14107269844,
+        14107269825,
+        14107269843,
+        14107269842,
+        14107269824,
+        14107269841,
+        14107269840
+      ],
+      "anchorNodeId": 14107269828,
+      "latLon": [
+        -0.0540021,
+        34.7913155
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "eligible-source-fragment-review-only",
+      "status": "unverified-map-construction-tag-not-live-works"
+    }
+  ],
+  "counts": {
+    "sourceTaggedWays": 5,
+    "eligibleFlatReviewWays": 4,
+    "gradeDeferredWays": 1
+  },
+  "limitations": [
+    "Map tags and notes are historical/unverified; not current closures, site safety or progress.",
+    "Review overlays use only already-rendered source fragments; no cones, barriers, machines, diversions or new roads.",
+    "Bridge/layer/tunnel ways remain camera-only; no inferred deck, ramp, support or connection."
+  ]
+}

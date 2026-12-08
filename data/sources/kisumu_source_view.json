@@ -1,0 +1,73 @@
+{
+  "schemaVersion": 1,
+  "id": "kisumu-bbbike-xml",
+  "format": "osm-xml-gzip",
+  "repository": "devTechs001/maps-data",
+  "commit": "444e68aa8627565690007692e74b0a88c2c2ef29",
+  "path": "kisumu.osm.gz",
+  "url": "https://github.com/devTechs001/maps-data/blob/444e68aa8627565690007692e74b0a88c2c2ef29/kisumu.osm.gz",
+  "gitBlobSha1": "f004f139f554317a0aa0aaeb0831a21fc49027fc",
+  "compressedSha256": "de9a3cd87d80f446c9cf065842cf0a2f9b01728a7ff76da1fab63ea1738e308a",
+  "xmlSha256": "afc9b71240d9488d5286168fa5558a047b7e73d22deb6d6d436a1f0d9b45de10",
+  "inputBytes": 16239704,
+  "uncompressedBytes": 216699818,
+  "expectedCounts": {
+    "node": 943271,
+    "way": 174483,
+    "relation": 253
+  },
+  "originLatLon": [
+    -0.0917,
+    34.768
+  ],
+  "requestedBboxWsen": [
+    34.598,
+    -0.233,
+    34.867,
+    0.083
+  ],
+  "observedNodeBboxWsen": [
+    34.5189096,
+    -0.3424847,
+    35.2956564,
+    0.2212251
+  ],
+  "snapshotDate": null,
+  "snapshotDateStatus": "unknown; no date inferred from file/element timestamps",
+  "dataLicense": "ODbL-1.0",
+  "attribution": "© OpenStreetMap contributors",
+  "licenseUrl": "https://www.openstreetmap.org/copyright",
+  "mirrorLicenseNote": "Repository metadata reports no repository license. Upstream OSM attribution/ODbL obligations are separate; retain receipt before distribution.",
+  "coverageSummary": "Whole supplied Kisumu city-area extract, not all Kisumu County. Outlying source references retained; no Winam Gulf / Lake Victoria shoreline inferred; source snapshot date unknown.",
+  "navigationReady": false,
+  "constructionReady": false,
+  "status": "pinned-source-extract-3d-study-not-routing",
+  "sourceDerivation": {
+    "upstreamReceipt": "data/sources/kisumu_bbbike.json",
+    "method": "Whole original pinned gzip/XML into verified disk catalog and tiled source models. No clipping, shoreline invention or guessed geography."
+  },
+  "limitations": [
+    "Whole supplied Kisumu city-area extract, not all Kisumu County. Outlying source references retained; no Winam Gulf / Lake Victoria shoreline inferred; source snapshot date unknown.",
+    "Source bounds are not an administrative boundary or completeness guarantee.",
+    "Unresolved relation polygons (including incomplete multipolygons) and road grades remain deferred. No inferred shoreline, bridges or network connections.",
+    "Flat ground is not a dry-land mask or lakebed; untagged dimensions and architectural/furnishing forms are labelled visual estimates. No terrain, collision, turn validation or routing readiness."
+  ],
+  "validation": {
+    "diskCatalog": {
+      "catalogFile": {
+        "sha256": "bcb625108e62d219a561bc1fc3964e74a6c69749cce0973773fb6db0108384a8",
+        "bytes": 74461184
+      }
+    }
+  },
+  "sourcePreview": {
+    "index.json": {
+      "sha256": "ea528956b069ee107854ed65ac59ed6b4c263f3016099456ecbe9cb6203ef045",
+      "bytes": 269387
+    },
+    "verification.json": {
+      "sha256": "8db22dd3547d799e4143b8fce4f25949fa4e8306105566a382e08df233c9ff73",
+      "bytes": 421
+    }
+  }
+}

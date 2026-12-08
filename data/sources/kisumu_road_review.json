@@ -1,0 +1,3476 @@
+{
+  "schemaVersion": 1,
+  "kind": "kisumu-source-road-grade-review",
+  "sourceReceipt": {
+    "id": "kisumu-bbbike-xml",
+    "commit": "444e68aa8627565690007692e74b0a88c2c2ef29",
+    "compressedSha256": "de9a3cd87d80f446c9cf065842cf0a2f9b01728a7ff76da1fab63ea1738e308a",
+    "xmlSha256": "afc9b71240d9488d5286168fa5558a047b7e73d22deb6d6d436a1f0d9b45de10"
+  },
+  "counts": {
+    "deferredRoadWays": 150,
+    "constructionTaggedRoadWays": 5
+  },
+  "geometryAdded": false,
+  "navigationReady": false,
+  "constructionReady": false,
+  "snapshotDate": null,
+  "records": [
+    {
+      "sourceId": "way/313672220",
+      "name": "",
+      "tags": {
+        "bridge": "yes",
+        "highway": "unclassified",
+        "layer": "1"
+      },
+      "nodeIds": [
+        3196821029,
+        3196821035
+      ],
+      "anchorNodeId": 3196821035,
+      "latLon": [
+        -0.1978127,
+        34.8620856
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/441245536",
+      "name": "Kima-Emusutswi Road",
+      "tags": {
+        "AUTO_ID": "7177",
+        "bridge": "yes",
+        "highway": "tertiary",
+        "layer": "1",
+        "name": "Kima-Emusutswi Road",
+        "ref": "D264",
+        "source": "Africover",
+        "surface": "paved"
+      },
+      "nodeIds": [
+        4390109668,
+        4355460972,
+        4390109669
+      ],
+      "anchorNodeId": 4355460972,
+      "latLon": [
+        0.0576259,
+        34.6278964
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/441245538",
+      "name": "",
+      "tags": {
+        "bridge": "yes",
+        "highway": "unclassified",
+        "layer": "1"
+      },
+      "nodeIds": [
+        4350965510,
+        6561411133,
+        4390109670
+      ],
+      "anchorNodeId": 6561411133,
+      "latLon": [
+        0.0570713,
+        34.6464803
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/441248611",
+      "name": "",
+      "tags": {
+        "AUTO_ID": "7160",
+        "bridge": "yes",
+        "highway": "unclassified",
+        "layer": "1",
+        "source": "Africover"
+      },
+      "nodeIds": [
+        379988204,
+        379997843
+      ],
+      "anchorNodeId": 379997843,
+      "latLon": [
+        0.0583333,
+        34.6037324
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/461735072",
+      "name": "Bypass Highway",
+      "tags": {
+        "bridge": "yes",
+        "embankment": "yes",
+        "highway": "primary",
+        "name": "Bypass Highway",
+        "oneway": "yes",
+        "ref": "UCA1;KSM",
+        "surface": "asphalt"
+      },
+      "nodeIds": [
+        4571990186,
+        4572011719
+      ],
+      "anchorNodeId": 4572011719,
+      "latLon": [
+        -0.1083666,
+        34.7751639
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/461735121",
+      "name": "Bypass Highway",
+      "tags": {
+        "bridge": "yes",
+        "embankment": "yes",
+        "highway": "primary",
+        "lanes": "1",
+        "name": "Bypass Highway",
+        "oneway": "yes",
+        "ref": "UCA1;KSM",
+        "surface": "asphalt"
+      },
+      "nodeIds": [
+        4571991225,
+        6365335754,
+        6365335752,
+        6164831408,
+        4571991226,
+        4571991227,
+        6590230833,
+        6164831407,
+        6164831406,
+        4571991228,
+        6590230832,
+        4571991229
+      ],
+      "anchorNodeId": 6590230833,
+      "latLon": [
+        -0.0821104,
+        34.7505833
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/461735122",
+      "name": "Bypass Highway",
+      "tags": {
+        "bridge": "yes",
+        "embankment": "yes",
+        "highway": "primary",
+        "lanes": "1",
+        "layer": "1",
+        "name": "Bypass Highway",
+        "oneway": "yes",
+        "ref": "UCA1;KSM",
+        "surface": "asphalt"
+      },
+      "nodeIds": [
+        4571991233,
+        6164831409,
+        4571991234,
+        4571991235,
+        6164831410,
+        6164831411,
+        6164831412
+      ],
+      "anchorNodeId": 4571991235,
+      "latLon": [
+        -0.0833335,
+        34.7495306
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/461735125",
+      "name": "Bypass Highway",
+      "tags": {
+        "bridge": "yes",
+        "embankment": "yes",
+        "highway": "primary",
+        "lanes": "1",
+        "layer": "1",
+        "name": "Bypass Highway",
+        "oneway": "yes",
+        "ref": "UCA1;KSM",
+        "surface": "asphalt"
+      },
+      "nodeIds": [
+        4571991298,
+        6590230831,
+        4571991299,
+        4571991303,
+        4571991304,
+        6164831393,
+        4571991305
+      ],
+      "anchorNodeId": 4571991303,
+      "latLon": [
+        -0.083178,
+        34.7499664
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/461735128",
+      "name": "Bypass Highway",
+      "tags": {
+        "bridge": "yes",
+        "highway": "primary",
+        "lanes": "1",
+        "layer": "1",
+        "name": "Bypass Highway",
+        "oneway": "yes",
+        "ref": "UCA1;KSM",
+        "surface": "asphalt"
+      },
+      "nodeIds": [
+        4571991338,
+        4571991278
+      ],
+      "anchorNodeId": 4571991278,
+      "latLon": [
+        -0.0806374,
+        34.7600863
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/461735130",
+      "name": "Bypass Highway",
+      "tags": {
+        "bridge": "yes",
+        "highway": "primary",
+        "lanes": "1",
+        "layer": "1",
+        "name": "Bypass Highway",
+        "oneway": "yes",
+        "ref": "UCA1;KSM",
+        "surface": "asphalt"
+      },
+      "nodeIds": [
+        4571991201,
+        4571991202
+      ],
+      "anchorNodeId": 4571991202,
+      "latLon": [
+        -0.0806099,
+        34.7599168
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/461736750",
+      "name": "Bypass Highway",
+      "tags": {
+        "bridge": "yes",
+        "embankment": "yes",
+        "highway": "primary",
+        "lanes": "1",
+        "name": "Bypass Highway",
+        "oneway": "yes",
+        "ref": "UCA1;KSM",
+        "surface": "asphalt"
+      },
+      "nodeIds": [
+        4571990945,
+        4571990946,
+        6164831454,
+        4571990947,
+        13626795885,
+        13626795883,
+        4571990948
+      ],
+      "anchorNodeId": 4571990947,
+      "latLon": [
+        -0.0847211,
+        34.7742309
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/461736757",
+      "name": "Bypass Highway",
+      "tags": {
+        "bridge": "yes",
+        "highway": "primary",
+        "layer": "1",
+        "name": "Bypass Highway",
+        "oneway": "yes",
+        "ref": "UCA1-KSM",
+        "surface": "asphalt"
+      },
+      "nodeIds": [
+        4572010805,
+        4572010806
+      ],
+      "anchorNodeId": 4572010806,
+      "latLon": [
+        -0.1100858,
+        34.7751175
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/462166422",
+      "name": "",
+      "tags": {
+        "bridge": "yes",
+        "highway": "unclassified",
+        "layer": "1"
+      },
+      "nodeIds": [
+        4575693849,
+        4573744079
+      ],
+      "anchorNodeId": 4573744079,
+      "latLon": [
+        -0.1048604,
+        34.7791253
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/462167039",
+      "name": "Bypass Highway",
+      "tags": {
+        "bridge": "yes",
+        "embankment": "yes",
+        "highway": "primary_link",
+        "name": "Bypass Highway",
+        "oneway": "yes",
+        "surface": "asphalt"
+      },
+      "nodeIds": [
+        4572010806,
+        6164718044,
+        6164718043,
+        4572010807,
+        4572010823,
+        6164718042,
+        4572010824,
+        6164718041,
+        4572010825,
+        4572010826,
+        4572010827,
+        4572010828,
+        6164718040
+      ],
+      "anchorNodeId": 4572010824,
+      "latLon": [
+        -0.1107698,
+        34.7753642
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/462167040",
+      "name": "Bypass Highway",
+      "tags": {
+        "bridge": "yes",
+        "highway": "primary",
+        "layer": "1",
+        "name": "Bypass Highway",
+        "oneway": "yes",
+        "ref": "UCA1-KSM",
+        "surface": "asphalt"
+      },
+      "nodeIds": [
+        4571990187,
+        4571990186
+      ],
+      "anchorNodeId": 4571990186,
+      "latLon": [
+        -0.1097599,
+        34.7750692
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/546678888",
+      "name": "",
+      "tags": {
+        "bridge": "yes",
+        "highway": "unclassified",
+        "layer": "1"
+      },
+      "nodeIds": [
+        5282768343,
+        5282768344
+      ],
+      "anchorNodeId": 5282768344,
+      "latLon": [
+        -0.1476683,
+        34.8244498
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/546678891",
+      "name": "",
+      "tags": {
+        "bridge": "yes",
+        "highway": "primary",
+        "layer": "1",
+        "ref": "C853",
+        "surface": "unpaved"
+      },
+      "nodeIds": [
+        5282768390,
+        2871975980
+      ],
+      "anchorNodeId": 2871975980,
+      "latLon": [
+        -0.1472254,
+        34.8267128
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/546683207",
+      "name": "",
+      "tags": {
+        "bridge": "yes",
+        "highway": "unclassified",
+        "layer": "1"
+      },
+      "nodeIds": [
+        5282768414,
+        5282799836
+      ],
+      "anchorNodeId": 5282799836,
+      "latLon": [
+        -0.1292414,
+        34.8236977
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/546683247",
+      "name": "",
+      "tags": {
+        "bridge": "yes",
+        "highway": "unclassified",
+        "layer": "1"
+      },
+      "nodeIds": [
+        5282801474,
+        5282801475
+      ],
+      "anchorNodeId": 5282801475,
+      "latLon": [
+        -0.1321505,
+        34.8172282
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/546683252",
+      "name": "",
+      "tags": {
+        "bridge": "yes",
+        "highway": "trunk",
+        "layer": "1",
+        "maxspeed": "80",
+        "old_ref": "A1/B1",
+        "ref": "A1",
+        "source": "survey",
+        "surface": "asphalt"
+      },
+      "nodeIds": [
+        5282801918,
+        5282801919
+      ],
+      "anchorNodeId": 5282801919,
+      "latLon": [
+        -0.1484869,
+        34.8076668
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/546683255",
+      "name": "",
+      "tags": {
+        "bridge": "yes",
+        "highway": "unclassified",
+        "layer": "1"
+      },
+      "nodeIds": [
+        5282802040,
+        5282802041
+      ],
+      "anchorNodeId": 5282802041,
+      "latLon": [
+        -0.1478472,
+        34.8059308
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/546684386",
+      "name": "",
+      "tags": {
+        "bridge": "yes",
+        "highway": "unclassified",
+        "layer": "1"
+      },
+      "nodeIds": [
+        5282817116,
+        5282817117
+      ],
+      "anchorNodeId": 5282817117,
+      "latLon": [
+        -0.1759874,
+        34.7930086
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/547077766",
+      "name": "",
+      "tags": {
+        "bridge": "yes",
+        "highway": "primary",
+        "layer": "1",
+        "ref": "C853",
+        "surface": "unpaved"
+      },
+      "nodeIds": [
+        5286139914,
+        5286139913
+      ],
+      "anchorNodeId": 5286139913,
+      "latLon": [
+        -0.1170046,
+        34.8420171
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/547082855",
+      "name": "",
+      "tags": {
+        "bridge": "yes",
+        "highway": "path",
+        "layer": "1"
+      },
+      "nodeIds": [
+        5286175875,
+        5286175876
+      ],
+      "anchorNodeId": 5286175876,
+      "latLon": [
+        -0.1184744,
+        34.8524299
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/547082863",
+      "name": "Chiga-Ombeyi-Kibigori",
+      "tags": {
+        "bridge": "yes",
+        "highway": "primary",
+        "layer": "1",
+        "name": "Chiga-Ombeyi-Kibigori",
+        "ref": "C852",
+        "surface": "unpaved"
+      },
+      "nodeIds": [
+        5286176180,
+        5286176181
+      ],
+      "anchorNodeId": 5286176181,
+      "latLon": [
+        -0.0993644,
+        34.8601747
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/549205468",
+      "name": "",
+      "tags": {
+        "bridge": "yes",
+        "highway": "track",
+        "layer": "1"
+      },
+      "nodeIds": [
+        5305264509,
+        5305264510
+      ],
+      "anchorNodeId": 5305264510,
+      "latLon": [
+        -0.0668335,
+        34.8375844
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/549214332",
+      "name": "",
+      "tags": {
+        "bridge": "yes",
+        "highway": "residential",
+        "layer": "1"
+      },
+      "nodeIds": [
+        5305264433,
+        5305345528
+      ],
+      "anchorNodeId": 5305345528,
+      "latLon": [
+        -0.0642802,
+        34.8323448
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/550144865",
+      "name": "",
+      "tags": {
+        "bridge": "yes",
+        "highway": "secondary",
+        "layer": "1",
+        "ref": "UCB15;KSM",
+        "surface": "unpaved"
+      },
+      "nodeIds": [
+        5313784123,
+        5313784165
+      ],
+      "anchorNodeId": 5313784165,
+      "latLon": [
+        -0.1005117,
+        34.8022588
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/550145344",
+      "name": "",
+      "tags": {
+        "bridge": "yes",
+        "highway": "residential",
+        "layer": "1"
+      },
+      "nodeIds": [
+        5313788392,
+        5313788393
+      ],
+      "anchorNodeId": 5313788393,
+      "latLon": [
+        -0.0930766,
+        34.8071578
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/550148992",
+      "name": "",
+      "tags": {
+        "bridge": "yes",
+        "highway": "path",
+        "layer": "1"
+      },
+      "nodeIds": [
+        5313811981,
+        5313811982
+      ],
+      "anchorNodeId": 5313811982,
+      "latLon": [
+        -0.1065047,
+        34.7947241
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/550166678",
+      "name": "",
+      "tags": {
+        "bridge": "yes",
+        "highway": "unclassified",
+        "layer": "1"
+      },
+      "nodeIds": [
+        5313990895,
+        5313990896
+      ],
+      "anchorNodeId": 5313990896,
+      "latLon": [
+        -0.1797887,
+        34.8369316
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/550167518",
+      "name": "",
+      "tags": {
+        "bridge": "yes",
+        "highway": "unclassified",
+        "layer": "1",
+        "surface": "ground"
+      },
+      "nodeIds": [
+        5314001191,
+        3196820935
+      ],
+      "anchorNodeId": 3196820935,
+      "latLon": [
+        -0.1834033,
+        34.8513822
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/553841233",
+      "name": "Kibos Road",
+      "tags": {
+        "bridge": "yes",
+        "highway": "primary",
+        "layer": "1",
+        "maxspeed": "40",
+        "name": "Kibos Road",
+        "ref": "C853",
+        "source": "LandSat"
+      },
+      "nodeIds": [
+        5345637366,
+        5345637365
+      ],
+      "anchorNodeId": 5345637365,
+      "latLon": [
+        -0.0703088,
+        34.8148697
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/658295477",
+      "name": "Bypass Highway",
+      "tags": {
+        "bridge": "yes",
+        "embankment": "yes",
+        "highway": "primary_link",
+        "name": "Bypass Highway",
+        "oneway": "yes",
+        "surface": "asphalt"
+      },
+      "nodeIds": [
+        4571990182,
+        4571990791,
+        4571990183,
+        4571990790,
+        6164718045,
+        4571990184,
+        6164718050,
+        6164718049,
+        6164718048,
+        6164718047,
+        6164718046,
+        4571990187
+      ],
+      "anchorNodeId": 6164718050,
+      "latLon": [
+        -0.1107403,
+        34.7752154
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/658295480",
+      "name": "Bypass Highway",
+      "tags": {
+        "bridge": "yes",
+        "embankment": "yes",
+        "highway": "primary",
+        "name": "Bypass Highway",
+        "oneway": "yes",
+        "ref": "UCA1;KSM",
+        "surface": "asphalt"
+      },
+      "nodeIds": [
+        4572010804,
+        4572010805
+      ],
+      "anchorNodeId": 4572010805,
+      "latLon": [
+        -0.1097621,
+        34.7751398
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/658309400",
+      "name": "Bypass Highway",
+      "tags": {
+        "bridge": "yes",
+        "highway": "primary",
+        "lanes": "1",
+        "layer": "1",
+        "name": "Bypass Highway",
+        "oneway": "yes",
+        "ref": "UCA1;KSM",
+        "surface": "asphalt"
+      },
+      "nodeIds": [
+        4571991305,
+        4571991306,
+        4571991307
+      ],
+      "anchorNodeId": 4571991306,
+      "latLon": [
+        -0.0830473,
+        34.750412
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/658309401",
+      "name": "Bypass Highway",
+      "tags": {
+        "bridge": "yes",
+        "highway": "primary",
+        "lanes": "1",
+        "layer": "1",
+        "name": "Bypass Highway",
+        "oneway": "yes",
+        "ref": "UCA1;KSM",
+        "surface": "asphalt"
+      },
+      "nodeIds": [
+        4571991229,
+        4571991230,
+        6164831405,
+        4571991231,
+        6164831404,
+        4571991232,
+        4571991233
+      ],
+      "anchorNodeId": 4571991231,
+      "latLon": [
+        -0.0832732,
+        34.7504304
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/658309402",
+      "name": "Bypass Highway",
+      "tags": {
+        "bridge": "yes",
+        "embankment": "yes",
+        "highway": "primary",
+        "lanes": "1",
+        "name": "Bypass Highway",
+        "oneway": "yes",
+        "ref": "UCA1;KSM",
+        "surface": "asphalt"
+      },
+      "nodeIds": [
+        4571991307,
+        4571991308,
+        4571991309,
+        4571991310,
+        4571991311,
+        6164831392,
+        4571991312,
+        6365335753,
+        6365335755,
+        10203413610
+      ],
+      "anchorNodeId": 6164831392,
+      "latLon": [
+        -0.0817738,
+        34.75059
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/658309407",
+      "name": "Bypass Highway",
+      "tags": {
+        "bridge": "yes",
+        "highway": "primary",
+        "lanes": "1",
+        "layer": "1",
+        "name": "Bypass Highway",
+        "oneway": "yes",
+        "ref": "UCA1;KSM",
+        "surface": "asphalt"
+      },
+      "nodeIds": [
+        4571990948,
+        4571990949,
+        4571990951,
+        4571990964
+      ],
+      "anchorNodeId": 4571990951,
+      "latLon": [
+        -0.0840076,
+        34.7735518
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/658309408",
+      "name": "Bypass Highway",
+      "tags": {
+        "bridge": "yes",
+        "embankment": "yes",
+        "highway": "primary",
+        "lanes": "1",
+        "name": "Bypass Highway",
+        "oneway": "yes",
+        "ref": "UCA1;KSM",
+        "surface": "asphalt"
+      },
+      "nodeIds": [
+        4571990964,
+        6164831457,
+        4571990965,
+        6164831458,
+        6164831459,
+        6164831460,
+        6164831461,
+        4571990969
+      ],
+      "anchorNodeId": 6164831459,
+      "latLon": [
+        -0.0833701,
+        34.7724007
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/658309409",
+      "name": "Bypass Highway",
+      "tags": {
+        "bridge": "yes",
+        "highway": "primary",
+        "lanes": "1",
+        "layer": "1",
+        "name": "Bypass Highway",
+        "oneway": "yes",
+        "ref": "UCA1;KSM",
+        "surface": "asphalt"
+      },
+      "nodeIds": [
+        4572010264,
+        5024418664,
+        5024418665,
+        4572010265
+      ],
+      "anchorNodeId": 5024418665,
+      "latLon": [
+        -0.0842009,
+        34.7738346
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/658309410",
+      "name": "Bypass Highway",
+      "tags": {
+        "bridge": "yes",
+        "embankment": "yes",
+        "highway": "primary",
+        "lanes": "1",
+        "name": "Bypass Highway",
+        "oneway": "yes",
+        "ref": "UCA1;KSM",
+        "surface": "asphalt"
+      },
+      "nodeIds": [
+        4572010259,
+        4572010260,
+        4572010261,
+        6164831462,
+        4572010262,
+        6164831456,
+        4572010263,
+        6164831455,
+        4572010264
+      ],
+      "anchorNodeId": 4572010262,
+      "latLon": [
+        -0.0833285,
+        34.7724123
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/658309411",
+      "name": "Bypass Highway",
+      "tags": {
+        "bridge": "yes",
+        "embankment": "yes",
+        "highway": "primary",
+        "name": "Bypass Highway",
+        "oneway": "yes",
+        "ref": "UCA1;KSM",
+        "surface": "asphalt"
+      },
+      "nodeIds": [
+        4572010265,
+        13626795882,
+        13626795884,
+        4572010266,
+        4572010267,
+        4572010268,
+        4572010269
+      ],
+      "anchorNodeId": 4572010266,
+      "latLon": [
+        -0.0846926,
+        34.7742899
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/658559827",
+      "name": "",
+      "tags": {
+        "bridge": "yes",
+        "highway": "trunk",
+        "layer": "1",
+        "old_ref": "A1/B1",
+        "oneway": "yes",
+        "ref": "A1",
+        "source": "survey",
+        "surface": "asphalt"
+      },
+      "nodeIds": [
+        6166827025,
+        6166827024
+      ],
+      "anchorNodeId": 6166827024,
+      "latLon": [
+        -0.1177015,
+        34.7883193
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/658559830",
+      "name": "",
+      "tags": {
+        "bridge": "yes",
+        "highway": "trunk",
+        "layer": "1",
+        "old_ref": "A1/B1",
+        "oneway": "yes",
+        "ref": "A1",
+        "source": "survey",
+        "surface": "asphalt"
+      },
+      "nodeIds": [
+        6166827016,
+        6166827017
+      ],
+      "anchorNodeId": 6166827017,
+      "latLon": [
+        -0.1178079,
+        34.7886253
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/673602151",
+      "name": "",
+      "tags": {
+        "bridge": "yes",
+        "highway": "residential",
+        "layer": "1"
+      },
+      "nodeIds": [
+        6308154735,
+        6308154736
+      ],
+      "anchorNodeId": 6308154736,
+      "latLon": [
+        -0.1340272,
+        34.8000687
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/673615397",
+      "name": "",
+      "tags": {
+        "bridge": "yes",
+        "highway": "unclassified",
+        "layer": "1"
+      },
+      "nodeIds": [
+        6308275831,
+        5305264155
+      ],
+      "anchorNodeId": 5305264155,
+      "latLon": [
+        -0.0750871,
+        34.8450832
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/673631085",
+      "name": "",
+      "tags": {
+        "bridge": "yes",
+        "highway": "primary",
+        "layer": "1",
+        "old_ref": "C34",
+        "ref": "C674",
+        "source": "LandSat"
+      },
+      "nodeIds": [
+        6308444824,
+        6308444823
+      ],
+      "anchorNodeId": 6308444823,
+      "latLon": [
+        -0.0467321,
+        34.8138727
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/673631087",
+      "name": "",
+      "tags": {
+        "bridge": "yes",
+        "highway": "primary",
+        "layer": "1",
+        "old_ref": "C34",
+        "ref": "C674",
+        "source": "LandSat"
+      },
+      "nodeIds": [
+        6308444825,
+        6308444826
+      ],
+      "anchorNodeId": 6308444826,
+      "latLon": [
+        -0.0503497,
+        34.8077244
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/673903960",
+      "name": "",
+      "tags": {
+        "bridge": "yes",
+        "highway": "residential",
+        "layer": "1"
+      },
+      "nodeIds": [
+        6311054924,
+        6311054925
+      ],
+      "anchorNodeId": 6311054925,
+      "latLon": [
+        -0.0271007,
+        34.7847778
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/673909856",
+      "name": "",
+      "tags": {
+        "bridge": "yes",
+        "highway": "tertiary",
+        "layer": "1",
+        "surface": "unpaved"
+      },
+      "nodeIds": [
+        4711629037,
+        6308699597
+      ],
+      "anchorNodeId": 6308699597,
+      "latLon": [
+        -0.0356251,
+        34.7931393
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/674440725",
+      "name": "",
+      "tags": {
+        "bridge": "yes",
+        "highway": "track",
+        "layer": "1"
+      },
+      "nodeIds": [
+        6316069284,
+        6316069283
+      ],
+      "anchorNodeId": 6316069283,
+      "latLon": [
+        -0.0795986,
+        34.8591867
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/674454084",
+      "name": "",
+      "tags": {
+        "bridge": "yes",
+        "highway": "residential",
+        "layer": "1"
+      },
+      "nodeIds": [
+        6316290754,
+        6316290753
+      ],
+      "anchorNodeId": 6316290753,
+      "latLon": [
+        -0.0836353,
+        34.8137641
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/674938618",
+      "name": "",
+      "tags": {
+        "bridge": "yes",
+        "highway": "residential",
+        "layer": "1"
+      },
+      "nodeIds": [
+        6320867203,
+        6320867202
+      ],
+      "anchorNodeId": 6320867202,
+      "latLon": [
+        -0.0877461,
+        34.7894096
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/674938620",
+      "name": "",
+      "tags": {
+        "bridge": "yes",
+        "highway": "residential",
+        "layer": "1"
+      },
+      "nodeIds": [
+        6320867206,
+        6320592003
+      ],
+      "anchorNodeId": 6320592003,
+      "latLon": [
+        -0.0929827,
+        34.7902223
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/674938622",
+      "name": "",
+      "tags": {
+        "bridge": "yes",
+        "highway": "unclassified",
+        "layer": "1"
+      },
+      "nodeIds": [
+        6320867208,
+        6318609941
+      ],
+      "anchorNodeId": 6318609941,
+      "latLon": [
+        -0.0987716,
+        34.7874342
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/674974700",
+      "name": "",
+      "tags": {
+        "bridge": "yes",
+        "highway": "trunk",
+        "layer": "1",
+        "maxspeed": "80",
+        "old_ref": "A1/B1",
+        "ref": "A1",
+        "source": "survey",
+        "surface": "asphalt"
+      },
+      "nodeIds": [
+        6321226893,
+        6321226892
+      ],
+      "anchorNodeId": 6321226892,
+      "latLon": [
+        -0.1315234,
+        34.7949189
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/674980923",
+      "name": "",
+      "tags": {
+        "bridge": "yes",
+        "highway": "residential",
+        "layer": "1"
+      },
+      "nodeIds": [
+        6321162831,
+        6321287459
+      ],
+      "anchorNodeId": 6321287459,
+      "latLon": [
+        -0.1305497,
+        34.7830702
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/674980947",
+      "name": "",
+      "tags": {
+        "bridge": "yes",
+        "highway": "residential",
+        "layer": "1"
+      },
+      "nodeIds": [
+        6321162849,
+        6321162848
+      ],
+      "anchorNodeId": 6321162848,
+      "latLon": [
+        -0.1347822,
+        34.7810391
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/675217401",
+      "name": "",
+      "tags": {
+        "bridge": "yes",
+        "highway": "residential",
+        "layer": "1"
+      },
+      "nodeIds": [
+        6323437263,
+        6323437262
+      ],
+      "anchorNodeId": 6323437262,
+      "latLon": [
+        -0.1302884,
+        34.7547268
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/675217404",
+      "name": "",
+      "tags": {
+        "bicycle": "yes",
+        "bridge": "yes",
+        "foot": "yes",
+        "highway": "residential",
+        "layer": "1",
+        "oneway": "no",
+        "surface": "gravel"
+      },
+      "nodeIds": [
+        2763928600,
+        6323437267
+      ],
+      "anchorNodeId": 6323437267,
+      "latLon": [
+        -0.1293011,
+        34.7521363
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/675217405",
+      "name": "",
+      "tags": {
+        "bridge": "yes",
+        "highway": "tertiary",
+        "layer": "1"
+      },
+      "nodeIds": [
+        6323298822,
+        2060581774
+      ],
+      "anchorNodeId": 2060581774,
+      "latLon": [
+        -0.1284093,
+        34.7474312
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/675217407",
+      "name": "Harambee Road",
+      "tags": {
+        "bridge": "yes",
+        "highway": "secondary",
+        "layer": "1",
+        "name": "Harambee Road",
+        "ref": "UCB2;KSM",
+        "source": "survey",
+        "surface": "asphalt"
+      },
+      "nodeIds": [
+        2473611353,
+        6323126243
+      ],
+      "anchorNodeId": 6323126243,
+      "latLon": [
+        -0.1254033,
+        34.7452564
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/675388354",
+      "name": "",
+      "tags": {
+        "highway": "residential",
+        "layer": "1"
+      },
+      "nodeIds": [
+        6325045770,
+        10201682553,
+        6325045769,
+        6330520637,
+        10210412957,
+        6325045768,
+        6325045767,
+        6325045766,
+        6325045765,
+        6325045764
+      ],
+      "anchorNodeId": 6325045768,
+      "latLon": [
+        -0.098492,
+        34.7703753
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/675393303",
+      "name": "",
+      "tags": {
+        "bridge": "yes",
+        "highway": "residential",
+        "layer": "1"
+      },
+      "nodeIds": [
+        6325086766,
+        6325086765
+      ],
+      "anchorNodeId": 6325086765,
+      "latLon": [
+        -0.1266035,
+        34.7599159
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/676010786",
+      "name": "",
+      "tags": {
+        "bridge": "yes",
+        "highway": "residential",
+        "layer": "1"
+      },
+      "nodeIds": [
+        6330905011,
+        6330905010
+      ],
+      "anchorNodeId": 6330905010,
+      "latLon": [
+        -0.1217246,
+        34.7645999
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/676515623",
+      "name": "",
+      "tags": {
+        "bridge": "yes",
+        "highway": "residential",
+        "layer": "1"
+      },
+      "nodeIds": [
+        6335241812,
+        6335241813
+      ],
+      "anchorNodeId": 6335241813,
+      "latLon": [
+        -0.1019286,
+        34.7828925
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/676554815",
+      "name": "",
+      "tags": {
+        "bridge": "yes",
+        "highway": "residential",
+        "layer": "1"
+      },
+      "nodeIds": [
+        6335223328,
+        6335223401
+      ],
+      "anchorNodeId": 6335223401,
+      "latLon": [
+        -0.1046705,
+        34.7840995
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/676554817",
+      "name": "",
+      "tags": {
+        "bridge": "yes",
+        "highway": "unclassified",
+        "layer": "1"
+      },
+      "nodeIds": [
+        4573744085,
+        6333478255
+      ],
+      "anchorNodeId": 6333478255,
+      "latLon": [
+        -0.1066439,
+        34.7804691
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/676562276",
+      "name": "",
+      "tags": {
+        "bridge": "yes",
+        "highway": "unclassified",
+        "layer": "1"
+      },
+      "nodeIds": [
+        6335604011,
+        6335604010
+      ],
+      "anchorNodeId": 6335604010,
+      "latLon": [
+        -0.1035225,
+        34.7868602
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/677917787",
+      "name": "",
+      "tags": {
+        "bridge": "yes",
+        "highway": "tertiary",
+        "layer": "1"
+      },
+      "nodeIds": [
+        6347645534,
+        6347645533
+      ],
+      "anchorNodeId": 6347645533,
+      "latLon": [
+        -0.0037001,
+        34.7683503
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/696931062",
+      "name": "",
+      "tags": {
+        "bridge": "yes",
+        "highway": "unclassified",
+        "layer": "1",
+        "surface": "unpaved"
+      },
+      "nodeIds": [
+        6544965709,
+        4433721314
+      ],
+      "anchorNodeId": 4433721314,
+      "latLon": [
+        -0.0841979,
+        34.6063998
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/696940151",
+      "name": "",
+      "tags": {
+        "bridge": "yes",
+        "highway": "unclassified",
+        "layer": "1"
+      },
+      "nodeIds": [
+        6545161364,
+        6545161365
+      ],
+      "anchorNodeId": 6545161365,
+      "latLon": [
+        0.0476079,
+        34.8177385
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/696959479",
+      "name": "",
+      "tags": {
+        "bridge": "yes",
+        "highway": "unclassified",
+        "layer": "1"
+      },
+      "nodeIds": [
+        6545393575,
+        6545393576
+      ],
+      "anchorNodeId": 6545393576,
+      "latLon": [
+        0.0493707,
+        34.8208136
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/697757167",
+      "name": "Kisian - Bondo",
+      "tags": {
+        "bridge": "yes",
+        "highway": "trunk",
+        "layer": "1",
+        "name": "Kisian - Bondo",
+        "ref": "B10"
+      },
+      "nodeIds": [
+        415580124,
+        6552782752
+      ],
+      "anchorNodeId": 6552782752,
+      "latLon": [
+        -0.0951664,
+        34.6465129
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/698066953",
+      "name": "",
+      "tags": {
+        "bridge": "yes",
+        "highway": "unclassified",
+        "layer": "1"
+      },
+      "nodeIds": [
+        6555891651,
+        6555891650
+      ],
+      "anchorNodeId": 6555891650,
+      "latLon": [
+        -0.0275617,
+        34.6314973
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/698229877",
+      "name": "",
+      "tags": {
+        "bridge": "yes",
+        "highway": "unclassified",
+        "layer": "1"
+      },
+      "nodeIds": [
+        6557290455,
+        6557290477
+      ],
+      "anchorNodeId": 6557290477,
+      "latLon": [
+        -0.0398502,
+        34.6465693
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/698229879",
+      "name": "",
+      "tags": {
+        "bridge": "yes",
+        "highway": "unclassified",
+        "layer": "1"
+      },
+      "nodeIds": [
+        6557290468,
+        6557290467
+      ],
+      "anchorNodeId": 6557290467,
+      "latLon": [
+        -0.0252094,
+        34.630016
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/698262393",
+      "name": "",
+      "tags": {
+        "bridge": "yes",
+        "highway": "unclassified",
+        "layer": "1"
+      },
+      "nodeIds": [
+        4350801067,
+        6557698982
+      ],
+      "anchorNodeId": 6557698982,
+      "latLon": [
+        0.0259162,
+        34.6387553
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/698599156",
+      "name": "",
+      "tags": {
+        "bridge": "yes",
+        "highway": "trunk",
+        "layer": "1",
+        "maxspeed": "80",
+        "old_ref": "B1",
+        "ref": "A12",
+        "source": "survey",
+        "start_date": "2016"
+      },
+      "nodeIds": [
+        6560269832,
+        6560269833
+      ],
+      "anchorNodeId": 6560269833,
+      "latLon": [
+        -0.0711759,
+        34.6668457
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/698613343",
+      "name": "",
+      "tags": {
+        "bridge": "yes",
+        "highway": "unclassified",
+        "layer": "1",
+        "surface": "unpaved"
+      },
+      "nodeIds": [
+        4433724991,
+        6560478593
+      ],
+      "anchorNodeId": 6560478593,
+      "latLon": [
+        -0.0730587,
+        34.6317843
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/698613346",
+      "name": "",
+      "tags": {
+        "bridge": "yes",
+        "highway": "unclassified",
+        "layer": "1",
+        "surface": "unpaved"
+      },
+      "nodeIds": [
+        6560478603,
+        4433721086
+      ],
+      "anchorNodeId": 4433721086,
+      "latLon": [
+        -0.0746707,
+        34.6302185
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/698684199",
+      "name": "",
+      "tags": {
+        "bridge": "yes",
+        "highway": "residential",
+        "layer": "1",
+        "noname": "yes",
+        "surface": "concrete"
+      },
+      "nodeIds": [
+        6560948822,
+        6560948821
+      ],
+      "anchorNodeId": 6560948821,
+      "latLon": [
+        -0.0711471,
+        34.6673444
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/698685262",
+      "name": "",
+      "tags": {
+        "bridge": "yes",
+        "highway": "unclassified",
+        "layer": "1"
+      },
+      "nodeIds": [
+        6560945433,
+        6560945432
+      ],
+      "anchorNodeId": 6560945432,
+      "latLon": [
+        -0.2188422,
+        34.8350957
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/698701993",
+      "name": "",
+      "tags": {
+        "bridge": "yes",
+        "highway": "unclassified",
+        "layer": "1"
+      },
+      "nodeIds": [
+        6561099121,
+        6561099120
+      ],
+      "anchorNodeId": 6561099120,
+      "latLon": [
+        -0.2078448,
+        34.8284935
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/698714114",
+      "name": "Kisumu-Busia Road",
+      "tags": {
+        "bridge": "yes",
+        "construction": "primary",
+        "highway": "construction",
+        "layer": "1",
+        "name": "Kisumu-Busia Road",
+        "ref": "B1"
+      },
+      "nodeIds": [
+        6561215575,
+        6561215574
+      ],
+      "anchorNodeId": 6561215574,
+      "latLon": [
+        -0.0709499,
+        34.6670818
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/698729688",
+      "name": "",
+      "tags": {
+        "AUTO_ID": "7205",
+        "bridge": "yes",
+        "highway": "trunk",
+        "layer": "1",
+        "maxspeed": "80",
+        "old_ref": "B1",
+        "ref": "A12",
+        "source": "Bing",
+        "start_date": "2016"
+      },
+      "nodeIds": [
+        6555453378,
+        6555453377
+      ],
+      "anchorNodeId": 6555453377,
+      "latLon": [
+        -0.0476494,
+        34.6511364
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/698880099",
+      "name": "",
+      "tags": {
+        "bridge": "yes",
+        "highway": "unclassified",
+        "layer": "1"
+      },
+      "nodeIds": [
+        6562818988,
+        6562818987
+      ],
+      "anchorNodeId": 6562818987,
+      "latLon": [
+        0.0520322,
+        34.659819
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/698880104",
+      "name": "",
+      "tags": {
+        "bridge": "yes",
+        "highway": "unclassified",
+        "layer": "1"
+      },
+      "nodeIds": [
+        6562767767,
+        6562767766
+      ],
+      "anchorNodeId": 6562767766,
+      "latLon": [
+        0.0584051,
+        34.6394976
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/698881133",
+      "name": "",
+      "tags": {
+        "bridge": "yes",
+        "highway": "unclassified",
+        "layer": "1"
+      },
+      "nodeIds": [
+        6562819117,
+        6562819116
+      ],
+      "anchorNodeId": 6562819116,
+      "latLon": [
+        0.0462285,
+        34.6397149
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/700166019",
+      "name": "",
+      "tags": {
+        "bridge": "yes",
+        "highway": "residential",
+        "layer": "1"
+      },
+      "nodeIds": [
+        6575001855,
+        6575001854
+      ],
+      "anchorNodeId": 6575001854,
+      "latLon": [
+        0.0593982,
+        34.6202514
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/700166021",
+      "name": "",
+      "tags": {
+        "bridge": "yes",
+        "highway": "unclassified",
+        "layer": "1"
+      },
+      "nodeIds": [
+        6575052374,
+        4699273760
+      ],
+      "anchorNodeId": 4699273760,
+      "latLon": [
+        0.0581013,
+        34.6233313
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/701482629",
+      "name": "Kakamega Road",
+      "tags": {
+        "bridge": "yes",
+        "embankment": "yes",
+        "highway": "trunk",
+        "lanes": "1",
+        "maxspeed": "50",
+        "name": "Kakamega Road",
+        "oneway": "yes",
+        "ref": "A1",
+        "source": "survey",
+        "surface": "asphalt"
+      },
+      "nodeIds": [
+        6588001746,
+        10567843415,
+        13688738567,
+        6588001729,
+        6588001745
+      ],
+      "anchorNodeId": 13688738567,
+      "latLon": [
+        -0.0731045,
+        34.7754011
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/701482630",
+      "name": "Kakamega Road",
+      "tags": {
+        "bridge": "yes",
+        "embankment": "yes",
+        "highway": "trunk",
+        "lanes": "1",
+        "maxspeed": "50",
+        "name": "Kakamega Road",
+        "oneway": "yes",
+        "ref": "A1",
+        "source": "survey",
+        "surface": "asphalt"
+      },
+      "nodeIds": [
+        2060581717,
+        394065254,
+        6331235673,
+        394126020,
+        6672787103
+      ],
+      "anchorNodeId": 6331235673,
+      "latLon": [
+        -0.0729527,
+        34.7754579
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/701482635",
+      "name": "Kakamega Road",
+      "tags": {
+        "bridge": "yes",
+        "highway": "trunk",
+        "lanes": "1",
+        "layer": "1",
+        "maxspeed": "50",
+        "name": "Kakamega Road",
+        "oneway": "yes",
+        "ref": "A1",
+        "source": "survey",
+        "surface": "asphalt"
+      },
+      "nodeIds": [
+        2060581742,
+        2060581717
+      ],
+      "anchorNodeId": 2060581717,
+      "latLon": [
+        -0.0704972,
+        34.7755776
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/701482636",
+      "name": "Kakamega Road",
+      "tags": {
+        "bridge": "yes",
+        "embankment": "yes",
+        "highway": "trunk",
+        "lanes": "1",
+        "maxspeed": "50",
+        "name": "Kakamega Road",
+        "oneway": "yes",
+        "ref": "A1",
+        "source": "survey",
+        "surface": "asphalt"
+      },
+      "nodeIds": [
+        6587973265,
+        6588001717,
+        10567803408,
+        6588001718
+      ],
+      "anchorNodeId": 10567803408,
+      "latLon": [
+        -0.067652,
+        34.7756957
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/701482637",
+      "name": "Kakamega Road",
+      "tags": {
+        "bridge": "yes",
+        "highway": "trunk",
+        "lanes": "1",
+        "layer": "1",
+        "maxspeed": "50",
+        "name": "Kakamega Road",
+        "oneway": "yes",
+        "ref": "A1",
+        "source": "survey",
+        "surface": "asphalt"
+      },
+      "nodeIds": [
+        6588001745,
+        6588001744
+      ],
+      "anchorNodeId": 6588001744,
+      "latLon": [
+        -0.0701731,
+        34.7755413
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/701482638",
+      "name": "Kakamega Road",
+      "tags": {
+        "bridge": "yes",
+        "embankment": "yes",
+        "highway": "trunk",
+        "lanes": "1",
+        "maxspeed": "50",
+        "name": "Kakamega Road",
+        "oneway": "yes",
+        "ref": "A1",
+        "source": "survey",
+        "surface": "asphalt"
+      },
+      "nodeIds": [
+        6588001718,
+        10567843536,
+        6588001719,
+        6588001720
+      ],
+      "anchorNodeId": 6588001719,
+      "latLon": [
+        -0.0645109,
+        34.7758953
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/701482642",
+      "name": "Kakamega Road",
+      "tags": {
+        "bridge": "yes",
+        "embankment": "yes",
+        "highway": "trunk",
+        "name": "Kakamega Road",
+        "oneway": "yes",
+        "ref": "A1",
+        "source": "survey",
+        "surface": "asphalt"
+      },
+      "nodeIds": [
+        6330592543,
+        10567803406,
+        1819083165,
+        6330592535,
+        6331236236
+      ],
+      "anchorNodeId": 1819083165,
+      "latLon": [
+        -0.0646909,
+        34.7759325
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/701482643",
+      "name": "",
+      "tags": {
+        "bridge": "yes",
+        "embankment": "yes",
+        "highway": "trunk",
+        "oneway": "yes",
+        "ref": "A1",
+        "source": "survey",
+        "surface": "asphalt"
+      },
+      "nodeIds": [
+        6331236236,
+        6587973269,
+        10567843410
+      ],
+      "anchorNodeId": 6587973269,
+      "latLon": [
+        -0.0676506,
+        34.775747
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/702488889",
+      "name": "",
+      "tags": {
+        "bridge": "yes",
+        "highway": "unclassified",
+        "layer": "1"
+      },
+      "nodeIds": [
+        6596973719,
+        6596973718
+      ],
+      "anchorNodeId": 6596973718,
+      "latLon": [
+        0.0428094,
+        34.5985624
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/703985208",
+      "name": "",
+      "tags": {
+        "bridge": "yes",
+        "highway": "unclassified",
+        "layer": "1"
+      },
+      "nodeIds": [
+        6605186926,
+        6605186927
+      ],
+      "anchorNodeId": 6605186927,
+      "latLon": [
+        -0.0259798,
+        34.5999612
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/703993505",
+      "name": "",
+      "tags": {
+        "bridge": "yes",
+        "highway": "unclassified",
+        "layer": "1"
+      },
+      "nodeIds": [
+        6605206370,
+        6610482865
+      ],
+      "anchorNodeId": 6610482865,
+      "latLon": [
+        -0.0197843,
+        34.6010455
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/706821608",
+      "name": "",
+      "tags": {
+        "bridge": "yes",
+        "highway": "residential",
+        "layer": "1",
+        "noname": "yes",
+        "surface": "concrete"
+      },
+      "nodeIds": [
+        6641989509,
+        6641989508
+      ],
+      "anchorNodeId": 6641989508,
+      "latLon": [
+        -0.0870685,
+        34.6809827
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/708601965",
+      "name": "",
+      "tags": {
+        "bridge": "yes",
+        "highway": "unclassified",
+        "layer": "1"
+      },
+      "nodeIds": [
+        6658660799,
+        6658660798
+      ],
+      "anchorNodeId": 6658660798,
+      "latLon": [
+        -0.1727172,
+        34.864429
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/708643584",
+      "name": "",
+      "tags": {
+        "bridge": "yes",
+        "highway": "unclassified",
+        "layer": "1"
+      },
+      "nodeIds": [
+        6659055245,
+        6659055244
+      ],
+      "anchorNodeId": 6659055244,
+      "latLon": [
+        0.0016187,
+        34.7607851
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/709817650",
+      "name": "Kakamega Road",
+      "tags": {
+        "bridge": "yes",
+        "embankment": "yes",
+        "highway": "trunk",
+        "lanes": "1",
+        "maxspeed": "50",
+        "name": "Kakamega Road",
+        "oneway": "yes",
+        "ref": "A1",
+        "source": "survey",
+        "surface": "asphalt"
+      },
+      "nodeIds": [
+        6588001722,
+        6587973276
+      ],
+      "anchorNodeId": 6587973276,
+      "latLon": [
+        -0.0602826,
+        34.7760862
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/709817651",
+      "name": "",
+      "tags": {
+        "bridge": "yes",
+        "embankment": "yes",
+        "highway": "trunk",
+        "oneway": "yes",
+        "ref": "A1",
+        "source": "survey",
+        "surface": "paved"
+      },
+      "nodeIds": [
+        6587973282,
+        6164717999
+      ],
+      "anchorNodeId": 6164717999,
+      "latLon": [
+        -0.0605896,
+        34.77617
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/775214560",
+      "name": "",
+      "tags": {
+        "bridge": "yes",
+        "highway": "footway",
+        "layer": "1"
+      },
+      "nodeIds": [
+        7232476932,
+        7232476933,
+        7232476934,
+        7232476935,
+        7232476936,
+        7232476939,
+        7232476937,
+        7232476938
+      ],
+      "anchorNodeId": 7232476936,
+      "latLon": [
+        -0.1076336,
+        34.7689913
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/777524620",
+      "name": "Gambogi-Serem Rd.",
+      "tags": {
+        "AUTO_ID": "7181",
+        "bridge": "yes",
+        "highway": "primary",
+        "layer": "1",
+        "name": "Gambogi-Serem Rd.",
+        "ref": "C680",
+        "source": "Africover"
+      },
+      "nodeIds": [
+        6573788387,
+        6573788386
+      ],
+      "anchorNodeId": 6573788386,
+      "latLon": [
+        0.0135258,
+        34.788539
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/779255291",
+      "name": "",
+      "tags": {
+        "bridge": "yes",
+        "highway": "unclassified",
+        "layer": "1",
+        "surface": "unpaved"
+      },
+      "nodeIds": [
+        6544681996,
+        6544682000
+      ],
+      "anchorNodeId": 6544682000,
+      "latLon": [
+        0.0423872,
+        34.8663867
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/995756492",
+      "name": "",
+      "tags": {
+        "bridge": "yes",
+        "highway": "track",
+        "layer": "1",
+        "surface": "unpaved",
+        "tracktype": "grade5"
+      },
+      "nodeIds": [
+        9194784201,
+        9194784200
+      ],
+      "anchorNodeId": 9194784200,
+      "latLon": [
+        -0.0716853,
+        34.6652438
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/995756506",
+      "name": "Kisian - Bondo",
+      "tags": {
+        "bridge": "yes",
+        "highway": "trunk",
+        "lanes": "2",
+        "layer": "1",
+        "name": "Kisian - Bondo",
+        "ref": "B10",
+        "width": "11.5"
+      },
+      "nodeIds": [
+        415580056,
+        9194768161
+      ],
+      "anchorNodeId": 9194768161,
+      "latLon": [
+        -0.0775056,
+        34.6594486
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/995980353",
+      "name": "",
+      "tags": {
+        "bridge": "yes",
+        "highway": "residential",
+        "layer": "1",
+        "noname": "yes",
+        "surface": "concrete"
+      },
+      "nodeIds": [
+        6333680742,
+        6333680741
+      ],
+      "anchorNodeId": 6333680741,
+      "latLon": [
+        -0.0992498,
+        34.6707972
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/995980355",
+      "name": "",
+      "tags": {
+        "bridge": "yes",
+        "highway": "service",
+        "layer": "1",
+        "surface": "concrete"
+      },
+      "nodeIds": [
+        7357446691,
+        7357446690
+      ],
+      "anchorNodeId": 7357446690,
+      "latLon": [
+        -0.0949035,
+        34.6462951
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/995980478",
+      "name": "",
+      "tags": {
+        "bridge": "yes",
+        "highway": "path",
+        "layer": "1",
+        "surface": "wood"
+      },
+      "nodeIds": [
+        9196788592,
+        9196788591
+      ],
+      "anchorNodeId": 9196788591,
+      "latLon": [
+        -0.086572,
+        34.6791299
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/995980579",
+      "name": "",
+      "tags": {
+        "bridge": "yes",
+        "highway": "path",
+        "layer": "1",
+        "surface": "wood"
+      },
+      "nodeIds": [
+        9196788921,
+        9196788918
+      ],
+      "anchorNodeId": 9196788918,
+      "latLon": [
+        -0.0872138,
+        34.6792957
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/995980606",
+      "name": "",
+      "tags": {
+        "bridge": "yes",
+        "highway": "path",
+        "layer": "1",
+        "surface": "wood"
+      },
+      "nodeIds": [
+        9196789042,
+        9196789032
+      ],
+      "anchorNodeId": 9196789032,
+      "latLon": [
+        -0.0875236,
+        34.6787798
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/995980607",
+      "name": "",
+      "tags": {
+        "bridge": "yes",
+        "highway": "path",
+        "layer": "1",
+        "surface": "wood"
+      },
+      "nodeIds": [
+        9196789033,
+        9196789048
+      ],
+      "anchorNodeId": 9196789048,
+      "latLon": [
+        -0.0876307,
+        34.6784648
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/995980771",
+      "name": "",
+      "tags": {
+        "bridge": "yes",
+        "highway": "path",
+        "layer": "1",
+        "surface": "wood"
+      },
+      "nodeIds": [
+        9196789718,
+        9196789717
+      ],
+      "anchorNodeId": 9196789717,
+      "latLon": [
+        -0.0876746,
+        34.6783093
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/998724164",
+      "name": "",
+      "tags": {
+        "bridge": "yes",
+        "highway": "residential",
+        "layer": "1"
+      },
+      "nodeIds": [
+        9221096492,
+        9221096491
+      ],
+      "anchorNodeId": 9221096491,
+      "latLon": [
+        -0.0997292,
+        34.784805
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/1031382973",
+      "name": "",
+      "tags": {
+        "bridge": "yes",
+        "highway": "unclassified",
+        "layer": "1",
+        "surface": "unpaved"
+      },
+      "nodeIds": [
+        9505773375,
+        9505773374
+      ],
+      "anchorNodeId": 9505773374,
+      "latLon": [
+        -0.0073388,
+        34.6972949
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/1032986828",
+      "name": "",
+      "tags": {
+        "bridge": "yes",
+        "highway": "secondary",
+        "layer": "1",
+        "ref": "D1801",
+        "surface": "unpaved"
+      },
+      "nodeIds": [
+        9517417114,
+        4404516013
+      ],
+      "anchorNodeId": 4404516013,
+      "latLon": [
+        -0.0110491,
+        34.6893637
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/1033315687",
+      "name": "",
+      "tags": {
+        "bridge": "yes",
+        "highway": "unclassified",
+        "layer": "1",
+        "surface": "unpaved"
+      },
+      "nodeIds": [
+        6558090204,
+        6558090205
+      ],
+      "anchorNodeId": 6558090205,
+      "latLon": [
+        0.0035826,
+        34.6538738
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/1079958200",
+      "name": "",
+      "tags": {
+        "bridge": "yes",
+        "highway": "unclassified",
+        "layer": "1"
+      },
+      "nodeIds": [
+        6547236480,
+        6547236483
+      ],
+      "anchorNodeId": 6547236483,
+      "latLon": [
+        -0.079462,
+        34.5986886
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/1116278376",
+      "name": "Kibos Road",
+      "tags": {
+        "bridge": "yes",
+        "highway": "primary",
+        "layer": "1",
+        "maxspeed": "40",
+        "name": "Kibos Road",
+        "ref": "C853",
+        "source": "LandSat"
+      },
+      "nodeIds": [
+        10209711206,
+        10209711205
+      ],
+      "anchorNodeId": 10209711205,
+      "latLon": [
+        -0.0786675,
+        34.7877204
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/1121677279",
+      "name": "",
+      "tags": {
+        "bridge": "boardwalk",
+        "highway": "path",
+        "surface": "wood"
+      },
+      "nodeIds": [
+        10259297759,
+        10259297768,
+        10259297760,
+        10259297761,
+        10259297762,
+        10259297763,
+        10259297764,
+        10259297765,
+        10259297761
+      ],
+      "anchorNodeId": 10259297762,
+      "latLon": [
+        -0.145069,
+        34.7377658
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/1121677280",
+      "name": "",
+      "tags": {
+        "bridge": "boardwalk",
+        "highway": "path",
+        "surface": "wood"
+      },
+      "nodeIds": [
+        10259297760,
+        10259297766,
+        10259297767,
+        10259297768
+      ],
+      "anchorNodeId": 10259297767,
+      "latLon": [
+        -0.1447441,
+        34.7378319
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/1130868692",
+      "name": "",
+      "tags": {
+        "bridge": "yes",
+        "highway": "residential",
+        "layer": "1",
+        "source": "maxar"
+      },
+      "nodeIds": [
+        10539020953,
+        10539020952
+      ],
+      "anchorNodeId": 10539020952,
+      "latLon": [
+        -0.089934,
+        34.7896515
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/1133467255",
+      "name": "Kakamega Road",
+      "tags": {
+        "bridge": "yes",
+        "embankment": "yes",
+        "highway": "trunk",
+        "lanes": "1",
+        "maxspeed": "50",
+        "name": "Kakamega Road",
+        "oneway": "yes",
+        "ref": "A1",
+        "source": "survey",
+        "surface": "asphalt"
+      },
+      "nodeIds": [
+        6588001721,
+        6588001722
+      ],
+      "anchorNodeId": 6588001722,
+      "latLon": [
+        -0.0605883,
+        34.7760676
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/1133467256",
+      "name": "Kakamega Road",
+      "tags": {
+        "bridge": "yes",
+        "highway": "trunk",
+        "lanes": "1",
+        "layer": "1",
+        "maxspeed": "50",
+        "name": "Kakamega Road",
+        "oneway": "yes",
+        "ref": "A1",
+        "source": "survey",
+        "surface": "asphalt"
+      },
+      "nodeIds": [
+        6588001720,
+        6588001721
+      ],
+      "anchorNodeId": 6588001721,
+      "latLon": [
+        -0.0625528,
+        34.7759704
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/1133467257",
+      "name": "",
+      "tags": {
+        "bridge": "yes",
+        "embankment": "yes",
+        "highway": "trunk",
+        "oneway": "yes",
+        "ref": "A1",
+        "source": "survey",
+        "surface": "asphalt"
+      },
+      "nodeIds": [
+        6164717999,
+        986034394,
+        10567803407
+      ],
+      "anchorNodeId": 986034394,
+      "latLon": [
+        -0.0616197,
+        34.7761276
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/1133467258",
+      "name": "",
+      "tags": {
+        "bridge": "yes",
+        "highway": "trunk",
+        "layer": "1",
+        "oneway": "yes",
+        "ref": "A1",
+        "source": "survey",
+        "surface": "asphalt"
+      },
+      "nodeIds": [
+        10567803407,
+        6330592543
+      ],
+      "anchorNodeId": 6330592543,
+      "latLon": [
+        -0.063263,
+        34.7760153
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/1144291654",
+      "name": "",
+      "tags": {
+        "bridge": "yes",
+        "highway": "unclassified",
+        "layer": "1"
+      },
+      "nodeIds": [
+        10651265953,
+        10651265952
+      ],
+      "anchorNodeId": 10651265952,
+      "latLon": [
+        -0.224926,
+        34.8265381
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/1167933987",
+      "name": "Ogal-Kisian Road",
+      "tags": {
+        "bridge": "yes",
+        "highway": "secondary",
+        "layer": "1",
+        "name": "Ogal-Kisian Road",
+        "ref": "UCB8",
+        "surface": "unpaved"
+      },
+      "nodeIds": [
+        10862118824,
+        10862118823
+      ],
+      "anchorNodeId": 10862118823,
+      "latLon": [
+        -0.1025535,
+        34.6581741
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/1172006546",
+      "name": "",
+      "tags": {
+        "bridge": "yes",
+        "highway": "secondary",
+        "layer": "1",
+        "ref": "D1801",
+        "surface": "unpaved"
+      },
+      "nodeIds": [
+        10889597158,
+        10889597157
+      ],
+      "anchorNodeId": 10889597157,
+      "latLon": [
+        -0.0152096,
+        34.6766949
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/1172006548",
+      "name": "",
+      "tags": {
+        "bridge": "yes",
+        "highway": "secondary",
+        "layer": "1",
+        "ref": "D1801",
+        "surface": "unpaved"
+      },
+      "nodeIds": [
+        10889597159,
+        4404512745
+      ],
+      "anchorNodeId": 4404512745,
+      "latLon": [
+        -0.0100921,
+        34.6985693
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/1173653823",
+      "name": "Gambogi-Serem Rd.",
+      "tags": {
+        "AUTO_ID": "7181",
+        "bridge": "yes",
+        "highway": "primary",
+        "layer": "1",
+        "name": "Gambogi-Serem Rd.",
+        "ref": "C680",
+        "source": "Africover"
+      },
+      "nodeIds": [
+        379972935,
+        10904959024
+      ],
+      "anchorNodeId": 10904959024,
+      "latLon": [
+        0.0129828,
+        34.755971
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/1175905110",
+      "name": "Nyamasaria Fly over",
+      "tags": {
+        "bridge": "yes",
+        "highway": "footway",
+        "layer": "1",
+        "name": "Nyamasaria Fly over"
+      },
+      "nodeIds": [
+        10926281949,
+        10926281950,
+        10926281954,
+        10926281951,
+        10926281952
+      ],
+      "anchorNodeId": 10926281954,
+      "latLon": [
+        -0.1151759,
+        34.7862792
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/1175905111",
+      "name": "Nyamasaria Fly over",
+      "tags": {
+        "bicycle": "yes",
+        "bridge": "yes",
+        "highway": "footway",
+        "layer": "1",
+        "name": "Nyamasaria Fly over"
+      },
+      "nodeIds": [
+        10926281954,
+        10926281955
+      ],
+      "anchorNodeId": 10926281955,
+      "latLon": [
+        -0.1149127,
+        34.7866552
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/1176262622",
+      "name": "Nyamasaria Fly over",
+      "tags": {
+        "bicycle": "yes",
+        "bridge": "yes",
+        "highway": "footway",
+        "layer": "1",
+        "name": "Nyamasaria Fly over"
+      },
+      "nodeIds": [
+        10926281955,
+        10926281956,
+        10926281957
+      ],
+      "anchorNodeId": 10926281956,
+      "latLon": [
+        -0.1146471,
+        34.7864748
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/1186069298",
+      "name": "",
+      "tags": {
+        "bicycle": "designated",
+        "bridge": "yes",
+        "foot": "designated",
+        "highway": "cycleway",
+        "layer": "1"
+      },
+      "nodeIds": [
+        11016550680,
+        11016550681
+      ],
+      "anchorNodeId": 11016550681,
+      "latLon": [
+        -0.110945,
+        34.775168
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/1186069301",
+      "name": "",
+      "tags": {
+        "bicycle": "designated",
+        "bridge": "yes",
+        "foot": "designated",
+        "highway": "cycleway",
+        "layer": "1",
+        "oneway": "yes"
+      },
+      "nodeIds": [
+        11016652724,
+        11016652725
+      ],
+      "anchorNodeId": 11016652725,
+      "latLon": [
+        -0.1176959,
+        34.788159
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/1189563651",
+      "name": "",
+      "tags": {
+        "bridge": "yes",
+        "highway": "unclassified",
+        "layer": "1",
+        "surface": "unpaved"
+      },
+      "nodeIds": [
+        6307855251,
+        6307855252
+      ],
+      "anchorNodeId": 6307855252,
+      "latLon": [
+        -0.0480585,
+        34.8055183
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/1201173779",
+      "name": "",
+      "tags": {
+        "bicycle": "designated",
+        "bridge": "yes",
+        "foot": "designated",
+        "highway": "path",
+        "layer": "1",
+        "segregated": "no",
+        "surface": "asphalt"
+      },
+      "nodeIds": [
+        11137104959,
+        11137104958
+      ],
+      "anchorNodeId": 11137104958,
+      "latLon": [
+        -0.0828047,
+        34.7487779
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/1201173781",
+      "name": "",
+      "tags": {
+        "bicycle": "designated",
+        "bridge": "yes",
+        "foot": "designated",
+        "highway": "cycleway",
+        "layer": "1",
+        "segregated": "no",
+        "surface": "asphalt"
+      },
+      "nodeIds": [
+        11137104961,
+        11129265478
+      ],
+      "anchorNodeId": 11129265478,
+      "latLon": [
+        -0.0832367,
+        34.748717
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/1376685568",
+      "name": "Kakamega Road",
+      "tags": {
+        "bridge": "yes",
+        "embankment": "yes",
+        "highway": "trunk",
+        "lanes": "2",
+        "maxspeed": "50",
+        "name": "Kakamega Road",
+        "oneway": "yes",
+        "ref": "A1",
+        "source": "survey",
+        "surface": "asphalt"
+      },
+      "nodeIds": [
+        6588001744,
+        6587973265
+      ],
+      "anchorNodeId": 6587973265,
+      "latLon": [
+        -0.069671,
+        34.7755718
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/1376685569",
+      "name": "",
+      "tags": {
+        "bridge": "yes",
+        "embankment": "yes",
+        "highway": "trunk",
+        "lanes": "2",
+        "oneway": "yes",
+        "ref": "A1",
+        "source": "survey",
+        "surface": "asphalt"
+      },
+      "nodeIds": [
+        10567843410,
+        2060581742
+      ],
+      "anchorNodeId": 2060581742,
+      "latLon": [
+        -0.070176,
+        34.7755881
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/1468972906",
+      "name": "",
+      "tags": {
+        "bridge": "yes",
+        "highway": "path",
+        "layer": "1"
+      },
+      "nodeIds": [
+        13472167143,
+        13472167144
+      ],
+      "anchorNodeId": 13472167144,
+      "latLon": [
+        -0.130105,
+        34.7554319
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/1468972908",
+      "name": "",
+      "tags": {
+        "bridge": "yes",
+        "highway": "path",
+        "layer": "1"
+      },
+      "nodeIds": [
+        13472167131,
+        13472167132
+      ],
+      "anchorNodeId": 13472167132,
+      "latLon": [
+        -0.1300454,
+        34.7547204
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    }
+  ],
+  "limitations": [
+    "Source tags are unverified map evidence, not a structural survey, active-site inventory or live closures.",
+    "Camera destinations use retained source nodes. No deck, ramp, support, abutment, road join or water crossing is inferred.",
+    "Zero construction-tagged highway ways does not establish that no construction currently exists."
+  ]
+}
