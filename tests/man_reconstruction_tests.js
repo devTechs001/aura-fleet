@@ -8,7 +8,7 @@ const Factory=require('../tools/man_manufacturing');
 const model=Coach.build(T,new T.Group(),Parts);
 const find=name=>{const o=model.group.getObjectByName(name);assert.ok(o,name);return o;};
 const bounds=name=>new T.Box3().setFromObject(find(name));
-assert.equal(model.getState().geometryRevision,'man-reconstruction-v4');
+assert.equal(model.getState().geometryRevision,'man-reconstruction-v5');
 const expected={
  'MAN continuous crowned roof skin':'roof',
  'HVAC faired housing — unmeasured option':'climate',
@@ -92,6 +92,39 @@ assert.ok(fs.readFileSync('tools/man_factory_ui.js','utf8').includes('totals.ins
     const object=find(name);
     assert.equal(entries.find(e=>e.object===object).id,id,name+' kit owner');
   }
+}
+// Heavy-type side exhaust + side mirrors + 3D finish polish (user: "use side
+// exhaust(heavy type), side mirrors, polish the chassis, roof, rear, fascia
+// more 3d realistic look"). Identity names keep their powertrain kit; the
+// outlet now blows out the LEFT flank behind the rear axle, with the visible
+// heavy-type hardware and polished depth details around it.
+{
+  const out=find('formed exhaust outlet');
+  assert.equal(out.userData.exit,'left side','exhaust outlet exits the left flank');
+  const lip=bounds('MAN open exhaust lip');
+  assert.ok(lip.min.z<-1.25,'heavy exhaust tip protrudes past the left flank');
+  assert.ok(lip.min.x>-4.6&&lip.max.x<-3.6,'exhaust tip sits behind the rear axle');
+  assert.ok(bounds('aftertreatment packaging canister').max.x<0,'aftertreatment stays rearward of mid-length');
+  for(const name of ['heavy exhaust heat shield','exhaust clamp ring','exhaust mounting bracket','mirror lower arm','mirror wide-angle glass','mirror indicator strip','headlamp projector lens','headlamp bezel trim','grille chrome blade','roof transverse rib','rear diffuser fin','rear tow eye','brake chamber','fuel filler cap','air dryer canister','high-level brake strip'])find(name);
+  const polishParts={
+    'formed exhaust outlet':'powertrain',
+    'MAN open exhaust lip':'powertrain',
+    'MAN exhaust dark bore':'powertrain',
+    'heavy exhaust heat shield':'powertrain',
+    'mirror wide-angle glass':'mirrors_wipers',
+    'mirror indicator strip':'mirrors_wipers',
+    'grille chrome blade':'fascia',
+    'headlamp projector lens':'lighting',
+    'roof transverse rib':'roof',
+    'rear diffuser fin':'rear_body',
+    'rear tow eye':'rear_body',
+    'high-level brake strip':'lighting'
+  };
+  for(const [name,id] of Object.entries(polishParts)){
+    const object=find(name);
+    assert.equal(entries.find(e=>e.object===object).id,id,name+' kit owner');
+  }
+  for(const n of ['fuel tank 480 l project volume','fuel tank 200 l project volume']){const b=bounds(n);assert.ok(b.min.z>=-1.275&&b.max.z<=1.275,n+' stays inside the body width');}
 }
 model.dispose();model.dispose();assert.equal(model.setReconstructionView('roof'),false);
 console.log('PASS: reference-labelled MAN cap/roof/dashboard surfaces, kit ownership, catalogue datums, raised control stack/low footwell, x-forward working wipers, reversible isolated inspections and driver visibility');
