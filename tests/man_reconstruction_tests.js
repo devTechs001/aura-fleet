@@ -8,7 +8,7 @@ const Factory=require('../tools/man_manufacturing');
 const model=Coach.build(T,new T.Group(),Parts);
 const find=name=>{const o=model.group.getObjectByName(name);assert.ok(o,name);return o;};
 const bounds=name=>new T.Box3().setFromObject(find(name));
-assert.equal(model.getState().geometryRevision,'man-reconstruction-v5');
+assert.equal(model.getState().geometryRevision,'man-reconstruction-v6');
 const expected={
  'MAN continuous crowned roof skin':'roof',
  'HVAC faired housing — unmeasured option':'climate',
@@ -125,6 +125,30 @@ assert.ok(fs.readFileSync('tools/man_factory_ui.js','utf8').includes('totals.ins
     assert.equal(entries.find(e=>e.object===object).id,id,name+' kit owner');
   }
   for(const n of ['fuel tank 480 l project volume','fuel tank 200 l project volume']){const b=bounds(n);assert.ok(b.min.z>=-1.275&&b.max.z<=1.275,n+' stays inside the body width');}
+}
+// 3D realism pass 2 (continue the polish): project tread + hub/stud wheel
+// dressing, steer-safe wheel-house depth, glazing beltline seals/pillar
+// reveals and plug-door hardware. Wheel parts inherit the wheel kit, the
+// arch backing lives in body_shell so front steering cannot turn it, and
+// seals/reveals join glazing with door parts inheriting entry.
+{
+  for(const name of ['tyre tread block — project pattern','wheel hub cap','wheel stud — project pattern','wheel arch liner backing','side glazing lower seal','side glazing upper seal','glazing pillar reveal','entry door handle','entry door kick plate','entry door drop seal'])find(name);
+  const detailParts={
+    'tyre tread block — project pattern':'wheel',
+    'wheel hub cap':'wheel',
+    'wheel stud — project pattern':'wheel',
+    'wheel arch liner backing':'body_shell',
+    'side glazing lower seal':'glazing',
+    'side glazing upper seal':'glazing',
+    'glazing pillar reveal':'glazing',
+    'entry door handle':'entry',
+    'entry door kick plate':'entry',
+    'entry door drop seal':'entry'
+  };
+  for(const [name,id] of Object.entries(detailParts)){
+    const object=find(name);
+    assert.equal(entries.find(e=>e.object===object).id,id,name+' kit owner');
+  }
 }
 model.dispose();model.dispose();assert.equal(model.setReconstructionView('roof'),false);
 console.log('PASS: reference-labelled MAN cap/roof/dashboard surfaces, kit ownership, catalogue datums, raised control stack/low footwell, x-forward working wipers, reversible isolated inspections and driver visibility');
