@@ -1,7 +1,10 @@
 /* Original posed uniform/steering with MakeHuman CC0 head/eyes; see assets/characters/driver/CREDITS.md. Not OEM ergonomics or driving physics. */
 (function(root){'use strict';
-const Life=typeof module!=='undefined'&&module.exports?require('./driver_life'):root.AuraDriverLife;
-const Human=typeof module!=='undefined'&&module.exports?require('../assets/characters/driver/makehuman_head'):root.AuraScaniaHumanHead;
+const lifeApi=()=>typeof module!=='undefined'&&module.exports?require('./driver_life'):(root.AuraDriverLife||null);
+const humanApi=()=>typeof module!=='undefined'&&module.exports?require('../assets/characters/driver/makehuman_head'):(root.AuraScaniaHumanHead||null);
+// Call-time resolution + neutral fallback: never crash when a shared script
+// loads later (or is missing) — same contract as tools/touring_driver.js.
+const NO_LIFE=Object.freeze({create:()=>{const s=Object.freeze({breath:0,yaw:0,pitch:0,blink:0,action:'forward'});return Object.freeze({update:()=>s,react:()=>false,setPersonality:id=>id,setEnabled:()=>false,setReducedMotion:()=>false,setSuspended:()=>{},getState:()=>({...s,clock:0,blinkCount:0,enabled:false,reducedMotion:false,suspended:false,personality:'professional'}),dispose(){}});}});
 const clamp=(v,a,b)=>Number.isFinite(v)?Math.max(a,Math.min(b,v)):0;
 function solveSteering(value,axles,track=2.16){const input=clamp(value,-1,1),front=input*32*Math.PI/180,L=axles.front-axles.drive,curvature=Math.tan(front)/L;const angle=(x,z)=>!curvature||x===axles.drive?0:Math.atan((x-axles.drive)*curvature/(1+z*curvature));return {input,handwheel:-input*3*Math.PI,front,tag:angle(axles.tag,0),curvature,radius:curvature?1/Math.abs(curvature):null,wheels:['front','drive','tag'].flatMap(axle=>[-1,1].map(side=>({axle,side,angle:angle(axles[axle],side*track/2)})))};}
 function build(T,cockpit,wheelMount,handwheel){
@@ -30,8 +33,10 @@ function build(T,cockpit,wheelMount,handwheel){
  head.position.x=4.88;
  const faceSkin=skin.clone(),eyeMaterial=new T.MeshPhysicalMaterial({color:0xffffff,roughness:.26,clearcoat:.6,clearcoatRoughness:.12});
  const collar=new T.Mesh(new T.CylinderGeometry(.105,.120,.070,32,1,true),shirt);collar.name='fitted fabric neck collar';collar.position.set(4.835,2.008,-.72);collar.scale.z=.82;group.add(collar);
- const face=new T.Mesh(geometry(Human.head),faceSkin);face.name='MakeHuman anatomical head and neck';head.add(face);
- const eyes=new T.Mesh(geometry(Human.eyes),eyeMaterial);eyes.name='fitted anatomical eye pair';head.add(eyes);
+ const Human=humanApi();let face=null,eyes=null;
+ if(Human&&Human.head){face=new T.Mesh(geometry(Human.head),faceSkin);face.name='MakeHuman anatomical head and neck';head.add(face);
+ eyes=new T.Mesh(geometry(Human.eyes),eyeMaterial);eyes.name='fitted anatomical eye pair';head.add(eyes);}
+ else{const ph=new T.Mesh(new T.SphereGeometry(1,16,12),faceSkin);ph.name='head placeholder';ph.position.set(.03,.025,0);ph.scale.set(.104,.118,.102);head.add(ph);} // missing makehuman_head.js degrades, never crashes
  // Styled hair: crown cap, nape, sideburns and eyebrows for a human read at
  // cockpit distance (shared look with tools/touring_driver.js).
  const hairMat=new T.MeshStandardMaterial({color:0x241a12,roughness:.58});
@@ -62,11 +67,11 @@ function build(T,cockpit,wheelMount,handwheel){
  // Belt is an illustrative visible restraint, not a crash-tested routing.
  const beltPath=[[4.91,1.99,-.925],[5.025,1.82,-.77],[5.07,1.56,-.555]].map(p=>new T.Vector3(...p));const sash=new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(beltPath),24,.018,6,false),belt);sash.name='diagonal driver restraint';group.add(sash);ellipsoid(group,'seat belt buckle',[5.07,1.55,-.55],[.018,.035,.027],metal);
  let visible=true,firstPerson=false,appearance='navy';
- const originalFace=new Float32Array(face.geometry.attributes.position.array),lidVertices=[];
+ const originalFace=face?new Float32Array(face.geometry.attributes.position.array):new Float32Array(0),lidVertices=[];
  for(let i=0;i<originalFace.length;i+=3){const x=originalFace[i],y=originalFace[i+1],z=originalFace[i+2],dz=Math.abs(z)-.03065,dy=y+.0016;if(x>.057&&Math.abs(dz)<.024&&Math.abs(dy)<.022){const weight=(1-Math.pow(Math.abs(dz)/.024,4))*Math.min(1,(.022-Math.abs(dy))/.010);lidVertices.push({i,y,weight});}}
  let lastBlink=-1;
- const life=Life.create(s=>{torso.scale.x=1+s.breath*.022;torso.position.x=4.88*(1-torso.scale.x);head.position.y=2.16+s.breath*.0018;head.rotation.set(0,s.yaw,s.pitch);collar.position.y=2.008+s.breath*.0008;
-  if(s.blink!==lastBlink){const positions=face.geometry.attributes.position;for(const v of lidVertices)positions.array[v.i+1]=v.y+(-.0016-v.y)*v.weight*s.blink;positions.needsUpdate=true;eyes.visible=s.blink<.78;lastBlink=s.blink;}
+ const life=(lifeApi()||NO_LIFE).create(s=>{torso.scale.x=1+s.breath*.022;torso.position.x=4.88*(1-torso.scale.x);head.position.y=2.16+s.breath*.0018;head.rotation.set(0,s.yaw,s.pitch);collar.position.y=2.008+s.breath*.0008;
+  if(face&&s.blink!==lastBlink){const positions=face.geometry.attributes.position;for(const v of lidVertices)positions.array[v.i+1]=v.y+(-.0016-v.y)*v.weight*s.blink;positions.needsUpdate=true;eyes.visible=s.blink<.78;lastBlink=s.blink;}
  });
  const motionPreference=typeof matchMedia==='function'?matchMedia('(prefers-reduced-motion: reduce)'):null,motionChanged=e=>life.setReducedMotion(e.matches);if(motionPreference){life.setReducedMotion(motionPreference.matches);motionPreference.addEventListener('change',motionChanged);}
 
@@ -76,7 +81,7 @@ function build(T,cockpit,wheelMount,handwheel){
    const d=new T.Vector3().subVectors(target,a.shoulder),distance=d.length(),direction=d.clone().normalize(),mid=a.shoulder.clone().addScaledVector(direction,distance*.5),pole=v(-.05,-1,a.side*.8);pole.addScaledVector(direction,-pole.dot(direction)).normalize();const h=Math.sqrt(Math.max(0,.275*.275-distance*distance/4)),elbow=mid.addScaledVector(pole,h);
    place(a.upper,a.shoulder,elbow);place(a.lower,elbow,target);a.joint.position.copy(elbow);a.hand.position.copy(target);a.hand.quaternion.copy(wheelMount.quaternion).multiply(new T.Quaternion().setFromAxisAngle(v(1,0,0),-theta));a.hand.userData.gripTarget=target.toArray();
   }group.visible=visible;head.visible=!firstPerson;}
- pose();return {group,head,arms,pose,life,update:life.update,react:life.react,setVisible(on){visible=Boolean(on);pose();return visible;},setFirstPerson(on){firstPerson=Boolean(on);head.visible=!firstPerson;},setAppearance(id){if(!['navy','stone'].includes(id))throw Error('Unknown driver uniform');appearance=id;shirt.color.setHex(id==='navy'?0x294957:0xaaa38b);return id;},setSkin(id){if(!Object.hasOwn(tones,id))throw Error('Unknown skin tone');selectSkin(id);return id;},dispose(){if(disposed)return;disposed=true;if(motionPreference)motionPreference.removeEventListener('change',motionChanged);life.dispose();for(const t of resources)t.dispose();},getState:()=>({driverVisible:visible,driverFirstPerson:firstPerson,driverUniform:appearance,driverSkin:tone,driverAssetState:{...assetState,errors:[...assetState.errors]},driverHeadRevision:Human.revision,driverLife:life.getState()})};
+ pose();return {group,head,arms,pose,life,update:life.update,react:life.react,setVisible(on){visible=Boolean(on);pose();return visible;},setFirstPerson(on){firstPerson=Boolean(on);head.visible=!firstPerson;},setAppearance(id){if(!['navy','stone'].includes(id))throw Error('Unknown driver uniform');appearance=id;shirt.color.setHex(id==='navy'?0x294957:0xaaa38b);return id;},setSkin(id){if(!Object.hasOwn(tones,id))throw Error('Unknown skin tone');selectSkin(id);return id;},dispose(){if(disposed)return;disposed=true;if(motionPreference)motionPreference.removeEventListener('change',motionChanged);life.dispose();for(const t of resources)t.dispose();},getState:()=>({driverVisible:visible,driverFirstPerson:firstPerson,driverUniform:appearance,driverSkin:tone,driverAssetState:{...assetState,errors:[...assetState.errors]},driverHeadRevision:Human&&Human.revision!==undefined?Human.revision:null,driverLife:life.getState()})};
 }
 const api={solveSteering,build};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.AuraScaniaDriver=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
