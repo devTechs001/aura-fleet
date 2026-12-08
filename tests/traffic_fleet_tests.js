@@ -118,4 +118,18 @@ const Fleet=require('../tools/traffic_fleet');
   a.dispose();b.dispose();c.dispose();
 }
 
+// Shadows linked to every vehicle mesh (workspace fix: vehicles cast + receive).
+{
+  const check = (g, tag) => {
+    let n = 0, bad = 0;
+    g.group.traverse(o => { if (o.isMesh) { n++; if (!o.castShadow || !o.receiveShadow) bad++; } });
+    assert.ok(n > 10, tag + ' renders meshes: ' + n);
+    assert.equal(bad, 0, tag + ': every mesh casts + receives shadows');
+  };
+  check(Gle.build(T, {}), 'GLE');
+  for (const name of Object.keys(Fleet.CLASSES)) {
+    check(Fleet.build(T, { class: name, seed: 3 }), 'fleet ' + name);
+  }
+}
+
 console.log('PASS: GLE W167 researched dimensions (4924x1947x1797, WB 2995, tracks 1680/1726, star badge, four wheels), traffic fleet class proportions, BASF 2024 colour distribution (white>black>gray>silver, ~81% achromatic), ETS2-style mix and seeded variety');

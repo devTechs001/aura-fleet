@@ -4426,6 +4426,9 @@
     // the manufactured model, its labels, door hinges or driver cameras.
     e.group.userData.installation={driver:'left',passengerEntry:'right',lateral:1};
     e.group.userData.steeringLimits={handwheelLockDegrees:180,totalHandwheelTravelDegrees:360,nominalRoadLockDegrees:29.61456};
+    // Shadows are linked to the assembly: every mesh casts and receives so
+    // the sun shadow (PCF soft) tracks the vehicle wherever it is shown.
+    e.group.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
     return e;
   }
   const api = {

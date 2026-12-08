@@ -31,6 +31,7 @@
 #include "aura/rt/paths.hpp"
 #include "aura/rt/scene.hpp"
 #include "aura/world/audio_model.hpp"
+#include "aura/world/engine_start.hpp"
 #include "aura/world/cockpit.hpp"
 #include "aura/world/weather.hpp"
 #include "engine/godot/aura_bridge.hpp"
@@ -2223,6 +2224,12 @@ int runEngine(const Options& opt) {
                     "(GMF = teeth*rpm/60, 19..52 teeth)\n",
                     shifts, whineMin > 1e8 ? 0.0 : whineMin,
                     whineMax < -1e8 ? 0.0 : whineMax);
+        // Ignition/shutdown profile anchors (docs/research/
+        // engine_ignition_shutdown_sound.md): smooth start/stop timelines.
+        using IP = world::EngineStartProfile;
+        std::printf("  ignition profile: crank %.0f rpm wobble-faded -> "
+                    "flare +%.0f -> idle; run-down %.2f s to 0 rpm step-free\n",
+                    IP::crankRpm(1.25), 420.0, IP::kStopS);
     }
     return 0;
 }
