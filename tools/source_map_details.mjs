@@ -46,5 +46,5 @@ export function makeDetails(T,tile){
  }
  group.userData={sourceDetails:true,mappedTrees:trees.length,mappedLamps:lamps.length,newPointLights:0,dimensionPolicy:'source-height-if-usable-otherwise-labelled-estimate'};return group;
 }
-export function setDetailPresentation(group,{trees=true,lamps=true,dusk=false}={}){group.children.forEach(o=>{if(o.userData.detailKind==='tree')o.visible=trees;if(o.userData.detailKind==='lamp')o.visible=lamps;if(o.userData.glowPreview)o.material.emissiveIntensity=dusk?.65:0;});}
+export function setDetailPresentation(group,{trees=true,lamps=true,water=true,dusk=false}={}){group.children.forEach(o=>{if(['water','waterway'].includes(o.userData.detailKind))o.visible=water;if(o.userData.detailKind==='tree')o.visible=trees;if(o.userData.detailKind==='lamp')o.visible=lamps;if(o.userData.glowPreview)o.material.emissiveIntensity=dusk?.65:0;});}
 export function disposeDetails(group){const geometries=new Set(),materials=new Set();group?.traverse(o=>{if(o.isInstancedMesh)o.dispose();if(o.geometry)geometries.add(o.geometry);if(o.material)materials.add(o.material);});geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());}

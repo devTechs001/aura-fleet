@@ -1,0 +1,15 @@
+// Source centerlines stay exact; ribbons are labelled display widths, not banks.
+export function waterWidth(feature){const value=String(feature.tags?.width??''),match=/^\s*(\d+(?:\.\d+)?)\s*(?:m)?\s*$/.exec(value),n=match?Number(match[1]):NaN;return Number.isFinite(n)&&n>=.2&&n<=150?{metres:n,status:'source-width-tag-unverified'}:{metres:feature.tags?.waterway==='river'?3:feature.tags?.waterway==='stream'?1.3:.55,status:'illustrative-display-width-not-bank'};}
+export function waterRibbon(feature){const width=waterWidth(feature),positions=[],uvs=[];let along=0;
+ for(let i=1;i<feature.points.length;i++){const [ax,ay]=feature.points[i-1],[bx,by]=feature.points[i],dx=bx-ax,dy=by-ay,length=Math.hypot(dx,dy);if(length<1e-6)continue;const nx=-dy/length*width.metres*.5,ny=dx/length*width.metres*.5,v=[[ax+nx,.15,-ay-ny],[ax-nx,.15,-ay+ny],[bx+nx,.15,-by-ny],[bx-nx,.15,-by+ny]],uv=[[0,along],[1,along],[0,along+length],[1,along+length]];for(const j of [0,1,2,1,3,2]){positions.push(...v[j]);uvs.push(...uv[j]);}along+=length;
+ }return {positions,uvs,width};}
+export function loadedWaterways(entries){const out=[];for(const e of entries)for(const f of e.data.details||[])if(f.kind==='waterway'&&f.points.length>1)out.push({key:e.summary.id+':'+f.sourceId,tileId:e.summary.id,sourceId:f.sourceId,name:f.tags?.name||'Unnamed '+(f.tags?.waterway||'waterway'),type:f.tags?.waterway||'waterway',feature:f});return out.sort((a,b)=>a.name.localeCompare(b.name)||a.key.localeCompare(b.key));}
+export function makeWaterways(T,tile){const group=new T.Group(),positions=[],uvs=[];
+ for(const f of tile.details||[])if(f.kind==='waterway'){const ribbon=waterRibbon(f);positions.push(...ribbon.positions);uvs.push(...ribbon.uvs);}
+ if(!positions.length)return group;
+ const geometry=new T.BufferGeometry();geometry.setAttribute('position',new T.Float32BufferAttribute(positions,3));geometry.setAttribute('uv',new T.Float32BufferAttribute(uvs,2));geometry.computeVertexNormals();
+ const material=new T.ShaderMaterial({uniforms:{uTime:{value:0},uDusk:{value:0}},side:T.DoubleSide,vertexShader:'varying vec2 vWaterUV;void main(){vWaterUV=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:`precision highp float;varying vec2 vWaterUV;uniform float uTime;uniform float uDusk;void main(){float aa=max(fwidth(vWaterUV.y),.01);float shimmer=sin(vWaterUV.y*2.5+sin(vWaterUV.x*11.)-uTime*.8);float glint=smoothstep(.8,1.,shimmer)*(1.-smoothstep(.2,2.,aa));vec3 base=mix(vec3(.19,.31,.29),vec3(.12,.20,.22),uDusk);gl_FragColor=vec4(base+vec3(.10,.14,.13)*glint,1.);}`});
+ group.add(new T.Mesh(geometry,material));group.userData={sourceCenterlinesUnchanged:true,widthPolicy:'source-tag-or-labelled-display-estimate',flowDirection:'artistic-not-hydrological'};return group;
+}
+export function updateWaterways(group,{visible=true,time=0,dusk=false}={}){group.visible=visible;group.children.forEach(o=>{o.material.uniforms.uTime.value=time;o.material.uniforms.uDusk.value=dusk?1:0;});}
+export function disposeWaterways(group){group.children.forEach(o=>{o.geometry.dispose();o.material.dispose();});group.removeFromParent();}

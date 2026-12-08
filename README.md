@@ -1205,3 +1205,24 @@ independent tree/lamp plus labelled dusk-study controls. Form dimensions and
 surface patterns are visual estimates, not surveyed reconstruction. No road
 geometry or building heights change. Flyover engineering remains deferred where
 source elevations/profiles are absent. See [scope, evidence review and tests](docs/SOURCE_ENVIRONMENT_REFINEMENT.md).
+
+### Rivers, sky and authority evidence
+
+The full-source viewer now has Explore / Rivers / Sky & layers / Evidence tabs,
+a collapsible mobile menu, source-reach river inspection and labelled water
+ribbons. Procedural clouds and instanced flapping/gliding birds are optional
+ambient visuals, not live weather or mapped wildlife. Six reviewed authority/data
+sources and seven proposal-table camera references help investigate real road,
+bridge and river works without guessing as-built engineering. See
+[scope, sources, reuse limits and tests](docs/SOURCE_RIVERS_SKY_AND_AUTHORITY_DATA.md).
+
+### Cloud/roof fix and source-road review
+
+Clouds now depth-test behind buildings instead of painting over tall roofs, with
+an explicitly illustrative overhead cloud layer. The Roads tab inspects loaded
+source fragments and five construction-tagged source ways: three flat review
+candidates and two grade-deferred camera references. Historical notes remain
+visible; no active sites, closures, machinery or missing bridge links are invented.
+See [rendering fix, source evidence and tests](docs/SOURCE_CLOUD_ROOF_FIX_AND_ROAD_REVIEW.md).
+
+Cloud styles, cover/shading, independent drift/evolution controls and source-named landmark tags are available in the shared viewer: [controls, label selection and checks](docs/SOURCE_CLOUD_CONTROLS_AND_BUILDING_TAGS.md).

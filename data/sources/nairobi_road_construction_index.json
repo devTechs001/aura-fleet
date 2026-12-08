@@ -1,0 +1,156 @@
+{
+  "schemaVersion": 1,
+  "kind": "source-road-construction-review-index",
+  "sourceReceipt": {
+    "id": "nairobi-upload-xml",
+    "commit": "3f0f87677e6a195b5035346560db4a4c9519d989",
+    "compressedSha256": "28f9fdc89f7696eb1a51eb4837512651b2ab1899b5144a3379dbb8eedfe69f8e",
+    "xmlSha256": "06b26e23b7064338d4d3f1a786350ccfcd67cdd243181219d7a84ed0e323f1ce"
+  },
+  "snapshotDate": null,
+  "geometryAdded": false,
+  "constructionReady": false,
+  "navigationReady": false,
+  "records": [
+    {
+      "sourceId": "way/56052355",
+      "name": "Balozi Drive",
+      "tags": {
+        "construction": "yes",
+        "highway": "unclassified",
+        "layer": "1",
+        "name": "Balozi Drive"
+      },
+      "nodeIds": [
+        280256722,
+        280256724,
+        280256726,
+        6224915259,
+        6224915255,
+        6224915251,
+        6224915253,
+        8552140828,
+        6224915249,
+        6361534295,
+        6361534294,
+        280256728,
+        6361534296,
+        280256729,
+        6361534293,
+        6361534292,
+        703562898,
+        703562918
+      ],
+      "anchorNodeId": 6361534295,
+      "latLon": [
+        -1.2338031,
+        36.8630181
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only",
+      "status": "unverified-map-construction-tag-not-live-works"
+    },
+    {
+      "sourceId": "way/373271582",
+      "name": "County Road",
+      "tags": {
+        "construction": "unclassified",
+        "highway": "service",
+        "maxspeed": "50",
+        "name": "County Road"
+      },
+      "nodeIds": [
+        3767640324,
+        6807517140,
+        30215002
+      ],
+      "anchorNodeId": 6807517140,
+      "latLon": [
+        -1.2913093,
+        36.8207421
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "eligible-source-fragment-review-only",
+      "status": "unverified-map-construction-tag-not-live-works"
+    },
+    {
+      "sourceId": "way/501395797",
+      "name": "",
+      "tags": {
+        "check_date": "2022-02-15",
+        "highway": "construction"
+      },
+      "nodeIds": [
+        6161845827,
+        6295434449,
+        6166051579,
+        4922183117
+      ],
+      "anchorNodeId": 6166051579,
+      "latLon": [
+        -1.2032109,
+        36.8196809
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "eligible-source-fragment-review-only",
+      "status": "unverified-map-construction-tag-not-live-works"
+    },
+    {
+      "sourceId": "way/693611427",
+      "name": "",
+      "tags": {
+        "construction": "service",
+        "highway": "construction"
+      },
+      "nodeIds": [
+        6372469808,
+        6511993947,
+        6511993946,
+        6511993945,
+        6511993944
+      ],
+      "anchorNodeId": 6511993946,
+      "latLon": [
+        -1.2887002,
+        36.813526
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "eligible-source-fragment-review-only",
+      "status": "unverified-map-construction-tag-not-live-works"
+    },
+    {
+      "sourceId": "way/881142923",
+      "name": "Kangawa Road",
+      "tags": {
+        "bridge": "yes",
+        "construction": "residential",
+        "highway": "construction",
+        "layer": "1",
+        "name": "Kangawa Road",
+        "note": "As of 02/2022 this bridge is finished but is not connected to any road yet"
+      },
+      "nodeIds": [
+        6308195128,
+        6308195120
+      ],
+      "anchorNodeId": 6308195120,
+      "latLon": [
+        -1.3410333,
+        36.6759873
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only",
+      "status": "unverified-map-construction-tag-not-live-works"
+    }
+  ],
+  "counts": {
+    "sourceTaggedWays": 5,
+    "eligibleFlatReviewWays": 3,
+    "gradeDeferredWays": 2
+  },
+  "limitations": [
+    "Map tags and notes are historical/unverified; not current closures, site safety or progress.",
+    "Review overlays use only already-rendered source fragments; no cones, barriers, machines, diversions or new roads.",
+    "Bridge/layer/tunnel ways remain camera-only; no inferred deck, ramp, support or connection."
+  ]
+}

@@ -218,7 +218,7 @@ def verify_models(directory, catalog, receipt):
             if (counts['buildings']!=manifest['buildingModels'] or dict(heights)!=manifest['heightStatuses']
                     or counts['fragments']!=manifest['roadRendering'].get('rendered-fragments',0)
                     or counts['edges']!=manifest['renderedRoadEdges']):raise ValueError('model reconstruction counts mismatch')
-            return {'verified':True,**dict(counts),'allSerializedModelsChecked':True,'buildingFocusIndexChecked':'buildingIndex' in manifest,'sourceDetails':dict(detail_counts),'navigationReady':False}
+            return {'verified':True,**dict(counts),'allSerializedModelsChecked':True,'sourceDetails':dict(detail_counts),'navigationReady':False,'mappedPlaceIndexChecked':'sourceDetails' in manifest,'buildingFocusIndexChecked':'buildingIndex' in manifest}
         except sqlite3.IntegrityError as exc:
             raise ValueError('duplicate serialized source model/edge') from exc
         finally:seen.close();conn.close()

@@ -1,0 +1,21 @@
+// Source-tag review only. Never infer active sites or place equipment/closures.
+export function validateConstructionIndex(data,receipt){
+ if(data?.schemaVersion!==1||data.kind!=='source-road-construction-review-index'||data.geometryAdded!==false||data.constructionReady!==false||data.navigationReady!==false||!Array.isArray(data.records))throw Error('invalid source construction review schema');
+ for(const key of ['id','commit','compressedSha256','xmlSha256'])if(!receipt?.[key]||data.sourceReceipt?.[key]!==receipt[key])throw Error('construction review source identity mismatch');
+ const ids=new Set();for(const r of data.records){if(!/^way\/\d+$/.test(r.sourceId)||ids.has(r.sourceId)||!Array.isArray(r.nodeIds)||r.nodeIds.length<2||!r.nodeIds.every(Number.isSafeInteger)||!Array.isArray(r.latLon)||r.latLon.length!==2||!r.latLon.every(Number.isFinite)||Math.abs(r.latLon[0])>85||Math.abs(r.latLon[1])>180||r.anchorNodeId!==r.nodeIds[Math.floor(r.nodeIds.length/2)]||r.anchorStatus!=='retained-middle-source-node-camera-only'||r.status!=='unverified-map-construction-tag-not-live-works'||!['eligible-source-fragment-review-only','grade-deferred-camera-only'].includes(r.renderStatus))throw Error('invalid source construction review record');const tags=r.tags;if(!tags||!tags.highway||(tags.highway!=='construction'&&['','no','false','0','none'].includes(String(tags.construction??'').trim().toLowerCase())))throw Error('construction tag absent');const graded=tags.bridge&&tags.bridge!=='no'||tags.tunnel&&tags.tunnel!=='no'||!['0',''].includes(tags.layer??'0');if((r.renderStatus==='grade-deferred-camera-only')!==Boolean(graded))throw Error('construction grade policy mismatch');ids.add(r.sourceId);}const eligible=data.records.filter(r=>r.renderStatus==='eligible-source-fragment-review-only').length;if(data.counts?.sourceTaggedWays!==data.records.length||data.counts?.eligibleFlatReviewWays!==eligible||data.counts?.gradeDeferredWays!==data.records.length-eligible)throw Error('construction review counts mismatch');return data;
+}
+export function reviewableFragments(tile,index){const records=new Map((index?.records||[]).map(r=>[r.sourceId,r]));return (tile.roads||[]).filter(road=>{
+ const r=records.get(road.sourceId);if(r?.renderStatus!=='eligible-source-fragment-review-only'||r.tags?.bridge&&r.tags.bridge!=='no'||r.tags?.tunnel&&r.tags.tunnel!=='no'||!['0',''].includes(r.tags?.layer??'0'))return false;
+ const a=road.startNodeIndex,b=road.endNodeIndex;if(!Number.isInteger(a)||!Number.isInteger(b)||a<0||b<=a||b>=r.nodeIds.length||road.nodeIds?.length!==b-a+1)return false;
+ return road.nodeIds.every((node,i)=>node===r.nodeIds[a+i]);
+});}
+export function makeConstructionReview(T,tile,index){
+ const points=[];for(const road of reviewableFragments(tile,index))for(let i=1;i<road.points.length;i++)points.push(road.points[i-1][0],.07,-road.points[i-1][1],road.points[i][0],.07,-road.points[i][1]);
+ const group=new T.Group();group.userData={reviewOnly:true,physicalGeometryAdded:false,activeSiteClaim:false,sourceSegments:points.length/6};
+ if(points.length){const geometry=new T.BufferGeometry();geometry.setAttribute('position',new T.Float32BufferAttribute(points,3));const line=new T.LineSegments(geometry,new T.LineDashedMaterial({color:0xf4b56b,dashSize:6,gapSize:4,depthTest:true,transparent:true,opacity:.9}));line.computeLineDistances();group.add(line);}group.visible=false;return group;
+}
+export function disposeConstructionReview(group){group.children.forEach(o=>{o.geometry.dispose();o.material.dispose();});group.removeFromParent();}
+export function loadedRoadMatches(entries,query,limit=60){const q=query.trim().toLocaleLowerCase();if(q.length<2)return {matches:[],total:0};const matches=[];let total=0;
+ for(const entry of entries)for(const road of entry.data.roads||[])if(((road.name||'')+' '+road.sourceId).toLocaleLowerCase().includes(q)){total++;if(matches.length<limit)matches.push({key:entry.summary.id+':'+road.sourceId+':'+road.startNodeIndex,tileId:entry.summary.id,road});}
+ return {matches,total};
+}
