@@ -1,0 +1,92 @@
+{
+  "schemaVersion": 1,
+  "id": "kisumu-bbbike-xml",
+  "status": "acquired-source-audited-local-cells-pending",
+  "format": "osm-xml-gzip",
+  "repository": "devTechs001/maps-data",
+  "commit": "444e68aa8627565690007692e74b0a88c2c2ef29",
+  "path": "kisumu.osm.gz",
+  "url": "https://github.com/devTechs001/maps-data/blob/444e68aa8627565690007692e74b0a88c2c2ef29/kisumu.osm.gz",
+  "apiUrl": "https://api.github.com/repos/devTechs001/maps-data/contents/kisumu.osm.gz?ref=444e68aa8627565690007692e74b0a88c2c2ef29",
+  "upstreamDownloadUrl": "https://download2.bbbike.org/osm/extract/planet_34.598,-0.233_34.867,0.083.osm.gz",
+  "gitBlobSha1": "f004f139f554317a0aa0aaeb0831a21fc49027fc",
+  "compressedSha256": "de9a3cd87d80f446c9cf065842cf0a2f9b01728a7ff76da1fab63ea1738e308a",
+  "xmlSha256": "afc9b71240d9488d5286168fa5558a047b7e73d22deb6d6d436a1f0d9b45de10",
+  "inputBytes": 16239704,
+  "uncompressedBytes": 216699818,
+  "expectedCounts": {
+    "node": 943271,
+    "way": 174483,
+    "relation": 253
+  },
+  "requestedBboxWsen": [
+    34.598,
+    -0.233,
+    34.867,
+    0.083
+  ],
+  "requestedBoundsEvidence": "Pinned maps-data README; archive header independently matches. Receipt files mentioned in README are not present in the repository root listing and were not acquired.",
+  "declaredBboxWsen": [
+    34.598,
+    -0.233,
+    34.867,
+    0.083
+  ],
+  "observedNodeBboxWsen": [
+    34.5189096,
+    -0.3424847,
+    35.2956564,
+    0.2212251
+  ],
+  "originLatLon": [
+    -0.0917,
+    34.768
+  ],
+  "snapshotDate": null,
+  "snapshotDateStatus": "unknown; no date inferred from file/element timestamps",
+  "dataLicense": "ODbL-1.0",
+  "attribution": "© OpenStreetMap contributors",
+  "licenseUrl": "https://www.openstreetmap.org/copyright",
+  "mirrorLicenseNote": "Repository metadata reports no repository license. Upstream OSM attribution/ODbL obligations are separate; retain receipt before distribution.",
+  "validation": {
+    "gzipAndXmlParse": "passed",
+    "gitBlobAndSize": "passed",
+    "sourceEdges": 965867,
+    "missingWayNodeReferences": 0,
+    "supportedMotorRoadWays": 8329,
+    "buildingTaggedWays": 160169,
+    "nodesBeyond30km": 257,
+    "maxRadiusM": 68183.59016360168,
+    "waysWithOutlyingNodes": 5,
+    "relationTypes": {
+      "boundary": 130,
+      "route": 8,
+      "multipolygon": 115
+    },
+    "restrictionRelations": 0,
+    "unresolvedRelationMembers": 3832,
+    "unresolvedMembersByRelationType": {
+      "boundary": 1524,
+      "route": 520,
+      "multipolygon": 1788
+    },
+    "unresolvedMembersByObjectType": {
+      "way": 3718,
+      "node": 6,
+      "relation": 108
+    },
+    "affectedRelationsByType": {
+      "boundary": 55,
+      "route": 3,
+      "multipolygon": 5
+    },
+    "worldCompile": "not attempted; audited extent exceeds single-world 30 km bound",
+    "localCellPack": "not built yet",
+    "restrictionValidation": "not compiled; zero source restriction relations does not prove unrestricted turns",
+    "navigationReady": false,
+    "constructionReady": false,
+    "sourceArchiveModified": false
+  },
+  "nextStep": "Preserve full source; build independently verified bounded cells. Assemble or explicitly defer incomplete multipolygons before 3D/water rendering; no fabricated lakeshore or source clipping. Generalize source-model tooling rather than label Nakuru assets as Kisumu.",
+  "storagePolicy": "Raw/archive and detailed generated audit are ignored; compact metadata only. This is not a JSON-elements adapter manifest or city promotion."
+}
