@@ -43,7 +43,7 @@ const output=`data/generated/${city}-model-smoke`;
  assert.equal(await page.locator('#error').isVisible(),false);
  assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
  const corrupted=await browser.newPage();
- await corrupted.route('**/tiles/*.json',r=>r.fulfill({contentType:'application/json',body:'{}'}));
+ await corrupted.route(url=>url.pathname.includes('/tiles/')&&url.pathname.endsWith('.json'),r=>r.fulfill({contentType:'application/json',body:'{}'}));
  await corrupted.goto(base);
  await corrupted.waitForFunction(()=>document.querySelector('#error').textContent.includes('checksum mismatch'));
  assert.equal(await corrupted.evaluate(()=>window.__sourceCity3d.buildingModels),0);

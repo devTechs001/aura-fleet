@@ -3,6 +3,7 @@
 import argparse
 from collections import Counter
 from copy import deepcopy
+import hashlib
 import json
 import math
 from pathlib import Path
@@ -26,6 +27,33 @@ CITY_PROFILES = {
                'views': [{'label': 'Central view', 'latLon': [-0.1022, 34.7617]},
                          {'label': 'Frame origin', 'latLon': [-0.0917, 34.768]}]},
 }
+
+
+def stage_viewer_assets(stage):
+    """Content-address application modules so old city tabs cannot mix builds.
+
+    Keep the unversioned aliases for old links; new HTML never imports them.
+    Geometry/index digests remain unchanged by this presentation-only staging.
+    """
+    stage = Path(stage)
+    material = ROOT/'tools/source_city_materials.mjs'
+    material_name = f"source_city_materials.{file_digest(material)['sha256'][:20]}.mjs"
+    shutil.copyfile(material, stage/material_name)
+    script = (ROOT/'tools/nakuru_models.js').read_text(encoding='utf-8')
+    if script.count("'./source_city_materials.mjs'") != 1:
+        raise ValueError('viewer material import must be versioned exactly once')
+    script = script.replace("'./source_city_materials.mjs'", f"'./{material_name}'")
+    # Hash the final module bytes, including its dependency URL.
+    script_name = f"source_city_models.{hashlib.sha256(script.encode('utf-8')).hexdigest()[:20]}.js"
+    (stage/script_name).write_text(script, encoding='utf-8')
+    page = (ROOT/'tools/nakuru_models.html').read_text(encoding='utf-8')
+    if page.count('src="./nakuru_models.js"') != 1:
+        raise ValueError('viewer entry module must be versioned exactly once')
+    page = page.replace('src="./nakuru_models.js"', f'src="./{script_name}"')
+    (stage/'index.html').write_text(page, encoding='utf-8')
+    for name in ('nakuru_models.js', 'source_city_materials.mjs'):
+        shutil.copyfile(ROOT/'tools'/name, stage/name)
+    return {'script': script_name, 'materials': material_name}
 
 
 def building_model(way, nodes, relation_members, frame):
@@ -177,8 +205,7 @@ def build(pack, output, three_dir, *, expected_receipt=None, city='nakuru'):
                                     'Only nearby tiles loaded for viewing; all compiled tiles remain on disk.']}
         (stage/'index.json').write_text(json.dumps(manifest, indent=2)+'\n')
         (stage/'omissions.json').write_text(json.dumps(omissions, separators=(',', ':'))+'\n')
-        for name in ('nakuru_models.html', 'nakuru_models.js', 'source_city_materials.mjs'):
-            shutil.copyfile(ROOT/'tools'/name, stage/('index.html' if name.endswith('.html') else name))
+        stage_viewer_assets(stage)
         (stage/'vendor').mkdir()
         for src, dest in [('build/three.module.js', 'three.module.js'),
                           ('build/three.core.js', 'three.core.js'),

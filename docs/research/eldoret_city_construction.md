@@ -117,7 +117,7 @@ python tools/partition_osm_cells.py --check --output data/generated/eldoret_mode
 npm install --prefix .cache/nakuru-3d --no-save --package-lock=false \
   --no-audit --no-fund three@0.180.0
 python tools/build_city_models.py --city eldoret --output data/generated/eldoret_models_v1
-python -m http.server 8081 --bind 0.0.0.0 --directory data/generated/eldoret_models_v1
+python tools/serve_city_models.py --port 8081 --directory data/generated/eldoret_models_v1
 ```
 
 Builds deliberately refuse existing output directories; choose a new path for
@@ -153,3 +153,39 @@ assemble relation polygons; validate grade-separated roads, road/junction surfac
 and the 66 restriction relations before runtime integration. Kakamega is the next
 uploaded area, but its full county extract needs processing-budget review rather
 than trimming source coverage to fit the existing retained-record importer.
+
+## Reported preview error: city-switch cache hardening
+
+The user reported an Eldoret error without the exact message. Server logs showed
+the user's page fetching the Eldoret manifest but not the updated application
+module, consistent with a cached pre-Eldoret viewer. This is evidence of a likely
+cache issue, not a captured browser stack trace from the user's device.
+
+A warm-cache regression using a **synthetic pre-Eldoret allowlist loader**
+reproduced the city-identity rejection when switching to the actual Eldoret
+manifest. The same browser context then loaded real Eldoret models successfully
+with the fix:
+
+- Generated HTML imports a content-fingerprinted application module, whose URL
+  also changes when its fingerprinted material dependency changes.
+- The viewer requests the manifest with `cache: no-store`, and tile URLs include
+  their SHA-256 as well as retaining byte/hash verification. Integrity/identity
+  gates were not disabled to conceal the problem.
+- `tools/serve_city_models.py` sends `Cache-Control: no-store` and ignores stale
+  conditional-cache headers instead of returning a previous-build 304 response.
+- Eldoret was reopened on a fresh live-preview origin (port 8083), and the old
+  preview server was stopped. Model/source data and their recorded index hashes
+  did not change; only presentation assets/serving were refreshed.
+
+`tests/test_city_preview_cache.py` checks deterministic/changing asset URLs,
+material dependency fingerprints, no-store headers, JavaScript MIME and rejection
+of stale conditional responses. Full Python discovery after the fix:
+**405 tests PASS, 11 optional raw-source skips**. Actual Eldoret desktop/mobile
+WebGL smoke and the new `tests/source_city_cache_browser_smoke.cjs` warm-cache
+regression both pass. The original source-ID, checksum and wrong-city/frame
+negative tests still pass. User confirmation of their specific error is pending;
+if it persists, obtain the exact message rather than assume this explains every
+possible device/WebGL failure.
+
+For the refreshed local server, use `--port 8083` and point
+`AURA_CITY_MODELS_URL=http://127.0.0.1:8083` at it when running either browser smoke.
