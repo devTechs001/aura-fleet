@@ -1,5 +1,10 @@
 # Nairobi ground, road edges, leaves, drainage and pole work
 
+> Upload update: the new `nairobi.osm.gz` is now available and fully
+> inventoried separately. [Verified upload and integration gates](../NAIROBI_UPLOAD_AUDIT.md).
+> The absent-upload notes below describe the earlier inspection; this existing
+> public-realm scene still uses its original pinned CBD source.
+
 ## Source check and scope
 
 The requested new Nairobi map was not present in `aura-fleet` or `maps-data` at

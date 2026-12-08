@@ -12,6 +12,11 @@
 
 ## Nairobi roads, architecture and manufacturing study
 
+**New map received:** the uploaded `nairobi.osm.gz` is now pinned and its full
+4.06 million nodes / 708,219 ways audited without clipping. Integration into
+the working scene is pending; the current preview still uses the CBD source.
+[Acquisition, mapped barriers/drains, coverage limits and next gates](docs/NAIROBI_UPLOAD_AUDIT.md).
+
 ### Existing-part refinement — leather, dashboard, headlights (2026-12-06)
 
 In the **same Production/garage**, inspect the enhanced leather-look passenger

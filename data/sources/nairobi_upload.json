@@ -1,0 +1,188 @@
+{
+  "schemaVersion": 1,
+  "id": "nairobi-upload-xml",
+  "status": "acquired-full-disk-catalog-verified-runtime-integration-pending",
+  "format": "osm-xml-gzip",
+  "repository": "devTechs001/maps-data",
+  "commit": "3f0f87677e6a195b5035346560db4a4c9519d989",
+  "path": "nairobi.osm.gz",
+  "url": "https://github.com/devTechs001/maps-data/blob/3f0f87677e6a195b5035346560db4a4c9519d989/nairobi.osm.gz",
+  "gitBlobSha1": "5878fc574d6d4fdc5274d37e33bb3de994872bae",
+  "compressedSha256": "28f9fdc89f7696eb1a51eb4837512651b2ab1899b5144a3379dbb8eedfe69f8e",
+  "inputBytes": 74810553,
+  "xmlSha256": "06b26e23b7064338d4d3f1a786350ccfcd67cdd243181219d7a84ed0e323f1ce",
+  "expectedCounts": {
+    "node": 4056275,
+    "way": 708219,
+    "relation": 1859
+  },
+  "originLatLon": [
+    -1.286389,
+    36.817223
+  ],
+  "originStatus": "Existing Nairobi local reference anchor, not a surveyed boundary.",
+  "snapshotDate": null,
+  "snapshotDateStatus": "Unknown; individual element timestamps do not establish extract date.",
+  "dataLicense": "ODbL-1.0",
+  "attribution": "© OpenStreetMap contributors",
+  "licenseUrl": "https://www.openstreetmap.org/copyright",
+  "storagePolicy": "Raw/archive, SQLite source catalog and generated reports stay ignored; compact metadata only. No automatic runtime replacement.",
+  "declaredBboxWsen": [
+    36.665,
+    -1.445,
+    37.105,
+    -1.161
+  ],
+  "boundsStatus": "OSM XML header declaration, not independently verified administrative coverage.",
+  "navigationReady": false,
+  "constructionReady": false,
+  "uncompressedBytes": 916549536,
+  "observedNodeBboxWsen": [
+    36.3567143,
+    -1.6861379,
+    37.8880309,
+    -0.6002694
+  ],
+  "countEvidence": "Full gzip/XML parse and serialized SQL counts agree; Git blob and compressed size verified independently against the pinned upload.",
+  "validation": {
+    "gzipAndXmlParse": "passed",
+    "gitBlobAndSize": "passed",
+    "diskCatalog": {
+      "generatedPath": "data/generated/nairobi_upload_source.sqlite",
+      "catalogFile": {
+        "sha256": "f7db625d8ccc47fdbaead196ecc1d2dad9305ea33e3015383448a764a247317e",
+        "bytes": 307818496
+      },
+      "cellSizeM": 2000,
+      "nodeOwnerCells": 834,
+      "maxOwnedNodeRadiusM": 1413.9201727287157,
+      "peakProcessRSSKiB": 88896,
+      "measurementNote": "Linux ru_maxrss for this full audit process, not browser/model memory or a universal bound."
+    },
+    "sourceStats": {
+      "counts": {
+        "node": 4056275,
+        "way": 708219,
+        "relation": 1859
+      },
+      "missingWayNodeReferences": 0,
+      "observedNodeBboxWsen": [
+        36.3567143,
+        -1.6861379,
+        37.8880309,
+        -0.6002694
+      ],
+      "maxRadiusM": 141388.89598692663,
+      "nodesBeyond30km": 45908,
+      "sourceEdges": 4086499,
+      "nodeOwnerCells": 834,
+      "buildingTaggedWays": 616311,
+      "supportedMotorRoadWays": 71232,
+      "relationTypes": {
+        "boundary": 356,
+        "route": 311,
+        "multipolygon": 900,
+        "site": 3,
+        "restriction": 218,
+        "building": 38,
+        "public_transport": 11,
+        "road": 2,
+        "waterway": 7,
+        "pipeline": 1,
+        "destination_sign": 2,
+        "untagged": 7,
+        "route_master": 3
+      },
+      "restrictionRelations": 218,
+      "unresolvedRelationMembers": 5572,
+      "unresolvedMembersByRelationType": {
+        "boundary": 1357,
+        "route": 4055,
+        "multipolygon": 9,
+        "road": 122,
+        "waterway": 21,
+        "pipeline": 6,
+        "untagged": 2
+      },
+      "unresolvedMembersByObjectType": {
+        "way": 5466,
+        "node": 20,
+        "relation": 86
+      },
+      "affectedRelationsByType": {
+        "boundary": 64,
+        "route": 45,
+        "multipolygon": 4,
+        "road": 2,
+        "waterway": 4,
+        "pipeline": 1,
+        "untagged": 1
+      }
+    }
+  },
+  "limitations": [
+    "All source records retained without clipping; outlying referenced geometry extends beyond declared header bounds.",
+    "Some relation members are absent from the upload; retain explicit deferrals, never close missing polygons or infer route connections.",
+    "Restriction relations are inventoried, not compiled or certified for legal navigation.",
+    "No new terrain, drivable network or whole-city runtime replacement has been published from this upload.",
+    "Existing Nairobi CBD source pins, world and approved Sameer asset remain unchanged."
+  ],
+  "publicRealmInventory": {
+    "barrierWaysByTag": {
+      "fence": 215,
+      "wall": 655,
+      "No through way": 1,
+      "hedge": 212,
+      "ditch": 3,
+      "kerb": 34,
+      "toll_booth": 1,
+      "gate": 57,
+      "entrance": 1,
+      "guard_rail": 1
+    },
+    "drainageWaysByTag": {
+      "drain": 258,
+      "ditch": 17
+    },
+    "openingNodesByTag": {
+      "gate": 1692,
+      "lift_gate": 46,
+      "entrance": 30,
+      "swing_gate": 6
+    },
+    "highwayWaysBySurfaceTag": {
+      "asphalt": 3786,
+      "unknown": 70470,
+      "ground": 339,
+      "paving_stones": 376,
+      "compacted": 189,
+      "paved": 506,
+      "unpaved": 987,
+      "metal": 5,
+      "concrete": 128,
+      "sett": 19,
+      "dirt": 470,
+      "gravel": 89,
+      "cobblestone": 2,
+      "tarred": 1,
+      "grass_paver": 3,
+      "grass": 8,
+      "dirt;ground": 3,
+      "cabroworks": 3,
+      "rubberised": 1,
+      "fine_gravel": 13,
+      "pebblestone": 3,
+      "tarmac": 1,
+      "dirt/unpaved": 1,
+      "mud": 5,
+      "concrete:plates": 7,
+      "bare_rock": 1,
+      "paving_stones:lanes": 1,
+      "laterite": 1,
+      "wood": 3,
+      "chipseal": 1,
+      "sand": 1
+    },
+    "status": "source-tag inventory only; no spatial/grade/clearance acceptance or mesh placement yet"
+  }
+}
