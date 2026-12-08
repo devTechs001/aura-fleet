@@ -1547,6 +1547,8 @@ void handle(int fd, const std::string& req) {
         (route == "/" && selectedStart && std::string(selectedStart) == "nakuru")) route = "/nakuru-map/";
     if (route == "/eldoret" || route == "/eldoret/" ||
         (route == "/" && selectedStart && std::string(selectedStart) == "eldoret")) route = "/eldoret-map/";
+    if (route == "/kisumu" || route == "/kisumu/" ||
+        (route == "/" && selectedStart && std::string(selectedStart) == "kisumu")) route = "/kisumu-map/";
     const bool retiredPage = aura::source_policy::retiredPage(route);
     if (retiredPage || (route == "/" && aura::source_policy::retiredStart(selectedStart ? selectedStart : "")))
         route = "/nairobi-map/";
@@ -1612,10 +1614,12 @@ void handle(int fd, const std::string& req) {
             "{\"error\":\"Invalid regional file name\"}";
     } else if (route == "/nairobi-map" || route.rfind("/nairobi-map/", 0) == 0 ||
                route == "/nakuru-map" || route.rfind("/nakuru-map/", 0) == 0 ||
-               route == "/eldoret-map" || route.rfind("/eldoret-map/", 0) == 0) {
+               route == "/eldoret-map" || route.rfind("/eldoret-map/", 0) == 0 ||
+               route == "/kisumu-map" || route.rfind("/kisumu-map/", 0) == 0) {
+        const bool kisumuMap = route.rfind("/kisumu-map", 0) == 0;
         const bool eldoretMap = route.rfind("/eldoret-map", 0) == 0;
         const bool nakuruMap = route.rfind("/nakuru-map", 0) == 0;
-        const std::string mapPrefix = eldoretMap ? "/eldoret-map/" : nakuruMap ? "/nakuru-map/" : "/nairobi-map/";
+        const std::string mapPrefix = kisumuMap ? "/kisumu-map/" : eldoretMap ? "/eldoret-map/" : nakuruMap ? "/nakuru-map/" : "/nairobi-map/";
         // Full pinned upload, streamed by cells; separate from the driving world.
         const std::string name = (route == mapPrefix || route + "/" == mapPrefix)
             ? "index.html" : route.substr(mapPrefix.size());
@@ -1628,8 +1632,8 @@ void handle(int fd, const std::string& req) {
         const auto parent = std::filesystem::path(name).parent_path().string();
         const bool safe = safeChars && (parent.empty() || parent == "tiles" || parent == "vendor") &&
             (extension == ".html" || extension == ".json" || extension == ".js" || extension == ".mjs");
-        const char* configured = std::getenv(eldoretMap ? "AURA_ELDORET_MAP_DIR" : nakuruMap ? "AURA_NAKURU_MAP_DIR" : "AURA_NAIROBI_MAP_DIR");
-        const std::string directory = configured && *configured ? configured : eldoretMap ? "data/generated/eldoret_source_models_v1" : nakuruMap ? "data/generated/nakuru_source_models_v1" : "data/generated/nairobi_upload_models_v1";
+        const char* configured = std::getenv(kisumuMap ? "AURA_KISUMU_MAP_DIR" : eldoretMap ? "AURA_ELDORET_MAP_DIR" : nakuruMap ? "AURA_NAKURU_MAP_DIR" : "AURA_NAIROBI_MAP_DIR");
+        const std::string directory = configured && *configured ? configured : kisumuMap ? "data/generated/kisumu_source_models_v1" : eldoretMap ? "data/generated/eldoret_source_models_v1" : nakuruMap ? "data/generated/nakuru_source_models_v1" : "data/generated/nairobi_upload_models_v1";
         type = extension == ".html" ? "text/html; charset=utf-8" :
                extension == ".js" || extension == ".mjs" ? "application/javascript" : "application/json";
         payload = safe ? readFileOr(directory + "/" + name,
@@ -1645,7 +1649,7 @@ void handle(int fd, const std::string& req) {
             if (head != std::string::npos) payload.insert(head + 6, "<base href=\"" + mapPrefix + "\">");
             const auto header = payload.find("<header>");
             if (header != std::string::npos) payload.insert(header + 8,
-                "<nav style='margin-bottom:10px'><a href='/nairobi-map/'>Nairobi source map</a> · <a href='/nakuru-map/'>Nakuru source extract</a> · <a href='/eldoret-map/'>Eldoret source extract</a> · <a href='/workshop'>Vehicle tools · separate study</a> · <a href='/cities'>Other source cities</a></nav>");
+                "<nav style='margin-bottom:10px'><a href='/nairobi-map/'>Nairobi source map</a> · <a href='/nakuru-map/'>Nakuru source extract</a> · <a href='/eldoret-map/'>Eldoret source extract</a> · <a href='/kisumu-map/'>Kisumu source extract</a> · <a href='/workshop'>Vehicle tools · separate study</a> · <a href='/cities'>Other source cities</a></nav>");
         }
     } else if (route == "/city-data/index.json") {
         const char* configured = std::getenv("AURA_CITY_DIR");
@@ -1676,6 +1680,15 @@ void handle(int fd, const std::string& req) {
                 city["file"] = nullptr; city["status"] = "pinned-extract-canonical-view";
                 city["canonicalView"] = "/eldoret-map/";
                 city["review"] = "Whole pinned Eldoret city-area extract, not all Uasin Gishu County. Source-only 3D study; no routing readiness.";
+            }
+        if (catalog.is_object() && catalog.contains("cities") && catalog["cities"].is_array())
+            for (auto& city : catalog["cities"]) if (city.value("id", "") == "kisumu") {
+                for (const char* key : {"inputSha256", "laneCount", "buildingCount", "componentSizes", "roadWayCount", "bounds", "mapDate"}) city.erase(key);
+                city["manifest"] = "data/sources/kisumu_source_view.json";
+                city["sourceReceiptId"] = "kisumu-bbbike-xml";
+                city["file"] = nullptr; city["status"] = "pinned-extract-canonical-view";
+                city["canonicalView"] = "/kisumu-map/";
+                city["review"] = "Whole pinned Kisumu city-area extract, not all Kisumu County. Source-only 3D study; no inferred shoreline or routing readiness.";
             }
         payload = catalog.is_object() ? catalog.dump() : "{\"error\":\"Source city catalog unavailable\"}";
     } else if (route == "/cities" || route == "/cities/") {

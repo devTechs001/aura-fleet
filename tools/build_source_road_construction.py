@@ -15,9 +15,11 @@ def construction_tagged(tags):
     return bool(tags.get('highway')) and (tags['highway'] == 'construction' or value not in {'', 'no', 'false', '0', 'none'})
 
 
-def build_index(catalog, receipt):
-    if receipt.get('id') != 'nairobi-upload-xml':
-        raise ValueError('Nairobi upload identity required; no cross-city relabeling')
+def build_index(catalog, receipt, *, city='nairobi'):
+    expected_id = 'nairobi-upload-xml' if city == 'nairobi' else f'{city}-bbbike-xml' if city in {'kisumu'} else None
+    if expected_id is None or receipt.get('id') != expected_id:
+        label = 'Nairobi upload' if city == 'nairobi' else f'{city.title()} source'
+        raise ValueError(f'{label} identity required; no cross-city relabeling')
     source_check(catalog, receipt)
     conn = connect_readonly(catalog)
     records = []
@@ -62,9 +64,10 @@ def main():
     parser.add_argument('--catalog', type=Path, default=ROOT/'data/generated/nairobi_upload_source.sqlite')
     parser.add_argument('--source-manifest', type=Path, default=ROOT/'data/sources/nairobi_upload.json')
     parser.add_argument('--output', type=Path, default=ROOT/'data/sources/nairobi_road_construction_index.json')
+    parser.add_argument('--city', choices=('nairobi', 'kisumu'), default='nairobi')
     parser.add_argument('--check', action='store_true')
     args = parser.parse_args()
-    data = build_index(args.catalog, json.loads(args.source_manifest.read_text()))
+    data = build_index(args.catalog, json.loads(args.source_manifest.read_text()), city=args.city)
     if args.check:
         if json.loads(args.output.read_text()) != data:
             raise ValueError('construction review index differs from pinned source catalog')

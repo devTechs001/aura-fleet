@@ -1,6 +1,6 @@
 # Source-city views, paths and furnishing pass
 
-This presentation pass applies to the pinned Nakuru and Eldoret whole-extract views. It is not a declaration that either city is fully surveyed, fully furnished in reality, or driving/walking ready.
+This presentation pass applies to the pinned Nakuru, Eldoret and Kisumu whole-extract views. It is not a declaration that any of these cities is fully surveyed, fully furnished in reality, or driving/walking ready.
 
 ## Explore → Camera view
 
@@ -17,6 +17,7 @@ The whole-extract road search now has a way-group selector: all rendered ways, p
 
 - **Nakuru:** 269 distinct rendered path-class ways, within 7,318 searchable rendered highway ways.
 - **Eldoret:** 265 distinct rendered path-class ways, within 8,412 searchable rendered highway ways.
+- **Kisumu:** 573 distinct rendered path-class ways, within 8,812 searchable rendered highway ways.
 
 These counts exclude grade-deferred/non-rendered ways; Nakuru has 274 path-class source ways before such deferrals. A `steps` tag is not measured stair elevation.
 
@@ -26,13 +27,13 @@ These counts exclude grade-deferred/non-rendered ways; Nakuru has 274 path-class
 
 `source_furnishings.json` is derived from the checksum-verified source catalog and bound to the exact model manifest. It retains original node IDs, coordinates and tags. Its source-kind search has a 100-option display cap; refine by type/name/source ID when needed. Selecting a record moves the camera and shows source tags and presentation policy.
 
-| Source nodes | Nakuru | Eldoret | Presentation |
-| --- | ---: | ---: | --- |
-| bench | 2 | 1 | Illustrative seat/back/support geometry at mapped anchor |
-| waste_basket | 8 | 0 | Illustrative bin and lid at mapped anchor |
-| bus_stop | 6 | 6 | Blue reference symbol, not an asserted physical bus-stop sign/shelter |
-| drinking_water | 1 | 0 | Reference symbol, not an invented tap/fountain/borehole structure |
-| crossing | 112 | 98 | Reference symbol, **not painted road markings**, ramps, signals or traffic-control semantics |
+| Source nodes | Nakuru | Eldoret | Kisumu | Presentation |
+| --- | ---: | ---: | ---: | --- |
+| bench | 2 | 1 | 13 | Illustrative seat/back/support geometry at mapped anchor |
+| waste_basket | 8 | 0 | 0 | Illustrative bin and lid at mapped anchor |
+| bus_stop | 6 | 6 | 6 | Blue reference symbol, not an asserted physical bus-stop sign/shelter |
+| drinking_water | 1 | 0 | 5 | Reference symbol, not an invented tap/fountain/borehole structure |
+| crossing | 112 | 98 | 117 | Reference symbol, **not painted road markings**, ramps, signals or traffic-control semantics |
 
 Bench/bin forms are unmeasured estimates, including orientation. Grade-tagged nodes remain references. No unsupported furniture, invented locations, fabricated timetables, implied working status or collision is added. Existing gate/opening source records remain unchanged; a point does not establish gate orientation or a surveyed opening width.
 

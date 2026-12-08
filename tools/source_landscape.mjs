@@ -1,6 +1,6 @@
 // Source-owned locations; optional forms are explicitly illustrative, never collision geometry.
 export function validateLandscape(data,manifest,digest){
- if(data?.schemaVersion!==1||data.kind!==(manifest.city?.id==='nakuru'?'nakuru-source-landscape-index':'source-city-landscape-index')||!['nakuru','eldoret'].includes(manifest.city?.id)||data.manifestSha256!==digest||data.navigationReady!==false||data.constructionReady!==false||!Array.isArray(data.records))throw Error('Landscape manifest identity mismatch');
+ if(data?.schemaVersion!==1||data.kind!==(manifest.city?.id==='nakuru'?'nakuru-source-landscape-index':'source-city-landscape-index')||!['nakuru','eldoret','kisumu'].includes(manifest.city?.id)||data.manifestSha256!==digest||data.navigationReady!==false||data.constructionReady!==false||!Array.isArray(data.records))throw Error('Landscape manifest identity mismatch');
  for(const k of ['id','commit','compressedSha256','xmlSha256'])if(!manifest.sourceReceipt?.[k]||data.sourceReceipt?.[k]!==manifest.sourceReceipt[k])throw Error('Landscape source identity mismatch');
  const keys=new Set(),counts={cover:0,tree:0,lamp:0,calming:0,forest:0,raisedCalming:0,referenceCalming:0},tiles=new Set(manifest.tiles.map(t=>t.id));
  for(const r of data.records){

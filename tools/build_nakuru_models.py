@@ -76,14 +76,20 @@ def stage_viewer_assets(stage):
     shutil.copyfile(evidence, stage/evidence_name)
     script = script.replace("'./nairobi_authority_evidence.json'", f"'./{evidence_name}'")
     extras['authorityEvidence'] = evidence_name
-    construction = ROOT/'data/sources/nairobi_road_construction_index.json'
-    construction_name = f"nairobi_road_construction_index.{file_digest(construction)['sha256'][:20]}.json"
-    if script.count("'./nairobi_road_construction_index.json'") != 1:
-        raise ValueError('construction review URL must be versioned exactly once')
-    shutil.copyfile(construction, stage/construction_name)
-    script = script.replace("'./nairobi_road_construction_index.json'", f"'./{construction_name}'")
-    extras['constructionReview'] = construction_name
-    for city_id in ('nakuru', 'eldoret'):
+    for city_id, source_name in (('nairobi', 'nairobi_road_construction_index.json'), ('kisumu', 'kisumu_road_construction_index.json')):
+        construction = ROOT/'data/sources'/source_name
+        if not construction.is_file():
+            if city_id == 'nairobi':
+                raise FileNotFoundError(construction)
+            continue
+        construction_name = f"{source_name[:-5]}.{file_digest(construction)['sha256'][:20]}.json"
+        if script.count(f"'./{source_name}'") != 1:
+            raise ValueError(f'{source_name} URL must be versioned exactly once')
+        shutil.copyfile(construction, stage/construction_name)
+        shutil.copyfile(construction, stage/source_name)
+        script = script.replace(f"'./{source_name}'", f"'./{construction_name}'")
+        extras['constructionReview' if city_id == 'nairobi' else f'{city_id}ConstructionReview'] = construction_name
+    for city_id in ('nakuru', 'eldoret', 'kisumu'):
         grade_review = ROOT/f'data/sources/{city_id}_road_review.json'
         if grade_review.is_file():
             grade_name = f"{city_id}_road_review.{file_digest(grade_review)['sha256'][:20]}.json"
