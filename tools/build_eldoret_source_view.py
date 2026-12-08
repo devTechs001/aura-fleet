@@ -28,6 +28,13 @@ def view_receipt(upstream):
     return receipt
 
 
+def verify_road_review(catalog, receipt):
+    from build_nakuru_road_review import build_review
+    path=ROOT/'data/sources/eldoret_road_review.json'
+    if not path.is_file() or json.loads(path.read_text())!=build_review(catalog,receipt,city='eldoret'):
+        raise ValueError('Eldoret road review missing or differs from pinned source catalog')
+
+
 def run(source,output,catalog,receipt_path,three_dir,*,check=False):
     source,output,catalog,receipt_path=map(Path,(source,output,catalog,receipt_path))
     expected=view_receipt(json.loads((ROOT/'data/sources/eldoret_bbbike.json').read_text()))
@@ -41,6 +48,7 @@ def run(source,output,catalog,receipt_path,three_dir,*,check=False):
         verified=verify_models(output,catalog,stored)
         for name,digest in stored['sourcePreview'].items():
             if file_digest(output/name)!=digest:raise ValueError('Eldoret preview receipt mismatch: '+name)
+        verify_road_review(catalog,stored)
         stage_features(catalog,stored,output)
         stage_furnishings(catalog,stored,output)
         stage_viewer_assets(output)
@@ -53,6 +61,7 @@ def run(source,output,catalog,receipt_path,three_dir,*,check=False):
     if stored is not None:
         if stored!=expected:raise ValueError('Eldoret reproduced source view differs; pinned receipt not overwritten')
     else:receipt_path.parent.mkdir(parents=True,exist_ok=True);receipt_path.write_text(json.dumps(expected,ensure_ascii=False,indent=2)+'\n')
+    verify_road_review(catalog,expected)
     stage_features(catalog,expected,output)
     stage_furnishings(catalog,expected,output)
     stage_viewer_assets(output)

@@ -36,6 +36,7 @@ jobs:
           node tests/coach_driver_systems_tests.js
           node tests/coach_driver_door_tests.js
           node tests/coach_showcase_tests.js
+          node tests/mercedes_weight_cockpit_tests.js
           node tests/coach_city_tests.js
           node tests/current_fleet_tests.js
           node tests/coach_handling_tests.js
@@ -146,6 +147,7 @@ jobs:
           node tests/source_menu_dropdown_tests.mjs
           node tests/source_full_road_search_tests.mjs
           node tests/nakuru_road_review_tests.mjs
+          node tests/eldoret_road_review_tests.mjs
           node tests/source_road_bends_tests.mjs
           node tests/source_landscape_tests.mjs
           node tests/source_city_views_tests.mjs

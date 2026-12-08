@@ -13,6 +13,8 @@ vehicle-specific bill of materials.
 The diagram is an original **datum schematic**, not a traced body outline. It
 shows published and derived dimensions, not a real panel, frame or tyre shape.
 
+Latest custom-coach response/cockpit follow-up: [progressive pull-away and open knee-bay refit](mercedes_heavy_cockpit_18.md). This does not change the published envelope or establish a new OEM variant.
+
 ## 1. Source set and drawing availability
 
 | Source | What it establishes | Limit / rights |

@@ -83,13 +83,14 @@ def stage_viewer_assets(stage):
     shutil.copyfile(construction, stage/construction_name)
     script = script.replace("'./nairobi_road_construction_index.json'", f"'./{construction_name}'")
     extras['constructionReview'] = construction_name
-    grade_review = ROOT/'data/sources/nakuru_road_review.json'
-    if grade_review.is_file():
-        grade_name = f"nakuru_road_review.{file_digest(grade_review)['sha256'][:20]}.json"
-        shutil.copyfile(grade_review, stage/grade_name)
-        shutil.copyfile(grade_review, stage/'nakuru_road_review.json')
-        script = script.replace("'./nakuru_road_review.json'", f"'./{grade_name}'")
-        extras['nakuruRoadReview'] = grade_name
+    for city_id in ('nakuru', 'eldoret'):
+        grade_review = ROOT/f'data/sources/{city_id}_road_review.json'
+        if grade_review.is_file():
+            grade_name = f"{city_id}_road_review.{file_digest(grade_review)['sha256'][:20]}.json"
+            shutil.copyfile(grade_review, stage/grade_name)
+            shutil.copyfile(grade_review, stage/f'{city_id}_road_review.json')
+            script = script.replace(f"'./{city_id}_road_review.json'", f"'./{grade_name}'")
+            extras[city_id+'RoadReview'] = grade_name
     if (stage/'index.json').is_file():
         from build_source_road_index import stage_index
         road_index_name = stage_index(stage)

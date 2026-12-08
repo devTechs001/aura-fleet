@@ -5,7 +5,8 @@ const detail=(root,type)=>{let n=0;root.traverse(o=>{n+=(o.userData.type===type?
 const kit=id=>f.records.get(id).live;
 assert.equal(f.list().length,14);assert.equal(e.cockpit.group.userData.type,'modernCoachCockpit');
 assert.equal(detail(e.group,'translucentDriverDeckDivider'),0);assert.equal(detail(e.group,'smokedCabinPartition'),0);assert.equal(detail(e.group,'lowUpholsteredCabinBulkhead'),2);assert.equal(detail(e.group,'entrySeatProtectiveGlass'),2,'middle-entry shields retained');
-assert.equal(detail(kit('dashboard').group,'continuousModernDashShell'),1);assert.equal(detail(kit('dashboard').group,'shadedInstrumentBinnacle'),1);assert.equal(detail(kit('dashboard').group,'integratedMediaConsole'),1);assert.equal(detail(kit('dashboard').group,'integratedRoundVent'),2);
+assert.equal(detail(kit('dashboard').group,'continuousModernDashShell'),2);assert.equal(detail(kit('dashboard').group,'shadedInstrumentBinnacle'),1);assert.equal(detail(kit('dashboard').group,'integratedMediaConsole'),1);assert.equal(detail(kit('dashboard').group,'integratedRoundVent'),2);
+assert.equal(detail(kit('dashboard').group,'openKneeUpperShelf'),1);assert.equal(detail(kit('dashboard').group,'supportedConsoleWaterfall'),1);
 assert.equal(detail(e.group,'dashboardSoftTouchCrown'),0,'old detached-box cockpit replaced only in experience');
 assert.equal(detail(kit('deck_trim').group,'artisticDriverFloorMat'),1);assert.equal(detail(kit('deck_trim').group,'deckFanInlay'),7);assert.equal(detail(kit('deck_trim').group,'carpetedDriverStairTread'),2);assert.equal(detail(kit('deck_trim').group,'passengerSpeakerCone'),8);assert.equal(detail(kit('deck_trim').group,'cognacDeckSideUpholstery'),2);
 assert.equal(e.driverDeck.techKeys.length,8);assert.equal(e.driverDeck.switches.length,8);assert.ok(e.handles.readingEmitters.length>=8);

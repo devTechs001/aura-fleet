@@ -33,7 +33,28 @@ See [Source-city views, paths and furnishings](SOURCE_CITY_FURNISHING.md) for ca
 - Furniture index: 1 mapped bench form, 6 bus-stop reference symbols and 98 crossing references. No source waste-bin or drinking-water nodes in the supported query; this is **not** evidence they do not exist on the ground.
 - Large cover polygons retain whole original owner tiles near the camera using conservative bounds, with at most eight extra cover-owner tiles. There is no guessed forest tree scattering or polygon reconstruction.
 
-Nakuru's camera-only 24-way road-grade review is city-specific and is **not applied to Eldoret**. The whole-extract Eldoret omissions ledger retains all 73 unresolved highway ways; dedicated named grade-review UI for Eldoret is not claimed. Nairobi authority proposal references also do not establish Eldoret as-built geometry or works.
+## Continuation: Eldoret-specific road-grade inspection
+
+The whole pinned source view has been reproduced and verified: **21,335 building models / 527 tiles**, with the original index and verification digests unchanged. This follow-up adds an **Eldoret-specific camera/evidence review for all 73 grade-deferred highway ways**, not a relabelled copy of Nakuru's 24 records.
+
+`data/sources/eldoret_road_review.json` is generated from the checksum-verified Eldoret disk catalog. It retains original way IDs, full node references, tags/name, the actual middle-node camera anchor and pinned receipt identity. The Roads menu shows names/IDs and exact-source links; all ways remain withheld from flat rendering. The extract has **zero construction-tagged highway ways** under the supported query. That is not evidence of no present-day construction.
+
+No source building, road edge, bridge deck, ramp, support, closure, terrain, new connection or physical geometry was added by this review pass. Existing source building forms/furnishings remain available. Nairobi authority proposal references do not establish Eldoret as-built works.
+
+Both cities now use the same validator mechanics, but city/receipt/kind/count binding remains strict. Nakuru's compatibility validator still refuses Eldoret. Missing, stale or cross-city evidence disables review destinations rather than supplying substitute geometry. The source-view builder now requires the Eldoret review ledger to agree with the original catalog before staging the viewer.
+
+```sh
+# After restoring/building the original source catalog:
+python tools/build_eldoret_road_review.py --check
+python tools/build_eldoret_source_view.py --check
+node tests/eldoret_road_review_tests.mjs
+python -m unittest discover -s tests -p 'test_*road_review.py'
+# With the real source preview running and Playwright/Chromium available:
+node tests/eldoret_road_review_browser_smoke.cjs
+```
+
+The real-data builder check and browser smoke passed locally: 73 selectable source-grade reviews, retained-node evidence, original manifest counts, no deferred ways substituted into loaded flat roads, mobile layout and stale-receipt failure. Zero page/console/shader errors. Screenshots under ignored `.cache/eldoret-road-review/` were visually reviewed. The city is still a source-based visual construction study, **not a drivable or finished city**.
+
 
 ## Reproduce or verify
 
