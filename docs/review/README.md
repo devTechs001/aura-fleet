@@ -5,6 +5,12 @@ builders (`tools/vehicle_parts.js`, `tools/scania_irizar.js`) — the same code
 the preview runs. Regenerate with `node tools/render_review.js` (flat shading,
 painter's algorithm; no GPU needed).
 
+## Vehicle colour pipeline chart
+
+| File | Shows |
+|---|---|
+| `vehicle_color_pipeline.png` | Every fleet paint: authored sRGB swatch vs what the old r128 pipeline displayed (wash toward white — the “mostly whitish vehicles” defect) vs the decoded pipeline (true colour). Regenerate with `node tools/vehicle_color_review.js`; numbers in `docs/research/vehicle_color_pipeline.md`.
+
 ## Mercedes-Benz Tourismo (heavy presence pass)
 
 | File | Shows |

@@ -6,6 +6,7 @@
  *   M256 3.0 I6 mild-hybrid turbo 280 kW / 500 Nm, 9G-Tronic, 4MATIC AWD.
  * Origin at the wheelbase centre on the ground; +x front, +z left. LHD. */
 (function(root){'use strict';
+const VC=(typeof module!=='undefined'&&module.exports)?require('./vehicle_color.js'):(root.AuraVehicleColor||{decodeVehiclePalette(){return 0;},setHexSrgb(c,h){if(c&&c.setHex)c.setHex(h);return c;}});
 const SPECS={length:4.924,width:1.947,height:1.797,wheelbase:2.995,
  trackFront:1.680,trackRear:1.726,groundClearance:0.205,approachDeg:25,
  wheelRadius:0.3915,tire:'275/50 R20',curbKg:2310,towingKg:2700,turnCircleM:12.0,
@@ -167,8 +168,9 @@ function build(T,opts={}){
   for(const k in mats)mats[k].dispose&&mats[k].dispose();
   if(group.parent)group.parent.remove(group);
  }
+ VC.decodeVehiclePalette(group);
  return {group,mats,wheels,specs:SPECS,meshes,
-  setPaint(c){mats.paint.color.setHex(c);},
+  setPaint(c){VC.setHexSrgb(mats.paint.color,c,mats.paint);},
   setWheelSpin(rad){for(const w of wheels)w.rotation.z=-rad;},
   dispose};
 }

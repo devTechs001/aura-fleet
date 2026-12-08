@@ -2066,6 +2066,9 @@ void handle(int fd, const std::string& req) {
             if (!payload.empty()) type = "audio/mpeg";
         }
         if (payload.empty()) payload = "{\"err\":\"not found\"}";
+    } else if (route == "/vehicle-color.js") {
+        payload = readFileOr("tools/vehicle_color.js", "");
+        type = "application/javascript";
     } else if (route == "/vehicle-parts.js") {
         payload = readFileOr("tools/vehicle_parts.js", "");
         type = "application/javascript";

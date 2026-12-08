@@ -692,7 +692,7 @@
 <script src="/scania-human-head.js"></script>
 <script src="/driver-life.js"></script>
 <script src="/touring-driver.js"></script>
-<script src="/vehicle-parts.js"></script>
+<script src="/vehicle-color.js"></script><script src="/vehicle-parts.js"></script>
 <script src="/coach-systems.js"></script>
 <script src="/coach-drive.js"></script>
 <script src="/ui-bundle.js"></script>
@@ -863,6 +863,7 @@ function makeArticulatedHuman(idx, hiVis) {
     g.userData[key] = sh;
   }
   g.userData.torso = torso;
+  if (window.AuraVehicleColor) window.AuraVehicleColor.decodeVehiclePalette(g);
   return g;
 }
 
