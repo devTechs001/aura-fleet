@@ -2016,6 +2016,9 @@ void handle(int fd, const std::string& req) {
     } else if (route == "/man-manufacturing.js" || route == "/man-factory-ui.js" || route == "/man-bench.js") {
         payload = readFileOr(route == "/man-manufacturing.js" ? "tools/man_manufacturing.js" : route == "/man-bench.js" ? "tools/man_bench.js" : "tools/man_factory_ui.js", "");
         type = "application/javascript";
+    } else if (route == "/man-reconstruction-research") {
+        payload = readFileOr("docs/research/man_reconstruction_17.md", "MAN reconstruction research unavailable");
+        type = "text/plain; charset=utf-8";
     } else if (route == "/man-research" || route == "/man-bench-research") {
         payload = readFileOr(route == "/man-bench-research" ? "docs/research/man_bench_16.md" : "docs/research/man_construction_15.md", "MAN construction research unavailable");
         type = "text/plain; charset=utf-8";
