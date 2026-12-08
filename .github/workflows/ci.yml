@@ -78,14 +78,29 @@ jobs:
         run: cmake --build build -j
 
       - name: Unit tests
-        run: ctest --test-dir build --output-on-failure
+        run: |
+          if ctest --test-dir build --output-on-failure; then
+            exit 0
+          fi
+          # Keep failures visible through the checks API as well as log storage.
+          # Escape workflow-command delimiters; do not turn test output into commands.
+          python3 - <<'PYREPORT'
+          from pathlib import Path
+          text = Path('build/Testing/Temporary/LastTest.log').read_text(errors='replace')
+          for start in range(0, len(text), 50000):
+              chunk = text[start:start+50000].replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
+              print('::error title=CTest failure output::' + chunk)
+          PYREPORT
+          exit 1
 
       - name: Offline world tooling tests
         run: python3 -m unittest discover -s tests -p 'test_*.py' -v
 
-      - name: Southern / Thika construction, landmarks, park and Mombasa geometry regression
+      - name: Historical fixture and shared-city geometry regression
         run: |
-          python3 tools/run_preview.py --prepare-only --jobs 2
+          # Test-only historical fixtures, NOT the active canonical-map launcher.
+          # The full uploaded map remains generated/ignored, with no old-city fallback.
+          python3 -c "import sys; sys.path.insert(0, 'tools'); import run_preview; run_preview.prepare_cities()"
           python3 tools/audit_city_links.py --check-report
           node tests/thika_mwiki_tests.js
           node tests/mwiki_finishing_tests.js
