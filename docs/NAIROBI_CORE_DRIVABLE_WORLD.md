@@ -107,8 +107,11 @@ past the end. `auto` puts the spawn on the longest lane at up to 50 m along it
 
 ## Known limitations
 
-- Planar world: no elevation, so Nairobi's grades are flat. Bridge/tunnel
-  topology is retained but decks and clearances are not known.
+- Planar world: the compiled lane points carry no elevation, so Nairobi's grades
+  are flat in this file. Ground heights are sampled into a separate sidecar
+  ([NAIROBI_3D_ROADS.md](NAIROBI_3D_ROADS.md)); they are not merged yet.
+  Bridge/tunnel topology is retained as tags but decks and clearances are not
+  known.
 - Lanes share the source carriageway centreline; junction turn curves and
   asymmetric lane counts need engineering.
 - Where `maxspeed`, `lanes`, `width`, `surface` are untagged, values are

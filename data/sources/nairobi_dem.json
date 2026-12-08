@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "id": "copernicus-dem-glo-30-s02-e036",
+  "purpose": "Ground elevation for the 4 km Nairobi core road world; not a survey and not a digital terrain model",
+  "product": "Copernicus DEM GLO-30 Public (2021 release)",
+  "datasetRegistry": "https://registry.opendata.aws/copernicus-dem/",
+  "tile": "Copernicus_DSM_COG_10_S02_00_E036_00_DEM",
+  "url": "https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_S02_00_E036_00_DEM/Copernicus_DSM_COG_10_S02_00_E036_00_DEM.tif",
+  "bytes": 38977060,
+  "sha256": "e7984d6826564293fff54b518250b9e3f8b0fd68b119d618ae6f66a515d145ed",
+  "etagMd5": "2cac31b2ce2652c211fcbb94972fd3f1",
+  "retrievedDate": "2026-12-08",
+  "tileBounds": {
+    "minLat": -2.0,
+    "minLon": 36.0,
+    "maxLat": -1.0,
+    "maxLon": 37.0
+  },
+  "raster": {
+    "size": [3600, 3600],
+    "resolutionArcSeconds": 1,
+    "resolutionMetresAtEquator": 30,
+    "dataType": "Float32",
+    "geoTransform": [35.99986111111111, 0.0002777777777777778, 0.0, -0.9998611111111111, 0.0, -0.0002777777777777778]
+  },
+  "verticalDatum": "EGM2008 geoid (orthometric heights, per Copernicus DEM product specification)",
+  "surfaceModel": "DSM (surface model) — includes buildings, infrastructure and vegetation; it is NOT a bare-earth DTM",
+  "license": "Copernicus DEM free and open licence (GLO-30 Public)",
+  "licenseUrl": "https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM",
+  "attribution": "© DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.",
+  "integrity": "Downloaded file MD5 equals the S3 ETag; SHA-256 recorded above",
+  "notes": [
+    "This tile is a surface model. Road samples under canopy or beside tall buildings can be biased upward; the sampler uses a 3x3 low percentile and distance smoothing, which reduces but does not remove that bias.",
+    "No geoid conversion was applied: the product is already orthometric on EGM2008.",
+    "Bulk tile stays in data/raw/dem/ (gitignored). Only this receipt is versioned."
+  ]
+}
