@@ -23,7 +23,12 @@ PROFILE = {'id':'kakamega','name':'Kakamega County',
                     {'label':'South view','latLon':[.2627,34.7519]}]}
 
 
+DETAIL_RECEIPTS = {'nairobi-upload-xml', 'nakuru-bbbike-xml'}
+
 PROFILES = {
+    'nakuru-bbbike-xml': {'id':'nakuru','name':'Nakuru · source extract',
+        'views':[{'label':'Nakuru CBD','latLon':[-.2831,36.0699]},
+                 {'label':'South Nakuru · camera view','latLon':[-.3031,36.08]}]},
     'kakamega-bbbike-xml': PROFILE,
     'nairobi-upload-xml': {'id':'nairobi','name':'Nairobi · full uploaded extract',
                          'views':[{'label':'Nairobi CBD','latLon':[-1.286389,36.817223]},
@@ -143,7 +148,7 @@ def verify_models(directory, catalog, receipt):
                     owner=source_frame.project(nodes[refs[0]]['lat'],nodes[refs[0]]['lon'])
                     if [math.floor(v/size) for v in owner]!=key:raise ValueError('wrong whole-building owner')
                     expected=building_from_feature({'id':b['sourceId'],'tags':tags,'points':[list(frame.project(nodes[n]['lat'],nodes[n]['lon'])) for n in refs]})
-                    if (receipt['id']=='nairobi-upload-xml' or 'tags' in b) and expected is not None: expected['tags']=tags
+                    if (receipt['id'] in DETAIL_RECEIPTS or 'tags' in b) and expected is not None: expected['tags']=tags
                     if expected!=b or any(math.hypot(*p)>30000 for p in b['footprint']):
                         raise ValueError('building does not preserve whole source footprint/height status')
                     seen.execute('INSERT INTO buildings VALUES(?)',(way,))
@@ -188,7 +193,7 @@ def verify_models(directory, catalog, receipt):
                         expected_places.append({'sourceId':feature['sourceId'],'name':feature['tags']['name'],'latLon':[lat,lon]})
                 if expected_details!=sum(detail_counts.values()) or manifest['sourceDetails']!={'rendered':dict(detail_counts),'deferred':dict(detail_omissions)}:raise ValueError('source detail coverage mismatch')
                 if manifest.get('places')!=expected_places:raise ValueError('mapped place identity/position mismatch')
-            elif receipt['id']=='nairobi-upload-xml':raise ValueError('Nairobi source details missing')
+            elif receipt['id'] in DETAIL_RECEIPTS:raise ValueError(source_profile(receipt)['id'].capitalize()+' source details missing')
             omitted=Counter()
             with (directory/'omissions.jsonl').open() as stream:
                 for line in stream:
@@ -282,9 +287,9 @@ def build(catalog,output,receipt,three_dir):
                         reason=reason or 'open-invalid-or-elevated-ring';rejected[reason]+=1
                         omit({'sourceId':f'way/{ident}','reason':reason})
                     else:
-                        if receipt['id']=='nairobi-upload-xml':model['tags']=tags
+                        if receipt['id'] in DETAIL_RECEIPTS:model['tags']=tags
                         t=tile(key);put(t,'building',model);heights[model['heightStatus']]+=1
-                        if receipt['id']=='nairobi-upload-xml':
+                        if receipt['id'] in DETAIL_RECEIPTS:
                             focus=building_focus_record(model,t)
                             if focus:building_index.append(focus)
                 if not is_road or len(refs)<2:continue
@@ -302,7 +307,7 @@ def build(catalog,output,receipt,three_dir):
                     if any(math.hypot(*p)>30000 for p in points):raise ValueError('road source edge cannot fit 30 km; none split or clipped')
                     put(t,'road',{'sourceId':f'way/{ident}','startNodeIndex':a,'endNodeIndex':b,'nodeIds':ids,'points':points,**road_style(tags)})
                     roads['rendered-fragments']+=1;rendered_edges+=b-a;a=b
-            if receipt['id']=='nairobi-upload-xml':
+            if receipt['id'] in DETAIL_RECEIPTS:
                 def omit_detail(r):
                     detail_omissions[r['reason']]+=1;omit(r)
                 for key,feature in detail_records(conn,meta['sourceFrameOriginLatLon'],size,source_nodes,omit_detail):
@@ -328,16 +333,16 @@ def build(catalog,output,receipt,three_dir):
         if sum(heights.values())+sum(rejected.values())!=meta['stats']['buildingTaggedWays']:raise ValueError('unaccounted building ways')
         manifest={'schemaVersion':1,'kind':'source-city-3d-massing-study','city':source_profile(receipt),
                   'sourceFrameOriginLatLon':meta['sourceFrameOriginLatLon'],'cellSizeM':size,
-                  'sourceReceipt':{k:receipt[k] for k in ('id','format','repository','commit','path','url','compressedSha256','xmlSha256','inputBytes','uncompressedBytes','expectedCounts','originLatLon','dataLicense','attribution','licenseUrl','snapshotDate') if k in receipt},
+                  'sourceReceipt':{k:receipt[k] for k in ('id','format','repository','commit','path','url','compressedSha256','xmlSha256','inputBytes','uncompressedBytes','expectedCounts','originLatLon','dataLicense','attribution','licenseUrl','snapshotDate','coverageSummary','sourceDerivation') if k in receipt},
                   'sourceCatalog':receipt['validation']['diskCatalog']['catalogFile'],'sourceCounts':meta['source']['counts'],
                   'tiles':summaries,'buildingModels':sum(heights.values()),'heightStatuses':dict(heights),
                   'buildingOmissions':dict(rejected),'relationDeferrals':dict(relations),'roadRendering':dict(roads),'renderedRoadEdges':rendered_edges,
                   'navigationReady':False,'constructionReady':False,
-                  'limitations':['Whole normalized source retained in pinned disk catalog; archive remains metadata authority.',
+                  'limitations':receipt.get('limitations',[])+['Whole normalized source retained in pinned disk catalog; archive remains metadata authority.',
                                  'Whole simple building rings only; unsupported relation polygons logged, not invented.',
                                  'Flat visual support, generic roofs/facades and mostly estimated heights, no terrain or surveyed materials.',
                                  'Road ribbons are not legal lanes/turns; unknown grades deferred; restrictions uncompiled.']}
-        if receipt['id']=='nairobi-upload-xml':
+        if receipt['id'] in DETAIL_RECEIPTS:
             manifest['sourceDetails']={'rendered':dict(detail_counts),'deferred':dict(detail_omissions)}
             manifest['places']=places
             manifest['buildingIndex']=building_index

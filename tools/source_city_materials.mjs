@@ -18,14 +18,14 @@ export function materialKey(road) {
 }
 // Grain/joints are reversible artistic finishes. No surveyed cracks, lane paint,
 // curbs, actual stair treads, engineering works or altered source edges implied.
-export function surfaceMaterial(T,key,{color,grain,road=false}={}){
+export function surfaceMaterial(T,key,{color,grain,road=false,worldProjected=false}={}){
  const profile=ROAD_MATERIALS[key]||{color:0x64734e,grain:.1};
  const m=new T.MeshStandardMaterial({color:color??profile.color,roughness:key==='water'?.4:.96,metalness:0});
  m.userData.visualEstimate=true;m.userData.sourceCondition=false;m.userData.surfaceFamily=key;
  m.onBeforeCompile=s=>{
   s.vertexShader='varying vec3 vSurfacePoint;\n'+s.vertexShader;
   if(road)s.vertexShader='attribute float sourceEdge; varying float vSourceEdge;\n'+s.vertexShader;
-  s.vertexShader=s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>\nvSurfacePoint=${key==='ground'?'(modelMatrix*vec4(position,1.0)).xyz':'position'};${road?'vSourceEdge=sourceEdge;':''}`);
+  s.vertexShader=s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>\nvSurfacePoint=${key==='ground'||worldProjected?'(modelMatrix*vec4(position,1.0)).xyz':'position'};${road?'vSourceEdge=sourceEdge;':''}`);
   s.fragmentShader='varying vec3 vSurfacePoint;\n'+(road?'varying float vSourceEdge;\n':'')+s.fragmentShader;
   s.fragmentShader=s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
    vec2 metric=vSurfacePoint.xz;
@@ -38,7 +38,7 @@ export function surfaceMaterial(T,key,{color,grain,road=false}={}){
    ${key==='concrete'?`vec2 seam=abs(fract(metric/4.0)-.5);float line=smoothstep(.494,.499,max(seam.x,seam.y));diffuseColor.rgb*=1.0-.13*line*fade;`:''}
    ${['green','soil','ground'].includes(key)?'float fleck=step(.94,grain)*fade;diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.16,1.08,.86),fleck*.22);':''}`);
  };
- m.customProgramCacheKey=()=>`source-surface-natural-v2-${key}-${road}-${grain??profile.grain}`;return m;
+ m.customProgramCacheKey=()=>`source-surface-natural-v3-${key}-${road}-${worldProjected}-${grain??profile.grain}`;return m;
 }
 
 // Preserve every source segment and its compiled width. No joins, offsets,
@@ -53,4 +53,40 @@ export function roadBuffers(tile){
    for(const j of [0,1,2,1,3,2]){out.positions.push(...v[j]);out.edges.push(j%2?-1:1);}
   }
  }return buckets;
+}
+
+// Optional display-only bend finish. Original per-edge ribbons stay byte-for-byte
+// intact; small outer fans fill only an internal turn of one source fragment.
+// This is not smoothing/repositioning centerlines or joining geographic ways.
+const bendBox=points=>({minX:Math.min(...points.map(p=>p[0])),maxX:Math.max(...points.map(p=>p[0])),minY:Math.min(...points.map(p=>p[1])),maxY:Math.max(...points.map(p=>p[1]))});
+const boxesTouch=(a,b)=>a.minX<=b.maxX&&a.maxX>=b.minX&&a.minY<=b.maxY&&a.maxY>=b.minY;
+const turn2=(a,b,c)=>(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);
+function onBendSegment(p,a,b){return Math.abs(turn2(a,b,p))<1e-8&&p[0]>=Math.min(a[0],b[0])-1e-8&&p[0]<=Math.max(a[0],b[0])+1e-8&&p[1]>=Math.min(a[1],b[1])-1e-8&&p[1]<=Math.max(a[1],b[1])+1e-8;}
+function insideBendPolygon(p,polygon){let inside=false;for(let i=0,j=polygon.length-1;i<polygon.length;j=i++){const a=polygon[j],b=polygon[i];if(onBendSegment(p,a,b))return true;if((a[1]>p[1])!==(b[1]>p[1])&&p[0]<(b[0]-a[0])*(p[1]-a[1])/(b[1]-a[1])+a[0])inside=!inside;}return inside;}
+function bendSegmentsMeet(a,b,c,d){return turn2(a,b,c)*turn2(a,b,d)<0&&turn2(c,d,a)*turn2(c,d,b)<0||onBendSegment(a,c,d)||onBendSegment(b,c,d)||onBendSegment(c,a,b)||onBendSegment(d,a,b);}
+function bendPolygonsMeet(a,b){if(a.some(p=>insideBendPolygon(p,b))||b.some(p=>insideBendPolygon(p,a)))return true;for(let i=0;i<a.length;i++)for(let j=0;j<b.length;j++)if(bendSegmentsMeet(a[i],a[(i+1)%a.length],b[j],b[(j+1)%b.length]))return true;return false;}
+function bendGuards(tile){
+ const cells=new Map(),large=[],size=64;
+ function add(points){if(points.length<3)return;const box=bendBox(points),guard={box,points},x0=Math.floor(box.minX/size),x1=Math.floor(box.maxX/size),y0=Math.floor(box.minY/size),y1=Math.floor(box.maxY/size);if((x1-x0+1)*(y1-y0+1)>256){large.push(guard);return;}for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++){const key=x+':'+y;if(!cells.has(key))cells.set(key,[]);cells.get(key).push(guard);}}
+ for(const b of tile.buildings||[])add(b.footprint);
+ for(const f of tile.details||[]){if(f.kind==='water')add(f.points);else if(f.kind==='tree'){const p=f.points[0],raw=f.tags?.diameter_crown??f.tags?.crown_diameter,match=/^\s*(\d+(?:\.\d+)?)\s*(?:m)?\s*$/.exec(raw||''),n=match?Number(match[1]):NaN,r=Number.isFinite(n)&&n>=1&&n<=30?n/2:1.9;add([[p[0]-r,p[1]-r],[p[0]+r,p[1]-r],[p[0]+r,p[1]+r],[p[0]-r,p[1]+r]]);}}
+ return polygon=>{const box=bendBox(polygon),found=new Set(large);for(let x=Math.floor(box.minX/size);x<=Math.floor(box.maxX/size);x++)for(let y=Math.floor(box.minY/size);y<=Math.floor(box.maxY/size);y++)for(const g of cells.get(x+':'+y)||[])found.add(g);for(const g of found)if(boxesTouch(box,g.box)&&bendPolygonsMeet(polygon,g.points))return true;return false;};
+}
+export function roadBendBuffers(tile){
+ const buckets=roadBuffers(tile),blocked=bendGuards(tile),owners=new Map();
+ const stats={candidateBends:0,addedBends:0,addedTriangles:0,skippedObstacle:0,skippedJunction:0,skippedGeometry:0,sourceCenterlinesUnchanged:true,geometryStatus:'illustrative-outer-bend-fans-not-engineering'};
+ for(const [index,r] of tile.roads.entries())for(const id of r.nodeIds||[]){if(!owners.has(id))owners.set(id,new Set());owners.get(id).add(r.sourceId??index);}
+ for(const r of tile.roads){const width=r.widthM;if(!Number.isFinite(width)||width<.5||width>60)continue;const half=width/2,out=buckets[materialKey(r)],occurrences=new Map();for(const id of r.nodeIds||[])occurrences.set(id,(occurrences.get(id)||0)+1);
+  for(let i=1;i<r.points.length-1;i++){
+   const a=r.points[i-1],p=r.points[i],b=r.points[i+1],dx=p[0]-a[0],dy=p[1]-a[1],ex=b[0]-p[0],ey=b[1]-p[1],l=Math.hypot(dx,dy),m=Math.hypot(ex,ey);if(l<1e-6||m<1e-6)continue;const sweep=Math.atan2(dx*ey-dy*ex,dx*ex+dy*ey);if(Math.abs(sweep)<1e-5)continue;stats.candidateBends++;
+   if(Math.abs(sweep)>Math.PI*170/180||Math.min(l,m)<half*.5){stats.skippedGeometry++;continue;}
+   const id=r.nodeIds?.[i];if(id!==undefined&&((owners.get(id)?.size||0)>1||(occurrences.get(id)||0)>1)){stats.skippedJunction++;continue;}
+   const side=sweep>0?-1:1,start=Math.atan2(dy,dx)+side*Math.PI/2,steps=Math.ceil(Math.abs(sweep)/(Math.PI/12)),rim=[];
+   for(let j=0;j<=steps;j++){const angle=start+sweep*j/steps;rim.push([p[0]+Math.cos(angle)*half,p[1]+Math.sin(angle)*half]);}
+   if(blocked([p,...rim])){stats.skippedObstacle++;continue;}
+   for(let j=0;j<steps;j++){const vertices=sweep>0?[p,rim[j],rim[j+1]]:[p,rim[j+1],rim[j]];for(let k=0;k<3;k++){const v=vertices[k];out.positions.push(v[0],.03,-v[1]);out.edges.push(k===0?0:side);}}
+   stats.addedBends++;stats.addedTriangles+=steps;
+  }
+ }
+ return {buckets,stats};
 }

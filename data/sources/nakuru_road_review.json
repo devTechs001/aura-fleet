@@ -1,0 +1,610 @@
+{
+  "schemaVersion": 1,
+  "kind": "nakuru-source-road-grade-review",
+  "sourceReceipt": {
+    "id": "nakuru-bbbike-xml",
+    "commit": "b77d139402c07478f64ae7834c24e3e8b9c76953",
+    "compressedSha256": "079e398d89bda54068cf1a0379c65c3074e8d5f13984ad53e89d769c73051b25",
+    "xmlSha256": "6b2bbcd2c6228719e6d27ad588df72d7cb1f30ba56687c296a549efed20b3e9f"
+  },
+  "counts": {
+    "deferredRoadWays": 24,
+    "constructionTaggedRoadWays": 0
+  },
+  "geometryAdded": false,
+  "navigationReady": false,
+  "constructionReady": false,
+  "snapshotDate": null,
+  "records": [
+    {
+      "sourceId": "way/82507097",
+      "name": "Old Nairobi Road",
+      "tags": {
+        "bridge": "yes",
+        "highway": "trunk",
+        "layer": "1",
+        "name": "Old Nairobi Road",
+        "oneway": "yes",
+        "ref": "A8",
+        "source": "survey",
+        "surface": "asphalt"
+      },
+      "nodeIds": [
+        1100140233,
+        960218570
+      ],
+      "anchorNodeId": 960218570,
+      "latLon": [
+        -0.3021441,
+        36.1400691
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/87621645",
+      "name": "Old Nairobi Road",
+      "tags": {
+        "bridge": "yes",
+        "highway": "trunk",
+        "layer": "1",
+        "name": "Old Nairobi Road",
+        "old_ref": "A104",
+        "oneway": "yes",
+        "ref": "A8",
+        "source": "survey",
+        "surface": "asphalt"
+      },
+      "nodeIds": [
+        1019245330,
+        1019245307
+      ],
+      "anchorNodeId": 1019245307,
+      "latLon": [
+        -0.3016383,
+        36.1396262
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/120087452",
+      "name": "Tom Mboya Street",
+      "tags": {
+        "highway": "residential",
+        "lanes": "2",
+        "layer": "4",
+        "lit": "limited",
+        "maxspeed": "30",
+        "name": "Tom Mboya Street",
+        "sidewalk:left": "no",
+        "sidewalk:right": "no",
+        "smoothness": "intermediate",
+        "surface": "asphalt",
+        "width": "9"
+      },
+      "nodeIds": [
+        1347348254,
+        11482136976,
+        1347356296,
+        12753914779,
+        2883915866,
+        2883915867,
+        1347356237,
+        4806788475,
+        6332966176
+      ],
+      "anchorNodeId": 2883915866,
+      "latLon": [
+        -0.2876787,
+        36.0659885
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/206639929",
+      "name": "",
+      "tags": {
+        "bridge": "yes",
+        "highway": "footway",
+        "layer": "1"
+      },
+      "nodeIds": [
+        2166764906,
+        2166764903
+      ],
+      "anchorNodeId": 2166764903,
+      "latLon": [
+        -0.2836024,
+        36.0777886
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/672916892",
+      "name": "",
+      "tags": {
+        "bridge": "yes",
+        "highway": "residential",
+        "layer": "1",
+        "smoothness": "intermediate",
+        "surface": "concrete"
+      },
+      "nodeIds": [
+        6301571936,
+        6301571935
+      ],
+      "anchorNodeId": 6301571935,
+      "latLon": [
+        -0.3523475,
+        36.0420951
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/673917599",
+      "name": "",
+      "tags": {
+        "bridge": "yes",
+        "highway": "secondary",
+        "layer": "1",
+        "ref": "UCB6",
+        "source": "Bing"
+      },
+      "nodeIds": [
+        6303211213,
+        6303211212
+      ],
+      "anchorNodeId": 6303211212,
+      "latLon": [
+        -0.3118334,
+        36.0503349
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/673917604",
+      "name": "",
+      "tags": {
+        "bridge": "yes",
+        "highway": "residential",
+        "layer": "1"
+      },
+      "nodeIds": [
+        4932328484,
+        9466729041
+      ],
+      "anchorNodeId": 9466729041,
+      "latLon": [
+        -0.3045004,
+        36.0402854
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/701525012",
+      "name": "Nairobi-Nakuru Road",
+      "tags": {
+        "bridge": "yes",
+        "highway": "trunk",
+        "layer": "1",
+        "name": "Nairobi-Nakuru Road",
+        "old_ref": "A104",
+        "oneway": "yes",
+        "ref": "A8",
+        "source": "survey",
+        "surface": "asphalt"
+      },
+      "nodeIds": [
+        6588312051,
+        1102138020,
+        6308269605,
+        1019143749,
+        6569262319,
+        4027856549,
+        1102137403,
+        1102137401,
+        1102137398,
+        1102137397,
+        6588312045,
+        4027856551,
+        1102137395,
+        2388448128,
+        4027856548,
+        6308269603,
+        1102137393,
+        4811960699,
+        1102137391
+      ],
+      "anchorNodeId": 1102137397,
+      "latLon": [
+        -0.2826889,
+        36.0956588
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/701525013",
+      "name": "Old Nairobi Road",
+      "tags": {
+        "bridge": "yes",
+        "highway": "trunk",
+        "layer": "1",
+        "name": "Old Nairobi Road",
+        "oneway": "yes",
+        "ref": "A8",
+        "source": "survey",
+        "surface": "asphalt"
+      },
+      "nodeIds": [
+        6588318272,
+        4808598456,
+        1102134435,
+        6308269604,
+        84036017,
+        1102134434,
+        12777381741,
+        379943151,
+        6588312046,
+        1102134433,
+        3732898452,
+        84036002,
+        1102134436,
+        1019245288,
+        6308269606,
+        1102138022,
+        6588312052
+      ],
+      "anchorNodeId": 6588312046,
+      "latLon": [
+        -0.2825575,
+        36.0956025
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/984858741",
+      "name": "",
+      "tags": {
+        "bridge": "yes",
+        "highway": "secondary",
+        "layer": "1",
+        "ref": "UCB3",
+        "source": "Bing"
+      },
+      "nodeIds": [
+        6303771954,
+        9105204945
+      ],
+      "anchorNodeId": 9105204945,
+      "latLon": [
+        -0.3270196,
+        36.0647922
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/984858743",
+      "name": "",
+      "tags": {
+        "bridge": "yes",
+        "highway": "residential",
+        "layer": "1"
+      },
+      "nodeIds": [
+        9105204960,
+        9105204959
+      ],
+      "anchorNodeId": 9105204959,
+      "latLon": [
+        -0.3246913,
+        36.0560484
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/1049986623",
+      "name": "",
+      "tags": {
+        "bridge": "yes",
+        "highway": "footway",
+        "layer": "1"
+      },
+      "nodeIds": [
+        9649254422,
+        9649254421
+      ],
+      "anchorNodeId": 9649254421,
+      "latLon": [
+        -0.2794401,
+        36.1834734
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/1072932914",
+      "name": "Wanyororo Main Road",
+      "tags": {
+        "bridge": "yes",
+        "highway": "unclassified",
+        "layer": "1",
+        "name": "Wanyororo Main Road"
+      },
+      "nodeIds": [
+        6293705503,
+        6293705504
+      ],
+      "anchorNodeId": 6293705504,
+      "latLon": [
+        -0.2238257,
+        36.1709082
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/1081142937",
+      "name": "",
+      "tags": {
+        "bridge": "yes",
+        "highway": "footway",
+        "layer": "1"
+      },
+      "nodeIds": [
+        9909450711,
+        9909450710
+      ],
+      "anchorNodeId": 9909450710,
+      "latLon": [
+        -0.2821441,
+        36.0752355
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/1081142940",
+      "name": "",
+      "tags": {
+        "bridge": "yes",
+        "highway": "footway",
+        "layer": "1"
+      },
+      "nodeIds": [
+        9909450707,
+        9909456637
+      ],
+      "anchorNodeId": 9909456637,
+      "latLon": [
+        -0.2822242,
+        36.0752545
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/1093314394",
+      "name": "",
+      "tags": {
+        "bicycle": "yes",
+        "bridge": "yes",
+        "foot": "yes",
+        "highway": "footway",
+        "horse": "no",
+        "lanes": "1",
+        "layer": "1",
+        "maxspeed": "10",
+        "motor_vehicle": "no",
+        "oneway": "no",
+        "surface": "woodchips"
+      },
+      "nodeIds": [
+        10012884786,
+        10012870813
+      ],
+      "anchorNodeId": 10012870813,
+      "latLon": [
+        -0.216869,
+        36.1757018
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/1312952448",
+      "name": "Simba Road",
+      "tags": {
+        "access": "no",
+        "bicycle": "no",
+        "foot": "no",
+        "highway": "track",
+        "horse": "no",
+        "motor_vehicle": "yes",
+        "name": "Simba Road",
+        "oneway": "yes",
+        "tunnel": "building_passage"
+      },
+      "nodeIds": [
+        12153015744,
+        12153015746
+      ],
+      "anchorNodeId": 12153015746,
+      "latLon": [
+        -0.4217147,
+        36.1376352
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/1374943450",
+      "name": "",
+      "tags": {
+        "bridge": "yes",
+        "highway": "residential",
+        "layer": "1",
+        "source": "maxar"
+      },
+      "nodeIds": [
+        9605945330,
+        9605945334
+      ],
+      "anchorNodeId": 9605945334,
+      "latLon": [
+        -0.351806,
+        36.0484698
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/1378394696",
+      "name": "",
+      "tags": {
+        "bridge": "yes",
+        "highway": "service",
+        "layer": "1",
+        "smoothness": "excellent",
+        "surface": "paving_stones"
+      },
+      "nodeIds": [
+        12762847101,
+        12762847102
+      ],
+      "anchorNodeId": 12762847102,
+      "latLon": [
+        -0.2917661,
+        36.1176761
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/1378608220",
+      "name": "",
+      "tags": {
+        "bridge": "yes",
+        "highway": "residential",
+        "layer": "1",
+        "noname": "yes",
+        "smoothness": "good",
+        "surface": "asphalt"
+      },
+      "nodeIds": [
+        12765756520,
+        12765756519
+      ],
+      "anchorNodeId": 12765756519,
+      "latLon": [
+        -0.2912967,
+        36.1167122
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/1378608222",
+      "name": "",
+      "tags": {
+        "bridge": "yes",
+        "highway": "service",
+        "layer": "1",
+        "smoothness": "excellent",
+        "surface": "paving_stones"
+      },
+      "nodeIds": [
+        12765756530,
+        12765756529
+      ],
+      "anchorNodeId": 12765756529,
+      "latLon": [
+        -0.2914908,
+        36.117022
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/1378608226",
+      "name": "",
+      "tags": {
+        "bridge": "yes",
+        "highway": "service",
+        "layer": "1",
+        "smoothness": "good",
+        "surface": "asphalt"
+      },
+      "nodeIds": [
+        12765756535,
+        12765756534
+      ],
+      "anchorNodeId": 12765756534,
+      "latLon": [
+        -0.2917134,
+        36.1175279
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/1380094839",
+      "name": "",
+      "tags": {
+        "bridge": "yes",
+        "highway": "residential",
+        "layer": "1",
+        "smoothness": "good",
+        "surface": "compacted"
+      },
+      "nodeIds": [
+        12777102608,
+        12777102609
+      ],
+      "anchorNodeId": 12777102609,
+      "latLon": [
+        -0.3011359,
+        36.0864528
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/1380094859",
+      "name": "",
+      "tags": {
+        "bridge": "yes",
+        "highway": "residential",
+        "layer": "1",
+        "noname": "yes",
+        "smoothness": "good",
+        "surface": "concrete"
+      },
+      "nodeIds": [
+        12777102638,
+        9114068859
+      ],
+      "anchorNodeId": 9114068859,
+      "latLon": [
+        -0.3010676,
+        36.0846157
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    }
+  ],
+  "limitations": [
+    "Source tags are unverified map evidence, not a structural survey, active-site inventory or live closures.",
+    "Camera destinations use retained source nodes. No deck, ramp, support, abutment, road join or water crossing is inferred.",
+    "Zero construction-tagged highway ways does not establish that no construction currently exists."
+  ]
+}
