@@ -25,7 +25,7 @@ This TODO closes that gap without pretending an estimate is a survey.
 |---|---|---|
 | Shared vertical query | `src/aura/world/environment.cpp` → `roadElevationAt`, `flyoverElevationAt` | works, driven by authored `Flyover`/`BridgeSpan` |
 | Flyover profile | `src/aura/world/environment.hpp` → `Flyover{lane,s0,s1,h}`; ramp = `max(72, 13·h)` | works, default `h = 6.5 m` |
-| Bridge topology | `src/aura/world/road_network.hpp` → `BridgeSpan{lane,s0,s1,railOffset}` | parsed from `bridge=*`; **no height field** |
+| Bridge topology | `src/aura/world/road_network.hpp` → `BridgeSpan{lane,s0,s1,railOffset}` | loader parses a `bridges` array, but the compiler emits `bridges: []` today; bridge **tags** live on lanes, spans must be generated |
 | Viewer 4-tuple | `tools/web_preview3d.html` → `ln.pts` is `[x,y,station,height]`; `w.flyovers[i]` = `[lane, …, s0, s1, margin]` | consumes heights correctly |
 | Meshes | `tools/web_preview3d.html` → flyover slab/barrier loop and `w.bridges` loop | ribbons, slab, rails exist; **piers deliberately absent** |
 | Core world stats | 164 bridge lanes / 114 ways, 7 tunnel lanes / 6 ways | source-derived |
@@ -97,6 +97,9 @@ Work in order. Each task is independently reviewable and testable.
 
 **Goal:** one honest vertical profile per bridge way.
 
+- [ ] Populate the world's `bridges` array. The compiler currently writes
+      `bridges: []`, so `RoadNetwork::bridges` is empty in the C++ loader even
+      though 164 lanes carry `bridge=*`. Emit one `BridgeSpan` per deck window.
 - [ ] Group bridge lanes by source `wayId`; merge the two directions into one
       physical deck (do not build two decks 7 m apart).
 - [ ] For each deck way derive:
@@ -140,6 +143,8 @@ Work in order. Each task is independently reviewable and testable.
 **Acceptance**
 - `tools/web_preview3d.html` loads the world with no console errors and shows
   Expressway decks above grade.
+- `tools/nairobi_core_world_smoke.cpp` reports a non-zero bridge count equal to
+  the number of deck windows (it prints `bridges=0` today).
 - Existing fixtures still compile byte-identically when the new flags are off.
 - `python3 -m pytest tests/test_world_pipeline.py -q` stays green.
 
