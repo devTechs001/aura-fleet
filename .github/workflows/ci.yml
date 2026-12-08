@@ -87,8 +87,14 @@ jobs:
           python3 - <<'PYREPORT'
           from pathlib import Path
           text = Path('build/Testing/Temporary/LastTest.log').read_text(errors='replace')
-          for start in range(0, len(text), 50000):
-              chunk = text[start:start+50000].replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
+          lines = text.splitlines()
+          sections = ['\n'.join(lines[-45:])[-3000:]]
+          for i, line in enumerate(lines):
+              if any(marker in line for marker in ('FAIL', 'ERROR:', 'Traceback', 'terminate called')):
+                  sections.append('\n'.join(lines[max(0, i-2):i+22])[:3000])
+          # GitHub annotations truncate long messages; report focused failure contexts.
+          for section in sections[:9]:
+              chunk = section.replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
               print('::error title=CTest failure output::' + chunk)
           PYREPORT
           exit 1
