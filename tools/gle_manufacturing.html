@@ -46,7 +46,7 @@ details{margin:14px 0}summary{cursor:pointer;color:#d7c6a2}
 <body>
 <header>
   <div><small>AURAFLEET / MERCEDES WORKS</small><h1>Mercedes-Benz GLE (W167) · assembly arena</h1></div>
-  <nav><a href="/workshop">Engineer's yard</a> · <a href="/gle">Assembly arena</a> · <a href="/nairobi-map/">Source city</a></nav>
+  <nav><a href="/workshop">Engineer's yard</a> · <a href="/gle">Assembly arena</a> · <a href="/man">MAN works</a> · <a href="/nairobi-map/">Source city</a></nav>
 </header>
 
 <main id="stage" aria-label="Interactive GLE assembly arena">
@@ -66,6 +66,17 @@ details{margin:14px 0}summary{cursor:pointer;color:#d7c6a2}
   <select id="product"></select>
   <label for="paint">Paint specification (BASF 2024 distribution)</label>
   <select id="paint"></select>
+  <fieldset id="finishBooth">
+    <legend>Finish booth</legend>
+    <label for="finishType">Finish type</label>
+    <select id="finishType">
+      <option value="gloss">Gloss (clearcoat .85)</option>
+      <option value="satin">Satin (clearcoat .40)</option>
+      <option value="matte">Matte (clearcoat .05)</option>
+    </select>
+    <label><input type="checkbox" id="chromeDelete"> Chrome delete (dark trim)</label>
+    <small>Sample paint-film states on the project model; not a paint-shop process or film-thickness test.</small>
+  </fieldset>
   <ol id="stages" aria-label="Assembly stages in build order"></ol>
 </aside>
 
@@ -84,7 +95,11 @@ details{margin:14px 0}summary{cursor:pointer;color:#d7c6a2}
     <button id="nextStage">Next pending</button>
     <button id="assemblyBay">Assembly bay</button>
     <button id="overview">Arena overview</button>
+    <button id="autoBuild" class="wide">▶ Auto-build line</button>
+    <button id="exportRecord" class="wide">Export assembly record (JSON)</button>
   </div>
+  <label for="explodeRange">Explode distance · 0–100%</label>
+  <input type="range" id="explodeRange" min="0" max="1" step=".01" value="0">
   <label for="viewMode">Assembly inspection</label>
   <select id="viewMode">
     <option value="assembled">Assembled</option>
@@ -100,6 +115,15 @@ details{margin:14px 0}summary{cursor:pointer;color:#d7c6a2}
     <input type="range" id="wheelSpin" min="0" max="20" step=".1" value="0">
   </fieldset>
   <output id="status" role="status" aria-live="polite">Loading the GLE line…</output>
+  <fieldset id="qualityPanel">
+    <legend>Quality report · measured vs researched</legend>
+    <div id="qualityRows" style="font:11px/1.8 monospace;color:#cfe0d8"></div>
+    <small>Measured from this project model's visible parts vs the researched datasheet; a comparison readout, not a factory gauge or verification certificate.</small>
+  </fieldset>
+  <fieldset id="logPanel">
+    <legend>Assembly log (this session)</legend>
+    <div id="logRows" style="font:10px/1.7 monospace;color:#b7cbc2;max-height:120px;overflow:auto"></div>
+  </fieldset>
   <details><summary>What the check means</summary>
     <p>Stage batch complete, correct revision, finite non-empty reference mesh. Not a weld, paint-film, electrical, braking or material test. Installing parts enforces stage order; it does not prove a roadworthy vehicle.</p></details>
   <details><summary>Research and design limits</summary>
@@ -234,7 +258,7 @@ function buildProduct(key){
   finishChecks = {paint:false, lamps:false, wheels:false};
   currentStage = 0;
   $('partsFitted').textContent = '0/' + units.length;
-  renderStages(); updateStation(); syncButtons();
+  renderStages(); updateStation(); syncButtons(); measureQuality();
   say('Order ready · manufacture stage 1 batch to begin.');
 }
 
@@ -249,7 +273,8 @@ function unitTarget(u){
   if (st === 0) return null; // not manufactured: hidden
   if (view === 'installed' && st < 3) return null;
   if (st < 3) return bench; // waiting on the bench
-  if (view === 'exploded') return new THREE.Vector3(home.x, home.y + .55 + stageIdx*.75, home.z);
+  const amt = Math.max(Number($('explodeRange').value) || 0, view === 'exploded' ? 1 : 0);
+  if (amt > 0) return new THREE.Vector3(home.x, home.y + (.55 + stageIdx*.75) * amt, home.z);
   return home;
 }
 function tick(dt){
@@ -269,12 +294,56 @@ function tick(dt){
   }
 }
 function animateTo(u, to, dur){
-  anims.push({unit:u, from:u.position.clone(), to:to.clone(), t:0, dur:dur||.7});
+  const d = (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) ? .01 : (dur || .7);
+  anims.push({unit:u, from:u.position.clone(), to:to.clone(), t:0, dur:d});
 }
 
 /* ---------- workflow ---------- */
 function stageUnits(key){ return units.filter(u => u.userData.stage === key); }
-function say(msg){ $('status').textContent = msg; }
+function say(msg){ $('status').textContent = msg; logLine(msg); }
+const buildLog = [];
+function logLine(msg){
+  buildLog.push({t:new Date().toTimeString().slice(0,8), msg});
+  const el = $('logRows');
+  el.innerHTML = buildLog.slice(-40).map(e => `${e.t}  ${e.msg}`).join('<br>');
+  el.scrollTop = el.scrollHeight;
+}
+/* Quality report: measure the visible project model vs researched datasheet. */
+function specDims(){
+  const d = (built && built.spec && built.spec.dims) || {};
+  return {
+    L: (d.L !== undefined ? d.L : d.length) || 0,
+    W: (d.W !== undefined ? d.W : d.width) || 0,
+    H: (d.H !== undefined ? d.H : d.height) || 0,
+    r: d.r || d.wheelRadius || 0
+  };
+}
+function measureQuality(){
+  if (!built) return;
+  const box = new THREE.Box3();
+  let any = false;
+  for (const u of units) if (u.visible) { box.expandByObject(u); any = true; }
+  const size = any ? box.getSize(new THREE.Vector3()) : new THREE.Vector3();
+  const spec = specDims();
+  let wheelM = 0;
+  const w0 = (built.wheels || [])[0];
+  if (w0) {
+    w0.traverse(o => {
+      if (!wheelM && o.isMesh && o.geometry && o.geometry.parameters && o.geometry.parameters.radius) wheelM = o.geometry.parameters.radius;
+    });
+  }
+  const row = (name, meas, ref) => {
+    const m = Math.round(meas), r = Math.round(ref);
+    const d = r ? (m - r) : 0;
+    return `<div>${name}: <b>${m}</b> mm · spec ${r} mm · Δ ${d >= 0 ? '+' : ''}${d}</div>`;
+  };
+  $('qualityRows').innerHTML =
+    row('Length', size.x * 1000, spec.L * 1000) +
+    row('Width', size.z * 1000, spec.W * 1000) +
+    row('Height', size.y * 1000, spec.H * 1000) +
+    row('Wheel radius', wheelM * 1000, spec.r * 1000) +
+    `<div>Parts fitted: <b>${units.filter(u => u.visible && stageState[u.userData.stage] === 3).length}</b> / ${units.length} · stages ${STAGES.filter(s => stageState[s.key] === 3).length}/5</div>`;
+}
 function renderStages(){
   const ol = $('stages'); ol.innerHTML = '';
   STAGES.forEach((s, i) => {
@@ -353,7 +422,7 @@ $('install').onclick = () => {
   const list = stageUnits(s.key);
   stageState[s.key] = 3;
   list.forEach((u, i) => animateTo(u, u.userData.home, .65 + i*.06));
-  renderStages(); syncButtons();
+  renderStages(); syncButtons(); measureQuality();
   say(`Stage ${currentStage+1} installed · ${list.length} parts fitted.`);
   const next = STAGES.findIndex(x => stageState[x.key] < 3);
   if (next >= 0) {
@@ -422,6 +491,95 @@ paint.onchange = () => {
   $('checks').textContent = Object.values(finishChecks).filter(Boolean).length + '/3';
   say('Paint specification applied: ' + paint.options[paint.selectedIndex].text);
 };
+
+/* ---------- finish booth ---------- */
+$('finishType').onchange = () => {
+  const f = $('finishType').value;
+  const cfg = {gloss:[.34,.85,.12], satin:[.55,.4,.3], matte:[.78,.05,.5]}[f];
+  const m = built.mats.paint;
+  m.roughness = cfg[0]; m.clearcoat = cfg[1]; m.clearcoatRoughness = cfg[2];
+  finishChecks.paint = true;
+  $('checks').textContent = Object.values(finishChecks).filter(Boolean).length + '/3';
+  say('Finish booth: ' + f + ' applied to the project model (sample state, not a paint-film test).');
+};
+let chromeSaved = null;
+$('chromeDelete').onchange = () => {
+  const m = built.mats.chrome;
+  if (!m) return;
+  if ($('chromeDelete').checked) {
+    chromeSaved = {c: m.color.getHex(), metal: m.metalness, rough: m.roughness};
+    m.color.setHex(0x1a1d21); m.metalness = .35; m.roughness = .62;
+    say('Chrome delete: brightwork set to dark trim (visual sample).');
+  } else if (chromeSaved) {
+    m.color.setHex(chromeSaved.c); m.metalness = chromeSaved.metal; m.roughness = chromeSaved.rough;
+    chromeSaved = null;
+    say('Chrome delete cleared: brightwork restored.');
+  }
+};
+
+/* ---------- auto-build line ---------- */
+let autoTimer = null;
+function autoStep(){
+  const s = STAGES[currentStage];
+  if (s.key === 'finish') {
+    if (STAGES.slice(0,4).every(x => stageState[x.key] === 3) && stageState.finish < 3) $('inspect').click();
+  } else if (stageState[s.key] === 0) $('manufacture').click();
+  else if (stageState[s.key] === 1) $('inspect').click();
+  else if (stageState[s.key] === 2) $('install').click();
+  if (STAGES.every(x => stageState[x.key] === 3)) {
+    clearInterval(autoTimer); autoTimer = null;
+    $('autoBuild').textContent = '▶ Auto-build line';
+    say('Auto-build complete: order stays a parked visual assembly.');
+  }
+}
+$('autoBuild').onclick = () => {
+  if (autoTimer) {
+    clearInterval(autoTimer); autoTimer = null;
+    $('autoBuild').textContent = '▶ Auto-build line';
+    say('Auto-build paused.');
+    return;
+  }
+  $('autoBuild').textContent = '❚❚ Pause auto-build';
+  say('Auto-build running: the line advances manufacture → check → install.');
+  autoStep();
+  autoTimer = setInterval(autoStep, 1600);
+};
+
+/* ---------- export assembly record ---------- */
+$('exportRecord').onclick = () => {
+  const record = {
+    kind: 'gle-assembly-record',
+    note: 'User-recorded assembly session, not a factory, OEM or certification document. Road release remains disabled.',
+    product: product.value, paint: paint.options[paint.selectedIndex].text,
+    finish: $('finishType').value, chromeDelete: $('chromeDelete').checked,
+    checks: finishChecks,
+    stages: STAGES.map(s => ({key: s.key, state: STATE_LABEL[stageState[s.key]]})),
+    quality: $('qualityRows').textContent,
+    log: buildLog
+  };
+  const blob = new Blob([JSON.stringify(record, null, 2)], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'gle-assembly-record.json';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+  say('Assembly record exported (gle-assembly-record.json).');
+};
+
+/* ---------- keyboard shortcuts ---------- */
+window.addEventListener('keydown', e => {
+  if (e.target && ['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName)) return;
+  if (e.key === '1') $('manufacture').click();
+  else if (e.key === '2') $('inspect').click();
+  else if (e.key === '3') $('install').click();
+  else if (e.key === 'n' || e.key === 'N') $('nextStage').click();
+  else if (e.key === 'a' || e.key === 'A') $('autoBuild').click();
+  else if (e.key === 'e' || e.key === 'E') {
+    const r = $('explodeRange');
+    r.value = (Number(r.value) > 0) ? 0 : .8;
+    say('Explode distance: ' + Math.round(r.value * 100) + '%');
+  }
+});
 
 /* ---------- loop ---------- */
 buildProduct('gle');
