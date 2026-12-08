@@ -28,6 +28,7 @@
 
   function canTex() { return typeof document !== 'undefined'; }
 
+  const VC=(typeof module!=='undefined'&&module.exports)?require('./vehicle_color.js'):(root.AuraVehicleColor||{decodeVehiclePalette(){return 0;},setHexSrgb(c,h){if(c&&c.setHex)c.setHex(h);return c;}});
   // Small canvas texture helper (guarded for headless node tests).
   function canvasTex(w, h, draw) {
     if (!canTex()) return null;
@@ -76,6 +77,7 @@
         if (!ctx) return null;
         draw(ctx, 96);
         const tex = new THREE.CanvasTexture(c);
+        tex.encoding = THREE.sRGBEncoding;
         tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
         if (tex.repeat) tex.repeat.set(repeatX || 1, repeatY || 1);
         return tex;
@@ -3119,7 +3121,7 @@
     function update(state,time){roof.visible=!state.cutaway;
       for(let i=0;i<lights.length;i++){const l=lights[i],animated=state.roofMode==='arrival',on=state.roofMode!=='off'&&(state.headlights||animated),phase=(time*1.2)%1;
         const brightness=on?(animated?0.15+0.85*Math.max(0,1-Math.abs(phase-l.index/7)*4):0.62):0.035;
-        color.setHex(l.end>0?0xffe8bc:0xe81912).multiplyScalar(brightness);lamps.setColorAt(i,color);
+        VC.setHexSrgb(color,l.end>0?0xffe8bc:0xe81912,lamps.material).multiplyScalar(brightness);lamps.setColorAt(i,color);
       }if(lamps.instanceColor)lamps.instanceColor.needsUpdate=true;
     }
     // Names retain transparent draw ordering; opaque/ribbon components batch safely.
@@ -3788,7 +3790,7 @@
       collar.position.copy(a).lerp(b,0.77);collar.rotation.z=angle;
       stalks[0].rotation.x=state.wipers?0.16:0;stalks[1].rotation.x=-state.retarder*0.08;
       accent.intensity=state.dashLights?0.10:0;apLED.material.emissiveIntensity=state.wifi?0.65:0;dashLamp.material.emissiveIntensity=state.dashLights?0.8:0;routerLED.material.emissiveIntensity=state.wifi?1.2:0;
-      for(const key of keys){key.material.color.setHex(state[key.userData.control]?0x796649:0x181a1a);}
+      for(const key of keys){VC.setHexSrgb(key.material.color,state[key.userData.control]?0x796649:0x181a1a,key.material);}
       group.userData.cooling=state.cooling&&state.fanSpeed>0;group.userData.wifi=state.wifi?'Cabin access point enabled / local demo':'Disabled';
       group.userData.adjustedColumnLength=length;
     }
@@ -4269,7 +4271,7 @@
       }
       ride.update(dt,steeringState,opts.driving&&drivingSnapshot?.presentationPose);
       for(const emitter of luxury.floorRibbons.children){emitter.material.emissiveIntensity=state.cabinLights&&state.floorLights?0.75:0;}
-      if(clusterFace)clusterFace.material.color.setHex(state.dashLights?0xffffff:0x777777);
+      if(clusterFace)VC.setHexSrgb(clusterFace.material.color,state.dashLights?0xffffff:0x777777,clusterFace.material);
     }
     group.userData.experience={passengerSeats:55,driverSeats:1,instancedSeatParts:interior.children.filter(o=>o.isInstancedMesh).length,roadTyres:8,passengerDoors:1,driverDoors:1,doorLocation:'middle',driverFloor:0.98,passengerAisle:1.37,passengerPlatform:1.52,seatUnits:[2,5],pairedSeatUnits:25,continuousRearBench:true,livery:'obsidian / champagne / cognac'};
     update(0);
@@ -4306,7 +4308,8 @@
   const TouringDriver=typeof module!=='undefined'&&module.exports?require('./touring_driver'):(typeof globalThis!=='undefined'?globalThis.AuraTouringDriver:null);
   const driver=TouringDriver?TouringDriver.build(THREE,{parent:interior,wheelMount:()=>cockpit.spin||cockpit.wheel,handwheel:()=>cockpit.spin||cockpit.wheel,hip:[4.05,1.53,-0.54],partId:'cockpit'}):null;
   const experienceUpdate=update;
-  return {group,parts,fabrication,connected,finalFit,passengerMedia,driverDoor,ergonomics,getTelemetry:()=>({...telemetry}),getControlMessage:()=>controlMessage,ride,luxury,roofCrown,frontFinish,interior,seatPositions,driverSeat,clusterFace,handles,door,entry,cockpit,driverDeck,engine,gearbox,wipe,custom,beams,cabinLight,motion,set,driver,update(...a){const r=experienceUpdate(...a);if(driver){driver.update(a[0]);driver.pose();}return r;},interact,getState:()=>({...state})};
+  VC.decodeVehiclePalette(group);
+    return {group,parts,fabrication,connected,finalFit,passengerMedia,driverDoor,ergonomics,getTelemetry:()=>({...telemetry}),getControlMessage:()=>controlMessage,ride,luxury,roofCrown,frontFinish,interior,seatPositions,driverSeat,clusterFace,handles,door,entry,cockpit,driverDeck,engine,gearbox,wipe,custom,beams,cabinLight,motion,set,driver,update(...a){const r=experienceUpdate(...a);if(driver){driver.update(a[0]);driver.pose();}return r;},interact,getState:()=>({...state})};
   }
 
   const brandPacks = Object.freeze({
