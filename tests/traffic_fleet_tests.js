@@ -169,4 +169,21 @@ const Fleet=require('../tools/traffic_fleet');
   void html;
 }
 
+// ---- Driver head asset + graceful-degradation guards (regression pin) ----
+{
+  const fs = require('fs'), path = require('path');
+  const headPath = path.join(__dirname, '..', 'assets', 'characters', 'driver', 'makehuman_head.js');
+  assert(fs.existsSync(headPath), 'makehuman_head.js must exist (generate with tools/prepare_scania_human.py)');
+  const head = fs.readFileSync(headPath, 'utf8');
+  assert(head.includes('AuraScaniaHumanHead'), 'head asset must export AuraScaniaHumanHead');
+  const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'assets', 'characters', 'driver', 'manifest.json'), 'utf8'));
+  for (const [name, sha] of Object.entries(manifest)) {
+    assert(/^[0-9a-f]{64}$/.test(sha), 'manifest sha256 for ' + name);
+  }
+  const td = fs.readFileSync(path.join(__dirname, '..', 'tools', 'touring_driver.js'), 'utf8');
+  const pf = fs.readFileSync(path.join(__dirname, '..', 'tools', 'passenger_figures.js'), 'utf8');
+  assert(td.includes('missing makehuman_head.js degrades, never crashes'), 'touring driver must degrade gracefully without the head asset');
+  assert(pf.includes('missing makehuman_head.js degrades, never crashes'), 'passenger figures must degrade gracefully without the head asset');
+}
+
 console.log('PASS: GLE W167 researched dimensions (4924x1947x1797, WB 2995, tracks 1680/1726, star badge, four wheels), traffic fleet class proportions, BASF 2024 colour distribution (white>black>gray>silver, ~81% achromatic), ETS2-style mix and seeded variety, scene wiring (agent-pool meshes + apron display fleet + served scripts), presentation (rolling wheels from travel, brake lamps on decel, night headlamps/tails), GLE assembly arena surface (manufacture→check→install, product range, road-release gate)');

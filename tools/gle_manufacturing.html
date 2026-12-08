@@ -33,7 +33,14 @@ fieldset input[type=range]{width:100%}fieldset label{font-size:11px}
 #sceneStatus{position:fixed;left:310px;bottom:18px;pointer-events:none;font:11px monospace;background:#102827dc;padding:8px 12px;border-radius:4px;color:#c1d5c9}
 #numbers{font:12px/1.7 monospace;color:#cfe0d8}
 details{margin:14px 0}summary{cursor:pointer;color:#d7c6a2}
-@media(max-width:850px){#stage{inset:85px 0 auto;height:45vh}aside{position:static;width:auto}}
+@media(max-width:850px){
+  header{height:105px;padding:12px 15px;display:block}h1{font-size:19px}
+  #stage{top:105px;left:0;right:0;height:47vh;bottom:auto}
+  aside{top:calc(105px + 47vh);bottom:auto;position:absolute;overflow:visible}
+  #catalogue{left:0;width:45%;min-height:70vh;padding:12px}
+  #inspector{right:0;width:55%;min-height:70vh;padding:12px}
+  #sceneStatus{top:calc(105px + 47vh);bottom:auto;left:8px;font-size:8px;padding:5px}
+}
 </style>
 </head>
 <body>
@@ -314,8 +321,8 @@ $('manufacture').onclick = () => {
   stageState[s.key] = 1;
   list.forEach((u, i) => {
     u.visible = true;
-    u.position.copy(u.userData.home).y += 2.3;
-    animateTo(u, u.position.clone(), .5 + i*.05);
+    u.position.copy(u.userData.home);
+    animateTo(u, u.userData.home.clone().add(new THREE.Vector3(0, 2.3, 0)), .55 + i*.05);
   });
   renderStages(); syncButtons();
   say(`Stage ${currentStage+1} batch manufactured · ${list.length} parts on the bench. Geometry check next.`);
@@ -399,9 +406,11 @@ $('wheelSpin').oninput = applyEffects;
 
 /* ---------- product + paint selects ---------- */
 const product = $('product');
+const CLASS_NAMES = {compact:'Compact hatch · Polo/Vitz class', sedan:'Sedan · Allion class', suv:'SUV · RAV4 class',
+  pickup:'Pickup · Hilux class', van:'Van · Hiace class', minibus:'Minibus · Coaster class', truck:'Light truck · Canter class'};
 product.innerHTML = '<option value="gle">GLE W167 (hero traffic car)</option>' +
-  Object.keys(AuraTrafficFleet.CLASSES).map(k =>
-    `<option value="${k}">${AuraTrafficFleet.CLASSES[k].n} · ${k}</option>`).join('');
+  Object.keys(AuraTrafficFleet.CLASSES).filter(k => k !== 'gle').map(k =>
+    `<option value="${k}">${CLASS_NAMES[k] || k}</option>`).join('');
 product.onchange = () => { buildProduct(product.value); applyEffects(); };
 const paint = $('paint');
 paint.innerHTML = AuraTrafficFleet.COLORS.map((c, i) =>

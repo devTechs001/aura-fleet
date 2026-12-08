@@ -13,7 +13,7 @@ let headGeom=null,eyeGeom=null;
 function sharedHeadGeometry(T){
  if(!headGeom){
   const g=data=>{const b=new T.BufferGeometry();for(const [n,k,s]of[['position','position',3],['normal','normal',3],['uv','uv',2]])b.setAttribute(n,new T.Float32BufferAttribute(data[k],s));b.setIndex(data.index);return b;};
-  headGeom=g(Human.head);eyeGeom=g(Human.eyes);
+  if(Human&&Human.head){headGeom=g(Human.head);eyeGeom=g(Human.eyes);}
  }
  return {headGeom,eyeGeom};
 }
@@ -36,8 +36,10 @@ function build(T,opts={}){
  ell(torso,'jacket shoulder R',[.175,.345,0],[.062,.058,.075],jacket);
  seg(torso,'neck',[0,.405,0],[.048,.075,.052],skin);
  const head=new T.Group();head.name='passenger head';head.position.set(0,.56,0);head.rotation.y=-Math.PI/2;torso.add(head); // face along body forward (+z)
- const face=new T.Mesh(headGeom,skin);face.name='MakeHuman anatomical head and neck';head.add(face);
- const eyes=new T.Mesh(eyeGeom,new T.MeshStandardMaterial({color:0xffffff,roughness:.3}));eyes.name='fitted anatomical eye pair';head.add(eyes);
+ let face=null,eyes=null;
+ if(headGeom){face=new T.Mesh(headGeom,skin);face.name='MakeHuman anatomical head and neck';head.add(face);
+ eyes=new T.Mesh(eyeGeom,new T.MeshStandardMaterial({color:0xffffff,roughness:.3}));eyes.name='fitted anatomical eye pair';head.add(eyes);}
+ else{ell(head,'head placeholder',[.012,.02,0],[.102,.116,.1],skin);} // missing makehuman_head.js degrades, never crashes
  const hair=new T.Mesh(new T.SphereGeometry(1,16,11,0,Math.PI*2,0,Math.PI*.62),hairMat);hair.name='passenger hair';hair.position.set(-.030,.025,0);hair.scale.set(.108,.115,.105);head.add(hair);
  for(const side of[-1,1]){ell(head,'hair sideburn',[.046,.002,side*.093],[.028,.038,.008],hairMat);const b=new T.Mesh(new T.TorusGeometry(.021,.0045,5,10,1.15),hairMat);b.name='eyebrow';b.position.set(.080,.027,side*.033);b.rotation.set(Math.PI/2,0,side>0?-.55:.55);head.add(b);}
  // Arms: shoulder group → sleeve → elbow group → forearm → hand.
@@ -89,7 +91,7 @@ function build(T,opts={}){
   getSitting:()=>sitting,
   setLook(yaw,pitch){head.rotation.set(clamp(pitch||0,-.6,.6),-Math.PI/2+clamp(yaw||0,-1,1),0);},
   update(dt){if(walkAmp>0){walkPhase+=dt*2*Math.PI*1.05;applyPose();}},
-  dispose(){if(disposed)return;disposed=true;for(const m of[skin,jacket,trousers,hairMat,shoe,eyes.material])m.dispose();group.traverse(o=>{if(o.geometry&&o.geometry!==headGeom&&o.geometry!==eyeGeom)o.geometry.dispose();});if(group.parent)group.parent.remove(group);}
+  dispose(){if(disposed)return;disposed=true;for(const m of[skin,jacket,trousers,hairMat,shoe].concat(eyes?[eyes.material]:[]))m.dispose();group.traverse(o=>{if(o.geometry&&o.geometry!==headGeom&&o.geometry!==eyeGeom)o.geometry.dispose();});if(group.parent)group.parent.remove(group);}
  };
 }
 const api={build,TONES,JACKETS,TROUSERS,HAIRS};

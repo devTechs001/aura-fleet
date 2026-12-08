@@ -37,8 +37,10 @@ function build(T,opts={}){
  function geometry(data){const g=new T.BufferGeometry();for(const [name,key,size]of[['position','position',3],['normal','normal',3],['uv','uv',2]])g.setAttribute(name,new T.Float32BufferAttribute(data[key],size));g.setIndex(data.index);return g;}
  const faceSkin=skin.clone(),eyeMaterial=new T.MeshPhysicalMaterial({color:0xffffff,roughness:.26,clearcoat:.6,clearcoatRoughness:.12});
  const collar=new T.Mesh(new T.CylinderGeometry(.105,.120,.070,32,1,true),shirt);collar.name='fitted fabric neck collar';collar.position.copy(v(-.125,.478,0));collar.scale.z=.82;group.add(collar);
- const face=new T.Mesh(geometry(Human.head),faceSkin);face.name='MakeHuman anatomical head and neck';head.add(face);
- const eyes=new T.Mesh(geometry(Human.eyes),eyeMaterial);eyes.name='fitted anatomical eye pair';head.add(eyes);
+ let face=null,eyes=null;
+ if(Human&&Human.head){face=new T.Mesh(geometry(Human.head),faceSkin);face.name='MakeHuman anatomical head and neck';head.add(face);
+ eyes=new T.Mesh(geometry(Human.eyes),eyeMaterial);eyes.name='fitted anatomical eye pair';head.add(eyes);}
+ else{const ph=new T.Mesh(new T.SphereGeometry(1,16,12),faceSkin);ph.name='head placeholder';ph.position.copy(v(.02,.02,0));ph.scale.set(.104,.118,.102);head.add(ph);} // missing makehuman_head.js degrades, never crashes
  // Styled hair: crown cap, nape and sideburns plus eyebrows — dark brown with
  // a low sheen so the head reads human at cockpit distance.
  const hairMat=new T.MeshStandardMaterial({color:0x241a12,roughness:.58});
@@ -79,14 +81,14 @@ function build(T,opts={}){
  // Belt is an illustrative visible restraint, not a crash-tested routing.
  const beltPath=[v(-.05,.46,-.205),v(.065,.29,-.05),v(.11,.03,.165)].map(p=>p);const sash=new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(beltPath),24,.018,6,false),belt);sash.name='diagonal driver restraint';group.add(sash);ellipsoid(group,'seat belt buckle',[hip.x+.11,hip.y+.02,hip.z+.17],[.018,.035,.027],metal);
  let visible=true,firstPerson=false;
- const originalFace=new Float32Array(face.geometry.attributes.position.array),lidVertices=[];
+ const originalFace=face?new Float32Array(face.geometry.attributes.position.array):new Float32Array(0),lidVertices=[];
  for(let i=0;i<originalFace.length;i+=3){const x=originalFace[i],y=originalFace[i+1],z=originalFace[i+2],dz=Math.abs(z)-.03065,dy=y+.0016;if(x>.057&&Math.abs(dz)<.024&&Math.abs(dy)<.022){const weight=(1-Math.pow(Math.abs(dz)/.024,4))*Math.min(1,(.022-Math.abs(dy))/.010);lidVertices.push({i,y,weight});}}
  let lastBlink=-1,steerGaze=0;
  const resolveHW=()=>typeof opts.handwheel==='function'?opts.handwheel():opts.handwheel;
  const life=Life.create(s=>{torso.scale.x=1+s.breath*.022;torso.position.x=(hip.x-.08)*(1-torso.scale.x);head.position.y=hip.y+.63+s.breath*.0018;
   const hw=resolveHW();steerGaze=clamp((hw&&hw.rotation?hw.rotation.x:0)*.16,-.26,.26);
   head.rotation.set(0,s.yaw+steerGaze,s.pitch);collar.position.y=hip.y+.478+s.breath*.0008;
-  if(s.blink!==lastBlink){const positions=face.geometry.attributes.position;for(const vv of lidVertices)positions.array[vv.i+1]=vv.y+(-.0016-vv.y)*vv.weight*s.blink;positions.needsUpdate=true;eyes.visible=s.blink<.78;lastBlink=s.blink;}
+  if(face&&s.blink!==lastBlink){const positions=face.geometry.attributes.position;for(const vv of lidVertices)positions.array[vv.i+1]=vv.y+(-.0016-vv.y)*vv.weight*s.blink;positions.needsUpdate=true;eyes.visible=s.blink<.78;lastBlink=s.blink;}
  });
  const motionPreference=typeof matchMedia==='function'?matchMedia('(prefers-reduced-motion: reduce)'):null,motionChanged=e=>life.setReducedMotion(e.matches);if(motionPreference){life.setReducedMotion(motionPreference.matches);motionPreference.addEventListener('change',motionChanged);}
  function pose(){const mount=typeof opts.wheelMount==='function'?opts.wheelMount():opts.wheelMount,handwheel=resolveHW();if(!mount||!handwheel)return;cockpit.updateMatrixWorld(true);
