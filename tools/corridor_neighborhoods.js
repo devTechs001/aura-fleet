@@ -22,7 +22,7 @@
     if(!/^way\/[1-9]\d*$/.test(b.sourceId)||seen.has(b.sourceId)||!Array.isArray(b.footprint)||b.footprint.length>255||b.footprint.length<3||b.footprint.some(p=>p.length!==2||!p.every(Number.isFinite))||!Number.isFinite(b.heightM)||b.heightM<.5||b.heightM>300||!Number.isInteger(b.floors)||b.floors<1||b.floors>60)throw Error('Invalid unique neighborhood source building');seen.add(b.sourceId);
     const bb=bounds(b.footprint),conflict=obstacles.find(o=>near(bb,o.bounds,.35)&&F.polygonDistance(b.footprint,o.polygon)<.35);
     if(conflict){audit.push({sourceId:b.sourceId,region:region.id,status:'withheld-display-conflict',conflictId:conflict.id,conflictKind:conflict.kind,displayShiftM:0});withheld++;continue;}
-    const glass=b.tags?.['building:material']==='glass',wall=facade(glass?'#5a787b':['#aaa18a','#969c8d','#ac987f','#929e98'][rendered%4],glass?'tower':'city',b.heightM/b.floors),mesh=P.createPrism(T,b,N.center(b.footprint),roof,wall);
+    const appearance=N.buildingAppearance(b),wall=facade(appearance.color,appearance.style,b.heightM/b.floors),mesh=P.createPrism(T,b,N.center(b.footprint),roof,wall);
     mesh.userData.sourceId=b.sourceId;mesh.userData.geometryStatus='retained-source-footprint; source-tagged-or-explicit-artistic-height; artistic-facade; no relocation';layers[key+'Buildings'].add(mesh);renderedBuildings.push(b);rendered++;
     audit.push({sourceId:b.sourceId,region:region.id,status:'constructed-source-plan',displayShiftM:0});
    }

@@ -22,7 +22,7 @@ function lines(list,color=0x8bd6bb,y=.6){
 }
 function buildingBatch(source){
   // A single draw call instead of thousands of independent prism meshes.
-  const positions=[],normals=[],colors=[],facades=[],heights=[],styles=[],material=detailed?AuraCityAppearance.facadeMaterial(THREE):immersive?AuraMombasaScene.facadeMaterial(THREE):new THREE.MeshStandardMaterial({vertexColors:true,roughness:1});
+  const positions=[],normals=[],colors=[],facades=[],heights=[],styles=[],material=detailed?AuraCityAppearance.facadeMaterial(THREE,{city:city.id}):immersive?AuraMombasaScene.facadeMaterial(THREE):new THREE.MeshStandardMaterial({vertexColors:true,roughness:1});
   let inferred=0;
   for(const b of source){
     const center=b.footprint.reduce((a,p)=>[a[0]+p[0]/b.footprint.length,a[1]+p[1]/b.footprint.length],[0,0]);
