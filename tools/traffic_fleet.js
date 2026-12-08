@@ -187,6 +187,9 @@ function build(T,opts={}){
   if(group.parent)group.parent.remove(group);
  }
  VC.decodeVehiclePalette(group);
+ // Shadows linked to every fleet vehicle (GLE + class bodies): cast + receive
+ // so the sun shadow tracks traffic vehicles too.
+ group.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
  return {group,mats,wheels,spec:cls,clazz:clsName,color,meshes,
   setPaint(c){VC.setHexSrgb(mats.paint.color,c,mats.paint);},
   setWheelSpin(rad){for(const w of wheels)w.rotation.z=-rad;},

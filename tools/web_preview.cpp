@@ -40,11 +40,14 @@
 #include "aura/rt/vehicle_defs.hpp"
 #include "aura/rt/manufacturing.hpp"
 #include "aura/rt/paths.hpp"
+#include "aura/sim/cruise_ai.hpp"
 #include "aura/world/audio_model.hpp"
+#include "aura/world/engine_start.hpp"
 #include "engine/godot/aura_bridge.hpp"
 #include "source_city_policy.hpp"
 
 namespace rt = aura::rt;
+namespace sim = aura::sim;
 namespace world = aura::world;
 using aura::engine::SimLoopBridge;
 
@@ -189,16 +192,62 @@ struct Autopilot {
         const double aimHeading = std::atan2(aimY - py, aimX - px);
         const double err = wrapAngle(aimHeading - yaw);
         steer = std::clamp(1.15 * err, -1.0, 1.0);
-        double cruise = 13.5;
+        // Cruise intelligence: the researched CruiseAi contract
+        // (src/aura/sim/cruise_ai.hpp - AASHTO comfort limits, 3.4 m/s^2
+        // braking envelopes, HCM gap constants) replaces the old fixed
+        // 13.5 m/s cruise constant and ad-hoc gap rule.
+        const bool wet = false; // the preview bridge exposes no rain state
+        double cruise = 0.0;
+        {
+            // Look-ahead segment plan from the cached lane polyline: radius
+            // per waypoint triplet (circumradius) -> curve vs straight.
+            std::vector<sim::CruiseAi::Segment> segs;
+            double run = 0.0;
+            for (std::size_t i = best; i + 2 < laneCache.size() && run < 90.0;
+                 i += 2) {
+                const double ax = laneCache[i][0], ay = laneCache[i][1];
+                const double bx = laneCache[i + 1][0], by = laneCache[i + 1][1];
+                const double cx = laneCache[i + 2][0], cy = laneCache[i + 2][1];
+                const double la = std::hypot(bx - ax, by - ay);
+                const double lb = std::hypot(cx - bx, cy - by);
+                const double lc = std::hypot(cx - ax, cy - ay);
+                double radius = 1e6;
+                const double area2 =
+                    std::fabs((bx - ax) * (cy - ay) - (by - ay) * (cx - ax));
+                if (area2 > 1e-3 && la > 0.5 && lb > 0.5 && lc > 0.5)
+                    radius = la * lb * lc / area2;
+                segs.push_back(
+                    {radius < 80.0 ? "curve" : "straight", radius, la + lb,
+                     50.0});
+                run += la + lb;
+            }
+            if (!segs.empty()) {
+                // planSpeedsKmh already applies look-ahead braking into the
+                // next segment's entry speed; entry 0 is the live target.
+                const std::vector<double> plan =
+                    sim::CruiseAi::planSpeedsKmh(segs, u, wet);
+                cruise = plan.front() / 3.6;
+            } else {
+                cruise = 13.5; // degenerate lane: gentle default only
+            }
+        }
+        // Stop envelopes use the same 3.4 m/s^2 braking curve (final metres
+        // blend to a linear glide reaching exactly zero at the stop point).
+        const auto stopCruise = [](double d) {
+            const double braking =
+                std::sqrt(2.0 * sim::CruiseAi::kBrakeMps2 * std::max(0.0, d - 3.0));
+            return std::min(braking, std::max(0.0, (d - 2.5) * 0.8));
+        };
         const std::string& pCls = br.playerClass();
         const bool isPaxVeh = (pCls == "coach" || pCls == "bus");
         if (isPaxVeh && nextTermIdx >= 0 && nextTermIdx < br.terminalCount()) {
             double rx = 0.0, ry = 0.0;
             br.terminalStop(nextTermIdx, rx, ry);
             const double d = std::hypot(rx - px, ry - py);
-            const double stopEnv = std::max(18.0, u * u / (2.0 * 3.8));
-            if (d < stopEnv) cruise = std::clamp((d - 3.0) * 0.30, 0.0, 3.2);
-            if (d < 6.5) cruise = 0.0;
+            const double stopEnv =
+                std::max(18.0, sim::CruiseAi::brakingDistance(u, 0.0) + 4.0);
+            if (d < stopEnv) cruise = std::min(cruise, stopCruise(d));
+            if (d < 2.5) cruise = 0.0;
         } else {
             const int target = (br.jobPhase() >= 2 && br.jobPhase() <= 3)
                                    ? wc.parkingZone
@@ -208,12 +257,14 @@ struct Autopilot {
                 const double zx = wc.zoneMid[static_cast<std::size_t>(target)][0];
                 const double zy = wc.zoneMid[static_cast<std::size_t>(target)][1];
                 const double d = std::hypot(zx - px, zy - py);
-                const double stopEnv = std::max(14.0, u * u / (2.0 * 4.5));
-                if (d < stopEnv) cruise = std::clamp(d * 0.35, 0.0, 2.0);
-                if (d < 4.0) cruise = 0.0;
+                const double stopEnv =
+                    std::max(14.0, sim::CruiseAi::brakingDistance(u, 0.0) + 3.0);
+                if (d < stopEnv) cruise = std::min(cruise, stopCruise(d));
+                if (d < 2.5) cruise = 0.0;
             }
         }
-        // Car-follow ahead of any AI vehicle within 28 m in front cone.
+        // Car-follow: bounded braking into the gap ahead (researched 3.4 m/s^2)
+        // instead of the old ad-hoc (fwd-15)*0.45 rule.
         for (int i = 0; i < br.agentCount(); ++i) {
             double ax = 0.0, ay = 0.0, ayaw = 0.0;
             br.agentPose(i, ax, ay, ayaw);
@@ -223,8 +274,11 @@ struct Autopilot {
                 const double fwd = dx * std::cos(yaw) + dy * std::sin(yaw);
                 const double lat = -dx * std::sin(yaw) + dy * std::cos(yaw);
                 if (fwd > 2.0 && std::fabs(lat) < 2.6) {
-                    const double safeV =
-                        std::max(0.0, br.agentSpeed(i) + (fwd - 15.0) * 0.45);
+                    const double gapMin = 8.0 + 1.2 * u; // standstill + time gap
+                    const double room = std::max(0.0, fwd - gapMin);
+                    const double safeV = std::sqrt(std::max(
+                        0.0, br.agentSpeed(i) * br.agentSpeed(i) +
+                                 2.0 * sim::CruiseAi::kBrakeMps2 * room));
                     cruise = std::min(cruise, safeV);
                 }
             }
@@ -260,6 +314,8 @@ struct GameServer {
     bool coachDriverOpening{false}, coachPassengerOpening{false};
     double ignTimer{0.0};
     double flareTimer{0.0};
+    double starterOutTimer{0.0}; // starter whirr fade-out after the catch
+    double stopEntryRpm{0.0};    // rpm at the moment of fuel cut (run-down curve)
     double synthRpm{600.0};
     std::string ignAudioEvent;
     int hornStyleOverride{-1}; // -1 = vehicle default, 0..5 = user-picked horn
@@ -514,31 +570,34 @@ struct GameServer {
         std::lock_guard<std::mutex> lock(mtx);
         // --- 1. Engine Start/Stop Ignition State Machine ---
         const double idleRpm = bridge.playerIdleRpm();
-        if (engineState == 1) { // CRANKING
+        if (engineState == 1) { // CRANKING: starter whirr + compression wobble
             ignTimer -= dt;
-            synthRpm = 190.0 + 36.0 * std::sin(ignTimer * 31.0);
+            synthRpm = world::EngineStartProfile::crankRpm(ignTimer);
             if (ignTimer <= 0.0) {
                 engineState = 2; // RUNNING
-                flareTimer = 0.72;
+                flareTimer = world::EngineStartProfile::kFlareS;
+                starterOutTimer = 0.22;
                 ignAudioEvent = "engine_start_catch";
             }
-        } else if (engineState == 3) { // STOPPING
+        } else if (engineState == 3) { // STOPPING: fuel cut -> run-down -> halt
             ignTimer -= dt;
-            synthRpm = std::max(0.0, synthRpm - (idleRpm * 2.1) * dt) +
-                       18.0 * std::sin(ignTimer * 44.0) *
-                           std::clamp(ignTimer / 0.55, 0.0, 1.0);
+            synthRpm = world::EngineStartProfile::runDownRpm(stopEntryRpm, ignTimer);
             if (ignTimer <= 0.0) {
-                engineState = 0; // OFF
-                synthRpm = 0.0;
+                engineState = 0; // OFF (the curve is already flat at zero)
+                ignAudioEvent = "engine_halt";
             }
-        } else if (engineState == 0) { // OFF
-            synthRpm = std::max(0.0, synthRpm - 900.0 * dt);
-        } else { // RUNNING
+        } else if (engineState == 0) { // OFF: residual spin-down only
+            synthRpm = std::max(0.0, synthRpm - 120.0 * dt);
+        } else { // RUNNING: catch flare = convex glide peak -> idle
             if (flareTimer > 0.0) flareTimer = std::max(0.0, flareTimer - dt);
             const double trueRpm = bridge.playerTrueRpm();
-            const double targetRpm =
-                trueRpm + 420.0 * std::sin(3.14159 * (flareTimer / 0.72));
+            const double targetRpm = world::EngineStartProfile::flareTargetRpm(
+                trueRpm, flareTimer);
             synthRpm += (targetRpm - synthRpm) * std::min(1.0, 14.0 * dt);
+            if (starterOutTimer > 0.0) {
+                starterOutTimer -= dt;
+                if (starterOutTimer <= 0.0) ignAudioEvent = "engine_starter_out";
+            }
         }
 
         // --- 2. Live Passenger Terminal Queue & Boarding Workflow ---
@@ -2480,6 +2539,7 @@ void handle(int fd, const std::string& req) {
                     g.autopilotEnabled = false;
                     g.engineState = 3; // STOPPING
                     g.ignTimer = 0.55;
+                    g.stopEntryRpm = g.synthRpm;
                     g.ignAudioEvent = "engine_stop";
                 }
             }

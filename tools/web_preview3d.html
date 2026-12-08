@@ -1925,6 +1925,7 @@ function buildWorld(w) {
         parked.group.userData.parkedCurrentVehicle=true;
         parked.group.position.set(bay[0],elev0+.13,-bay[1]);
         parked.group.rotation.y=depYaw+Math.PI;scene.add(parked.group);
+        parked.group.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
       }
       // Heavy service garage stays behind the terminal (engineering row).
       buildHeavyServiceGarage(a0[0], a0[1], depYaw, 15.5);

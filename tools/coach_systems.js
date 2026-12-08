@@ -194,7 +194,7 @@
   }};
  }
  function create(providedContext){
-  let ctx=providedContext||null,initialized=false,master,engineBus,sfxBus,musicBus,noiseBuffer,voices=[],turbo,road,wind,gear,brakes,retarder,starter,starterNoise,mechanical,fan,engineFilter,overrun,rapping,rappingG,rattle,resonanceBank,gravel,gravelHi,groan,squeal,currentVoiceKey=null,sample=null,sampleGain,horn=[],last=null,nextBeat=0,beat=0,musicWas=false,disposed=false;
+  let ctx=providedContext||null,initialized=false,master,engineBus,sfxBus,musicBus,noiseBuffer,voices=[],turbo,road,wind,gear,brakes,retarder,starter,starterNoise,mechanical,fan,engineFilter,overrun,rapping,rappingG,rattle,resonanceBank,gravel,gravelHi,groan,squeal,currentVoiceKey=null,sample=null,sampleGain,horn=[],last=null,nextBeat=0,beat=0,musicWas=false,disposed=false,starterTail=0,coolTimers=[],dtSafe=1/60;
   const eventCounts={},eventTimes={};let stopLatched=false;
   const live=new Set();let lastMix=mix(),scheduledNotes=0;
   function track(source,...nodes){live.add(source);source.onended=()=>{source.disconnect();nodes.forEach(n=>n.disconnect());live.delete(source);};return source;}
@@ -259,7 +259,7 @@
    if(!initialized||live.size>110)return;burst(level,duration,hz,duration*0.45);
   }
   function update(s={},options={}){
-   lastMix=mix(s);if(!initialized||disposed){last={...s};return lastMix;}
+   lastMix=mix(s);dtSafe=Math.max(0,Math.min(.25,options.dt||1/60));if(!initialized||disposed){last={...s};return lastMix;}
    const voice=lastMix.voice;
    if(profileKey(voice)!==currentVoiceKey)applyVoice(voice);
    const active=options.active!==false&&!root.document?.hidden,enabled=active&&options.effects!==false&&!s.mute,now=ctx.currentTime;
@@ -282,7 +282,13 @@
    resonanceBank[0].gain.setTargetAtTime(7+6*lastMix.idleRes,now,.15);
    rattle.f.frequency.setTargetAtTime(500+lastMix.rpm*.25,now,.08);rattle.g.gain.setTargetAtTime(lastMix.rattle*.06,now,.05);
    rapping.frequency.setTargetAtTime(Math.max(8,lastMix.firing),now,.05);rappingG.gain.setTargetAtTime(lastMix.jake*.05,now,.08);
-   starter.o.frequency.setTargetAtTime(85+Math.max(0,lastMix.rpm)*.24,now,.035);const compression=.6+.4*Math.sin(now*Math.PI*20);starter.g.gain.setTargetAtTime(lastMix.starter*.48*compression,now,.012);starterNoise.g.gain.setTargetAtTime(lastMix.starter*.8*compression,now,.012);
+   starter.o.frequency.setTargetAtTime(85+Math.max(0,lastMix.rpm)*.24,now,.035);
+   // Compression pulses track the cranking speed (once per ~rev), and the
+   // starter tail decays over ~0.25 s at disengage instead of cutting.
+   const compression=.6+.4*Math.sin(now*Math.PI*2*Math.max(2.5,lastMix.rpm)/30);
+   starterTail=Math.max(lastMix.starter,starterTail*Math.exp(-dtSafe*4.2));
+   starter.g.gain.setTargetAtTime(starterTail*.48*compression,now,.03);
+   starterNoise.g.gain.setTargetAtTime(starterTail*.7*compression,now,.03);
    brakes.f.frequency.setTargetAtTime(550+lastMix.speed*35,now,.06);
    brakes.g.gain.setTargetAtTime(lastMix.brake,now,0.06);retarder.o.frequency.setTargetAtTime(260+lastMix.speed*18,now,0.08);retarder.g.gain.setTargetAtTime(lastMix.retarder,now,0.1);
    const hp=horns.find(h=>h.id===s.hornStyle)||horns[0];horn.forEach((v,i)=>{if(v.o.type!==hp.type)v.o.type=hp.type;v.o.frequency.setTargetAtTime(hp.hz[i],now,.02);v.g.gain.setTargetAtTime(lastMix.horn/2,now,hp.id==='air'?.045:.012);});
@@ -309,17 +315,56 @@
   }
   // Original procedural starter/catch/shutdown transients: mechanical
   // compression, combustion and run-down, not pitched notification notes.
+  // Procedural starter/catch/shutdown/halt transients (research ledger
+  // docs/research/engine_ignition_shutdown_sound.md §4): every buffer is
+  // raised-cosine windowed (no edge clicks), the catch is a compression
+  // glide pitched from the flare note down onto the idle note, run-down is
+  // an exponential wind-down, and the halt is a soft damped thud.
   function engineTransient(kind,level){
-   const seconds=kind==='catch'?.65:kind==='shutdown'?.55:.18,N=Math.ceil(ctx.sampleRate*seconds),buffer=ctx.createBuffer(1,N,ctx.sampleRate),data=buffer.getChannelData(0);let phase=0,seed=743;
-   for(let i=0;i<N;i++){const t=i/ctx.sampleRate,q=t/seconds,rpm=kind==='catch'?280+620*(1-Math.exp(-t*13)):kind==='shutdown'?580*(1-q):180;phase+=rpm/20/ctx.sampleRate;const cycle=phase%1,pulse=Math.exp(-cycle*22)-.24*Math.exp(-cycle*4);seed=(1664525*seed+1013904223)>>>0;const n=seed/2147483648-1,envelope=Math.min(1,t/.014)*Math.pow(1-q,kind==='catch'?.55:1.2);data[i]=level*envelope*(pulse*.75+n*(kind==='crank'?.45:.16));}
-   const source=ctx.createBufferSource(),filter=ctx.createBiquadFilter();source.buffer=buffer;filter.type='lowpass';filter.frequency.value=kind==='crank'?1800:1200;source.connect(filter).connect(sfxBus);track(source,filter);source.start();
+   const seconds=kind==='catch'?.65:kind==='shutdown'?.60:kind==='halt'?.30:.30,
+    N=Math.ceil(ctx.sampleRate*seconds),buffer=ctx.createBuffer(1,N,ctx.sampleRate),data=buffer.getChannelData(0);let phase=0,seed=743,pulseS=0,nS=0;
+   const ss=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);};
+   const win=t=>ss(t/.012)*ss((seconds-t)/.045); // >=12 ms in, >=45 ms out
+   for(let i=0;i<N;i++){
+    const t=i/ctx.sampleRate;
+    // Pitch glides (research §1/§2): catch flares high and settles onto the
+    // idle note; shutdown winds down; crank holds starter speed; halt dies.
+    const rpm=kind==='catch'?620+560*Math.exp(-t*4.5)
+      :kind==='shutdown'?580*Math.exp(-t*4.2)
+      :kind==='halt'?60*Math.exp(-t*9):180;
+    phase+=rpm/20/ctx.sampleRate;const cycle=phase%1,pulseRaw=Math.exp(-cycle*22)-.24*Math.exp(-cycle*4);
+    pulseS+=(pulseRaw-pulseS)*.38;const pulse=pulseS; // ~1-pole smear: no sample-step crack at the pressure rise
+    seed=(1664525*seed+1013904223)>>>0;const nRaw=seed/2147483648-1;
+    nS+=(nRaw-nS)*.35;const n=nS; // band-limited whirr, not hiss crackle
+    const shape=kind==='halt'?Math.exp(-t*13):1;
+    const pulseG=kind==='crank'?.30:kind==='halt'?.55:.62;
+    data[i]=level*win(t)*shape*(pulse*pulseG+n*(kind==='crank'?.38:.13));
+   }
+   const source=ctx.createBufferSource(),filter=ctx.createBiquadFilter();source.buffer=buffer;filter.type='lowpass';filter.frequency.value=kind==='crank'?1800:kind==='halt'?420:1200;source.connect(filter).connect(sfxBus);track(source,filter);source.start();
+  }
+  // Post-shutdown (research §2): fan overrun fading + sparse thermal ticks of
+  // the manifold/catalyst over the first seconds after the halt.
+  function coolDown(){
+   if(!initialized||disposed)return;
+   hiss(.05,.9,520); // fan overrun wash, decaying
+   const marks=[.75,1.5,2.4,3.5,4.8,6.2];
+   marks.forEach((ms,k)=>{const id=setTimeout(()=>{if(!disposed)burst(.012-(k*.0015),.05,2300+(k*370)%1400,.012);},ms*1000);coolTimers.push(id);});
   }
   function event(name,intensity=1){
    if(!initialized||disposed||root.document?.hidden)return;
    const i=clamp(intensity),now=ctx.currentTime;
-   const category=name==='engine_start'||name==='engine_start_catch'?'catch':name==='engine_stop'?'shutdown':name==='engine_crank'?'crank':name==='brake_stop'?'brake_stop':name.includes('shift')?'gear_shift':name.includes('door')?'door':name.includes('pedal')?'pedal':name==='menu_hover'?'menu_hover':name.includes('menu')?'menu':name.includes('money')||name.includes('coin')||name.includes('token')?'money':name;
+   const category=name==='engine_start'||name==='engine_start_catch'?'catch':name==='engine_stop'?'shutdown':name==='engine_crank'?'crank':name==='engine_starter_out'?'starter_out':name==='engine_halt'?'halt':name==='engine_cool_tick'?'cool_tick':name==='brake_stop'?'brake_stop':name.includes('shift')?'gear_shift':name.includes('door')?'door':name.includes('pedal')?'pedal':name==='menu_hover'?'menu_hover':name.includes('menu')?'menu':name.includes('money')||name.includes('coin')||name.includes('token')?'money':name;
    if(eventTimes[category]!=null&&now-eventTimes[category]<.18)return;eventTimes[category]=now;eventCounts[category]=(eventCounts[category]||0)+1;
    if(category==='catch'||category==='shutdown'||category==='crank')engineTransient(category,.65*i);
+   else if(category==='starter_out'){ // starter pinion disengage: tiny click
+    click(.02*i,1700);
+   }
+   else if(category==='halt'){ // final compression halt + cooling-down layers
+    engineTransient('halt',.5*i);coolDown();
+   }
+   else if(category==='cool_tick'){ // single manifold/catalyst tick
+    burst(.012*i,.05,2300+(i*700),.012);
+   }
    else if(category==='brake_stop'){ // final stick-slip groan + air release
     burst(.16*i,.55,180,.35);hiss(.16*i,.42,260);note(64,now,0.32,i*.05,sfxBus,'triangle');
    }
@@ -407,7 +452,7 @@
    for(let ch=0;ch<decoded.numberOfChannels;ch++){const input=decoded.getChannelData(ch),out=loop.getChannelData(ch);out.set(input.subarray(fade));for(let i=0;i<fade;i++){const t=i/fade;out[out.length-fade+i]=input[input.length-fade+i]*(1-t)+input[i]*t;}}
    source.buffer=loop;source.loop=true;source.connect(sampleGain);source.start();live.add(source);sample={source,rpm:clamp(Number(rpm),400,2200)};return true;}
   function clearEngineRecording(){if(sample){sample.source.stop();sample.source.disconnect();live.delete(sample.source);sample=null;}if(sampleGain)sampleGain.gain.value=0;}
-  return {unlock,update,impact,event,loadEngineRecording,clearEngineRecording,pause(){if(initialized){master.gain.setTargetAtTime(0,ctx.currentTime,0.02);musicWas=false;}},dispose(){disposed=true;if(initialized){master.gain.value=0;for(const o of live){try{o.stop();}catch(_){}o.disconnect();}live.clear();if(!providedContext)ctx.close?.();}},get context(){return ctx;},get debug(){return {initialized,engineSource:sample?'local recording':'six-cylinder combustion synthesis',liveNodes:live.size,scheduledNotes,events:{...eventCounts},music:musicWas,mix:{...lastMix}};}};
+  return {unlock,update,impact,event,loadEngineRecording,clearEngineRecording,pause(){if(initialized){master.gain.setTargetAtTime(0,ctx.currentTime,0.02);musicWas=false;}},dispose(){disposed=true;coolTimers.forEach(id=>clearTimeout(id));coolTimers=[];if(initialized){master.gain.value=0;for(const o of live){try{o.stop();}catch(_){}o.disconnect();}live.clear();if(!providedContext)ctx.close?.();}},get context(){return ctx;},get debug(){return {initialized,engineSource:sample?'local recording':'six-cylinder combustion synthesis',liveNodes:live.size,scheduledNotes,events:{...eventCounts},music:musicWas,mix:{...lastMix}};}};
  }
  // Brand horn preference (researched sets): air trumpets on the heavy trucks
  // and the OM470 coach, electric pairs on the light-duty ids.

@@ -169,6 +169,9 @@ function build(T,opts={}){
   if(group.parent)group.parent.remove(group);
  }
  VC.decodeVehiclePalette(group);
+ // Shadows linked to the hero traffic car: every mesh casts and receives so
+ // it grounds under the scene sun shadow.
+ group.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
  return {group,mats,wheels,specs:SPECS,meshes,
   setPaint(c){VC.setHexSrgb(mats.paint.color,c,mats.paint);},
   setWheelSpin(rad){for(const w of wheels)w.rotation.z=-rad;},

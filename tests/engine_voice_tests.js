@@ -141,4 +141,59 @@ assert.ok(am.includes('kMeshTeethPerGear'), 'per-gear mesh teeth table');
 assert.ok(am.includes('idleResonanceGain') && am.includes('jakeRapGain') && am.includes('shiftRattle'),
   'idle/Jake/rattle fields');
 
+// --- ignition transients are windowed and crack-free (research §4) --------
+{
+  const captured = [];
+  const param = () => ({ value: 0, setValueAtTime(){}, linearRampToValueAtTime(){}, exponentialRampToValueAtTime(){}, setTargetAtTime(){} });
+  const mk = () => ({ connect(d){ return d || this; }, disconnect(){}, start(){}, stop(){}, setPeriodicWave(){},
+    gain: param(), frequency: param(), Q: param(), detune: param(), threshold: param(), knee: param(),
+    ratio: param(), attack: param(), release: param(), pan: param(), playbackRate: param(),
+    type: '', buffer: null, loop: false, curve: null, oversample: '' });
+  const ctx = { currentTime: 0, destination: mk(), sampleRate: 48000, state: 'running',
+    createGain: mk, createBiquadFilter: mk, createOscillator: mk, createBufferSource: mk,
+    createDynamicsCompressor: mk, createWaveShaper: mk,
+    createBuffer(ch, len){ const d = new Float32Array(len); captured.push(d); return { getChannelData(){ return d; } }; },
+    createPeriodicWave(){ return {}; }, resume(){ return Promise.resolve(); } };
+  (async () => {
+    const S = A.create(ctx);
+    await S.unlock();
+    captured.length = 0;
+    S.event('engine_crank', 1);
+    S.event('engine_start_catch', 1);
+    S.event('engine_stop', 1);
+    S.event('engine_halt', 1);
+    assert.ok(captured.length >= 4, 'crank/catch/shutdown/halt buffers rendered');
+    for (const d of captured) {
+      const n = d.length;
+      assert.ok(Math.abs(d[0]) < 1e-6, 'windowed attack (first sample 0)');
+      assert.ok(Math.abs(d[n - 1]) < 1e-6, 'windowed release (last sample 0)');
+      let peak = 0, maxStep = 0;
+      for (let i = 0; i < n; i++) {
+        peak = Math.max(peak, Math.abs(d[i]));
+        if (i) maxStep = Math.max(maxStep, Math.abs(d[i] - d[i - 1]));
+      }
+      assert.ok(peak <= 0.72, 'transient bounded (no clip): ' + peak.toFixed(3));
+      assert.ok(maxStep < 0.35, 'no crack-scale sample step: ' + maxStep.toFixed(3));
+    }
+    S.dispose(); // release the scheduled cool-down timers
+    console.log('PASS: ignition transients windowed, bounded and step-free (crank/catch/shutdown/halt)');
+  })().catch(e => { console.error(e); process.exitCode = 1; });
+}
+
+// --- C++ wiring: smooth ignition machine + stages + CruiseAi autopilot -----
+{
+  const fs = require('fs');
+  const path = require('path');
+  const wp = fs.readFileSync(path.join(__dirname, '..', 'tools', 'web_preview.cpp'), 'utf8');
+  assert.ok(wp.includes('EngineStartProfile::crankRpm'), 'crank profile from the pinned header');
+  assert.ok(wp.includes('EngineStartProfile::runDownRpm'), 'run-down profile from the pinned header');
+  assert.ok(wp.includes('engine_starter_out') && wp.includes('engine_halt'), 'stage events emitted');
+  assert.ok(!wp.includes('(fwd - 15.0) * 0.45'), 'old ad-hoc car-follow rule gone');
+  assert.ok(wp.includes('sim::CruiseAi::planSpeedsKmh') && wp.includes('sim::CruiseAi::kBrakeMps2'),
+    'autopilot drives the researched CruiseAi contract');
+  const fs2 = fs.readFileSync(path.join(__dirname, '..', 'src', 'aura', 'world', 'engine_start.hpp'), 'utf8');
+  assert.ok(fs2.includes('runDownRpm') && fs2.includes('crankRpm') && fs2.includes('flareTargetRpm'),
+    'engine_start.hpp carries the profile');
+}
+
 console.log('PASS: engine voice table, cylinder-aware firing, research anchors (600rpm/6=30Hz, DC09 62.5, MAN 37.5, 1800rpm=90Hz), per-gear GMF whine, idle resonance + Jake + shift rattle gates, C++/telemetry wiring');

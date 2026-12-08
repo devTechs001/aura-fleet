@@ -12,6 +12,7 @@
 #include "aura/sim/vehicle_params.hpp"
 #include "aura/sim/vehicle_sim.hpp"
 #include "aura/world/audio_model.hpp"
+#include "aura/world/engine_start.hpp"
 #include "aura/world/cockpit.hpp"
 #include "aura/world/surfaces.hpp"
 #include "engine/godot/aura_bridge.hpp"
@@ -146,6 +147,40 @@ AURA_TEST(telemetry_firing_and_whine_columns_follow_formula) {
     EXPECT_NEAR(row.firingHz, 75.0, 1e-9); // 1500 rpm i6 -> 75 Hz
     EXPECT_NEAR(row.gearWhineHz,
                 1500.0 / 60.0 * world::kMeshTeethPerGear[2], 1e-9);
+}
+
+// Ignition/shutdown rpm timeline (research ledger
+// docs/research/engine_ignition_shutdown_sound.md §4): no steps, no negative
+// rpm, exact endpoints - the smoothness contract behind "not sudden".
+AURA_TEST(engine_start_profile_is_smooth_and_bounded) {
+    using P = world::EngineStartProfile;
+    // Crank: starter speed with a compression wobble that fades into the
+    // catch (C0 join), bounded at every point of the window.
+    EXPECT_NEAR(P::crankRpm(0.0), 190.0, 1e-9);
+    for (double t = 0.0; t <= 1.3; t += 0.01) {
+        const double r = P::crankRpm(t);
+        EXPECT_TRUE(r >= 150.0 && r <= 230.0);
+    }
+    // Run-down: exactly entry rpm at the fuel cut, exactly 0 rpm with no
+    // residual at the halt, never negative, never a crack-scale step.
+    EXPECT_NEAR(P::runDownRpm(600.0, P::kStopS), 600.0, 18.0); // wobble bound
+    EXPECT_NEAR(P::runDownRpm(600.0, 0.0), 0.0, 1e-9);
+    double prev = -1e9;
+    for (double t = 0.0; t <= P::kStopS; t += 0.002) {
+        const double r = P::runDownRpm(600.0, t);
+        EXPECT_TRUE(r >= 0.0);
+        if (prev > -1e8) EXPECT_TRUE(std::fabs(r - prev) < 25.0);
+        prev = r;
+    }
+    // Any entry rpm: endpoint exactness and non-negativity hold.
+    for (double entry : {120.0, 400.0, 900.0, 1800.0}) {
+        EXPECT_NEAR(P::runDownRpm(entry, 0.0), 0.0, 1e-9);
+        EXPECT_TRUE(P::runDownRpm(entry, P::kStopS) >= 0.0);
+    }
+    // Catch flare: +420 rpm convex hump, exact base at both ends.
+    EXPECT_NEAR(P::flareTargetRpm(600.0, P::kFlareS), 600.0, 1e-6);
+    EXPECT_NEAR(P::flareTargetRpm(600.0, 0.0), 600.0, 1e-6);
+    EXPECT_NEAR(P::flareTargetRpm(600.0, P::kFlareS * 0.5), 1020.0, 1e-6);
 }
 
 AURA_TEST(engine_layers_track_load_rpm_and_flavour) {

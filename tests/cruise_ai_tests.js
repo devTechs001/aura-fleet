@@ -79,3 +79,16 @@ test('runCruise CLI + telemetry lat_g column + CI wiring', () => {
   const ci = fs.readFileSync(path.join(__dirname, '..', '.github', 'workflows', 'ci.yml'), 'utf8');
   assert.ok(ci.includes('cruise_ai_tests.js'));
 });
+
+test('web preview autopilot drives the researched CruiseAi system', () => {
+  const wp = fs.readFileSync(path.join(__dirname, '..', 'tools', 'web_preview.cpp'), 'utf8');
+  // The old fixed-cruise + ad-hoc gap system is gone from the autopilot.
+  assert.ok(!wp.includes('(fwd - 15.0) * 0.45'), 'old ad-hoc gap rule removed');
+  assert.ok(!/cruise = std::clamp\(\(d - 3\.0\) \* 0\.30/.test(wp), 'old stop ramp removed');
+  // Look-ahead planning + braking envelopes + car-follow all come from the
+  // pinned contract now.
+  assert.ok(wp.includes('sim::CruiseAi::planSpeedsKmh'), 'look-ahead plan speeds');
+  assert.ok(wp.includes('sim::CruiseAi::brakingDistance'), 'braking envelopes');
+  assert.ok(wp.includes('sim::CruiseAi::kBrakeMps2'), 'researched 3.4 m/s^2 decel');
+  assert.ok(wp.includes('#include "aura/sim/cruise_ai.hpp"'), 'contract included');
+});
