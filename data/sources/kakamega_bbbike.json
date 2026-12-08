@@ -1,0 +1,162 @@
+{
+  "schemaVersion": 1,
+  "id": "kakamega-bbbike-xml",
+  "status": "acquired-disk-catalog-and-3d-study-verified-runtime-gated",
+  "format": "osm-xml-gzip",
+  "repository": "devTechs001/maps-data",
+  "commit": "444e68aa8627565690007692e74b0a88c2c2ef29",
+  "path": "kakamega.osm.gz",
+  "url": "https://github.com/devTechs001/maps-data/blob/444e68aa8627565690007692e74b0a88c2c2ef29/kakamega.osm.gz",
+  "apiUrl": "https://api.github.com/repos/devTechs001/maps-data/contents/kakamega.osm.gz?ref=444e68aa8627565690007692e74b0a88c2c2ef29",
+  "upstreamDownloadUrl": "https://download2.bbbike.org/osm/extract/planet_34.344,0.095_35.151,0.899.osm.gz",
+  "gitBlobSha1": "8c6837eda6b008c5b96922f34380ca9c160bb099",
+  "compressedSha256": "ded3d2171ecdfd3c22ba623ef7c02705783b5eec83e952ae69e777b63a36790b",
+  "inputBytes": 90099810,
+  "xmlSha256": "4419c75994c34fca1f05ce21058f15f222ea5b0b1e839600f55ce1df31f45c97",
+  "expectedCounts": {
+    "node": 5321144,
+    "way": 869809,
+    "relation": 885
+  },
+  "countEvidence": "Independently parsed full gzip/XML and SQL counts match the pinned README comparison counts.",
+  "requestedBboxWsen": [
+    34.344,
+    0.095,
+    35.151,
+    0.899
+  ],
+  "requestedBoundsEvidence": "Pinned maps-data README; not a new request. Full county bounding rectangle retained.",
+  "originLatLon": [
+    0.2827,
+    34.7519
+  ],
+  "originStatus": "Approximate Kakamega town inspection/local-grid anchor, not surveyed county boundary or landmark.",
+  "snapshotDate": null,
+  "snapshotDateStatus": "unknown; no timestamp inferred",
+  "dataLicense": "ODbL-1.0",
+  "attribution": "© OpenStreetMap contributors",
+  "licenseUrl": "https://www.openstreetmap.org/copyright",
+  "storagePolicy": "Raw/archive, SQLite source catalog, models and reports stay ignored; compact metadata only. No runtime promotion.",
+  "uncompressedBytes": 1169029770,
+  "declaredBboxWsen": [
+    34.344,
+    0.095,
+    35.151,
+    0.899
+  ],
+  "observedNodeBboxWsen": [
+    34.1178756,
+    0.0410647,
+    35.3418194,
+    1.4016991
+  ],
+  "validation": {
+    "gzipAndXmlParse": "passed",
+    "gitBlobAndSize": "passed",
+    "diskCatalog": {
+      "generatedPath": "data/generated/kakamega_source.sqlite",
+      "catalogFile": {
+        "sha256": "7df9c8d7843fd356c1f5d19b3ac4fe8f13e24bee8934f4a0e0bd250509377787",
+        "bytes": 391561216
+      },
+      "cellSizeM": 2000,
+      "nodeOwnerCells": 2621,
+      "maxOwnedNodeRadiusM": 1413.9881423839713,
+      "peakProcessRSSKiB": 90444,
+      "measurementNote": "Linux ru_maxrss for this complete source-ingestion/audit process; not model/browser memory or a universal bound."
+    },
+    "sourceStats": {
+      "counts": {
+        "node": 5321144,
+        "way": 869809,
+        "relation": 885
+      },
+      "missingWayNodeReferences": 0,
+      "observedNodeBboxWsen": [
+        34.1178756,
+        0.0410647,
+        35.3418194,
+        1.4016991
+      ],
+      "maxRadiusM": 125440.42604422547,
+      "nodesBeyond30km": 2585036,
+      "sourceEdges": 5407612,
+      "nodeOwnerCells": 2621,
+      "buildingTaggedWays": 791752,
+      "supportedMotorRoadWays": 42112,
+      "relationTypes": {
+        "boundary": 276,
+        "route": 14,
+        "multipolygon": 536,
+        "waterway": 28,
+        "site": 2,
+        "restriction": 29
+      },
+      "restrictionRelations": 29,
+      "unresolvedRelationMembers": 4071,
+      "unresolvedMembersByRelationType": {
+        "boundary": 2282,
+        "route": 1568,
+        "waterway": 132,
+        "multipolygon": 86,
+        "restriction": 3
+      },
+      "unresolvedMembersByObjectType": {
+        "way": 3928,
+        "node": 15,
+        "relation": 128
+      },
+      "affectedRelationsByType": {
+        "boundary": 117,
+        "route": 9,
+        "waterway": 7,
+        "multipolygon": 4,
+        "restriction": 3
+      }
+    },
+    "worldCompile": "not attempted; full county extent exceeds single-world 30 km bound",
+    "navigationReady": false,
+    "constructionReady": false,
+    "sourceArchiveModified": false,
+    "source3dStudy": {
+      "generatedPath": "data/generated/kakamega_models_v1",
+      "tool": "tools/build_county_models.py",
+      "indexSha256": "d55472a520439e7a048c497b06f97d59a299298efef6f4673694bf0d97c1f8bf",
+      "tiles": 2204,
+      "cellSizeM": 2000,
+      "buildingModels": 791696,
+      "heightStatuses": {
+        "inferred-default-9.6m": 791596,
+        "inferred-3.2m-per-source-level": 89,
+        "source-height-tag-unverified": 11
+      },
+      "buildingOmissions": {
+        "relation-member-needs-polygon-assembly": 47,
+        "open-invalid-or-elevated-ring": 9
+      },
+      "relationDeferrals": {
+        "multipolygon": 536
+      },
+      "roadRendering": {
+        "rendered-fragments": 64582,
+        "grade-separated-ways-not-rendered": 669
+      },
+      "renderedRoadEdges": 1067801,
+      "serializedVerification": {
+        "verified": true,
+        "buildings": 791696,
+        "fragments": 64582,
+        "edges": 1067801,
+        "allSerializedModelsChecked": true,
+        "navigationReady": false
+      },
+      "independentCheckCLI": "passed using final checker",
+      "peakProcessRSSKiB": 137632,
+      "browserSmoke": "passed; desktop/mobile/source picking, corrupt tiles, cross-city receipt and frame rejection",
+      "navigationReady": false,
+      "constructionReady": false
+    },
+    "restrictionValidation": "29 source restriction relations preserved and uncompiled; three have unresolved members. No routing promotion."
+  },
+  "nextStep": "Refine source-based county/town models, assemble or explicitly defer incomplete relation polygons, obtain terrain/grade and real architecture evidence. Validate restrictions/access and source-node topology before any runtime driving; retain full archive and catalog."
+}

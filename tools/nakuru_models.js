@@ -21,7 +21,7 @@ function noiseMaterial(color,amount){const m=new THREE.MeshStandardMaterial({col
 const buildingMaterial=noiseMaterial(0xffffff,.06);
 const roadMaterials=Object.fromEntries(Object.entries(ROAD_MATERIALS).map(([key,p])=>[key,noiseMaterial(p.color,p.grain)]));
 let manifest,tiles=[],loaded=new Map(),inflight=new Set(),failed=new Set(),active=0,started=false;
-const earth=6371008.8;let refLat=0,refLon=0,cos=1,views=[];
+const earth=6371008.8;let refLat=0,refLon=0,cos=1,views=[],cellSize=1000;
 function project(lat,lon){return [earth*(lon-refLon)*Math.PI/180*cos,earth*(lat-refLat)*Math.PI/180];}
 function goto(lat,lon,top=false){const [x,y]=project(lat,lon);controls.target.set(x,0,-y);camera.position.set(x+(top?0:500),top?1600:460,-y+(top?1:650));controls.update();ground.position.set(x,-.08,-y);if(manifest)updateTiles();}
 camera.position.set(500,460,650);controls.update();
@@ -33,7 +33,7 @@ function makeBuildings(tile){const positions=[],normals=[],colors=[],ranges=[];l
 function makeRoads(tile){const buckets={};for(const road of tile.roads){const key=materialKey(road),p=buckets[key]||(buckets[key]=[]);for(let i=1;i<road.points.length;i++){const a=road.points[i-1],b=road.points[i],dx=b[0]-a[0],dy=b[1]-a[1],len=Math.hypot(dx,dy);if(len<1e-6)continue;const nx=-dy/len*road.widthM/2,ny=dx/len*road.widthM/2;const v=[[a[0]+nx,.03,-a[1]-ny],[a[0]-nx,.03,-a[1]+ny],[b[0]+nx,.03,-b[1]-ny],[b[0]-nx,.03,-b[1]+ny]];for(const j of [0,1,2,1,3,2])p.push(...v[j]);}}
  const group=new THREE.Group();for(const [key,p] of Object.entries(buckets)){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.computeVertexNormals();group.add(new THREE.Mesh(g,roadMaterials[key]));}return group;}
 function dispose(entry){scene.remove(entry.group);entry.group.traverse(o=>{if(o.geometry)o.geometry.dispose();});}
-function tileDistance(t){return Math.max(Math.abs(t.grid[0]-Math.floor(controls.target.x/1000)),Math.abs(t.grid[1]-Math.floor(-controls.target.z/1000)));}
+function tileDistance(t){return Math.max(Math.abs(t.grid[0]-Math.floor(controls.target.x/cellSize)),Math.abs(t.grid[1]-Math.floor(-controls.target.z/cellSize)));}
 function updateStatus(){let b=0,r=0;for(const e of loaded.values()){b+=e.data.buildings.length;r+=e.data.roads.length;}document.querySelector('#status').textContent=`${b.toLocaleString()} building models · ${loaded.size} visible tiles${active?' · loading…':''}`;document.querySelector('#stats').textContent=`${manifest.buildingModels.toLocaleString()} compiled models across full source · ${r.toLocaleString()} loaded road fragments`;}
 async function loadTile(t){inflight.add(t.id);active++;try{const response=await fetch(`${t.file}?sha256=${t.sha256}`,{cache:'no-store'});if(!response.ok)throw Error(`Tile ${t.id}: HTTP ${response.status}`);const bytes=await response.arrayBuffer();const digest=await crypto.subtle.digest('SHA-256',bytes);const hash=[...new Uint8Array(digest)].map(v=>v.toString(16).padStart(2,'0')).join('');if(hash!==t.sha256||bytes.byteLength!==t.bytes)throw Error(`Tile ${t.id} checksum mismatch`);const data=JSON.parse(new TextDecoder().decode(bytes));if(tileDistance(t)>2)return;const group=new THREE.Group();group.add(makeBuildings(data),makeRoads(data));const [x,y]=project(...data.originLatLon);group.position.set(x,0,-y);group.scale.x=cos/Math.cos(data.originLatLon[0]*Math.PI/180);scene.add(group);loaded.set(t.id,{group,data,summary:t});}catch(e){failed.add(t.id);fail(e);}finally{inflight.delete(t.id);active--;updateStatus();updateTiles();}}
 function updateTiles(){if(!manifest)return;for(const [id,e] of loaded){if(tileDistance(e.summary)>2){dispose(e);loaded.delete(id);}}const wanted=tiles.filter(t=>tileDistance(t)<=1&&!loaded.has(t.id)&&!inflight.has(t.id)&&!failed.has(t.id)).sort((a,b)=>tileDistance(a)-tileDistance(b));while(active<2&&wanted.length)loadTile(wanted.shift());updateStatus();}
@@ -55,11 +55,12 @@ try{
  // Old Nakuru manifests remain viewable; only that legacy kind permits fallback.
  if(!manifest.city&&manifest.kind==='nakuru-source-3d-massing-study')manifest.city={id:'nakuru',name:'Nakuru',views:[{label:'CBD view',latLon:[-.2831,36.0699]},{label:'South view',latLon:[-.3031,36.08]}]};
  const city=manifest.city,receipt=manifest.sourceReceipt,origin=manifest.sourceFrameOriginLatLon;
- if(!city||!['nakuru','kisumu','eldoret'].includes(city.id)||receipt?.id!==`${city.id}-bbbike-xml`)throw Error('Source receipt/city identity mismatch');
+ if(!city||!['nakuru','kisumu','eldoret','kakamega'].includes(city.id)||receipt?.id!==`${city.id}-bbbike-xml`)throw Error('Source receipt/city identity mismatch');
  if(!Array.isArray(origin)||origin.length!==2||!origin.every(Number.isFinite)||Math.abs(origin[0])>85||Math.abs(origin[1])>180||JSON.stringify(origin)!==JSON.stringify(receipt.originLatLon))throw Error('Invalid or mismatched city source frame');
  if(manifest.kind==='nakuru-source-3d-massing-study'&&city.id!=='nakuru')throw Error('Legacy Nakuru study cannot be relabeled');
  views=city.views;
  if(!Array.isArray(views)||views.length!==2||!views.every(v=>Array.isArray(v.latLon)&&v.latLon.length===2&&v.latLon.every(Number.isFinite)&&Math.abs(v.latLon[0])<=85&&Math.abs(v.latLon[1])<=180))throw Error('Invalid city viewing positions');
+ cellSize=manifest.cellSizeM??1000;if(![1000,2000,4000].includes(cellSize))throw Error('Invalid source-cell size');
  [refLat,refLon]=origin;cos=Math.cos(refLat*Math.PI/180);
  document.title=`${city.name} · 3D construction study`;
  document.querySelector('#cityLabel').textContent=`AURAFLEET / ${city.name.toUpperCase()} · FIRST MODELS`;
