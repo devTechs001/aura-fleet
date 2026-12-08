@@ -30,3 +30,11 @@ export function validateRoadSearchIndex(data,manifest,manifestSha256){
  return data;
 }
 export function roadSearchMatches(records,query='',limit=80){const q=query.trim().toLocaleLowerCase(),matches=[];let total=0;for(const r of records)if((r.name+' '+r.sourceId+' '+r.highway).toLocaleLowerCase().includes(q)){total++;if(matches.length<limit)matches.push(r);}return {matches,total};}
+
+export function validateNakuruRoadReview(data,manifest){
+ if(data?.schemaVersion!==1||data.kind!=='nakuru-source-road-grade-review'||manifest.city?.id!=='nakuru'||manifest.sourceReceipt?.id!=='nakuru-bbbike-xml'||data.geometryAdded!==false||data.navigationReady!==false||data.constructionReady!==false||!Array.isArray(data.records))throw Error('invalid Nakuru road-grade review identity/schema');
+ for(const key of ['id','commit','compressedSha256','xmlSha256'])if(!manifest.sourceReceipt[key]||data.sourceReceipt?.[key]!==manifest.sourceReceipt[key])throw Error('Nakuru road review source identity mismatch');
+ if(data.counts?.deferredRoadWays!==data.records.length||data.counts.deferredRoadWays!==(manifest.roadRendering?.['grade-separated-ways-not-rendered']||0)||!Number.isInteger(data.counts.constructionTaggedRoadWays)||data.counts.constructionTaggedRoadWays<0)throw Error('Nakuru road review counts mismatch');
+ const ids=new Set();for(const r of data.records){const t=r.tags;if(!/^way\/\d+$/.test(r.sourceId)||ids.has(r.sourceId)||typeof r.name!=='string'||!t||r.name!==(t.name||'')||typeof t.highway!=='string'||!t.highway||!Object.entries(t).every(([k,v])=>typeof v==='string')||!(t.bridge&&t.bridge!=='no'||t.tunnel&&t.tunnel!=='no'||!['0',''].includes(t.layer??'0'))||r.renderStatus!=='grade-deferred-camera-only'||r.anchorStatus!=='retained-middle-source-node-camera-only'||!Array.isArray(r.nodeIds)||r.nodeIds.length<2||!r.nodeIds.every(n=>Number.isSafeInteger(n)&&n>0)||r.anchorNodeId!==r.nodeIds[Math.floor(r.nodeIds.length/2)]||!Array.isArray(r.latLon)||r.latLon.length!==2||!r.latLon.every(Number.isFinite)||Math.abs(r.latLon[0])>85||Math.abs(r.latLon[1])>180)throw Error('invalid Nakuru road-grade record');ids.add(r.sourceId);}
+ return data;
+}

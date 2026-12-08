@@ -1228,3 +1228,9 @@ See [rendering fix, source evidence and tests](docs/SOURCE_CLOUD_ROOF_FIX_AND_RO
 Cloud styles, cover/shading, independent drift/evolution controls and source-named landmark tags are available in the shared viewer: [controls, label selection and checks](docs/SOURCE_CLOUD_CONTROLS_AND_BUILDING_TAGS.md).
 
 The Roads menu now includes [full-map source-road search](docs/SOURCE_FULL_MAP_ROAD_SEARCH.md), automatic area loading, an immediately browsable nearby-road dropdown, and a synchronized section selector.
+
+Nakuru now has a [pinned source-city construction study](docs/NAKURU_SOURCE_CITY_VIEW.md): 163,852 source building models in 228 tiles, whole-extract road search, source-name building inspection and shared sky/detail controls. The supplied city-area extract is not a claim of complete Nakuru County coverage. Restore with `python3 tools/build_nakuru_source_view.py`, or verify an existing build with `--check`; run the standalone source preview on port 8082.
+
+Nakuru’s Roads menu also provides a camera-only review of all 24 source grade-deferred ways, with exact tags and original way links. The pinned extract has zero construction-tagged highway ways; this is not a live construction-status claim. See the [Nakuru source study](docs/NAKURU_SOURCE_CITY_VIEW.md#road-grade-review).
+
+Nakuru’s optional [rounded road-bend finish](docs/NAKURU_ROAD_FINISH.md) follows the reviewed Nairobi road PR steps: preserve original source ribbons/widths, use metric surface projection, withhold known obstacle/junction conflicts and keep bridge/terrain engineering deferred. Toggle it under Roads; it is a labelled visual surface estimate, not a new road network.

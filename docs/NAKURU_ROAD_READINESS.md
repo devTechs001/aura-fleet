@@ -1,5 +1,7 @@
 # Nakuru road construction: source-readiness audit
 
+> **Historical diagnostic:** this audit describes the earlier major-road/corridor inputs before acquisition of the pinned Nakuru XML extract. Nakuru now has a [whole-extract source-city view](NAKURU_SOURCE_CITY_VIEW.md), not complete county coverage or a construction-ready/drivable network. The historical audit's input-specific findings and strict readiness gate remain unchanged.
+
 This is the first road-network engineering slice after the county explorer.
 It adds **diagnostics, not a constructed or drivable Nakuru road network**.
 The complete city extract remains unavailable; its acquisition manifest is still

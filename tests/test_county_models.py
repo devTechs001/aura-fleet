@@ -54,6 +54,23 @@ class CountyModelTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'unsupported source receipt identity'):
             county.verify_models(self.root/'models',self.catalog,self.receipt)
 
+    def test_nakuru_source_profile_has_full_detail_and_tag_conservation(self):
+        self.receipt['id']='nakuru-bbbike-xml'
+        self.receipt['coverageSummary']='Pinned city-area extract, not a county boundary'
+        manifest,verified=self.build()
+        self.assertEqual(manifest['city']['id'],'nakuru')
+        self.assertEqual(manifest['sourceReceipt']['coverageSummary'],self.receipt['coverageSummary'])
+        self.assertIn('sourceDetails',manifest)
+        self.assertIn('buildingIndex',manifest)
+        self.assertTrue(verified['mappedPlaceIndexChecked'])
+        summary=next(t for t in manifest['tiles'] if t['buildings'])
+        tile=json.loads((self.root/'models'/summary['file']).read_text())
+        self.assertEqual(tile['buildings'][0]['tags'],{'building':'yes'})
+        del manifest['sourceDetails']
+        (self.root/'models/index.json').write_text(json.dumps(manifest))
+        with self.assertRaisesRegex(ValueError,'source details missing'):
+            county.verify_models(self.root/'models',self.catalog,self.receipt)
+
     def test_rehashed_building_camera_index_cannot_shift_source_building(self):
         self.receipt['id']='nairobi-upload-xml'
         manifest,_=self.build()
