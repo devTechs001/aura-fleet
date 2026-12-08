@@ -1,0 +1,73 @@
+{
+  "schemaVersion": 1,
+  "id": "nakuru-bbbike-xml",
+  "format": "osm-xml-gzip",
+  "repository": "devTechs001/maps-data",
+  "commit": "b77d139402c07478f64ae7834c24e3e8b9c76953",
+  "path": "nakuru.osm.gz",
+  "url": "https://github.com/devTechs001/maps-data/blob/b77d139402c07478f64ae7834c24e3e8b9c76953/nakuru.osm.gz",
+  "gitBlobSha1": "0e7e0e9fd913364f020bade41a28548b2be3d9a8",
+  "compressedSha256": "079e398d89bda54068cf1a0379c65c3074e8d5f13984ad53e89d769c73051b25",
+  "xmlSha256": "6b2bbcd2c6228719e6d27ad588df72d7cb1f30ba56687c296a549efed20b3e9f",
+  "inputBytes": 15090803,
+  "uncompressedBytes": 206289104,
+  "expectedCounts": {
+    "node": 877192,
+    "way": 174899,
+    "relation": 183
+  },
+  "originLatLon": [
+    -0.3031,
+    36.08
+  ],
+  "requestedBboxWsen": [
+    36.033,
+    -0.427,
+    36.211,
+    -0.192
+  ],
+  "observedNodeBboxWsen": [
+    35.9132438,
+    -0.7977597,
+    36.462586,
+    -0.0938728
+  ],
+  "snapshotDate": null,
+  "snapshotDateStatus": "unknown; neither element edit timestamps nor extract publication is a database snapshot date",
+  "dataLicense": "ODbL-1.0",
+  "attribution": "© OpenStreetMap contributors",
+  "licenseUrl": "https://www.openstreetmap.org/copyright",
+  "mirrorLicenseNote": "GitHub repository metadata reports no repository license; data attribution refers to upstream BBBike/OpenStreetMap, not a software license inferred for the mirror. Retain receipt and attribution before distribution.",
+  "coverageSummary": "Pinned Nakuru city-area extract, not all Nakuru County. Whole supplied source retained, including outlying references; source snapshot date unknown.",
+  "navigationReady": false,
+  "constructionReady": false,
+  "status": "pinned-source-extract-3d-study-not-routing",
+  "sourceDerivation": {
+    "upstreamReceipt": "data/sources/nakuru_bbbike.json",
+    "method": "Original pinned gzip/XML into verified disk catalog and tiled source models; no source clipping or invented geography."
+  },
+  "limitations": [
+    "Pinned Nakuru city-area extract, not all Nakuru County. Whole supplied source retained, including outlying references; source snapshot date unknown.",
+    "Requested core bbox is not an administrative boundary or a guarantee of geographic completeness.",
+    "Unsupported relation polygons and unresolved road grades stay deferred. No inferred bridges, junctions or connections.",
+    "Ground, roof/facade patterns and untagged heights/widths are visual estimates. No terrain, collision or routing readiness."
+  ],
+  "validation": {
+    "diskCatalog": {
+      "catalogFile": {
+        "sha256": "518fb28eed0efdf8a5a7b4c0273ff5a44d6e8f7ac23eca5dc01cba361cd1d8f3",
+        "bytes": 69963776
+      }
+    }
+  },
+  "sourcePreview": {
+    "index.json": {
+      "sha256": "c68729d9cb629ff809bc217454e38fea15883e32602040a8ead470655fe0de67",
+      "bytes": 238880
+    },
+    "verification.json": {
+      "sha256": "5c0c59be114500f6ff865f9bcb0a18516e0e46a9a85e3f4bbc93c23e0a9895b4",
+      "bytes": 415
+    }
+  }
+}

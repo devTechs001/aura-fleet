@@ -5,11 +5,12 @@ AURA_TEST(source_baseline_retires_old_city_pages_and_start_aliases) {
     using namespace aura::source_policy;
     for (auto page : {"/nairobi", "/nairobi/", "/drive", "/2d", "/south-corridor", "/skyline-study", "/architecture-studies"})
         EXPECT_TRUE(retiredPage(page));
-    for (auto page : {"/nairobi-map/", "/workshop", "/mombasa", "/cities"})
+    for (auto page : {"/nairobi-map/", "/nakuru-map/", "/nakuru", "/workshop", "/mombasa", "/cities"})
         EXPECT_TRUE(!retiredPage(page));
     for (auto start : {"", "nairobi-city", "south-corridor", "unknown"}) EXPECT_TRUE(retiredStart(start));
     EXPECT_TRUE(!retiredStart("workshop"));
     EXPECT_TRUE(!retiredStart("mombasa"));
+    EXPECT_TRUE(!retiredStart("nakuru"));
     // "gle" is a deliberate active surface (GLE assembly arena), pinned so the
     // retired-game guard cannot silently absorb it.
     EXPECT_TRUE(!retiredStart("gle"));
