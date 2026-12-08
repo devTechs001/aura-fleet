@@ -11,14 +11,19 @@
   nightUniform.value=t*t*(3-2*t);return nightUniform.value;
  }
  function nightShader(shader,mask,position,flavour='amber'){
-  const colors={amber:'1.0,0.69,0.37',ivory:'1.0,0.90,0.72',cool:'0.62,0.79,1.0',teal:'0.45,0.91,0.83'};
+  // Authored glow swatches are display sRGB; totalEmissiveRadiance is linear
+  // (docs/research/city_color_scheme.md). Decode once at compile time so each
+  // flavour's effect keeps its authored hue.
+  const srgb1=v=>{v=Math.max(0,Math.min(1,v));return v<=0.04045?(v/12.92):Math.pow((v+0.055)/1.055,2.4);};
+  const lit=([r,g,b])=>[r,g,b].map(v=>srgb1(v).toFixed(6)).join(',');
+  const colors={amber:lit([1.0,0.69,0.37]),ivory:lit([1.0,0.90,0.72]),cool:lit([0.62,0.79,1.0]),teal:lit([0.45,0.91,0.83])};
   const color=colors[flavour]||colors.amber;
   shader.uniforms.uNairobiNight=nightUniform;
   shader.fragmentShader='uniform float uNairobiNight;\n'+shader.fragmentShader;
   shader.fragmentShader=shader.fragmentShader.replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
    // Stable per-window occupancy; no random flickering or whole-wall emission.
    float occupied=step(0.60,fract(sin(dot(floor(${position}*vec3(0.22,0.27,0.22)),vec3(12.9898,78.233,37.719)))*43758.5453));
-   totalEmissiveRadiance+=mix(vec3(${color}),vec3(1.0,0.85,0.63),0.22*fract(${position}.y*0.291))*${mask}*occupied*uNairobiNight*0.5;`);
+   totalEmissiveRadiance+=mix(vec3(${color}),vec3(${lit([1.0,0.85,0.63])}),0.22*fract(${position}.y*0.291))*${mask}*occupied*uNairobiNight*0.5;`);
  }
  // Authored hex/CSS swatches are sRGB. Three r128 numeric colors are otherwise
  // interpreted as linear radiance, washing broad city surfaces towards white.

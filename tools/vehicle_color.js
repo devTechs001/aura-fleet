@@ -20,23 +20,41 @@
  */
 (function(root){'use strict';
 const DECODED='srgb-decoded';
-/* sRGB -> linear for one material's authored colours. Idempotent. */
+/* sRGB -> linear for one material's authored colours. Idempotent. Flag-less
+ * owners (e.g. THREE.Fog) get their own userData bag. */
 function decodeMaterial(m){
   if(!m)return null;
-  if(m.color&&!m.userData.cityLinearColor&&!m.userData.scene38Decoded&&m.userData.colorEncoding!==DECODED){
+  const ud=m.userData||(m.userData={});
+  if(m.color&&!ud.cityLinearColor&&!ud.scene38Decoded&&ud.colorEncoding!==DECODED){
     m.color.convertSRGBToLinear();
-    m.userData.colorEncoding=DECODED;
+    ud.colorEncoding=DECODED;
   }
-  if(m.emissive&&m.userData.emissiveEncoding!==DECODED){
+  if(m.emissive&&ud.emissiveEncoding!==DECODED){
     m.emissive.convertSRGBToLinear();
-    m.userData.emissiveEncoding=DECODED;
+    ud.emissiveEncoding=DECODED;
   }
   return m;
 }
-/* Decode every unique material under a scene graph. Returns the count. */
+/* Decode a light's authored colour (and hemisphere ground colour). */
+function decodeLight(l){
+  if(!l)return null;
+  const ud=l.userData||(l.userData={});
+  if(l.color&&ud.colorEncoding!==DECODED){
+    l.color.convertSRGBToLinear();
+    ud.colorEncoding=DECODED;
+  }
+  if(l.groundColor&&ud.groundColorEncoding!==DECODED){
+    l.groundColor.convertSRGBToLinear();
+    ud.groundColorEncoding=DECODED;
+  }
+  return l;
+}
+/* Decode every unique material under a scene graph, plus light colours.
+ * Returns the material count (lights are decoded alongside, not counted). */
 function decodeTree(rootObj){
   const seen=new Set();
   if(rootObj&&rootObj.traverse)rootObj.traverse(o=>{
+    if(o.isLight&&o.color)decodeLight(o);
     const mats=Array.isArray(o.material)?o.material:(o.material?[o.material]:[]);
     for(const m of mats)if(m&&!seen.has(m)){seen.add(m);decodeMaterial(m);}
   });
@@ -53,6 +71,13 @@ function decodeVehiclePalette(rootObj){return isWebGL()?decodeTree(rootObj):0;}
 function setHexSrgb(colorObj,hex,decodedRef){
   if(!colorObj)return colorObj;
   colorObj.setHex(hex);
+  if(decodedRef&&decodedRef.userData&&decodedRef.userData.colorEncoding===DECODED)colorObj.convertSRGBToLinear();
+  return colorObj;
+}
+/* Display-space runtime RGB write (floats authored as sRGB), same contract. */
+function setRgbSrgb(colorObj,r,g,b,decodedRef){
+  if(!colorObj)return colorObj;
+  colorObj.setRGB(r,g,b);
   if(decodedRef&&decodedRef.userData&&decodedRef.userData.colorEncoding===DECODED)colorObj.convertSRGBToLinear();
   return colorObj;
 }
@@ -73,6 +98,6 @@ function applyStandardRenderer(THREE,renderer){
   }
   return renderer;
 }
-const api={DECODED,decodeMaterial,decodeTree,isWebGL,decodeVehiclePalette,setHexSrgb,markColorTexture,applyStandardRenderer};
+const api={DECODED,decodeMaterial,decodeLight,decodeTree,isWebGL,decodeVehiclePalette,setHexSrgb,setRgbSrgb,markColorTexture,applyStandardRenderer};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.AuraVehicleColor=api;
 })(typeof self!=='undefined'?self:this);

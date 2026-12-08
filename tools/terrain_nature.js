@@ -123,7 +123,10 @@
     if(placements.length>24000)throw Error('Grass instance budget exceeded');
     const group=new THREE.Group(),chunks=new Map(),nearG=bladeGeometry(THREE),farG=bladeGeometry(THREE,2,3);
     const uniforms={time:{value:0},wind:{value:0.25},dry:{value:0.25}};
+    // Authored display swatch: decode once for the r128 linear colour slot
+    // (docs/research/city_color_scheme.md). Vertex greys are brightness ratios.
     const material=new THREE.MeshStandardMaterial({color:0x8b9c52,side:THREE.DoubleSide,roughness:0.96,vertexColors:true});
+    material.color.convertSRGBToLinear();material.userData.colorEncoding='srgb-decoded';
     material.onBeforeCompile=shader=>{
       shader.uniforms.natureTime=uniforms.time;shader.uniforms.natureWind=uniforms.wind;shader.uniforms.natureDry=uniforms.dry;
       shader.vertexShader='uniform float natureTime;uniform float natureWind;\n'+shader.vertexShader;
@@ -177,6 +180,7 @@
   function createLandMaterial(THREE,map=null) {
     const dry={value:0.26};
     const material=new THREE.MeshStandardMaterial({color:0xa5ae85,map,roughness:1,metalness:0});
+    material.color.convertSRGBToLinear();material.userData.colorEncoding='srgb-decoded';
     material.userData.natureDry=dry;
     material.onBeforeCompile=shader=>{
       shader.uniforms.landDry=dry;

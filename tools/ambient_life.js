@@ -70,7 +70,9 @@
   geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
   geometry.setAttribute('wingWeight',new THREE.Float32BufferAttribute(weights,1));
   geometry.setAttribute('flightPhase',new THREE.InstancedBufferAttribute(new Float32Array(birds.map(b=>b.flap)),1));
+  // Flock silhouette swatch is display sRGB (docs/research/city_color_scheme.md).
   const uniforms={time:{value:0}},material=new THREE.MeshBasicMaterial({color:0x303b46,side:THREE.DoubleSide,transparent:true,opacity:1,depthWrite:false,fog:false});
+  material.color.convertSRGBToLinear();material.userData.colorEncoding='srgb-decoded';
   material.onBeforeCompile=shader=>{
    shader.uniforms.birdTime=uniforms.time;
    shader.vertexShader='uniform float birdTime;attribute float wingWeight;attribute float flightPhase;\n'+shader.vertexShader;

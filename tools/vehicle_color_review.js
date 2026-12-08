@@ -51,3 +51,42 @@ text(px,W,H,'OLD = SRGB HEX MISREAD AS LINEAR THEN RE-ENCODED (NEUTRAL LIGHT). N
 const out=path.join(__dirname,'..','docs','review','vehicle_color_pipeline.png');
 writePNG(out,W,H,px);
 console.log('wrote',out);
+
+/* ---- City colouring scheme chart (docs/research/city_color_scheme.md) ---- */
+/* Sink types: COLOR/EMISSIVE/LIGHT/BASIC = r128 linear slots (decode once);
+ * DISPLAY AS IS = gl.clear or bare ShaderMaterial output (kept raw). */
+const CITY=[
+ ['WINDOW AMBER GLOW',[255,175,94],'EMISSIVE',0],['WINDOW IVORY GLOW',[255,229,183],'EMISSIVE',0],
+ ['WINDOW COOL GLOW',[158,201,255],'EMISSIVE',0],['WINDOW TEAL GLOW',[114,232,211],'EMISSIVE',0],
+ ['STREET LAMP LENS',[227,229,213],'COLOR',0],['LAMP LENS GLOW',[255,230,189],'EMISSIVE',0],
+ ['TERMINAL LAMP GLOW',[255,233,176],'EMISSIVE',0],['LAMP POOL ADDITIVE',[255,193,117],'DISPLAY AS IS',1],
+ ['TOWER BEACON',[239,68,68],'BASIC',0],['CRANE BOOM RED',[194,59,50],'COLOR',0],
+ ['FASCIA GREEN',[14,122,82],'COLOR',0],['LED BOARD',[245,158,11],'EMISSIVE',0],
+ ['SKY TINT FOG HEMI',[140,183,242],'LIGHT',0],['NIGHT LIGHT',[147,197,253],'LIGHT',0],
+ ['FLOCK BIRDS',[48,59,70],'BASIC',0],['BUILDING DOOR',[53,61,66],'COLOR',0],
+ ['FOUNDATION',[179,176,165],'COLOR',0],['GRASS',[139,156,82],'COLOR',0]
+];
+const W2=1180,rowH2=44,top2=112,H2=top2+CITY.length*rowH2+58;
+const px2=Buffer.alloc(W2*H2*3);for(let i=0;i<px2.length;i+=3){px2[i]=28;px2[i+1]=32;px2[i+2]=38;}
+text(px2,W2,H2,'CITY COLOURING SCHEME - INDIVIDUALS RESPECTED',24,18,4,[235,238,242]);
+text(px2,W2,H2,'OLD DOUBLE-GAMMA WASH VS DECODED TRUE - DOCS/RESEARCH/CITY_COLOR_SCHEME.MD',24,62,2,[150,168,180]);
+const cX=[24,420,545,685,825,965];
+text(px2,W2,H2,'INDIVIDUAL / EFFECT',cX[0],top2-24,2,[190,205,215]);
+text(px2,W2,H2,'SINK',cX[1],top2-24,2,[190,205,215]);
+text(px2,W2,H2,'AUTHORED',cX[2],top2-24,2,[190,205,215]);
+text(px2,W2,H2,'OLD (WASH)',cX[3],top2-24,2,[190,205,215]);
+text(px2,W2,H2,'NEW (TRUE)',cX[4],top2-24,2,[190,205,215]);
+text(px2,W2,H2,'WASH RGB',cX[5],top2-24,2,[190,205,215]);
+CITY.forEach(([name,rgb,sink,displayKept],i)=>{
+ const y=top2+i*rowH2;
+ text(px2,W2,H2,name,cX[0],y+14,2,[225,230,235]);
+ text(px2,W2,H2,sink,cX[1],y+14,2,[150,168,180]);
+ const sw=(x,c)=>{for(let yy=y+3;yy<y+35;yy++)for(let xx=x;xx<x+110;xx++){const k=(yy*W2+xx)*3;px2[k]=c[0];px2[k+1]=c[1];px2[k+2]=c[2];}};
+ sw(cX[2],rgb);
+ if(displayKept){sw(cX[3],rgb);sw(cX[4],rgb);text(px2,W2,H2,'UNCHANGED',cX[5],y+14,2,[150,168,180]);}
+ else{const w=wash(...rgb);sw(cX[3],w);sw(cX[4],decode(...rgb));text(px2,W2,H2,`(${w[0]},${w[1]},${w[2]})`,cX[5],y+14,2,[150,168,180]);}
+});
+text(px2,W2,H2,'LINEAR SINKS DECODE ONCE WITH FLAGS; DISPLAY SINKS (GL.CLEAR, BARE SHADER OUTPUT) KEEP SRGB AS IS.',24,H2-32,2,[150,168,180]);
+const out2=path.join(__dirname,'..','docs','review','city_color_scheme.png');
+writePNG(out2,W2,H2,px2);
+console.log('wrote',out2);
