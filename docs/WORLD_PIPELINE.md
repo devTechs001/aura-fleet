@@ -27,6 +27,12 @@ relations are unavailable; this is not a verified current extract.
 photorealistic simulator.** The working importer makes it possible to start that
 construction without treating fictional content as evidence.
 
+**First drivable slice:** [Nairobi core world](NAIROBI_CORE_DRIVABLE_WORLD.md)
+— a 4 km CBD clip compiled into the runtime lane format (32 k lanes, construction
+included, spawn authored), loadable by the C++ core today. It is a core slice,
+not the county. The follow-on grades/decks/mesh work is scoped in
+[NAIROBI_3D_ROADS_TODO.md](NAIROBI_3D_ROADS_TODO.md).
+
 ## Run and inspect
 
 ```sh

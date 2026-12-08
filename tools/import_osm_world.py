@@ -332,16 +332,18 @@ def graph_report(lanes):
 
 
 def compile_world(path, origin, *, source_url, source_date, synthetic=False,
-                  max_xml_bytes=DEFAULT_MAX_BYTES, max_input_bytes=DEFAULT_MAX_BYTES):
+                  max_xml_bytes=DEFAULT_MAX_BYTES, max_input_bytes=DEFAULT_MAX_BYTES,
+                  include_construction=False, spawn="none"):
     path = Path(path)
     frame = LocalFrame(*origin)
     provenance, nodes, ways, relations = read_osm(path, max_xml_bytes=max_xml_bytes,
                                                 max_input_bytes=max_input_bytes)
     warnings = set()
     roads = []
+    drivable = DRIVABLE | ({"construction"} if include_construction else set())
     for ident, way in sorted(ways.items()):
         t = way["tags"]
-        if t.get("highway") not in DRIVABLE or not access_allowed(t) or t.get("area") == "yes":
+        if t.get("highway") not in drivable or not access_allowed(t) or t.get("area") == "yes":
             continue
         if len(way["refs"]) < 2:
             raise ValueError(f"road way {ident}: fewer than two nodes")
@@ -387,7 +389,10 @@ def compile_world(path, origin, *, source_url, source_date, synthetic=False,
                 surface = SURFACES.get(t.get("surface", ""), "dirt" if t["highway"] == "track" else "asphalt")
                 inferred = ["dry friction (gameplay table)"]
                 if speed is None:
-                    speed = SPEEDS.get(t["highway"], 30) / 3.6
+                    target = t["highway"]
+                    if target == "construction":
+                        target = t.get("construction") or "unclassified"
+                    speed = SPEEDS.get(target, 30) / 3.6
                     inferred.append("speedLimit (NOT a verified legal limit)")
                 if t.get("surface") not in SURFACES:
                     inferred.append("surface")
@@ -404,6 +409,10 @@ def compile_world(path, origin, *, source_url, source_date, synthetic=False,
                 if not 2.5 <= width <= 30:
                     warnings.add(f"way {way['id']}: width {width} clamped to runtime 2.5..30 m")
                     inferred.append("width clamped")
+                if t["highway"] == "construction":
+                    inferred.append("construction: target class %s; opening status not verified"
+                                    % (t.get("construction") or "unclassified"))
+                    warnings.add("Construction ways compiled as lanes; opening status/schedule is NOT known")
                 lane = {"id": len(lanes), "closed": False, "width": max(2.5, min(30, width)),
                         "lanes": count, "speedLimit": round(speed, 6), "mu": 0.85,
                         "biome": "connector", "surface": surface,
@@ -530,6 +539,14 @@ def compile_world(path, origin, *, source_url, source_date, synthetic=False,
         world["geo"]["source"].update(
             compression="gzip", compressedSha256=provenance["inputSha256"],
             inputBytes=provenance["inputBytes"], uncompressedBytes=provenance["uncompressedBytes"])
+    if spawn not in {"none", "auto"}:
+        raise ValueError("spawn must be none or auto")
+    if spawn == "auto" and lanes:
+        # Gameplay spawn choice, not source data: the longest lane keeps the
+        # vehicle on a real, connected carriageway instead of a 30 m stub.
+        longest = max(lanes, key=lambda lane: length(lane["points"]))
+        world["spawn"] = {"lane": longest["id"],
+                          "s": round(min(50.0, 0.5 * length(longest["points"])), 3)}
     return world
 
 
@@ -564,6 +581,12 @@ def main(argv=None):
                         help="decompressed XML budget in MiB (default 512, maximum 1024)")
     parser.add_argument("--max-input-mib", type=int, default=512,
                         help="input file budget in MiB (default 512, maximum 1024)")
+    parser.add_argument("--include-construction", action="store_true",
+                        help="compile highway=construction ways as lanes, tagged as works; "
+                             "opening status is not known")
+    parser.add_argument("--spawn", choices=("none", "auto"), default="none",
+                        help="auto places the spawn on the longest lane (gameplay choice, "
+                             "not source data)")
     args = parser.parse_args(argv)
     try:
         import datetime
@@ -575,7 +598,9 @@ def main(argv=None):
         world = compile_world(args.input, args.origin, source_url=args.source_url,
                               source_date=source_date, synthetic=args.synthetic,
                               max_xml_bytes=args.max_uncompressed_mib * MIB,
-                              max_input_bytes=args.max_input_mib * MIB)
+                              max_input_bytes=args.max_input_mib * MIB,
+                              include_construction=args.include_construction,
+                              spawn=args.spawn)
         write_world(world, args.output)
         print(json.dumps(world["geo"]["validation"], indent=2))
     except (ValueError, OSError, KeyError) as exc:

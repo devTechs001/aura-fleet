@@ -75,6 +75,36 @@ class WorldPipelineTests(unittest.TestCase):
         self.assertEqual(south[0]["surface"], "gravel")
         self.assertFalse(any(l["source"]["wayId"] == 104 for l in self.lanes))
 
+    def test_construction_opt_in_and_spawn(self):
+        works = ('<way id="105"><nd ref="1"/><nd ref="3"/>'
+                 '<tag k="highway" v="construction"/>'
+                 '<tag k="construction" v="primary"/>'
+                 '<tag k="name" v="Synthetic works"/></way>\n  ')
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "works.osm"
+            path.write_text(FIXTURE.read_text().replace(
+                '<way id="100">', works + '<way id="100">'))
+            default = osm.compile_world(path, ORIGIN, source_url="synthetic:works",
+                                        source_date="2026-12-03", synthetic=True)
+            self.assertFalse(any(l["source"]["wayId"] == 105 for l in default["lanes"]))
+            self.assertNotIn("spawn", default)
+
+            world = osm.compile_world(path, ORIGIN, source_url="synthetic:works",
+                                      source_date="2026-12-03", synthetic=True,
+                                      include_construction=True, spawn="auto")
+        lanes = [l for l in world["lanes"] if l["source"]["wayId"] == 105]
+        self.assertEqual(len(lanes), 2)  # bidirectional, like a normal street
+        self.assertEqual(lanes[0]["source"]["tags"]["construction"], "primary")
+        # Speed falls back to the class being built (primary), flagged inferred.
+        self.assertAlmostEqual(lanes[0]["speedLimit"], 50 / 3.6, places=6)
+        self.assertTrue(any("construction" in i for i in lanes[0]["source"]["inferred"]))
+        self.assertTrue(any("Construction" in w
+                            for w in world["geo"]["validation"]["warnings"]))
+        longest = max(world["lanes"], key=lambda lane: osm.length(lane["points"]))
+        self.assertEqual(world["spawn"]["lane"], longest["id"])
+        self.assertGreaterEqual(world["spawn"]["s"], 0)
+        self.assertLessEqual(world["spawn"]["s"], osm.length(longest["points"]))
+
     def test_no_turn_relation(self):
         for l in self.lanes:
             if l["source"]["wayId"] == 100 and l["source"]["nodeIds"][-1] == 2:
