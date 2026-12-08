@@ -47,3 +47,7 @@ Passed locally:
 - Static browser rendering of the **actual shared cockpit** in deck/knee/console views, visually reviewed with no page errors. That scratch inspection detaches the cockpit from the full body; floating neighbouring items in it do not represent the complete installed vehicle.
 
 Native driving, acceleration/stopping-distance runs and full `/workshop` browser end-to-end were **not** exercised in this pass because the native preview requires the source-city runtime world. The full CI Node list attempt reached `tests/thika_mwiki_tests.js` and stopped on an absent ignored `data/generated/nairobi-south-corridor.json` artifact; retired geography was not regenerated to bypass that limitation. Targeted affected suites pass. Full Python discovery passed **467 tests, 14 skipped**.
+
+### Pre-merge native follow-up
+
+CI exposed a regression test that still required the former 8 units/s throttle ramp. The native single-actuator test now checks every fixed-step demand sample against the configured 3 units/s ramp, including prompt lift-off and unchanged brake application. This retains the no-cascaded-delay contract rather than merely extending a timeout. A local Release build of `aura_tests` then passed **317 tests, zero failures**, including the existing acceleration/coast/braking bounds test. This supersedes the earlier lack of native unit validation; it does not establish full interactive driving/workshop end-to-end coverage or measured OEM performance.

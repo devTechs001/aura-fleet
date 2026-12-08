@@ -6,6 +6,7 @@
 #include <cmath>
 
 #include "aura/core/test.hpp"
+#include "aura/core/fixed_step.hpp"
 #include "world_fixture.hpp"
 #include "aura/rt/paths.hpp"
 #include "aura/rt/vehicle_defs.hpp"
@@ -398,15 +399,36 @@ AURA_TEST(current_coach_acceleration_coast_and_brake_have_physical_bounds) {
 }
 
 AURA_TEST(current_coach_single_actuator_reaches_pedals_without_cascaded_delay) {
-    engine::SimLoopBridge br;std::string err;
-    EXPECT_TRUE(br.loadWorld(test::worldFixture("physics_loop.json"),rt::paths::resolveData("vehicles/mercedes_tourismo.json"),0,true,err));
+    rt::VehicleDef def;std::string err;
+    const auto vehicle=rt::paths::resolveData("vehicles/mercedes_tourismo.json");
+    EXPECT_TRUE(rt::loadVehicleDef(vehicle,def,err));
+    const auto& feel=def.params.controls;
+    EXPECT_NEAR(feel.throttleRateUp,3.0,1e-9);
+    EXPECT_NEAR(feel.throttleRateDown,16.0,1e-9);
+    EXPECT_NEAR(feel.brakeRateUp,12.0,1e-9);
+    EXPECT_NEAR(feel.brakeRateDown,20.0,1e-9);
+    engine::SimLoopBridge br;
+    EXPECT_TRUE(br.loadWorld(test::worldFixture("physics_loop.json"),vehicle,0,true,err));
+    // Match the bridge's existing per-frame 1 kHz quantization without adding
+    // a second actuator or baking the former 8 units/s tune into the test.
+    core::FixedStepClock clock(1000.0);double stepSeconds=0;
+    clock.advance(1.0/60);clock.tick([&](double dt){stepSeconds+=dt;});
+    EXPECT_TRUE(stepSeconds>0);
     br.setPlayerInputs(1,0,0);
-    for(int i=0;i<2;++i)br.stepFrame(1.0/60);
-    EXPECT_TRUE(br.smoothedThrottle()>.24);
-    for(int i=0;i<6;++i)br.stepFrame(1.0/60);
-    EXPECT_NEAR(br.smoothedThrottle(),1.0,.001);
-    br.setPlayerInputs(0,1,0);
-    for(int i=0;i<6;++i)br.stepFrame(1.0/60);
-    EXPECT_NEAR(br.smoothedThrottle(),0.0,.001);
-    EXPECT_NEAR(br.smoothedBrake(),1.0,.001);
+    double elapsed=0;
+    for(int i=0;i<22;++i){
+        br.stepFrame(1.0/60);elapsed+=stepSeconds;
+        EXPECT_NEAR(br.smoothedThrottle(),std::min(1.0,feel.throttleRateUp*elapsed),1e-9);
+        if(i==7)EXPECT_TRUE(br.smoothedThrottle()<.5); // deliberate progressive pull-away
+    }
+    EXPECT_NEAR(br.smoothedThrottle(),1.0,1e-9);
+    // Lifting and braking remain prompt; verify every step, not just the end.
+    br.setPlayerInputs(0,1,0);elapsed=0;
+    for(int i=0;i<6;++i){
+        br.stepFrame(1.0/60);elapsed+=stepSeconds;
+        EXPECT_NEAR(br.smoothedThrottle(),std::max(0.0,1.0-feel.throttleRateDown*elapsed),1e-9);
+        EXPECT_NEAR(br.smoothedBrake(),std::min(1.0,feel.brakeRateUp*elapsed),1e-9);
+    }
+    EXPECT_NEAR(br.smoothedThrottle(),0.0,1e-9);
+    EXPECT_NEAR(br.smoothedBrake(),1.0,1e-9);
 }
