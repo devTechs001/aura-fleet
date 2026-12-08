@@ -38,6 +38,19 @@ def source_profile(receipt):
     return deepcopy(profile)
 
 
+def building_focus_record(building, tile):
+    """Navigation within this source view only; no named-landmark substitution."""
+    if not building.get('name') and building['heightStatus']!='source-height-tag-unverified':
+        return None
+    points=building['footprint'];x=sum(p[0] for p in points)/len(points);y=sum(p[1] for p in points)/len(points)
+    lat,lon=LocalFrame(*tile['originLatLon']).inverse(x,y)
+    return {'sourceId':building['sourceId'],'name':building.get('name',''),
+            'tileId':tile['id'],'latLon':[lat,lon],
+            'heightM':building['heightM'],'heightStatus':building['heightStatus'],
+            'spanM':max(max(p[0] for p in points)-min(p[0] for p in points),max(p[1] for p in points)-min(p[1] for p in points)),
+            'anchorStatus':'mean-of-retained-footprint-vertices-camera-only'}
+
+
 def source_nodes(conn, refs):
     result = {}
     ids = list(dict.fromkeys(refs))
@@ -96,7 +109,7 @@ def verify_models(directory, catalog, receipt):
         raise ValueError('county model tile budget exceeded')
     conn=connect_readonly(catalog)
     source_frame=LocalFrame(*meta['sourceFrameOriginLatLon']);size=meta['cellSizeM']
-    counts=Counter();heights=Counter();tile_ids=set();detail_counts=Counter()
+    counts=Counter();heights=Counter();tile_ids=set();detail_counts=Counter();expected_building_index=[]
     with tempfile.TemporaryDirectory(prefix='county-model-check-') as tmp:
         seen=sqlite3.connect(Path(tmp)/'seen.sqlite')
         seen.execute('PRAGMA cache_size=-8192')
@@ -135,6 +148,9 @@ def verify_models(directory, catalog, receipt):
                         raise ValueError('building does not preserve whole source footprint/height status')
                     seen.execute('INSERT INTO buildings VALUES(?)',(way,))
                     counts['buildings']+=1;heights[b['heightStatus']]+=1
+                    if 'buildingIndex' in manifest:
+                        focus=building_focus_record(b,data)
+                        if focus:expected_building_index.append(focus)
                 for road in data['roads']:
                     way=int(road['sourceId'].split('/')[1]);row=conn.execute('SELECT refs,tags FROM ways WHERE id=?',(way,)).fetchone()
                     if row is None:raise ValueError('missing source road')
@@ -159,6 +175,7 @@ def verify_models(directory, catalog, receipt):
                 if len(data.get('details',[]))!=summary.get('details',0):raise ValueError('tile detail count mismatch')
                 if len(data['buildings'])!=summary['buildings'] or len(data['roads'])!=summary['roadFragments']:
                     raise ValueError('tile record counts mismatch')
+            if 'buildingIndex' in manifest and manifest['buildingIndex']!=sorted(expected_building_index,key=lambda b:int(b['sourceId'].split('/')[1])):raise ValueError('source building focus index mismatch')
             if 'sourceDetails' in manifest:
                 detail_omissions=Counter();expected_details=0;expected_places=[]
                 for key,feature in detail_records(conn,meta['sourceFrameOriginLatLon'],size,source_nodes,lambda r:detail_omissions.update([r['reason']])):
@@ -201,7 +218,7 @@ def verify_models(directory, catalog, receipt):
             if (counts['buildings']!=manifest['buildingModels'] or dict(heights)!=manifest['heightStatuses']
                     or counts['fragments']!=manifest['roadRendering'].get('rendered-fragments',0)
                     or counts['edges']!=manifest['renderedRoadEdges']):raise ValueError('model reconstruction counts mismatch')
-            return {'verified':True,**dict(counts),'allSerializedModelsChecked':True,'sourceDetails':dict(detail_counts),'navigationReady':False}
+            return {'verified':True,**dict(counts),'allSerializedModelsChecked':True,'buildingFocusIndexChecked':'buildingIndex' in manifest,'sourceDetails':dict(detail_counts),'navigationReady':False}
         except sqlite3.IntegrityError as exc:
             raise ValueError('duplicate serialized source model/edge') from exc
         finally:seen.close();conn.close()
@@ -220,7 +237,7 @@ def build(catalog,output,receipt,three_dir):
     scratch=sqlite3.connect(stage/'scratch.sqlite')
     scratch.execute('PRAGMA cache_size=-16384');scratch.execute('PRAGMA temp_store=FILE')
     scratch.executescript('CREATE TABLE objects(tile TEXT,kind TEXT,data TEXT); CREATE TABLE polygonMembers(id INTEGER PRIMARY KEY);')
-    places=[];tiles={};detail_counts=Counter();detail_omissions=Counter();heights=Counter();rejected=Counter();roads=Counter();relations=Counter();rendered_edges=0
+    places=[];building_index=[];tiles={};detail_counts=Counter();detail_omissions=Counter();heights=Counter();rejected=Counter();roads=Counter();relations=Counter();rendered_edges=0
     def tile(key):
         ident=f'x{key[0]}_y{key[1]}'
         if ident not in tiles:
@@ -266,7 +283,10 @@ def build(catalog,output,receipt,three_dir):
                         omit({'sourceId':f'way/{ident}','reason':reason})
                     else:
                         if receipt['id']=='nairobi-upload-xml':model['tags']=tags
-                        put(tile(key),'building',model);heights[model['heightStatus']]+=1
+                        t=tile(key);put(t,'building',model);heights[model['heightStatus']]+=1
+                        if receipt['id']=='nairobi-upload-xml':
+                            focus=building_focus_record(model,t)
+                            if focus:building_index.append(focus)
                 if not is_road or len(refs)<2:continue
                 if tags.get('bridge','no')!='no' or tags.get('tunnel','no')!='no' or tags.get('layer','0') not in {'0',''}:
                     roads['grade-separated-ways-not-rendered']+=1
@@ -320,6 +340,7 @@ def build(catalog,output,receipt,three_dir):
         if receipt['id']=='nairobi-upload-xml':
             manifest['sourceDetails']={'rendered':dict(detail_counts),'deferred':dict(detail_omissions)}
             manifest['places']=places
+            manifest['buildingIndex']=building_index
         (stage/'index.json').write_text(json.dumps(manifest,indent=2)+'\n')
         # Re-read all serialized model data from disk, never promote a partial pack.
         verification=verify_models(stage,catalog,receipt)

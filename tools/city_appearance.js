@@ -13,11 +13,15 @@
  function hash(id){let h=2166136261;for(const c of String(id))h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;return h;}
  function style(city,building){
   if(!palettes[city]||typeof building?.sourceId!=='string'||!Number.isFinite(building.heightM)||building.heightM<.5||building.heightM>1000)throw Error('Invalid city appearance input');
-  const n=hash(building.sourceId),height=building.heightM,tags=building.tags||building.source?.tags||{},tagged=city!=='mombasa'?(tags['building:colour']||tags['building:color']):null,glass=tags['building:material']==='glass';
-  // Aesthetic families, NOT inferred uses, observed storeys or named landmarks.
-  const baseFamily=city!=='mombasa'&&glass?3:height>=45?(city!=='mombasa'?[1,2,3][(n>>>5)%3]:4):(n>>>5)%3,family=city==='mombasa'&&height<=16&&baseFamily===0?5:baseFamily,bay=[2.7,3.3,1.8,1.55,3.3,2.7][family]+((n>>>10)%4)*.12,sourceLevels=building.heightStatus==='inferred-3.2m-per-source-level'&&Number.isInteger(building.floors)&&building.floors>0&&building.floors<=300,storeys=sourceLevels?building.floors:Math.max(1,Math.round(height/(family===1?3.8:3.3)));
-  return {family,bayM:bay,storeyM:height/storeys,seed:(n%997)/997,wall:tagged||(city!=='mombasa'?glass?0x799395:palettes[city].walls[n%palettes[city].walls.length]:height>=45?0xdacdb5:palettes[city].walls[n%8]),roof:palettes[city].roofs[(n>>>12)%4],sourceLevelsUsed:sourceLevels,colorStatus:tagged?'source-tag-unverified':'artistic-palette',status:'generic-illustrative-not-surveyed'};
+  const n=hash(building.sourceId),height=building.heightM,tags=building.tags||building.source?.tags||{},inland=city!=='mombasa',tagged=inland?(tags['building:colour']||tags['building:color']):null,roofTag=inland?(tags['roof:colour']||tags['roof:color']):null,material=inland?tags['building:material']:null,glass=material==='glass';
+  // Source material selects an illustrative finish, never an invented building use.
+  const sourceFamily=glass?3:['brick','stone','sandstone'].includes(material)?1:['concrete','plaster'].includes(material)?0:['metal','steel'].includes(material)?2:null;
+  const baseFamily=sourceFamily!==null?sourceFamily:height>=45?(inland?[1,2,3][(n>>>5)%3]:4):(n>>>5)%3,family=city==='mombasa'&&height<=16&&baseFamily===0?5:baseFamily,bay=[2.7,3.3,1.8,1.55,3.3,2.7][family]+((n>>>10)%4)*.12,taggedLevels=Number(tags['building:levels']),levelCount=Number.isInteger(taggedLevels)&&taggedLevels>0&&taggedLevels<=300?taggedLevels:building.heightStatus==='inferred-3.2m-per-source-level'&&Number.isInteger(building.floors)&&building.floors>0&&building.floors<=300?building.floors:null,sourceLevels=levelCount!==null,storeys=sourceLevels?levelCount:Math.max(1,Math.round(height/(family===1?3.8:3.3)));
+  return {family,bayM:bay,storeyM:height/storeys,seed:(n%997)/997,wall:tagged||(inland?glass?0x799395:palettes[city].walls[n%palettes[city].walls.length]:height>=45?0xdacdb5:palettes[city].walls[n%8]),roof:roofTag||palettes[city].roofs[(n>>>12)%4],sourceLevelsUsed:sourceLevels,colorStatus:tagged?'source-tag-unverified':'artistic-palette',roofColorStatus:roofTag?'source-tag-unverified':'artistic-palette',materialStatus:sourceFamily!==null?'source-tag-illustrative-finish':'artistic-facade-family',status:'generic-illustrative-not-surveyed'};
  }
+ // Normal-derived metre coordinates keep diagonal facade bays from stretching.
+ function wallUV(x,y,z,nx,nz){return [x*nz-z*nx,y];}
+
  function color(T,value){return new T.Color(value).convertSRGBToLinear();}
  const noise=`
  float auraHash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
@@ -120,5 +124,5 @@
    }
   });return {meshes,materials:seen.size,geometryModified:false};
  }
- const api={natural,style,color,facadeMaterial,decodeRoots,finishRoads};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.AuraCityAppearance=api;
+ const api={natural,wallUV,style,color,facadeMaterial,decodeRoots,finishRoads};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.AuraCityAppearance=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

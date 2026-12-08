@@ -1186,3 +1186,12 @@ natural-appearance **source viewer**, not a fully drivable/terrain-complete worl
 `AURA_START_VIEW=nairobi-full` opens it by default; simulator and approved
 Sameer/Thika studies remain linked. See [counts, deferrals and reproducible build
 instructions](docs/NAIROBI_FULL_MAP_VIEW.md).
+
+### Source-building integration
+
+In `/nairobi-map/`, use **Explore source buildings** to find a named building or
+original way ID and inspect its source evidence. The map now indexes 4,062
+retained building views, uses source roof/material tags where supported and
+keeps facade patterns metric on angled walls. Geometry/heights remain tied to
+the new upload; unsupported landmark relations are not replaced by old studies.
+See [scope and verification](docs/SOURCE_BUILDING_INTEGRATION.md).

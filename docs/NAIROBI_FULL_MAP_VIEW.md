@@ -157,3 +157,10 @@ fresh `--check` before refreshing the compact receipt's hashes.
 
 No full-world driving, terrain/DEM, bridge engineering, full fleet behavior or
 relation reconstruction acceptance is claimed by these checks.
+
+## Source-building integration follow-up
+
+The canonical map now has **4,062 searchable retained building views**, source
+roof/material finish handling and metric facade coordinates on angled walls.
+The source geometry/compiled heights and all 698 geometry tiles are unchanged.
+See [building integration, examples and verification](SOURCE_BUILDING_INTEGRATION.md).

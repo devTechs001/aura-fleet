@@ -190,12 +190,12 @@
     "route": "/nairobi-map/",
     "generatedDirectory": "data/generated/nairobi_upload_models_v1",
     "manifestFile": {
-      "sha256": "4266d05370fcf3425413f1bd2904a845f264a1b16861130cf4a18111d36cf96b",
-      "bytes": 320465
+      "sha256": "560584e40d3fa06b17a053b15da8409fc7896d8ea77aba2c506bbdc836e9f5c5",
+      "bytes": 1777373
     },
     "verificationFile": {
-      "sha256": "5a6f208823a4f6afe5a3eb94e5d034d97fea38b772833fe09c3041e3bb79d636",
-      "bytes": 388
+      "sha256": "4c6a27f8a4423a25f2fad29f79e92f2f77096b1a93644d348597796ae0c508d9",
+      "bytes": 425
     },
     "tileCount": 698,
     "buildingModels": 615961,
@@ -233,7 +233,8 @@
     "allSerializedModelsChecked": true,
     "navigationReady": false,
     "constructionReady": false,
-    "sourceCoveragePolicy": "Full pinned catalog retained. All supported whole building rings, eligible road edges and supported detail records compiled without geographic clipping. Unsupported relations/grades explicitly deferred. Tiles are demand-loaded, not a claim that every source element has a physical mesh."
+    "sourceCoveragePolicy": "Full pinned catalog retained. All supported whole building rings, eligible road edges and supported detail records compiled without geographic clipping. Unsupported relations/grades explicitly deferred. Tiles are demand-loaded, not a claim that every source element has a physical mesh.",
+    "buildingFocusViews": 4062
   },
   "activeBaseline": {
     "canonicalNairobiView": "/nairobi-map/",

@@ -54,6 +54,16 @@ class CountyModelTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'unsupported source receipt identity'):
             county.verify_models(self.root/'models',self.catalog,self.receipt)
 
+    def test_rehashed_building_camera_index_cannot_shift_source_building(self):
+        self.receipt['id']='nairobi-upload-xml'
+        manifest,_=self.build()
+        # Fixture has no name/height tag: it must not acquire a fabricated identity.
+        self.assertEqual(manifest['buildingIndex'],[])
+        manifest['buildingIndex']=[{'sourceId':'way/12','name':'Invented landmark'}]
+        (self.root/'models/index.json').write_text(json.dumps(manifest))
+        with self.assertRaisesRegex(ValueError,'source building focus index mismatch'):
+            county.verify_models(self.root/'models',self.catalog,self.receipt)
+
     def test_nairobi_source_building_tags_cannot_be_silently_dropped(self):
         self.receipt['id']='nairobi-upload-xml'
         manifest,_=self.build()
