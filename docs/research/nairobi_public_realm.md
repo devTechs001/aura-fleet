@@ -143,3 +143,76 @@ bounded ingestion backend if necessary. Review actual splitter islands,
 carriageway separation, drain/inlet/outfall positions and grades, footway levels,
 utility pole types and tree species. Do not raise runtime frame limits, join
 parallel lines or turn this material workbench into fabricated mapped features.
+
+## Follow-up: source barriers and researched asphalt wear
+
+The same pinned map contains **12 ground-level barrier ways and 21 opening
+nodes**. These were missing from the rendered public-realm layer. The compiler
+now preserves their original IDs, ordered node lists, coordinates, tags and gate
+membership. Open fence ways are not closed into invented polygons. Seven
+elevated hedges remain deferred, alongside the previously deferred water area.
+
+The renderer considers **121 original two-node edges**: **86 display**
+(**18 masonry / 21 bars / 47 hedge**) and **35 remain references** because their
+conservative envelopes conflict with known roads, paths, buildings or water.
+It does not move a boundary to make it fit. Edges incident to gate nodes, or
+within 1.5 m of retained openings, are withheld; synthetic gate tests exercise
+that rule even though the real displayed subset needs no opening-specific
+withholding. Unknown fence construction defaults to an illustrative bar form;
+heights default to 1.35 m (0.8 m hedges) where no usable height is tagged. Neither
+is a surveyed construction claim. No barriers become collision/navigation
+obstacles. The source-boundary selector in the details drawer focuses a retained
+segment. Chain-link diamond mesh and guardrail assets are also available in the
+**isolated** workbench, but are not scattered across Nairobi without tags.
+Mesh uses derivative-based cutout/fade rather than opaque solid panels.
+
+### Asphalt reference and implementation
+
+Read FHWA, *Distress Identification Manual for the Long-Term Pavement
+Performance Program*, fifth revised edition (2014), asphalt chapter:
+https://www.fhwa.dot.gov/publications/research/infrastructure/pavements/ltpp/13092/001.cfm
+
+The chapter distinguishes longitudinal and transverse cracks, repeated-load
+wheelpath fatigue (interconnected polygons predominantly below 0.3 m), larger
+block cracking, patching, aggregate/binder loss (raveling), bleeding and polished
+aggregate. Potholes are physical bowl-shaped losses with measurable depth, not
+just a dark decal. These distinctions informed the **visual vocabulary only**;
+no FHWA severity rating or current Nairobi condition survey is implied.
+
+`tools/asphalt_wear.js` adds sparse source-seeded longitudinal/transverse cracks,
+localized irregular fatigue cells, offset patches/seal edges and edge raveling
+to the existing asphalt finish. Metre-based lateral/longitudinal coordinates
+follow each original road strip; a uniform slider controls strength. Derivative
+antialiasing/fading reduces distant crack shimmer. Tiny normal perturbation is
+visual only. There is no displaced geometry, pothole depth, terrain tear,
+changed grip, drainage calculation or changed contact/collision surface.
+Charcoal patches represent artistic binder/material variation, **not mapped
+fire or burn locations**. Asphalt is darker; retained source-road shade variation
+remains. Existing CC0 photographic colour and normal projection, roughness,
+wetness controls and attribution are retained. Other surface profiles are not
+silently changed to damaged asphalt.
+
+### Follow-up verification
+
+- **419 Python tests pass**, including barrier/gate retention, elevated feature
+  deferral, source validation and launcher regeneration.
+- All `tests/*_tests.js` checks completed successfully across two batches (the
+  first command hit its aggregate time limit near the end; the final three
+  suites were run separately). Additional asphalt tests cover opt-in scope,
+  shader hook ordering, source-stable seeds, uniform-only controls and wet/dry
+  reversibility. Roadwork tests verify positions and indices remain unchanged
+  when wear changes. Barrier tests check exact source edge positions, opening
+  clearance, synthetic gate withholding, cutout shader and shared disposal.
+- Actual Chromium/WebGL passes street/aerial/mobile, boundary focus, barrier /
+  kerb / tree toggles, wear controls, wet/dry workbench, clean comparison, warmed
+  reload, optional renderer fallback and city-switch cleanup. **No page,
+  console or shader errors; no external requests; `/world` and source city
+  payloads unchanged.** Screenshots inspected in the ignored review folder,
+  including `mapped-boundary.png`, `street.png`, `divider-drain-study.png` and
+  `clean-study.png`. This is a bounded illustrative preview, not photogrammetry.
+
+Additional reproduction:
+
+```sh
+node tests/asphalt_wear_tests.js
+```

@@ -1621,6 +1621,8 @@ void handle(int fd, const std::string& req) {
         payload = readFileOr("docs/research/skyline_balance_40.md", "Research unavailable"); type = "text/plain; charset=utf-8";
     } else if (route == "/nairobi-street-materials") {
         payload = readFileOr("tools/nairobi_street_materials.html", "Study unavailable"); type = "text/html; charset=utf-8";
+    } else if (route == "/asphalt-wear.js") {
+        payload = readFileOr("tools/asphalt_wear.js", ""); type = "application/javascript";
     } else if (route == "/nairobi-public-realm.js") {
         payload = readFileOr("tools/nairobi_public_realm.js", ""); type = "application/javascript";
     } else if (route == "/nairobi-public-realm.json") {

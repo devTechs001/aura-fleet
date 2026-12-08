@@ -43,7 +43,7 @@ function buildingBatch(source){
 }
 function stop(){tour=null;$('tour').textContent='Tour inspected connection';}
 function reset(){
- publicRealm?.dispose();publicRealm=null;audit.publicRealm=null;audit.publicRealmWarning=null;$('realmStatus').textContent='';
+ publicRealm?.dispose();publicRealm=null;audit.publicRealm=null;audit.publicRealmWarning=null;$('realmStatus').textContent='';$('realmBarrierSelect').replaceChildren();const boundaryOption=document.createElement('option');boundaryOption.value='';boundaryOption.textContent='Choose a retained source boundary…';$('realmBarrierSelect').append(boundaryOption);
   stop();start=end=selected=route=null;
   remove(highlight);remove(pathLine);highlight=pathLine=null;
   $('selected').textContent='Choose a street.';$('segment').textContent='Source centrelines, not physical carriageway meshes.';
@@ -192,11 +192,11 @@ async function load(id){
       if(typeof AuraNairobiPublicRealm!=='undefined')try{
        const realmEvidence=await json('/nairobi-public-realm.json');if(ticket!==epoch)return;await AuraNairobiPublicRealm.verifyIntegrity(realmEvidence);if(ticket!==epoch)return;
        publicRealm=AuraNairobiPublicRealm.create(THREE,realmEvidence,city,finish.result);scene.add(publicRealm.group);
-       const r=publicRealm.result;audit.publicRealm={sourceAreas:r.sourceAreas,renderedAreas:r.renderedAreas,withheldAreas:r.withheldAreas.length,displayedTrees:r.trees.length,withheldTrees:r.withheldTrees.length,kerbBlocks:r.kerbs.length,sourceIslands:r.sourceIslands,sourceDrains:r.sourceDrains,sourcePoles:r.sourcePoles,newRoadConnections:0,newInferredMedians:0,newInferredDrains:0};
-       $('realmStatus').textContent=r.renderedAreas+'/'+r.sourceAreas+' source ground areas displayed · '+r.trees.length+' mapped trees, varied illustrative foliage · raised edge blocks within accepted road shoulders. This source has '+r.sourceIslands+' mapped splitter islands and '+r.sourceDrains+' drain ways; missing infrastructure is not inferred. Colours/condition and kerb dimensions are artistic, not surveyed.';
-       publicRealm.layers.trees.visible=$('realmTrees').checked;publicRealm.layers.kerbs.visible=$('realmKerbs').checked;
+       const r=publicRealm.result;for(const b of new Map(r.barriers.map(b=>[b.sourceId,b])).values()){const o=document.createElement('option');o.value=b.sourceId;o.textContent=b.name+' · '+b.style+' · source alignment / artistic form';$('realmBarrierSelect').append(o);}audit.publicRealm={sourceAreas:r.sourceAreas,renderedAreas:r.renderedAreas,withheldAreas:r.withheldAreas.length,sourceBarriers:r.sourceBarriers,sourceOpenings:r.sourceOpenings,barrierSegments:r.barriers.length,barrierReferences:r.barrierAudit.length-r.barriers.length,displayedTrees:r.trees.length,withheldTrees:r.withheldTrees.length,kerbBlocks:r.kerbs.length,sourceIslands:r.sourceIslands,sourceDrains:r.sourceDrains,sourcePoles:r.sourcePoles,newRoadConnections:0,newInferredMedians:0,newInferredDrains:0};
+       $('realmStatus').textContent=r.barriers.length+' mapped barrier segments · '+r.sourceOpenings+' mapped openings protected · '+r.renderedAreas+'/'+r.sourceAreas+' source ground areas displayed · '+r.trees.length+' mapped trees, varied illustrative foliage · raised edge blocks within accepted road shoulders. This source has '+r.sourceIslands+' mapped splitter islands and '+r.sourceDrains+' drain ways; missing infrastructure is not inferred. Colours/condition and kerb dimensions are artistic, not surveyed.';
+       publicRealm.layers.trees.visible=$('realmTrees').checked;publicRealm.layers.kerbs.visible=$('realmKerbs').checked;publicRealm.layers.barriers.visible=$('realmBarriers').checked;
       }catch(e){publicRealm?.dispose();publicRealm=null;audit.publicRealmWarning=e.message;$('realmStatus').textContent='Optional surface/trees unavailable: '+e.message+'. Original streets remain.';}
-      syncFinishLayers();finish.updateWetness(Number($('finishWetness').value));if(requestedFinish)focusFinish(requestedFinish);else focusFinish('cbd');
+      syncFinishLayers();finish.updateWear(Number($('finishWear').value));audit.roadWear=Number($('finishWear').value);finish.updateWetness(Number($('finishWetness').value));if(requestedFinish)focusFinish(requestedFinish);else focusFinish('cbd');
     }catch(e){if(ticket!==epoch)return;finish?.dispose();finish=null;audit.finish=null;audit.finishWarning=e.message;$('nairobiFinish').hidden=true;$('finishWarning').hidden=false;$('finishWarning').textContent='Optional Nairobi finish unavailable or invalid. Original city streets/buildings remain; no replacement geography or infrastructure invented.';}
     const appearanceRoots=[construction?.group,island?.group,local?.group,connections?.group,neighborhoods?.group,loops?.group,links?.group,roadwork?.group,utilities?.group];
     audit.appearance=null;if(detailed){if(id==='mombasa')AuraCityAppearance.decodeRoots(appearanceRoots);audit.appearance={version:39,city:id,buildings:city.buildings.length,geometryModified:false,observedFacades:false,roads:id==='mombasa'?AuraCityAppearance.finishRoads(THREE,appearanceRoots):{meshes:finish?.layers.roads.children.length||0,sharedRoadFinish:true}};}
@@ -229,7 +229,9 @@ function focusFinish(id){clearUtilitiesFocus();if(!finish)return;const feature=f
 function syncFinishLayers(){if(!finish)return;audit.finishLayers={};for(const [k,id]of Object.entries({roads:'finishRoads',paths:'finishPaths',lamps:'finishLamps',references:'finishReferences'})){finish.layers[k].visible=$(id).checked;audit.finishLayers[k]=finish.layers[k].visible;}if(publicRealm)publicRealm.layers.paths.visible=$('finishPaths').checked;}
 $('finishView').onchange=()=>focusFinish($('finishView').value);$('finishFeature').onchange=()=>focusFinish($('finishFeature').value);
 for(const id of ['finishRoads','finishPaths','finishLamps','finishReferences'])$(id).onchange=syncFinishLayers;
-for(const [id,key]of [['realmTrees','trees'],['realmKerbs','kerbs']])$(id).onchange=()=>{if(publicRealm)publicRealm.layers[key].visible=$(id).checked;};
+for(const [id,key]of [['realmTrees','trees'],['realmKerbs','kerbs'],['realmBarriers','barriers']])$(id).onchange=()=>{if(publicRealm)publicRealm.layers[key].visible=$(id).checked;};
+$('realmBarrierSelect').onchange=()=>{const r=publicRealm?.result.barriers.find(r=>r.sourceId===$('realmBarrierSelect').value);if(!r)return;stop();if(presentation?.mode==='street')$('sceneAerial').click();const[a,b]=r.points;rig.target=[(a[0]+b[0])/2,(a[1]+b[1])/2];rig.distance=Math.max(60,Math.min(260,Math.hypot(b[0]-a[0],b[1]-a[1])*2.5));rig.pitch=.65;rig.yaw=.6;audit.barrierFocus=r.sourceId;};
+$('finishWear').oninput=()=>{finish?.updateWear(Number($('finishWear').value));audit.roadWear=Number($('finishWear').value);};
 $('finishWetness').oninput=()=>{finish?.updateWetness(Number($('finishWetness').value));publicRealm?.updateWetness(Number($('finishWetness').value));audit.finishWetness=Number($('finishWetness').value);};
 
 function clearRoadworkFocus(){$('roadworkView').value=$('roadworkFeature').value='';$('roadworkPrev').disabled=$('roadworkNext').disabled=true;audit.roadworkFocus=audit.roadworkFeature=null;}

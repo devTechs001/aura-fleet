@@ -8,7 +8,7 @@ from pathlib import Path
 from import_osm_world import LocalFrame, valid_footprint
 
 ROOT = Path(__file__).resolve().parents[1]
-FIELDS = ('areas', 'islands', 'drains', 'poles', 'trees', 'waters', 'deferred')
+FIELDS = ('areas', 'islands', 'drains', 'poles', 'trees', 'waters', 'barriers', 'openings', 'deferred')
 
 
 def digest(value):
@@ -42,8 +42,9 @@ def compile_realm(raw, city, trees):
         cover = ('grass' if t.get('landuse') == 'grass' else 'soil' if t.get('landuse') == 'brownfield'
                  else 'garden' if t.get('leisure') in {'park', 'garden'} else 'wood' if t.get('natural') == 'wood'
                  else 'tile' if t.get('area') == 'yes' and t.get('highway') == 'pedestrian' and t.get('surface') in {'paving_stones', 'sett'} else None)
+        barrier = t.get('barrier') in {'fence', 'wall', 'hedge', 'guard_rail', 'handrail'}
         water = t.get('natural') == 'water' or bool(t.get('water'))
-        if not (island or drain or cover or water):
+        if not (island or drain or cover or water or barrier):
             continue
         sid = 'way/' + str(w['id'])
         if (int(w['id']) in relation_ways or t.get('layer', '0') != '0' or t.get('bridge', 'no') != 'no'
@@ -60,13 +61,21 @@ def compile_realm(raw, city, trees):
             raise ValueError('Nonlocal public-realm evidence')
         row = {'sourceId': sid, 'nodeIds': refs, 'points': pts, 'sourceGeometry': geo,
                'tags': copy.deepcopy(t), 'displayShiftM': 0}
-        if not drain and (refs[0] != refs[-1] or not valid_footprint(pts[:-1])):
+        if barrier:
+            row['gateNodeIds'] = [n for n in refs if nodes[str(n)].get('tags', {}).get('barrier') in {'gate', 'lift_gate', 'entrance', 'swing_gate', 'kissing_gate', 'cycle_barrier'}]
+        if not (drain or barrier) and (refs[0] != refs[-1] or not valid_footprint(pts[:-1])):
             result['deferred'].append({'sourceId': sid, 'reason': 'not-a-valid-closed-source-area'})
             continue
-        key = 'waters' if water else 'drains' if drain else 'islands' if island else 'areas'
-        result[key].append({**row, 'kind': 'water' if water else 'drain' if drain else 'island' if island else cover})
+        key = 'barriers' if barrier else 'waters' if water else 'drains' if drain else 'islands' if island else 'areas'
+        result[key].append({**row, 'kind': 'barrier' if barrier else 'water' if water else 'drain' if drain else 'island' if island else cover})
     for ident, n in sorted(nodes.items(), key=lambda x: int(x[0])):
         tags = n.get('tags', {})
+        if tags.get('barrier') in {'gate', 'lift_gate', 'entrance', 'swing_gate', 'kissing_gate', 'cycle_barrier'}:
+            xy = [round(v, 3) for v in frame.project(n['lat'], n['lon'])]
+            if any(abs(v) > 5000 or not math.isfinite(v) for v in xy):
+                raise ValueError('Nonlocal opening')
+            result['openings'].append({'sourceId': 'node/' + str(ident), 'point': xy,
+                                       'sourceGeometry': [n['lon'], n['lat']], 'tags': copy.deepcopy(tags), 'displayShiftM': 0})
         if tags.get('power') not in {'pole', 'tower'}:
             continue
         if tags['power'] == 'tower' or tags.get('layer', '0') != '0':
@@ -82,7 +91,7 @@ def compile_realm(raw, city, trees):
         n = nodes[tree['sourceId'].split('/')[1]]
         result['trees'].append({**copy.deepcopy(tree), 'tags': copy.deepcopy(tags),
                                 'sourceGeometry': [n['lon'], n['lat']]})
-    if any(len(result[k]) > limit for k, limit in zip(FIELDS, (200, 100, 200, 200, 400, 100, 1000))):
+    if any(len(result[k]) > limit for k, limit in zip(FIELDS, (200, 100, 200, 200, 400, 100, 200, 200, 1000))):
         raise ValueError('Public-realm evidence budget exceeded')
     return {'schemaVersion': 1, 'id': 'nairobi-public-realm-v1', 'city': 'nairobi',
             'frame': copy.deepcopy(city['geo']), 'sourceSha256': city['source']['mirrorSha256'],
