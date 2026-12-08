@@ -14,7 +14,8 @@ inline bool retiredPage(std::string route) {
 }
 inline bool retiredStart(const std::string& start) {
     for (const char* tool : {"workshop", "scania", "man", "man-coach", "scania-coach",
-            "cities", "mombasa", "nakuru", "regions", "atlas", "terrain-lab", "road-lab"})
+            "cities", "mombasa", "nakuru", "regions", "atlas", "terrain-lab", "road-lab",
+            "gle"}) // "gle": GLE assembly arena (active manufacturing surface, not a retired scene)
         if (start == tool) return false;
     return true; // Missing, retired and unknown starts must never revive the old game.
 }
