@@ -6,11 +6,11 @@
 <title>Mercedes-Benz GLE assembly arena · AuraFleet</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#101e20;color:#deebe7;font:14px system-ui}
-header{position:absolute;inset:0 0 auto;height:85px;background:#142b2b;border-bottom:1px solid #49645e;padding:15px 23px;display:flex;justify-content:space-between;gap:18px;z-index:3}
+header{position:absolute;inset:0 0 auto;min-height:85px;background:#142b2b;border-bottom:1px solid #49645e;padding:15px 23px;display:flex;justify-content:space-between;gap:18px;z-index:3}
 h1{font-size:23px;margin:3px 0}header small,.eyebrow{font:10px monospace;letter-spacing:.18em;color:#b5c9b8}
 a{color:#d6c49a}header nav{align-self:center;line-height:1.8}
-#stage{position:fixed;inset:85px 320px 0 290px}canvas{display:block;width:100%;height:100%}
-aside{position:absolute;top:85px;bottom:0;overflow:auto;background:#172b2c;padding:18px}
+#stage{position:fixed;inset:var(--header-h,85px) 320px 0 290px}canvas{display:block;width:100%;height:100%}
+aside{position:absolute;top:var(--header-h,85px);bottom:0;overflow:auto;background:#172b2c;padding:18px}
 #catalogue{left:0;width:290px;border-right:1px solid #34504c}
 #inspector{right:0;width:320px;border-left:1px solid #34504c}
 h2{font-size:20px;margin:8px 0}p,small{line-height:1.5;color:#b9ccc7}
@@ -34,12 +34,12 @@ fieldset input[type=range]{width:100%}fieldset label{font-size:11px}
 #numbers{font:12px/1.7 monospace;color:#cfe0d8}
 details{margin:14px 0}summary{cursor:pointer;color:#d7c6a2}
 @media(max-width:850px){
-  header{height:105px;padding:12px 15px;display:block}h1{font-size:19px}
-  #stage{top:105px;left:0;right:0;height:47vh;bottom:auto}
-  aside{top:calc(105px + 47vh);bottom:auto;position:absolute;overflow:visible}
+  header{min-height:85px;padding:12px 15px;display:block}h1{font-size:19px}
+  #stage{top:var(--header-h,85px);left:0;right:0;height:47vh;bottom:auto}
+  aside{top:calc(var(--header-h,85px) + 47vh);bottom:auto;position:absolute;overflow:visible}
   #catalogue{left:0;width:45%;min-height:70vh;padding:12px}
   #inspector{right:0;width:55%;min-height:70vh;padding:12px}
-  #sceneStatus{top:calc(105px + 47vh);bottom:auto;left:8px;font-size:8px;padding:5px}
+  #sceneStatus{top:calc(var(--header-h,85px) + 47vh);bottom:auto;left:8px;font-size:8px;padding:5px}
 }
 </style>
 </head>
@@ -593,5 +593,5 @@ let last = performance.now();
 })(last);
 })();
 </script>
-</body>
+<script>(function(){const m=()=>{const h=document.querySelector("header");if(h)document.documentElement.style.setProperty("--header-h",Math.round(h.getBoundingClientRect().height)+"px");};m();addEventListener("resize",m);})();</script></body>
 </html>
