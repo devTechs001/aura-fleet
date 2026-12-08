@@ -1,5 +1,11 @@
 # Pre-Nairobi fictional-world removal audit
 
+> **Subsequent policy change:** older guessed/partial scenes, including the
+> former driving and Sameer/Thika presentations, are now retired from the active
+> app. Keep labelled visual estimates on source geometry. See
+> [current baseline policy](SOURCE_BASELINE_POLICY.md); route-preservation notes
+> below describe the earlier milestone, not the current active navigation.
+
 ## Follow-up user-visible impact review
 
 See [CLEANUP_IMPACT_REVIEW.md](CLEANUP_IMPACT_REVIEW.md) for the subsequent

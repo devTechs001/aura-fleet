@@ -1,5 +1,11 @@
 # Review of reported feature losses
 
+> **Subsequent policy change:** older guessed/partial scenes, including the
+> former driving and Sameer/Thika presentations, are now retired from the active
+> app. Keep labelled visual estimates on source geometry. See
+> [current baseline policy](SOURCE_BASELINE_POLICY.md); route-preservation notes
+> below describe the earlier milestone, not the current active navigation.
+
 ## Scope and method
 
 User-requested pause before further map integration or removals. Compared

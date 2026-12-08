@@ -142,6 +142,7 @@ add_executable(aura_tests
     tests/livery_tests.cpp
     tests/building_tests.cpp
     tests/terrain_tests.cpp
+    tests/source_city_policy_tests.cpp
     tests/career_tests.cpp
     tests/pedestrian_tests.cpp
     tests/phase9_tests.cpp

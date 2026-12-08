@@ -234,5 +234,13 @@
     "navigationReady": false,
     "constructionReady": false,
     "sourceCoveragePolicy": "Full pinned catalog retained. All supported whole building rings, eligible road edges and supported detail records compiled without geographic clipping. Unsupported relations/grades explicitly deferred. Tiles are demand-loaded, not a claim that every source element has a physical mesh."
+  },
+  "activeBaseline": {
+    "canonicalNairobiView": "/nairobi-map/",
+    "supersedes": "Older partial CBD scene and authored Sameer/Thika/city landmark studies as active product geography.",
+    "geometryPolicy": "Pinned source IDs and original geometry only; no invented city topology, landmark placement or bridge joins.",
+    "visualEstimatePolicy": "User approved labelled height/width/material/facade/flat-datum estimates; estimates are not source measurements.",
+    "drivingWorldPromoted": false,
+    "otherGenuineSourceExtractsRetained": true
   }
 }

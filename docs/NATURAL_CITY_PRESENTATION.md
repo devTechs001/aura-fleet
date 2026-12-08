@@ -1,5 +1,11 @@
 # Shared natural city presentation
 
+> **Subsequent policy change:** older guessed/partial scenes, including the
+> former driving and Sameer/Thika presentations, are now retired from the active
+> app. Keep labelled visual estimates on source geometry. See
+> [current baseline policy](SOURCE_BASELINE_POLICY.md); route-preservation notes
+> below describe the earlier milestone, not the current active navigation.
+
 ## Approved direction
 
 The user selected the `/nairobi` source-city presentation as the visual baseline:

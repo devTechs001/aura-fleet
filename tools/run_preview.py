@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Rebuild and run the preview after a clean/snapshot restore; fail visibly, never fake a city."""
 import argparse
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -122,6 +123,34 @@ def prepare_cities(root=ROOT, *, offline=False, env=None, run=subprocess.run,
     command([sys.executable,'tools/build_mombasa_utilities.py'])
 
 
+def prepare_source_baseline(root=ROOT, env=None):
+    """Fail closed if the canonical full-upload view is absent or mismatched.
+
+    Legacy prepare_cities() is retained for historical offline regression tools;
+    the active launcher no longer regenerates guessed/partial city studies.
+    """
+    root=Path(root);env=dict(os.environ if env is None else env)
+    receipt=json.loads((root/'data/sources/nairobi_upload.json').read_text())
+    preview=receipt.get('sourcePreview',{})
+    directory=Path(env.get('AURA_NAIROBI_MAP_DIR',root/'data/generated/nairobi_upload_models_v1'))
+    if not directory.is_absolute():directory=root/directory
+    for name,key in [('index.json','manifestFile'),('verification.json','verificationFile')]:
+        path=directory/name
+        if not path.is_file():raise ValueError('Full Nairobi source view missing. Build the pinned upload; see docs/NAIROBI_FULL_MAP_VIEW.md. No old-city fallback.')
+        data=path.read_bytes()
+        if {'sha256':hashlib.sha256(data).hexdigest(),'bytes':len(data)}!=preview.get(key):
+            raise ValueError('Full Nairobi source preview receipt mismatch; reverify, do not substitute the old city.')
+    model=json.loads((directory/'index.json').read_text())
+    pin=model.get('sourceReceipt',{})
+    if model.get('city',{}).get('id')!='nairobi' or any(pin.get(k)!=receipt.get(k) for k in ['id','commit','compressedSha256','xmlSha256']):
+        raise ValueError('Canonical Nairobi source identity mismatch')
+    # Re-stage only app code: never change source geometry or quietly rebuild studies.
+    from build_nakuru_models import stage_viewer_assets
+    stage_viewer_assets(directory)
+    env.setdefault('AURA_START_VIEW','nairobi-full')
+    return env
+
+
 def main(argv=None):
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--offline',action='store_true',help='never download map inputs or build tools')
@@ -130,8 +159,8 @@ def main(argv=None):
     args=parser.parse_args(argv)
     if not 1<=args.jobs<=32:parser.error('--jobs must be 1..32')
     try:
-        env=prepare(offline=args.offline,jobs=args.jobs)
-        prepare_cities(offline=args.offline,env=env,nairobi_prepared=needs_nairobi(env))
+        env=prepare_source_baseline()
+        env=prepare(offline=args.offline,jobs=args.jobs,env=env)
         if not args.prepare_only:
             os.chdir(ROOT)
             os.execve(str(ROOT/'build/aura_web_preview'),['aura_web_preview'],env)

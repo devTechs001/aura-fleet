@@ -1,5 +1,11 @@
 # AuraFleet 3D
 
+> **Current baseline:** the full uploaded Nairobi source view at `/nairobi-map/`,
+> with labelled visual estimates. Older partial/guessed city and landmark scenes
+> (including the former driving and Sameer/Thika views) are retired from the
+> active app. Historical feature notes below are not a current route inventory.
+> See [active source policy](docs/SOURCE_BASELINE_POLICY.md).
+
 **Realistic heavy-vehicle simulation** — trucks, coaches, and a logistics career in a seamless world. Built bottom-up: an owned, deterministic C++ vehicle-dynamics core first; the rendering engine (UE5 or Godot) is a replaceable shell chosen later.
 
 | Docs | |
