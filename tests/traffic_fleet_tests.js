@@ -132,4 +132,18 @@ const Fleet=require('../tools/traffic_fleet');
   }
 }
 
-console.log('PASS: GLE W167 researched dimensions (4924x1947x1797, WB 2995, tracks 1680/1726, star badge, four wheels), traffic fleet class proportions, BASF 2024 colour distribution (white>black>gray>silver, ~81% achromatic), ETS2-style mix and seeded variety');
+// ---- Scene wiring pins: the fleet is the agent presentation layer ----
+{
+  const fs = require('fs'), path = require('path');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'tools', 'web_preview3d.html'), 'utf8');
+  assert(html.includes('src="/gle-benz.js"'), 'gle-benz.js must load in the 3D scene');
+  assert(html.includes('src="/traffic-fleet.js"'), 'traffic_fleet.js must load in the 3D scene');
+  assert(html.includes('AuraTrafficFleet.build(THREE'), 'agent pool must build fleet meshes');
+  assert(html.includes('updateTrafficFleetScene(pose)'), 'agent pool must track the smoothed agent poses');
+  assert(html.includes('parkedDisplayFleet'), 'apron display fleet must park at the terminal');
+  const cpp = fs.readFileSync(path.join(__dirname, '..', 'tools', 'web_preview.cpp'), 'utf8');
+  assert(cpp.includes('"/traffic-fleet.js"') && cpp.includes('"/gle-benz.js"'), 'server must serve the fleet scripts');
+  assert(cpp.includes('const int trafficCount = 0;'), 'legacy traffic stays retired (never resurrect AURA_TRAFFIC_COUNT)');
+}
+
+console.log('PASS: GLE W167 researched dimensions (4924x1947x1797, WB 2995, tracks 1680/1726, star badge, four wheels), traffic fleet class proportions, BASF 2024 colour distribution (white>black>gray>silver, ~81% achromatic), ETS2-style mix and seeded variety, scene wiring (agent-pool meshes + apron display fleet + served scripts)');

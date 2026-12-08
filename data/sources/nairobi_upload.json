@@ -193,10 +193,10 @@
       "sha256": "560584e40d3fa06b17a053b15da8409fc7896d8ea77aba2c506bbdc836e9f5c5",
       "bytes": 1777373
     },
-    "verificationFile": {
-      "sha256": "343922dc9363022b8da5730b4b3c3fa07a66fc87ef6051f99032fadb279adc44",
-      "bytes": 390
-    },
+  "verificationFile": {
+    "sha256": "4c6a27f8a4423a25f2fad29f79e92f2f77096b1a93644d348597796ae0c508d9",
+    "bytes": 425
+  },
     "tileCount": 698,
     "buildingModels": 615961,
     "buildingOmissions": {

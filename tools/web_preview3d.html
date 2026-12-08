@@ -687,6 +687,7 @@
 <script src="/driver-life.js"></script>
 <script src="/touring-driver.js"></script>
 <script src="/vehicle-color.js"></script><script src="/vehicle-parts.js"></script>
+<script src="/gle-benz.js"></script><script src="/traffic-fleet.js"></script>
 <script src="/coach-systems.js"></script>
 <script src="/coach-drive.js"></script>
 <script src="/ui-bundle.js"></script>
@@ -1927,6 +1928,22 @@ function buildWorld(w) {
         parked.group.rotation.y=depYaw+Math.PI;scene.add(parked.group);
         parked.group.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
       }
+      // Researched display fleet parked on the apron (scene furniture like the
+      // bay coach - static dressing, not traffic: the world exposes zero agents).
+      if (typeof AuraTrafficFleet !== 'undefined') {
+        const displays = [[1, 'gle'], [2, null]];
+        for (const [bi, cls] of displays) {
+          const bb = term.bays[bi] || null;
+          const px = bb ? bb[0] : bay[0] + Math.cos(depYaw) * (bi * 4.2);
+          const py = bb ? bb[1] : bay[1] + Math.sin(depYaw) * (bi * 4.2);
+          const disp = AuraTrafficFleet.build(THREE, { class: cls, seed: 4200 + bi * 31 });
+          disp.group.position.set(px, elev0 + 0.13, -py);
+          disp.group.rotation.y = depYaw + Math.PI;
+          disp.group.userData.parkedDisplayFleet = true;
+          scene.add(disp.group);
+          disp.group.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
+        }
+      }
       // Heavy service garage stays behind the terminal (engineering row).
       buildHeavyServiceGarage(a0[0], a0[1], depYaw, 15.5);
     } catch (e) { /* decorative terminal must never break the boot */ }
@@ -2359,6 +2376,50 @@ const playerGlider = AuraCoachSystems.poseGlider();
 const smoothAgents = [];
 const smoothPeds = [];
 
+// ---- Research traffic fleet (Gle + class vehicles) as the agent presentation
+// layer: pooled meshes track the dead-reckoned agent poses from /state with the
+// drive-scene pose convention (three x = world x, three z = -world y,
+// rotation.y = +yaw, rotation.z = cross-slope, order 'YZX'). The source world
+// is gate-pinned to zero agents (web_preview.cpp retires legacy traffic), so
+// this draws nothing until agents land - it never fabricates traffic. Shadows
+// follow the fleet builders (castShadow/receiveShadow set at build root).
+const trafficPool = [];
+function trafficSlot(idx) {
+  let slot = trafficPool[idx];
+  if (!slot) {
+    if (typeof AuraTrafficFleet === 'undefined') return null;
+    const built = AuraTrafficFleet.build(THREE, {
+      class: (idx % 7 === 0) ? 'gle' : null,
+      seed: 7000 + idx * 97
+    });
+    built.group.visible = false;
+    built.group.userData.fleetAgentIndex = idx;
+    built.group.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+    scene.add(built.group);
+    slot = trafficPool[idx] = { built };
+  }
+  return slot;
+}
+function updateTrafficFleetScene(pose) {
+  const ags = (pose && pose.agents) || [];
+  const n = Math.min(ags.length, 32); // bridge agentCount cap
+  for (let i = 0; i < n; i++) {
+    const ag = ags[i];
+    if (!ag) continue;
+    const slot = trafficSlot(i);
+    if (!slot) continue;
+    const g = slot.built.group;
+    g.visible = true;
+    g.position.set(ag[0], ag[3] || 0, -ag[1]);
+    g.rotation.order = 'YZX';
+    g.rotation.y = ag[2] || 0;
+    g.rotation.z = ag[4] || 0;
+  }
+  for (let i = n; i < trafficPool.length; i++) {
+    trafficPool[i].built.group.visible = false;
+  }
+}
+
 function wrapAng(a) {
   while (a > Math.PI) a -= 2 * Math.PI;
   while (a < -Math.PI) a += 2 * Math.PI;
@@ -2558,6 +2619,10 @@ function update(stateNow, pose, dt) {
   vehGroup.rotation.y = ryaw;
   vehGroup.rotation.z = p.slope || 0;
   vehGroup.rotation.x = p.terrainRoll || 0;
+
+  // Fleet meshes track the smoothed agent poses (drawn only when the sim
+  // exposes agents; the gate-pinned source world currently exposes none).
+  updateTrafficFleetScene(pose);
 
   const drv=stateNow.drive||{},engState=drv.engState??2,uVel=p.u||0;
   const rainAmt=stateNow.weather?.rain||0,tod=stateNow.tod||{};
