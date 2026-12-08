@@ -10,6 +10,11 @@ AURA_TEST(source_baseline_retires_old_city_pages_and_start_aliases) {
     for (auto start : {"", "nairobi-city", "south-corridor", "unknown"}) EXPECT_TRUE(retiredStart(start));
     EXPECT_TRUE(!retiredStart("workshop"));
     EXPECT_TRUE(!retiredStart("mombasa"));
+    // "gle" is a deliberate active surface (GLE assembly arena), pinned so the
+    // retired-game guard cannot silently absorb it.
+    EXPECT_TRUE(!retiredStart("gle"));
+    EXPECT_TRUE(!retiredPage("/gle"));
+    EXPECT_TRUE(!retiredPage("/gle-manufacturing"));
 }
 AURA_TEST(source_baseline_blocks_geometry_not_shared_vehicle_or_city_helpers) {
     using namespace aura::source_policy;

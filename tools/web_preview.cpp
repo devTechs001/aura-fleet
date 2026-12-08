@@ -1565,7 +1565,9 @@ void handle(int fd, const std::string& req) {
         const bool manFactoryStart = route == "/" && startView && std::string(startView) == "man";
         const bool manCoachStart = route == "/" && startView && std::string(startView) == "man-coach";
         const bool scaniaCoachStart = route == "/" && startView && std::string(startView) == "scania-coach";
-        payload = manFactoryStart ? readFileOr("tools/man_manufacturing.html", "MAN construction arena unavailable") : manCoachStart ? readFileOr("tools/man_coach.html", "MAN study unavailable") : scaniaCoachStart ? readFileOr("tools/scania_irizar.html", "Scania coach inspection unavailable") :
+        const bool gleStart = route == "/" && startView && std::string(startView) == "gle";
+        payload = gleStart ? readFileOr("tools/gle_manufacturing.html", "GLE assembly arena unavailable") :
+            manFactoryStart ? readFileOr("tools/man_manufacturing.html", "MAN construction arena unavailable") : manCoachStart ? readFileOr("tools/man_coach.html", "MAN study unavailable") : scaniaCoachStart ? readFileOr("tools/scania_irizar.html", "Scania coach inspection unavailable") :
             scaniaStart ? readFileOr("tools/scania_manufacturing.html", "Scania workshop unavailable") :
             workshopStart ? readFileOr("tools/engineer_yard.html", "Workshop unavailable") :
             corridorStart ? readFileOr("tools/south_corridor.html", "Corridor scene missing") :
@@ -1980,6 +1982,9 @@ void handle(int fd, const std::string& req) {
         type = "text/html; charset=utf-8";
     } else if (route == "/man" || route == "/man/" || route == "/man-construction" || route == "/man-manufacturing") {
         payload = readFileOr("tools/man_manufacturing.html", "MAN construction arena unavailable");
+        type = "text/html; charset=utf-8";
+    } else if (route == "/gle" || route == "/gle/" || route == "/gle-construction" || route == "/gle-manufacturing") {
+        payload = readFileOr("tools/gle_manufacturing.html", "GLE assembly arena unavailable");
         type = "text/html; charset=utf-8";
     } else if (route == "/man-manufacturing.js" || route == "/man-factory-ui.js" || route == "/man-bench.js") {
         payload = readFileOr(route == "/man-manufacturing.js" ? "tools/man_manufacturing.js" : route == "/man-bench.js" ? "tools/man_bench.js" : "tools/man_factory_ui.js", "");
