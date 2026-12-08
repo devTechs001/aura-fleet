@@ -103,6 +103,7 @@ jobs:
           node tests/mombasa_links_tests.js
           node tests/mombasa_roadwork_tests.js
           node tests/nairobi_roadwork_tests.js
+          node tests/nairobi_public_realm_tests.js
           node tests/mombasa_utilities_tests.js
           node tests/mombasa_scene_tests.js
           node tests/nairobi_building_colours_tests.js

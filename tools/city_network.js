@@ -8,7 +8,7 @@ const audit=globalThis.cityConstruction={ready:false,city:null,simulationChanged
 const sceneURL=new URL(location.href),scenePath=sceneURL.pathname.replace(/\/$/,''),sceneCity=scenePath==='/nairobi'?'nairobi':scenePath==='/mombasa'?'mombasa':document.body?.dataset?.startScene||(['mombasa','nairobi'].includes(sceneURL.searchParams.get('city'))?sceneURL.searchParams.get('city'):'mombasa');
 const sceneRequested=['/mombasa','/nairobi'].includes(scenePath)||sceneURL.searchParams.get('view')==='city'||['mombasa','nairobi'].includes(document.body?.dataset?.startScene),immersive=sceneRequested&&typeof AuraMombasaScene!=='undefined',detailed=typeof AuraCityAppearance!=='undefined';
 if(immersive)document.body.classList.add('cityScene');
-let iconic=null,presentation=null,grid=null,sunLight=null,shadowCenter=null;
+let publicRealm=null,iconic=null,presentation=null,grid=null,sunLight=null,shadowCenter=null;
 const pointers=new Map();let pinch=null,midpoint=null;
 function message(text){$('message').textContent=text;}
 async function json(url){const r=await fetch(url);if(!r.ok)throw Error(`Cannot load ${url}`);if(Number(r.headers.get('Content-Length'))>32*1024*1024)throw Error('Source response over 32 MiB');const d=await r.json();if(d.error)throw Error(d.error);return d;}
@@ -43,6 +43,7 @@ function buildingBatch(source){
 }
 function stop(){tour=null;$('tour').textContent='Tour inspected connection';}
 function reset(){
+ publicRealm?.dispose();publicRealm=null;audit.publicRealm=null;audit.publicRealmWarning=null;$('realmStatus').textContent='';
   stop();start=end=selected=route=null;
   remove(highlight);remove(pathLine);highlight=pathLine=null;
   $('selected').textContent='Choose a street.';$('segment').textContent='Source centrelines, not physical carriageway meshes.';
@@ -98,7 +99,7 @@ async function load(id){
     roads.visible=$('roadLayer').checked;buildings.visible=$('buildingLayer').checked;if(iconic)iconic.group.visible=buildings.visible;rig.fit(city.bounds);rig.pitch=.8;
     $('roads').textContent=String(entry.roadWayCount??'—');$('buildings').textContent=city.buildings.length.toLocaleString();
     const sizes=city.validation.weakComponentSizes||[];
-    $('components').textContent=`${lanes.size.toLocaleString()} directed source segments · ${sizes.length} weak components (segment counts: ${sizes.join(', ')}). ${buildings.userData.inferred.toLocaleString()} building heights inferred (blue-grey); other prisms have source height/level tags (sand). None independently surveyed.`;
+    $('components').textContent=`${lanes.size.toLocaleString()} directed source segments · ${sizes.length} weak components (segment counts: ${sizes.join(', ')}). ${buildings.userData.inferred.toLocaleString()} building heights inferred; facade colours are artistic or unverified source tags, not height confidence. None independently surveyed.`;
     $('source').textContent=`${city.source.attribution} · ODbL-1.0. Map snapshot: ${city.source.date||'unknown'}. Mirror SHA-256: ${city.source.mirrorSha256||city.source.sha256}. Original geometry and map rights remain separate from application code.`;
     const link=document.createElement('a');link.href=city.source.url;link.textContent='Pinned source ↗';link.target='_blank';link.rel='noopener noreferrer';$('source').append(document.createElement('br'),link);
     for(const warning of city.validation.warnings||[]){const li=document.createElement('li');li.textContent=warning;$('warnings').append(li);}
@@ -188,6 +189,13 @@ async function load(id){
       for(const v of finish.result.targets){const o=document.createElement('option');o.value=v.id;o.textContent=v.name;$('finishView').append(o);}
       for(const v of finish.result.inspections){const o=document.createElement('option');o.value=v.id;o.textContent=v.name+' · '+v.status;$('finishFeature').append(o);}
       const a=finish.result.summary;$('finishSummary').textContent=a.constructedRoads+' checked road ways · '+(a.roadLengthM/1000).toFixed(3)+'km / '+a.constructedPaths+' mapped pathways · '+(a.pathLengthM/1000).toFixed(3)+'km. '+a.referenceWays+' ways stay references. '+a.displayedLamps+'/'+a.mappedLamps+' mapped lamp positions displayed; '+a.mappedDrainReferences+' mapped drains in this incomplete source. No invented drainage or city links.';
+      if(typeof AuraNairobiPublicRealm!=='undefined')try{
+       const realmEvidence=await json('/nairobi-public-realm.json');if(ticket!==epoch)return;await AuraNairobiPublicRealm.verifyIntegrity(realmEvidence);if(ticket!==epoch)return;
+       publicRealm=AuraNairobiPublicRealm.create(THREE,realmEvidence,city,finish.result);scene.add(publicRealm.group);
+       const r=publicRealm.result;audit.publicRealm={sourceAreas:r.sourceAreas,renderedAreas:r.renderedAreas,withheldAreas:r.withheldAreas.length,displayedTrees:r.trees.length,withheldTrees:r.withheldTrees.length,kerbBlocks:r.kerbs.length,sourceIslands:r.sourceIslands,sourceDrains:r.sourceDrains,sourcePoles:r.sourcePoles,newRoadConnections:0,newInferredMedians:0,newInferredDrains:0};
+       $('realmStatus').textContent=r.renderedAreas+'/'+r.sourceAreas+' source ground areas displayed · '+r.trees.length+' mapped trees, varied illustrative foliage · raised edge blocks within accepted road shoulders. This source has '+r.sourceIslands+' mapped splitter islands and '+r.sourceDrains+' drain ways; missing infrastructure is not inferred. Colours/condition and kerb dimensions are artistic, not surveyed.';
+       publicRealm.layers.trees.visible=$('realmTrees').checked;publicRealm.layers.kerbs.visible=$('realmKerbs').checked;
+      }catch(e){publicRealm?.dispose();publicRealm=null;audit.publicRealmWarning=e.message;$('realmStatus').textContent='Optional surface/trees unavailable: '+e.message+'. Original streets remain.';}
       syncFinishLayers();finish.updateWetness(Number($('finishWetness').value));if(requestedFinish)focusFinish(requestedFinish);else focusFinish('cbd');
     }catch(e){if(ticket!==epoch)return;finish?.dispose();finish=null;audit.finish=null;audit.finishWarning=e.message;$('nairobiFinish').hidden=true;$('finishWarning').hidden=false;$('finishWarning').textContent='Optional Nairobi finish unavailable or invalid. Original city streets/buildings remain; no replacement geography or infrastructure invented.';}
     const appearanceRoots=[construction?.group,island?.group,local?.group,connections?.group,neighborhoods?.group,loops?.group,links?.group,roadwork?.group,utilities?.group];
@@ -218,10 +226,11 @@ function focusFinish(id){clearUtilitiesFocus();if(!finish)return;const feature=f
  $('finishEvidence').textContent=feature?v.sourceId+' · '+v.status+' · '+(v.lengthM==null?'Mapped lamp; artistic6m upright form, not an authentic lamp survey.':v.widthM+'m illustrative width / '+v.material+' ('+v.surfaceStatus+'). ')+(v.warning||'')+' No new topology, gap fill, legal access or verified current condition.':v.name+' · checked original alignments only; no fabricated roads, drains or flyover decks.';
  if(feature&&v.status!=='constructed-source-strip'&&v.status!=='mapped-location-artistic-pole'){$('finishReferences').checked=true;syncFinishLayers();}const u=new URL(location.href);u.searchParams.set('finish',id);history.replaceState(null,'',u);
 }
-function syncFinishLayers(){if(!finish)return;audit.finishLayers={};for(const [k,id]of Object.entries({roads:'finishRoads',paths:'finishPaths',lamps:'finishLamps',references:'finishReferences'})){finish.layers[k].visible=$(id).checked;audit.finishLayers[k]=finish.layers[k].visible;}}
+function syncFinishLayers(){if(!finish)return;audit.finishLayers={};for(const [k,id]of Object.entries({roads:'finishRoads',paths:'finishPaths',lamps:'finishLamps',references:'finishReferences'})){finish.layers[k].visible=$(id).checked;audit.finishLayers[k]=finish.layers[k].visible;}if(publicRealm)publicRealm.layers.paths.visible=$('finishPaths').checked;}
 $('finishView').onchange=()=>focusFinish($('finishView').value);$('finishFeature').onchange=()=>focusFinish($('finishFeature').value);
 for(const id of ['finishRoads','finishPaths','finishLamps','finishReferences'])$(id).onchange=syncFinishLayers;
-$('finishWetness').oninput=()=>{finish?.updateWetness(Number($('finishWetness').value));audit.finishWetness=Number($('finishWetness').value);};
+for(const [id,key]of [['realmTrees','trees'],['realmKerbs','kerbs']])$(id).onchange=()=>{if(publicRealm)publicRealm.layers[key].visible=$(id).checked;};
+$('finishWetness').oninput=()=>{finish?.updateWetness(Number($('finishWetness').value));publicRealm?.updateWetness(Number($('finishWetness').value));audit.finishWetness=Number($('finishWetness').value);};
 
 function clearRoadworkFocus(){$('roadworkView').value=$('roadworkFeature').value='';$('roadworkPrev').disabled=$('roadworkNext').disabled=true;audit.roadworkFocus=audit.roadworkFeature=null;}
 function focusRoadwork(id,feature=false){clearUtilitiesFocus();

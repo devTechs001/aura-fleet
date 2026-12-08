@@ -1619,6 +1619,14 @@ void handle(int fd, const std::string& req) {
         payload = readFileOr("tools/city_skyline.js", ""); type = "application/javascript";
     } else if (route == "/skyline-research") {
         payload = readFileOr("docs/research/skyline_balance_40.md", "Research unavailable"); type = "text/plain; charset=utf-8";
+    } else if (route == "/nairobi-street-materials") {
+        payload = readFileOr("tools/nairobi_street_materials.html", "Study unavailable"); type = "text/html; charset=utf-8";
+    } else if (route == "/nairobi-public-realm.js") {
+        payload = readFileOr("tools/nairobi_public_realm.js", ""); type = "application/javascript";
+    } else if (route == "/nairobi-public-realm.json") {
+        payload = readFileOr("data/generated/nairobi-public-realm.json", "{}"); type = "application/json";
+    } else if (route == "/nairobi-surface-research") {
+        payload = readFileOr("docs/research/nairobi_public_realm.md", "Research unavailable"); type = "text/plain; charset=utf-8";
     } else if (route == "/city-appearance.js") {
         payload = readFileOr("tools/city_appearance.js", ""); type = "application/javascript";
     } else if (route == "/mombasa-scene.js") {
