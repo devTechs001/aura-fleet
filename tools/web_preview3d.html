@@ -1941,6 +1941,7 @@ function buildWorld(w) {
           disp.group.rotation.y = depYaw + Math.PI;
           disp.group.userData.parkedDisplayFleet = true;
           scene.add(disp.group);
+          apronFleet.push({ built: disp });
           disp.group.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
         }
       }
@@ -2384,6 +2385,7 @@ const smoothPeds = [];
 // this draws nothing until agents land - it never fabricates traffic. Shadows
 // follow the fleet builders (castShadow/receiveShadow set at build root).
 const trafficPool = [];
+const apronFleet = [];
 function trafficSlot(idx) {
   let slot = trafficPool[idx];
   if (!slot) {
@@ -2396,13 +2398,14 @@ function trafficSlot(idx) {
     built.group.userData.fleetAgentIndex = idx;
     built.group.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
     scene.add(built.group);
-    slot = trafficPool[idx] = { built };
+    slot = trafficPool[idx] = { built, spin: 0, speed: 0, lx: null, ly: null, brake: 0 };
   }
   return slot;
 }
-function updateTrafficFleetScene(pose) {
+function updateTrafficFleetScene(pose, dt, dark) {
   const ags = (pose && pose.agents) || [];
   const n = Math.min(ags.length, 32); // bridge agentCount cap
+  const nightGlow = Math.min(1, Math.max(0, dark || 0));
   for (let i = 0; i < n; i++) {
     const ag = ags[i];
     if (!ag) continue;
@@ -2414,9 +2417,33 @@ function updateTrafficFleetScene(pose) {
     g.rotation.order = 'YZX';
     g.rotation.y = ag[2] || 0;
     g.rotation.z = ag[4] || 0;
+    // Rolling wheels from travelled distance: setWheelSpin rotates every wheel
+    // around its axle; radius from class dims (fleet r / GLE wheelRadius).
+    const dims = (slot.built.spec && slot.built.spec.dims) || {};
+    const wheelR = dims.r || dims.wheelRadius || 0.36;
+    if (slot.lx !== null && dt > 0) {
+      const d = Math.hypot(ag[0] - slot.lx, ag[1] - slot.ly);
+      slot.spin += d / wheelR;
+      const v = d / dt;
+      const decel = (slot.speed - v) / Math.max(dt, 1e-3);
+      slot.brake = decel > 1.2 ? 1 : Math.max(0, slot.brake - dt * 3);
+      slot.speed += (v - slot.speed) * Math.min(1, dt * 8);
+    }
+    slot.lx = ag[0]; slot.ly = ag[1];
+    if (slot.built.setWheelSpin) slot.built.setWheelSpin(slot.spin);
+    // Lamps: headlamps after dark, tail running glow, brake boost on decel.
+    const m = slot.built.mats;
+    if (m && m.lampWhite) m.lampWhite.emissiveIntensity = 0.22 + nightGlow * 1.35;
+    if (m && m.lampRed) m.lampRed.emissiveIntensity = 0.28 + nightGlow * 0.5 + slot.brake * 1.25;
   }
   for (let i = n; i < trafficPool.length; i++) {
     trafficPool[i].built.group.visible = false;
+  }
+  // Apron display fleet: parked lamp state (headlamps/tails glow after dark).
+  for (const slot of apronFleet) {
+    const m = slot.built.mats;
+    if (m && m.lampWhite) m.lampWhite.emissiveIntensity = 0.18 + nightGlow * 1.1;
+    if (m && m.lampRed) m.lampRed.emissiveIntensity = 0.3 + nightGlow * 0.55;
   }
 }
 
@@ -2622,7 +2649,8 @@ function update(stateNow, pose, dt) {
 
   // Fleet meshes track the smoothed agent poses (drawn only when the sim
   // exposes agents; the gate-pinned source world currently exposes none).
-  updateTrafficFleetScene(pose);
+  // Wheels roll from travel; brake lamps on decel; lamps follow day/night.
+  updateTrafficFleetScene(pose, dt, (stateNow.tod && stateNow.tod.dark) || 0);
 
   const drv=stateNow.drive||{},engState=drv.engState??2,uVel=p.u||0;
   const rainAmt=stateNow.weather?.rain||0,tod=stateNow.tod||{};
