@@ -6,6 +6,7 @@
  * The Mercedes GLE (W167) is the hero traffic car (gle_benz.js, researched). */
 (function(root){'use strict';
 const Gle=typeof module!=='undefined'&&module.exports?require('./gle_benz'):root.AuraGleBenz;
+const VC=(typeof module!=='undefined'&&module.exports)?require('./vehicle_color.js'):(root.AuraVehicleColor||{decodeVehiclePalette(){return 0;},setHexSrgb(c,h){if(c&&c.setHex)c.setHex(h);return c;}});
 const rnd=(seed,k)=>((Math.sin(seed*91.7+k*37.3)*43758.5453)%1+1)%1;
 /* Research: class exemplar dimensions in metres (width incl. mirrors-stowed
  * body; wheel radius from factory tyres). compact=Polo/Vitz, sedan=Allion/
@@ -46,7 +47,7 @@ function pickClass(seed,roadType){
 function build(T,opts={}){
  const clsName=CLASSES[opts.clazz||opts.class]?opts.clazz||opts.class:'sedan';
  const cls=CLASSES[clsName];
- if(cls.style==='gle'){const gle=Gle.build(T,opts);gle.spec=cls;gle.clazz=clsName;return gle;}
+ if(cls.style==='gle'){const gleOpts=Object.assign({},opts);if(!Number.isFinite(gleOpts.paint)&&Number.isFinite(opts.color))gleOpts.paint=opts.color;const gle=Gle.build(T,gleOpts);gle.spec=cls;gle.clazz=clsName;return gle;}
  const seed=Number.isFinite(opts.seed)?opts.seed:7;
  const color=Number.isFinite(opts.color)?opts.color:pickColor(seed).hex;
  const d=cls.dims;
@@ -185,8 +186,9 @@ function build(T,opts={}){
   for(const k in mats)mats[k].dispose&&mats[k].dispose();
   if(group.parent)group.parent.remove(group);
  }
+ VC.decodeVehiclePalette(group);
  return {group,mats,wheels,spec:cls,clazz:clsName,color,meshes,
-  setPaint(c){mats.paint.color.setHex(c);},
+  setPaint(c){VC.setHexSrgb(mats.paint.color,c,mats.paint);},
   setWheelSpin(rad){for(const w of wheels)w.rotation.z=-rad;},
   dispose};
 }

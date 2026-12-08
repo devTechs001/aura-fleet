@@ -9,9 +9,17 @@
   if(!Array.isArray(fixtures)||fixtures.length>2000)throw Error('Street fixture budget exceeded');
   const group=new THREE.Group();group.name='Nairobi street lighting study';
   const N=typeof module!=='undefined'&&module.exports?require('./nairobi_detail.js'):root.AuraNairobiDetail;
-  const metal=N?.streetMaterial?N.streetMaterial(THREE,'metal'):new THREE.MeshStandardMaterial({color:0x626c70,metalness:0.55,roughness:0.55});
-  const concrete=N?.streetMaterial?N.streetMaterial(THREE,'concrete'):new THREE.MeshStandardMaterial({color:0x979789,roughness:0.95});
-  const lens=new THREE.MeshStandardMaterial({color:0xe3e5d5,emissive:0xffe6bd,emissiveIntensity:0,roughness:0.4});
+  // Fixture swatches are display sRGB; r128 material/light colours are linear
+  // (docs/research/city_color_scheme.md). Decode once, keep each fixture's
+  // authored colour and glow. The additive pool literal stays display-space:
+  // bare ShaderMaterial output is written without an encoding pass.
+  const decode=m=>{if(!m)return m;const ud=m.userData||(m.userData={});
+   if(m.color&&!ud.cityLinearColor&&!ud.scene38Decoded&&ud.colorEncoding!=='srgb-decoded'){m.color.convertSRGBToLinear();ud.colorEncoding='srgb-decoded';}
+   if(m.emissive&&ud.emissiveEncoding!=='srgb-decoded'){m.emissive.convertSRGBToLinear();ud.emissiveEncoding='srgb-decoded';}
+   return m;};
+  const metal=N?.streetMaterial?N.streetMaterial(THREE,'metal'):decode(new THREE.MeshStandardMaterial({color:0x626c70,metalness:0.55,roughness:0.55}));
+  const concrete=N?.streetMaterial?N.streetMaterial(THREE,'concrete'):decode(new THREE.MeshStandardMaterial({color:0x979789,roughness:0.95}));
+  const lens=decode(new THREE.MeshStandardMaterial({color:0xe3e5d5,emissive:0xffe6bd,emissiveIntensity:0,roughness:0.4}));
   const pool=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
    uniforms:{night:{value:0}},vertexShader:'varying vec2 vUv; void main(){vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
    fragmentShader:'varying vec2 vUv; uniform float night; void main(){float r=length(vUv-0.5)*2.0; float a=pow(max(0.0,1.0-r*r),3.0); gl_FragColor=vec4(vec3(1.0,0.76,0.46),a*night*0.17);}' });
@@ -32,7 +40,7 @@
    const lightPool=add(poolGeo,pool,hx,0.019,hn);lightPool.rotation.x=-Math.PI/2;
    group.add(g);records.push({position:new THREE.Vector3(hx,h-0.35,-hn),fixture:g});
   }
-  const lights=Array.from({length:4},()=>{const l=new THREE.PointLight(0xffe5bb,0,26,2);l.userData.type='pooledStreetLight';group.add(l);return l;});
+  const lights=Array.from({length:4},()=>{const l=new THREE.PointLight(0xffe5bb,0,26,2);l.color.convertSRGBToLinear();l.userData.type='pooledStreetLight';l.userData.colorEncoding='srgb-decoded';group.add(l);return l;});
   function update(camera,dark){
    const level=nightLevel(dark);lens.emissiveIntensity=level*1.8;pool.uniforms.night.value=level;
    const nearest=records.map((r,i)=>({i,d:r.position.distanceToSquared(camera)})).sort((a,b)=>a.d-b.d||a.i-b.i).slice(0,4);

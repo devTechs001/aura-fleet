@@ -5,6 +5,18 @@ builders (`tools/vehicle_parts.js`, `tools/scania_irizar.js`) — the same code
 the preview runs. Regenerate with `node tools/render_review.js` (flat shading,
 painter's algorithm; no GPU needed).
 
+## Vehicle colour pipeline chart
+
+| File | Shows |
+|---|---|
+| `vehicle_color_pipeline.png` | Every fleet paint: authored sRGB swatch vs what the old r128 pipeline displayed (wash toward white — the “mostly whitish vehicles” defect) vs the decoded pipeline (true colour). Regenerate with `node tools/vehicle_color_review.js`; numbers in `docs/research/vehicle_color_pipeline.md`.
+
+## City colouring scheme chart
+
+| File | Shows |
+|---|---|
+| `city_color_scheme.png` | City individuals & effects - window-glow flavours, lamp lens/glow/pool, beacon, fascia, LED boards, sky tint, flock, doors, grass: authored sRGB vs the old double-gamma wash vs the decoded true colour, with each value's sink type. The additive lamp pool is a bare-ShaderMaterial display-space sink - kept as authored. Regenerate with `node tools/vehicle_color_review.js`; audit in `docs/research/city_color_scheme.md`.
+
 ## Mercedes-Benz Tourismo (heavy presence pass)
 
 | File | Shows |

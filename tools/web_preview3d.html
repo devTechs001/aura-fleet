@@ -692,7 +692,7 @@
 <script src="/scania-human-head.js"></script>
 <script src="/driver-life.js"></script>
 <script src="/touring-driver.js"></script>
-<script src="/vehicle-parts.js"></script>
+<script src="/vehicle-color.js"></script><script src="/vehicle-parts.js"></script>
 <script src="/coach-systems.js"></script>
 <script src="/coach-drive.js"></script>
 <script src="/ui-bundle.js"></script>
@@ -863,6 +863,7 @@ function makeArticulatedHuman(idx, hiVis) {
     g.userData[key] = sh;
   }
   g.userData.torso = torso;
+  if (window.AuraVehicleColor) window.AuraVehicleColor.decodeVehiclePalette(g);
   return g;
 }
 
@@ -984,6 +985,10 @@ function makeFacadeTextures(kind) {
   const emissiveMap = new THREE.CanvasTexture(em);
   map.wrapS = map.wrapT = THREE.RepeatWrapping;
   emissiveMap.wrapS = emissiveMap.wrapT = THREE.RepeatWrapping;
+  // Colour data (wall palettes + night window glow) samples as sRGB; without
+  // this the canvas swatches take the r128 double-gamma wash.
+  map.encoding = THREE.sRGBEncoding;
+  emissiveMap.encoding = THREE.sRGBEncoding;
   return { map, emissiveMap };
 }
 
@@ -2439,6 +2444,17 @@ function buildWorld(w) {
     lamp.rotation.y = Math.atan2(uy, ux); scene.add(lamp);
   }
 
+  // City colouring scheme respects each individual's authored colours and
+  // effects (docs/research/city_color_scheme.md): one flagged, idempotent
+  // decode sweep over everything assembled above — doors, foundations,
+  // beacons, LED boards, terminal palette, glows, orbs, light colours — so no
+  // individual keeps the r128 double-gamma wash. The city surface passes see
+  // the flags and never double-decode.
+  if (window.AuraVehicleColor) {
+    window.AuraVehicleColor.decodeTree(scene);
+    if (fog) window.AuraVehicleColor.decodeMaterial(fog);
+  }
+
 }
 
 function buildVehicle(rig, paint, cls) {
@@ -2666,7 +2682,7 @@ function update(stateNow, pose, dt) {
     // Flood is already accounted for by the sim; do not multiply it twice.
     flow.texture.offset.y = (flow.texture.offset.y - rSpeed * 0.08 * dt) % 1;
     flow.material.normalScale.setScalar(0.10 + Math.min(0.35, rSpeed * 0.12));
-    flow.material.color.setHex(rFlood > 0.5 ? 0x77745b : 0x527b77);
+    flow.material.color.setHex(rFlood > 0.5 ? 0x77745b : 0x527b77).convertSRGBToLinear();
     if (flow.userData && flow.userData.floodMat) {
       flow.userData.floodMat.opacity = Math.min(0.7, rFlood * 0.7);
     }
@@ -2715,8 +2731,8 @@ function update(stateNow, pose, dt) {
   if (rainAmt > 0.05) {
     skyC.lerp(new THREE.Color(0.24 * (1 - (tod.dark || 0) * 0.7), 0.28 * (1 - (tod.dark || 0) * 0.7), 0.34 * (1 - (tod.dark || 0) * 0.7)), rainAmt * 0.62);
   }
-  renderer.setClearColor(skyC);
-  fog.color.copy(skyC);
+  renderer.setClearColor(skyC); // gl.clear is display-space: keep as authored
+  fog.color.copy(skyC).convertSRGBToLinear(); // fog mixes in linear space
   const fogAmt = (stateNow.weather && stateNow.weather.fog) || 0;
   fog.near = Math.max(10, 75 - rainAmt * 35 - fogAmt * 58);
   fog.far = Math.max(fog.near + 40, (110 + 1050 * (tod.vis !== undefined ? tod.vis : 1.0)) * (1 - rainAmt * 0.38) * (1 - fogAmt * 0.65));
@@ -2730,7 +2746,7 @@ function update(stateNow, pose, dt) {
     sunOrb.visible = (geoSun ? geoSun[1] > 0 : sunY > -45) && rainAmt < 0.85;
     sunOrb.position.set(rx + sunX, sunY, -ry + sunZ);
     const lowSun = Math.max(0, 1 - Math.max(0, sunY / 320));
-    sunOrb.userData.coreMat.color.setRGB(1.0, 0.96 - lowSun * 0.22, 0.84 - lowSun * 0.42);
+    sunOrb.userData.coreMat.color.setRGB(1.0, 0.96 - lowSun * 0.22, 0.84 - lowSun * 0.42).convertSRGBToLinear();
     sunOrb.userData.haloMat.opacity = (0.24 + lowSun * 0.26) * (1 - rainAmt * 0.8);
   }
   const moonSt = tod.moon || {};
@@ -2750,23 +2766,23 @@ function update(stateNow, pose, dt) {
     // No direct sunlight below the geometric horizon. Ambient twilight is
     // still artistic; lunar ambient is stylized and separately labeled.
     sunLight.intensity = Math.max(0, geoSun[1]) * 1.35 * (1 - rainAmt * 0.45);
-    sunLight.color.setRGB(tod.sun[0], tod.sun[1], tod.sun[2]);
+    sunLight.color.setRGB(tod.sun[0], tod.sun[1], tod.sun[2]).convertSRGBToLinear();
   } else if (sunY > 12) {
     sunLight.target.position.set(rx, 0, -ry);
     sunLight.target.updateMatrixWorld();
     sunLight.position.set(rx + sunX * 0.16, Math.max(14, sunY * 0.22), -ry + 45);
     sunLight.intensity = (0.22 + Math.max(0, tod.elev || 0) * 1.15) * (1 - rainAmt * 0.45);
-    sunLight.color.setRGB(tod.sun[0], tod.sun[1], tod.sun[2]);
+    sunLight.color.setRGB(tod.sun[0], tod.sun[1], tod.sun[2]).convertSRGBToLinear();
   } else {
     // Legacy stylized night light, not an astronomical lunar direction.
     sunLight.target.position.set(rx, 0, -ry);
     sunLight.target.updateMatrixWorld();
     sunLight.position.set(rx - sunX * 0.14, 95, -ry - 40);
     sunLight.intensity = 0.22 * (1 - rainAmt * 0.35);
-    sunLight.color.setHex(0x93c5fd);
+    sunLight.color.setHex(0x93c5fd).convertSRGBToLinear();
   }
   hemi.intensity = 0.28 + (tod.ambE || 0.5) * 0.72;
-  hemi.color.copy(skyC);
+  hemi.color.copy(skyC).convertSRGBToLinear();
 
   if (starPts) {
     const starOp = ((tod.dark || 0) > 0.22 ? Math.min(0.95, ((tod.dark || 0) - 0.2) * 1.25) : 0) * (1 - rainAmt * 0.85);
@@ -2811,7 +2827,7 @@ function update(stateNow, pose, dt) {
     }
   }
   if (window._lampMat)
-    window._lampMat.emissive.setHex((tod.dark || 0) > 0.28 ? 0xffdf8a : 0x000000);
+    window._lampMat.emissive.setHex((tod.dark || 0) > 0.28 ? 0xffdf8a : 0x000000).convertSRGBToLinear();
   if (window._wallMats)
     for (const wm of window._wallMats)
       wm.emissiveIntensity = (tod.dark || 0) > 0.25 ? 0.22 + (tod.dark || 0) * 0.72 : 0;
@@ -3051,7 +3067,9 @@ function ensureTerrain(st) {
   const y0=siteTerrain.y0,y1=y0+(siteTerrain.r-1)*siteTerrain.cell;
   const reach=Math.max(4000,Math.abs(x0)+500,Math.abs(x1)+500,Math.abs(y0)+500,Math.abs(y1)+500);
   for(const [a,b,c,d]of [[-reach,x0,-reach,reach],[x1,reach,-reach,reach],[x0,x1,-reach,y0],[x0,x1,y1,reach]]){
-    const m=new THREE.Mesh(new THREE.PlaneGeometry(b-a,d-c),new THREE.MeshStandardMaterial({color:0x506840,roughness:1}));
+    const patchM=new THREE.MeshStandardMaterial({color:0x506840,roughness:1});
+    patchM.color.convertSRGBToLinear();patchM.userData.colorEncoding='srgb-decoded';
+    const m=new THREE.Mesh(new THREE.PlaneGeometry(b-a,d-c),patchM);
     m.rotation.x=-Math.PI/2;m.position.set((a+b)/2,-0.081,-(c+d)/2);scene.add(m);outsideGround.push(m);
   }
   terrainSig=sig;rebuildNatureGrass(siteTerrain);
