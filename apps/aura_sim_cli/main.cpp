@@ -15,6 +15,7 @@
 #include <cmath>
 #include <cstdio>
 #include <utility>
+#include <algorithm>
 #include <cstring>
 #include <cstdlib>
 #include <filesystem>
@@ -29,6 +30,7 @@
 #include "aura/core/math.hpp"
 #include "aura/rt/paths.hpp"
 #include "aura/rt/scene.hpp"
+#include "aura/world/audio_model.hpp"
 #include "aura/world/cockpit.hpp"
 #include "aura/world/weather.hpp"
 #include "engine/godot/aura_bridge.hpp"
@@ -112,7 +114,7 @@ sim::VehicleState runScenario(const sim::VehicleParams& p, double duration,
             sim::stepVehicle(p, st, in, dt);
             if (csv && (stepCount % static_cast<std::uint64_t>(decimate)) == 0) {
                 sim::VehicleTelemetryRow row;
-                sim::captureVehicleTelemetry(st, row);
+                sim::captureVehicleTelemetry(st, row, &p);
                 if (patchRow) patchRow(row);
                 csv->write(row);
             }
@@ -1324,7 +1326,8 @@ void printHelp() {
                 "  boarding     stop dwell: researched board/alight dwell + pax telemetry\n"
                 "  traffic_idm IDM car-following: researched Treiber flow + gap/speed telemetry\n"
                 "  rain        rain fall: Gunn-Kinzer velocities + Marshall-Palmer sizes\n"
-                "  cruise      cruise AI: corners, roundabouts, give-way gap acceptance\n\n"
+                "  cruise      cruise AI: corners, roundabouts, give-way gap acceptance\n"
+                "  engine      firing-frequency rev sweep: exact Hz bands + per-gear whine\n\n"
                 "options:\n"
                 "  --surface MU     override surface friction\n"
                 "  --csv FILE       write telemetry CSV\n"
@@ -2167,6 +2170,63 @@ int runWear(const Options& opt) {
     return ok ? 0 : 1;
 }
 
+// Engine firing-frequency rev sweep (research ledger
+// docs/research/engine_firing_frequency.md): idle -> full-rev gear sweep ->
+// overrun. The exact 4-stroke firing rate f = rpm/60 * cyl/2 is emitted as a
+// telemetry column; the sweep crosses the measured resonance bands and the
+// whine pitch is distinct per gear (GMF = teeth * rpm / 60).
+int runEngine(const Options& opt) {
+    sim::VehicleParams p = sim::defaultRigidTruck();
+    applySurface(p, opt);
+    p.audio.cylinders = 6; // DC13-like inline-6
+
+    double idleRpm = 0.0, maxRpm = 0.0;
+    double whineMin = 1e9, whineMax = -1e9;
+    int shifts = 0, lastGear = 1;
+
+    const DriverFn driver = [&](double t, sim::VehicleInputs& in,
+                                sim::VehicleState& st) {
+        in.throttle = t < 5.0 ? 0.0 : (t < 32.0 ? 1.0 : 0.0);
+        in.brake = t < 5.0 ? 0.15 : 0.0;
+        if (t > 4.0 && t < 5.0) {
+            idleRpm = idleRpm == 0.0 ? st.drivetrain.rpm
+                                     : std::min(idleRpm, st.drivetrain.rpm);
+        }
+        if (st.drivetrain.rpm > maxRpm) maxRpm = st.drivetrain.rpm;
+        if (st.drivetrain.gear != lastGear) {
+            ++shifts;
+            lastGear = st.drivetrain.gear;
+        }
+        if (std::fabs(st.u) > 2.0 && !st.drivetrain.shifting) {
+            const int gi = std::clamp(std::abs(st.drivetrain.gear), 1, 9) - 1;
+            const double whine =
+                st.drivetrain.rpm / 60.0 * world::kMeshTeethPerGear[gi];
+            whineMin = std::min(whineMin, whine);
+            whineMax = std::max(whineMax, whine);
+        }
+    };
+
+    const sim::VehicleState st = runScenario(p, 40.0, driver, opt, true);
+    const double idleFiring = idleRpm / 60.0 * p.audio.cylinders * 0.5;
+    const double maxFiring = maxRpm / 60.0 * p.audio.cylinders * 0.5;
+    if (!opt.quiet) {
+        std::printf(
+            "scenario: engine (firing sweep, %d-cyl, idle -> rev -> overrun)\n",
+            p.audio.cylinders);
+        std::printf("  idle %.0f rpm -> firing %.1f Hz (3rd order; "
+                    "35 Hz band at 700 rpm)\n",
+                    idleRpm, idleFiring);
+        std::printf("  peak %.0f rpm -> firing %.1f Hz\n", maxRpm, maxFiring);
+        std::printf("  bands: 45 Hz@900, 55 Hz@1100 (3rd), 80 Hz@1200 (4th), "
+                    "118/130 Hz@1180/1300 (6th)\n");
+        std::printf("  shifts %d, gear whine %.0f..%.0f Hz "
+                    "(GMF = teeth*rpm/60, 19..52 teeth)\n",
+                    shifts, whineMin > 1e8 ? 0.0 : whineMin,
+                    whineMax < -1e8 ? 0.0 : whineMax);
+    }
+    return 0;
+}
+
 } // namespace
 
 int main(int argc, char** argv) {
@@ -2231,6 +2291,7 @@ int main(int argc, char** argv) {
     if (s == "traffic_idm") return runTrafficIdm(opt);
     if (s == "cruise") return runCruise(opt);
     if (s == "rain") return runRain(opt);
+    if (s == "engine") return runEngine(opt);
     printHelp();
     return 0;
 }

@@ -4,6 +4,12 @@
  'use strict';
  const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,Number.isFinite(x)?x:0));
  const pedals=Object.freeze({thUp:8,thDown:16,brUp:12,brDown:20,hardBrake:0.5,brakeLight:0.08});
+ // Gearbox mesh teeth proxy per gear (GMF = teeth * inputRpm / 60): whine
+ // pitch is distinct per gear ratio and exact in rpm (research ledger §4).
+ const MESH_TEETH=Object.freeze([19,22,25,29,33,38,43,48,52]);
+ // Measured bus resonance bands, Hz (docs/research/engine_firing_frequency.md
+ // §2): idle/order resonance 35; 3rd order 45/55; 4th/4.5th 80; 6th 118/130.
+ const RESONANCE_BANDS=Object.freeze([35,45,55,80,118,130]);
  const profiles=Object.freeze({mercedes_tourismo:pedals,man_lions_coach:Object.freeze({thUp:2.6,thDown:4.5,brUp:4.1,brDown:6,hardBrake:.55,brakeLight:.07}),scania_touring:Object.freeze({thUp:3,thDown:5,brUp:4.6,brDown:6.5,hardBrake:.55,brakeLight:.06})});
  function slew(value,target,up,down,dt){return value+clamp(target-value,-down*clamp(dt,0,0.25),up*clamp(dt,0,0.25));}
  // Frequency references: HELLA commercial-vehicle catalogue, Europe 2023
@@ -44,7 +50,8 @@
   i6:Object.freeze({pattern:[1,.985,1.015,.995,1.01,.99],bank:0,half:.05,label:'inline six'}),
   v8cross:Object.freeze({pattern:[1,.96,1.02,.98],bank:.11,half:.10,label:'crossplane V8'}),
   v8flat:Object.freeze({pattern:[1,.99,1.01,.995],bank:.03,half:.03,label:'flat-plane V8'}),
-  v12:Object.freeze({pattern:[1,.995,1.005],bank:.015,half:.02,label:'vee twelve'})
+  v12:Object.freeze({pattern:[1,.995,1.005],bank:.015,half:.02,label:'vee twelve'}),
+ i5:Object.freeze({pattern:[1,.985,1.015,.99,1.01],bank:0,half:.045,label:'inline five'})
  });
  // Per-vehicle engine identities (sound engine v3): each model gets its own
  // firing pattern, combustion pulse train, rumble, clatter and strength. The
@@ -56,6 +63,7 @@
   man_d26:     Object.freeze({cyl:6,layout:'i6',sub:0,   tone:.93, level:.80,clatter:.19,boost:.9, label:'D26-style inline six'}),
   volvo_d11:   Object.freeze({cyl:6,layout:'i6',sub:0,   tone:1.10,level:.82,clatter:.13,boost:1.1,label:'D11-style inline six'}),
   scania_dc13: Object.freeze({cyl:6,layout:'i6',sub:0,   tone:.95, level:.86,clatter:.14,boost:1.0,label:'DC13-style inline six'}),
+  scania_dc09: Object.freeze({cyl:5,layout:'i5',sub:.02, tone:.97, level:.83,clatter:.16,boost:.9, label:'DC09 five-cylinder'}),
   scania_v8:   Object.freeze({cyl:8,layout:'v8cross',sub:.20,tone:.86,level:.95,clatter:.11,boost:.8,crossplane:true,label:'V8 crossplane diesel'}),
   isuzu_di:    Object.freeze({cyl:4,layout:'i4',sub:.06, tone:1.30,level:.70,clatter:.24,boost:.6, label:'small DI four-cylinder'}),
   vintage_om352:Object.freeze({cyl:6,layout:'i6',sub:.03, tone:1.14,level:.75,clatter:.28,boost:.5, label:'vintage mechanical diesel'}),
@@ -67,7 +75,7 @@
   // Unknown identity: read the configuration hint out of the id, else fall
   // back to the served cylinder count.
   const id=String(s.voice||'');
-  const hinted=/v8/i.test(id)?8:/i4|_di|di_/i.test(id)?4:/i6|_i6/i.test(id)?6:0;
+  const hinted=/v8/i.test(id)?8:/i4|_di|di_/i.test(id)?4:/i5|dc09/i.test(id)?5:/i6|_i6/i.test(id)?6:0;
   const cyl=Math.max(2,Math.min(12,Math.round(hinted||Number(s.cyl)||6)));
   return Object.freeze({cyl,sub:cyl>=8?.10:0,tone:1,level:.82,clatter:.16,boost:.9,crossplane:cyl>=8,generic:true});}
  // One 720-degree crank cycle as a periodic wave: `cyl` combustion pulses
@@ -114,7 +122,18 @@
   const firing=(s.fire>0?s.fire:rpm/60*voice.cyl*0.5)||0;
   // Overrun: throttle closed with the engine spinning (engine braking /
   // downhill) - the diesel rattle layer real trucks make on deceleration.
-  const throttle=clamp(s.throttle),overrun=run*clamp((rpm-750)/900)*(1-throttle)*clamp(speed/6)*voice.clatter*2.2;
+  const throttle=clamp(s.throttle),overrunBase=run*clamp((rpm-750)/900)*(1-throttle)*clamp(speed/6),overrun=overrunBase*voice.clatter*2.2;
+  // Compression-release (Jake)/exhaust-brake rapping: one vent per cylinder
+  // per 2 revs = firing-rate AM; effective band 1200-2100 rpm.
+  const jake=overrunBase*clamp((rpm-1000)/700)*(1-clamp((rpm-2150)/250))*1.15;
+  // Idle: firing fundamental meets the ~35 Hz body band at 600-700 rpm.
+  const idleRes=run*clamp((820-rpm)/260)*(1-throttle);
+  // Unloaded-gear rattle (200-2000 Hz backlash) while the clutch is open -
+  // through the shift AND after it, until torque re-engages.
+  const rattle=run*clamp((rpm-350)/700)*((s.shifting||!s.gear)?1:0)*.55;
+  // Per-gear transmission mesh whine: distinct pitch per gear.
+  const gearIdx=Math.min(MESH_TEETH.length,Math.max(1,Math.abs(Math.round(s.gear||0))))-1;
+  const gearHz=s.engine&&!s.shifting&&s.gear?MESH_TEETH[gearIdx]*rpm/60:0;
   // Off-road: rough surfaces shift tyre energy down (200-1000 Hz snap-out +
   // 20-500 Hz megatexture thumps) with gravel crackle on top.
   const offroad=clamp((rough-.28)/.72)*clamp(speed/9)*(.05+.09*rough);
@@ -127,7 +146,7 @@
    road:clamp(speed/27)*(.018+.045*rough+.025*wet),roadHz:180+rough*1300+wet*700,
    brake:clamp(s.brake)*clamp(speed/3)*0.045,retarder:clamp(s.retarder,0,5)/5*clamp(speed/8)*0.035,
    wind:clamp(speed/32)*0.025,gear:s.engine&&s.gear&&!s.shifting?clamp(speed/18)*(.006+.01*load):0,
-   overrun,offroad,groan,squeal,voice,voiceId:s.voice||null,horn:s.horn?(horns.find(h=>h.id===s.hornStyle)||horns[0]).level:0,wet,load,rpm,speed};
+   overrun,jake,idleRes,rattle,gearHz,offroad,groan,squeal,voice,voiceId:s.voice||null,horn:s.horn?(horns.find(h=>h.id===s.hornStyle)||horns[0]).level:0,wet,load,rpm,speed};
  }
  // Authoritative driving state -> the same garage sound graph. No catalogue
  // voice selector and no second throttle/RPM simulation.
@@ -175,7 +194,7 @@
   }};
  }
  function create(providedContext){
-  let ctx=providedContext||null,initialized=false,master,engineBus,sfxBus,musicBus,noiseBuffer,voices=[],turbo,road,wind,gear,brakes,retarder,starter,starterNoise,mechanical,fan,engineFilter,overrun,gravel,gravelHi,groan,squeal,currentVoiceKey=null,sample=null,sampleGain,horn=[],last=null,nextBeat=0,beat=0,musicWas=false,disposed=false;
+  let ctx=providedContext||null,initialized=false,master,engineBus,sfxBus,musicBus,noiseBuffer,voices=[],turbo,road,wind,gear,brakes,retarder,starter,starterNoise,mechanical,fan,engineFilter,overrun,rapping,rappingG,rattle,resonanceBank,gravel,gravelHi,groan,squeal,currentVoiceKey=null,sample=null,sampleGain,horn=[],last=null,nextBeat=0,beat=0,musicWas=false,disposed=false;
   const eventCounts={},eventTimes={};let stopLatched=false;
   const live=new Set();let lastMix=mix(),scheduledNotes=0;
   function track(source,...nodes){live.add(source);source.onended=()=>{source.disconnect();nodes.forEach(n=>n.disconnect());live.delete(source);};return source;}
@@ -185,7 +204,11 @@
   function init(){if(initialized)return;master=ctx.createGain();master.gain.value=0;const limiter=ctx.createDynamicsCompressor();limiter.threshold.value=-10;limiter.knee.value=12;limiter.ratio.value=8;limiter.attack.value=.004;limiter.release.value=.18;const ceiling=ctx.createWaveShaper(),curve=new Float32Array(4096);for(let i=0;i<curve.length;i++){const x=i/(curve.length-1)*2-1;curve[i]=.96*Math.tanh(x/.96);}ceiling.curve=curve;master.connect(limiter).connect(ceiling).connect(ctx.destination);
    engineBus=gain(master,1);sfxBus=gain(master,1);musicBus=gain(master,0);
    noiseBuffer=ctx.createBuffer(1,ctx.sampleRate*2,ctx.sampleRate);const d=noiseBuffer.getChannelData(0);let seed=231;for(let i=0;i<d.length;i++){seed=(1664525*seed+1013904223)>>>0;d[i]=(seed/2147483648-1)*0.6;}
-   engineFilter=ctx.createBiquadFilter();engineFilter.type='lowpass';engineFilter.frequency.value=1500;engineFilter.Q.value=.65;engineFilter.connect(engineBus);
+   engineFilter=ctx.createBiquadFilter();engineFilter.type='lowpass';engineFilter.frequency.value=1500;engineFilter.Q.value=.65;
+   // Measured bus resonance bands as peaking filters on the engine path: the
+   // order lines excite them exactly where the bus study measured peaks.
+   resonanceBank=RESONANCE_BANDS.map((hz,i)=>{const r=ctx.createBiquadFilter();r.type='peaking';r.frequency.value=hz;r.Q.value=i===0?3.2:5.5;r.gain.value=i===0?9:7;return r;});
+   let chain=engineFilter;for(const r of resonanceBank)chain=chain.connect(r);chain.connect(engineBus);
    // Combustion pulse train per 720-degree crank cycle, rebuilt per vehicle
    // voice (setEngineVoice): real firing patterns, not a musical triangle.
    const combustion=osc(engineFilter);
@@ -193,6 +216,10 @@
    mechanical=noise(engineFilter);mechanical.f.type='bandpass';mechanical.f.Q.value=.7;fan=noise(engineFilter);sampleGain=gain(engineFilter);
    turbo=osc(engineBus);road=noise(engineBus);wind=noise(engineBus);gear=osc(engineBus);brakes=noise(engineBus);brakes.f.type='bandpass';brakes.f.frequency.value=1100;brakes.f.Q.value=.55;
    overrun=noise(engineBus);overrun.f.type='bandpass';overrun.f.frequency.value=380;overrun.f.Q.value=1.1;
+   // Jake rapping: the overrun layer amplitude-modulated at the firing rate.
+   rapping=ctx.createOscillator();rappingG=ctx.createGain();rappingG.gain.value=0;rapping.frequency.value=30;rapping.connect(rappingG);rappingG.connect(overrun.g.gain);rapping.start();live.add(rapping);
+   // Unloaded-gear rattle band (backlash impacts, 200-2000 Hz family).
+   rattle=noise(engineBus);rattle.f.type='bandpass';rattle.f.frequency.value=760;rattle.f.Q.value=.42;
    // Off-road layers: snap-out tread impacts (200-1000 Hz) + gravel crackle
    // air-pumping (1-3 kHz); creep groan (15-500 Hz) and squeal (1-5 kHz).
    gravel=noise(engineBus);gravel.f.type='bandpass';gravel.f.frequency.value=560;gravel.f.Q.value=.55;
@@ -251,7 +278,10 @@
    squeal.g.gain.setTargetAtTime(lastMix.squeal,now,.12);
    road.f.frequency.setTargetAtTime(lastMix.roadHz,now,0.10);road.g.gain.setTargetAtTime(lastMix.road,now,0.10);
    wind.f.frequency.setTargetAtTime(600+lastMix.speed*35,now,.15);wind.g.gain.setTargetAtTime(lastMix.wind*(s.inside?.4:1),now,.15);
-   gear.o.frequency.setTargetAtTime(180+lastMix.speed*22,now,.08);gear.g.gain.setTargetAtTime(lastMix.gear,now,.1);
+   gear.o.frequency.setTargetAtTime(lastMix.gearHz>0?lastMix.gearHz:180+lastMix.speed*22,now,.08);gear.g.gain.setTargetAtTime(lastMix.gear,now,.1);
+   resonanceBank[0].gain.setTargetAtTime(7+6*lastMix.idleRes,now,.15);
+   rattle.f.frequency.setTargetAtTime(500+lastMix.rpm*.25,now,.08);rattle.g.gain.setTargetAtTime(lastMix.rattle*.06,now,.05);
+   rapping.frequency.setTargetAtTime(Math.max(8,lastMix.firing),now,.05);rappingG.gain.setTargetAtTime(lastMix.jake*.05,now,.08);
    starter.o.frequency.setTargetAtTime(85+Math.max(0,lastMix.rpm)*.24,now,.035);const compression=.6+.4*Math.sin(now*Math.PI*20);starter.g.gain.setTargetAtTime(lastMix.starter*.48*compression,now,.012);starterNoise.g.gain.setTargetAtTime(lastMix.starter*.8*compression,now,.012);
    brakes.f.frequency.setTargetAtTime(550+lastMix.speed*35,now,.06);
    brakes.g.gain.setTargetAtTime(lastMix.brake,now,0.06);retarder.o.frequency.setTargetAtTime(260+lastMix.speed*18,now,0.08);retarder.g.gain.setTargetAtTime(lastMix.retarder,now,0.1);
@@ -263,7 +293,8 @@
     if(!stopLatched&&Math.abs(last.speed||0)>.12&&lastMix.speed<=.12&&(s.brake||0)>.15){event('brake_stop');stopLatched=true;}
     if((last.brake||0)>.15&&(s.brake||0)<.1)event('air_brake_release');
    }
-   if(last&&enabled&&!options.externalEvents){if(s.gear!==last.gear)event('gear_shift');
+   if(last&&enabled&&!options.externalEvents){if(s.gear!==last.gear)event(s.gear>(last.gear||0)?'gear_shift':'gear_shift_down');
+    if(last.shifting&&!s.shifting&&s.gear)event('gear_engage');
     if(s.parkingBrake!==last.parkingBrake)event(s.parkingBrake?'park_apply':'air_brake_release');
     if(s.doors!==last.doors||s.driverDoor!==last.driverDoor)event(s.doors||s.driverDoor?'door_open':'door_close');
     if((s.brake||0)>(last.brake||0)+0.15)event('pedal_brake');
@@ -314,8 +345,14 @@
    else if(category==='gear_shift'){
     // AMT: pneumatic actuator vent hiss (100-500 Hz core + broadband,
     // ~90-160 ms) + torque-path engagement clunk; a missed shift grinds.
+    // Upshift clunk sits higher than the downshift's deeper re-coupling.
     if(name.includes('grind')||name.includes('bad')){burst(.10*i,.26,1250);burst(.07*i,.22,1850);}
-    else{hiss(.10*i,.14,300);burst(.07*i,.09,170);note(84,now,0.10,.06*i,sfxBus,'triangle');}
+    else{hiss(.10*i,.14,name.includes('down')?240:300);burst(.07*i,.09,name.includes('down')?130:170);note(name.includes('down')?70:84,now,0.10,.06*i,sfxBus,'triangle');}
+   }
+   else if(name==='gear_engage'){
+    // After the change: torque re-engagement transient at the new gear's
+    // mesh pitch - the third distinct gear sound around every shift.
+    burst(.06*i,.10,190);hiss(.05*i,.10,320);note(70,now,0.12,.05*i,sfxBus,'triangle');
    }
    else if(category==='door'){
     if(name.includes('open')){

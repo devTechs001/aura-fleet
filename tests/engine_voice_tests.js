@@ -85,4 +85,60 @@ const mm = A.mix(mapped);
 assert.equal(mm.firing, 37);
 assert.ok(mm.overrun > 0, 'snapshot throttle 0 at speed feeds the overrun layer');
 
-console.log('PASS: engine voice table distinct and bounded, cylinder-aware firing with sim figure authoritative, per-vehicle strengths, overrun layer gating, snapshot identity mapping');
+// --- research firing anchors land on the measured bands -------------------
+// docs/research/engine_firing_frequency.md §2: f = rpm/60 * cyl/2 (4-stroke).
+const anchors = [
+  [600, 6, 30], [700, 6, 35], [900, 6, 45], [1100, 6, 55],
+  [1200, 6, 60], [1500, 6, 75], [1800, 6, 90],
+  [1500, 5, 62.5], // Scania DC09 i5
+  [750, 6, 37.5],  // MAN D2676 idle
+];
+for (const [rpm, cyl, exp] of anchors) {
+  const m = A.mix({ engine: true, rpm, gear: 4, cyl, load: 0.6, throttle: 0.6 });
+  assert.ok(Math.abs(m.firing - exp) < 1e-6, `${rpm}rpm/${cyl}cyl -> ${m.firing} != ${exp}`);
+}
+assert.ok(Math.abs(A.mix({ engine: true, rpm: 1300, gear: 4, cyl: 6, load: 0.5, throttle: 0.5 }).firing * 2 - 130) < 1e-6,
+  'double firing (6th order i6) at 1300 rpm = the 130 Hz band');
+assert.ok(Math.abs(A.mix({ engine: true, rpm: 1500, gear: 4, voice: 'scania_dc09' }).firing - 62.5) < 1e-6,
+  'DC09 voice carries the 5-cylinder rate');
+assert.ok(Math.abs(A.mix({ engine: true, rpm: 750, gear: 1, voice: 'man_d26' }).firing - 37.5) < 1e-6,
+  'MAN D26 idle anchor');
+
+// --- gear whine: GMF exact per gear, distinct pitch -----------------------
+let prevHz = 0;
+for (let gear = 1; gear <= 9; gear++) {
+  const m = A.mix({ engine: true, rpm: 1500, gear, load: 0.6, throttle: 0.6 });
+  const teeth = [19, 22, 25, 29, 33, 38, 43, 48, 52][gear - 1];
+  assert.ok(Math.abs(m.gearHz - teeth * 1500 / 60) < 1e-6, `g${gear} GMF exact`);
+  assert.ok(m.gearHz > prevHz, `g${gear} distinct pitch`);
+  prevHz = m.gearHz;
+}
+
+// --- idle resonance / Jake rapping / gear rattle gates --------------------
+const idleRun = A.mix({ engine: true, rpm: 620, gear: 1, load: 0.1, throttle: 0, speed: 0 });
+assert.ok(idleRun.idleRes > 0.6, `idle resonance at 620 rpm (${idleRun.idleRes})`);
+const revved = A.mix({ engine: true, rpm: 1500, gear: 4, load: 0.8, throttle: 1, speed: 15 });
+assert.ok(revved.idleRes < 0.1, 'no idle resonance on the throttle');
+const overrun = A.mix({ engine: true, rpm: 1500, gear: 4, load: 0.1, throttle: 0, speed: 15 });
+assert.ok(overrun.jake > 0.4, `Jake rapping on overrun (${overrun.jake})`);
+assert.ok(revved.jake < 0.1, 'no rapping under load');
+assert.ok(revved.rattle < 0.05, 'no rattle on torque');
+const shifting = A.mix({ engine: true, rpm: 1500, gear: 0, load: 0.1, throttle: 0, speed: 15 });
+assert.ok(shifting.rattle > 0.3, `rattle with the clutch open (${shifting.rattle})`);
+
+// --- C++ side wired: scenario + telemetry columns + tables ----------------
+const fs = require('fs');
+const path = require('path');
+const root = path.join(__dirname, '..');
+const main = fs.readFileSync(path.join(root, 'apps', 'aura_sim_cli', 'main.cpp'), 'utf8');
+assert.ok(main.includes('runEngine'), 'main.cpp has the engine scenario');
+assert.ok(main.includes('"engine"'), 'engine scenario dispatched');
+const tel = fs.readFileSync(path.join(root, 'src', 'aura', 'sim', 'telemetry.cpp'), 'utf8');
+assert.ok(tel.includes('firing_hz,gear_whine_hz'), 'telemetry carries firing/whine columns');
+const am = fs.readFileSync(path.join(root, 'src', 'aura', 'world', 'audio_model.hpp'), 'utf8');
+assert.ok(am.includes('kEngineResonanceBands'), 'resonance bands table');
+assert.ok(am.includes('kMeshTeethPerGear'), 'per-gear mesh teeth table');
+assert.ok(am.includes('idleResonanceGain') && am.includes('jakeRapGain') && am.includes('shiftRattle'),
+  'idle/Jake/rattle fields');
+
+console.log('PASS: engine voice table, cylinder-aware firing, research anchors (600rpm/6=30Hz, DC09 62.5, MAN 37.5, 1800rpm=90Hz), per-gear GMF whine, idle resonance + Jake + shift rattle gates, C++/telemetry wiring');

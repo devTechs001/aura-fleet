@@ -261,9 +261,10 @@ AURA_TEST(telemetry_schema_carries_shiftmode_and_parkbrake_columns) {
     EXPECT_TRUE(std::fgets(line, sizeof(line), f) != nullptr);
     const std::string row(line);
     // shiftMode/parkBrake are followed by the passenger-flow columns
-    // (pax=0, dwell_s=0.000).
+    // (pax=0, dwell_s=0.000) and the engine-acoustics columns
+    // (firing_hz=0.00, gear_whine_hz=0.00).
     EXPECT_TRUE(row.size() > 15);
-    EXPECT_TRUE(row.substr(row.size() - 36) == ",0,1.0,0,0.000,0.000,0.0,0.00,0.000\n");
+    EXPECT_TRUE(row.substr(row.size() - 46) == ",0,1.0,0,0.000,0.000,0.0,0.00,0.000,0.00,0.00\n");
     std::fclose(f);
     std::remove(path.c_str());
 }
