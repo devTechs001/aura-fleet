@@ -8,6 +8,7 @@
 #include "world_fixture.hpp"
 #include "aura/rt/paths.hpp"
 #include "aura/rt/vehicle_defs.hpp"
+#include "aura/sim/telemetry.hpp"
 #include "aura/sim/vehicle_params.hpp"
 #include "aura/sim/vehicle_sim.hpp"
 #include "aura/world/audio_model.hpp"
@@ -37,6 +38,114 @@ AURA_TEST(firing_hz_follows_cylinder_count) {
     const world::AudioMix ms =
         world::computeAudioMix(spinning, world::CockpitState{}, p6);
     EXPECT_NEAR(ms.engine.firingHz, p6.drivetrain.maxRpm / 60.0 * 3.0, 1e-9);
+}
+
+// Research anchors (docs/research/engine_firing_frequency.md §2): the exact
+// 4-stroke firing rate f = rpm/60 * cyl/2 must land on the measured bands.
+AURA_TEST(firing_rate_anchors_land_on_measured_bands) {
+    struct Anchor {
+        double rpm;
+        int cyl;
+        double hz;
+    };
+    const Anchor anchors[] = {
+        {600.0, 6, 30.0},   // idle, 3rd order
+        {700.0, 6, 35.0},   // idle resonance band
+        {900.0, 6, 45.0},   // 3rd order band
+        {1100.0, 6, 55.0},  // 3rd order band
+        {1200.0, 6, 60.0},
+        {1500.0, 6, 75.0},
+        {1800.0, 6, 90.0},  // accel band
+        {1500.0, 5, 62.5},  // Scania DC09 i5 firing
+        {750.0, 6, 37.5},   // MAN D2676 idle
+    };
+    for (const Anchor& a : anchors) {
+        sim::VehicleParams p = sim::defaultRigidTruck();
+        p.audio.cylinders = a.cyl;
+        sim::VehicleState st = sim::makeVehicleState(p);
+        st.drivetrain.rpm = a.rpm;
+        st.drivetrain.gear = 1;
+        const world::AudioMix m =
+            world::computeAudioMix(st, world::CockpitState{}, p);
+        EXPECT_NEAR(m.engine.firingHz, a.hz, 1e-9);
+    }
+    // Double firing (6th order on an i6) at 1300 rpm -> the 130 Hz band.
+    EXPECT_NEAR(1300.0 / 60.0 * 6.0, 130.0, 1e-9);
+    // The fixed resonance bands the order lines excite.
+    EXPECT_NEAR(world::kEngineResonanceBands[0], 35.0, 1e-9);
+    EXPECT_NEAR(world::kEngineResonanceBands[1], 45.0, 1e-9);
+    EXPECT_NEAR(world::kEngineResonanceBands[2], 55.0, 1e-9);
+    EXPECT_NEAR(world::kEngineResonanceBands[3], 80.0, 1e-9);
+    EXPECT_NEAR(world::kEngineResonanceBands[4], 118.0, 1e-9);
+    EXPECT_NEAR(world::kEngineResonanceBands[5], 130.0, 1e-9);
+}
+
+// Idle boom / Jake rapping / gear-mesh rattle gates (research ledger §2/§4).
+AURA_TEST(idle_resonance_jake_and_shift_rattle_gates) {
+    sim::VehicleParams p = sim::defaultRigidTruck();
+    // Idle 620 rpm light load: firing meets the 35 Hz band -> resonance on.
+    sim::VehicleState id = sim::makeVehicleState(p);
+    id.drivetrain.rpm = 620.0;
+    id.drivetrain.gear = 1;
+    id.u = 0.0;
+    const world::AudioMix mi =
+        world::computeAudioMix(id, world::CockpitState{}, p);
+    EXPECT_TRUE(mi.engine.idleResonanceGain > 0.6);
+    // Overrun at 1500 rpm while rolling: compression-release rapping on.
+    sim::VehicleState ov = sim::makeVehicleState(p);
+    ov.drivetrain.rpm = 1500.0;
+    ov.drivetrain.gear = 4;
+    ov.u = 15.0;
+    const world::AudioMix mo =
+        world::computeAudioMix(ov, world::CockpitState{}, p);
+    EXPECT_TRUE(mo.engine.jakeRapGain > 0.4);
+    EXPECT_TRUE(mo.engine.idleResonanceGain < 0.1);
+    // Same rpm on torque: the rapping disappears (load kills it).
+    ov.drivetrain.wheelTorque = 200000.0;
+    const world::AudioMix ml =
+        world::computeAudioMix(ov, world::CockpitState{}, p);
+    EXPECT_TRUE(ml.engine.jakeRapGain < 0.1);
+    // Shift rattle: only with the clutch open (shifting / neutral).
+    EXPECT_TRUE(mo.shiftRattle < 0.05);
+    ov.drivetrain.shifting = true;
+    const world::AudioMix ms =
+        world::computeAudioMix(ov, world::CockpitState{}, p);
+    EXPECT_TRUE(ms.shiftRattle > 0.3);
+}
+
+// Per-gear whine: GMF = teeth * rpm / 60, distinct pitch in every gear.
+AURA_TEST(gear_whine_pitch_is_exact_and_distinct_per_gear) {
+    sim::VehicleParams p = sim::defaultRigidTruck();
+    double prev = 0.0;
+    for (int g = 1; g <= 8; ++g) {
+        sim::VehicleState st = sim::makeVehicleState(p);
+        st.drivetrain.gear = g;
+        st.drivetrain.rpm = 1500.0;
+        const double ratio = p.drivetrain.gearRatios[g - 1];
+        st.omega[1] = st.drivetrain.rpm * (2.0 * 3.14159265358979323846 / 60.0) /
+                      (ratio * p.drivetrain.finalDrive);
+        st.u = st.omega[1] * p.wheelRadius;
+        const world::AudioMix m =
+            world::computeAudioMix(st, world::CockpitState{}, p);
+        EXPECT_NEAR(m.gearWhineHz,
+                    1500.0 / 60.0 * world::kMeshTeethPerGear[g - 1], 0.5);
+        EXPECT_TRUE(m.gearWhineHz > prev); // distinct, rising pitch
+        prev = m.gearWhineHz;
+    }
+}
+
+// Telemetry columns carry the exact physics (firing + per-gear whine Hz).
+AURA_TEST(telemetry_firing_and_whine_columns_follow_formula) {
+    sim::VehicleParams p = sim::defaultRigidTruck();
+    p.audio.cylinders = 6;
+    sim::VehicleState st = sim::makeVehicleState(p);
+    st.drivetrain.rpm = 1500.0;
+    st.drivetrain.gear = 3;
+    sim::VehicleTelemetryRow row{};
+    sim::captureVehicleTelemetry(st, row, &p);
+    EXPECT_NEAR(row.firingHz, 75.0, 1e-9); // 1500 rpm i6 -> 75 Hz
+    EXPECT_NEAR(row.gearWhineHz,
+                1500.0 / 60.0 * world::kMeshTeethPerGear[2], 1e-9);
 }
 
 AURA_TEST(engine_layers_track_load_rpm_and_flavour) {
@@ -82,7 +191,7 @@ AURA_TEST(gear_whine_tracks_wheel_speed_and_stops_at_standstill) {
     EXPECT_TRUE(moving.gearWhineGain > 0.0);
     EXPECT_NEAR(moving.gearWhineHz,
                 std::fabs(st.omega[1]) * ratio * p.drivetrain.finalDrive *
-                    18.0 / (2.0 * 3.14159265358979323846),
+                    world::kMeshTeethPerGear[2] / (2.0 * 3.14159265358979323846),
                 1.0);
     // Standing still: no whine (mesh silent).
     st.u = 0.0;
