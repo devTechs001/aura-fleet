@@ -59,6 +59,30 @@ def stage_viewer_assets(stage):
     if script.count("'./source_map_details.mjs'") != 1:
         raise ValueError('viewer details import must be versioned exactly once')
     script = script.replace("'./source_map_details.mjs'", f"'./{details_name}'")
+    extras = {}
+    for name, suffix in [('source_atmosphere', '.mjs'), ('source_waterways', '.mjs'), ('source_road_construction', '.mjs')]:
+        asset = ROOT/'tools'/(name+suffix)
+        versioned = f"{name}.{file_digest(asset)['sha256'][:20]}{suffix}"
+        if script.count(f"'./{name}{suffix}'") != 1:
+            raise ValueError(f'{name} import must be versioned exactly once')
+        shutil.copyfile(asset, stage/versioned)
+        shutil.copyfile(asset, stage/(name+suffix))
+        script = script.replace(f"'./{name}{suffix}'", f"'./{versioned}'")
+        extras[name] = versioned
+    evidence = ROOT/'data/sources/nairobi_authority_evidence.json'
+    evidence_name = f"nairobi_authority_evidence.{file_digest(evidence)['sha256'][:20]}.json"
+    if script.count("'./nairobi_authority_evidence.json'") != 1:
+        raise ValueError('authority evidence URL must be versioned exactly once')
+    shutil.copyfile(evidence, stage/evidence_name)
+    script = script.replace("'./nairobi_authority_evidence.json'", f"'./{evidence_name}'")
+    extras['authorityEvidence'] = evidence_name
+    construction = ROOT/'data/sources/nairobi_road_construction_index.json'
+    construction_name = f"nairobi_road_construction_index.{file_digest(construction)['sha256'][:20]}.json"
+    if script.count("'./nairobi_road_construction_index.json'") != 1:
+        raise ValueError('construction review URL must be versioned exactly once')
+    shutil.copyfile(construction, stage/construction_name)
+    script = script.replace("'./nairobi_road_construction_index.json'", f"'./{construction_name}'")
+    extras['constructionReview'] = construction_name
     # Hash the final module bytes, including its dependency URL.
     script_name = f"source_city_models.{hashlib.sha256(script.encode('utf-8')).hexdigest()[:20]}.js"
     (stage/script_name).write_text(script, encoding='utf-8')
@@ -69,7 +93,7 @@ def stage_viewer_assets(stage):
     (stage/'index.html').write_text(page, encoding='utf-8')
     for name in ('nakuru_models.js', 'source_city_materials.mjs', 'city_appearance.js', 'source_map_details.mjs'):
         shutil.copyfile(ROOT/'tools'/name, stage/name)
-    return {'script': script_name, 'materials': material_name, 'appearance': appearance_name, 'details': details_name}
+    return {'script': script_name, 'materials': material_name, 'appearance': appearance_name, 'details': details_name, **extras}
 
 
 def building_model(way, nodes, relation_members, frame):

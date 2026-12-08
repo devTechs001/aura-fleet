@@ -39,6 +39,8 @@ class SourceMapDetailsTests(unittest.TestCase):
         self.assertEqual(self.manifest['sourceDetails']['deferred'],{'detail-polygon-not-simple-closed-ring':1,'detail-grade-unresolved':1})
         self.assertEqual(self.manifest['places'][0]['sourceId'],'node/8')
         self.assertEqual(self.verification['sourceDetails'],self.manifest['sourceDetails']['rendered'])
+        self.assertTrue(self.verification['mappedPlaceIndexChecked'])
+        self.assertTrue(self.verification['buildingFocusIndexChecked'])
         self.assertFalse(self.manifest['navigationReady'])
 
     def test_rehashed_source_detail_modification_is_rejected(self):

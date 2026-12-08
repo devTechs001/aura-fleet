@@ -1,0 +1,12 @@
+'use strict';
+const assert=require('node:assert/strict'),{chromium}=require(process.env.AURA_PLAYWRIGHT_MODULE||'playwright');
+const base=process.env.AURA_NAIROBI_MAP_URL||'http://127.0.0.1:8080';
+(async()=>{const browser=await chromium.launch({headless:true,executablePath:process.env.AURA_CHROMIUM_EXECUTABLE||undefined,args:['--no-sandbox','--disable-dev-shm-usage','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});try{
+const p=await browser.newPage({viewport:{width:1200,height:850},deviceScaleFactor:.6}),errors=[];p.setDefaultTimeout(120000);p.on('pageerror',e=>errors.push(String(e)));await p.emulateMedia({reducedMotion:'reduce'});await p.goto(base+'/');await p.waitForFunction(()=>window.__sourceCity3d?.buildingModels>1000&&__sourceCity3d.activeLoads===0);
+assert.equal(await p.locator('#buildingGo').isDisabled(),true);
+await p.locator('#tabSky').click();assert.ok(await p.locator('#buildingSearch').isVisible());assert.ok(await p.locator('#buildingSearch').evaluate(n=>!n.closest('[role=tabpanel]')));
+await p.locator('#buildingSearch').fill('times tower');await p.locator('#buildingSearch').press('Enter');await p.waitForFunction(()=>__sourceCity3d.focusedBuilding==='way/1579741701'&&__sourceCity3d.activeLoads===0);await p.waitForFunction(()=>document.querySelector('#pick a')?.href.endsWith('/way/1579741701'));
+await p.locator('#buildingSearch').fill('not-a-real-source-name-zzzzz');assert.equal(await p.locator('#buildingGo').isDisabled(),true);assert.ok((await p.locator('#buildingMatches').textContent()).includes('0 source matches'));
+await p.setViewportSize({width:390,height:844});await p.locator('#buildingSearch').fill('way/26772773');await p.locator('#buildingGo').click();await p.waitForFunction(()=>__sourceCity3d.focusedBuilding==='way/26772773'&&__sourceCity3d.activeLoads===0);await p.waitForFunction(()=>document.querySelector('#pick a')?.href.endsWith('/way/26772773'));assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+await p.locator('#buildingSearch').fill('');assert.equal(await p.locator('#buildingGo').isDisabled(),true);assert.equal(await p.locator('#buildingMatch option').count(),1);assert.deepEqual(errors,[]);console.log('PASS top-level building search across tabs, case-insensitive name/ID, Enter/Go navigation and original evidence, empty/no-result disabled state, mobile.');
+}finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1;});

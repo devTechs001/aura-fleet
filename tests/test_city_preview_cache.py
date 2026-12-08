@@ -25,8 +25,14 @@ class CityPreviewCacheTests(unittest.TestCase):
             root = Path(tmp)
             tools, stage = root/'tools', root/'stage'
             tools.mkdir(); stage.mkdir()
+            (root/'data/sources').mkdir(parents=True)
+            (root/'data/sources/nairobi_authority_evidence.json').write_text('{}')
+            (root/'data/sources/nairobi_road_construction_index.json').write_text('{}')
+            for name in ('source_atmosphere', 'source_waterways', 'source_road_construction'):
+                (tools/(name+'.mjs')).write_text('export const version=1;')
+            extra = "\nimport './source_atmosphere.mjs';\nimport './source_waterways.mjs';\nimport './source_road_construction.mjs';\nfetch('./nairobi_road_construction_index.json');\nfetch('./nairobi_authority_evidence.json');"
             (tools/'nakuru_models.html').write_text('<script type="module" src="./nakuru_models.js"></script>')
-            (tools/'nakuru_models.js').write_text("import './city_appearance.js';\nimport './source_map_details.mjs';\nimport {x} from './source_city_materials.mjs';\nconsole.log(x);")
+            (tools/'nakuru_models.js').write_text("import './city_appearance.js';\nimport './source_map_details.mjs';\nimport {x} from './source_city_materials.mjs';\nconsole.log(x);"+extra)
             appearance = tools/'city_appearance.js'
             appearance.write_text('globalThis.AuraCityAppearance={};')
             details = tools/'source_map_details.mjs'
@@ -53,10 +59,26 @@ class CityPreviewCacheTests(unittest.TestCase):
                 self.assertIn(changed['materials'], (stage/changed['details']).read_text())
                 self.assertNotIn("'./source_city_materials.mjs'", (stage/changed['details']).read_text())
                 self.assertNotEqual(first['script'], changed['script'])
-                (tools/'nakuru_models.js').write_text("import './city_appearance.js';\nimport './source_map_details.mjs';\nimport {x} from './source_city_materials.mjs';\nconsole.log(x+1);")
+                (tools/'nakuru_models.js').write_text("import './city_appearance.js';\nimport './source_map_details.mjs';\nimport {x} from './source_city_materials.mjs';\nconsole.log(x+1);"+extra)
                 final = models.stage_viewer_assets(stage)
                 self.assertNotEqual(changed['script'], final['script'])
                 self.assertEqual(changed['materials'], final['materials'])
+                for key in ('source_atmosphere', 'source_waterways', 'source_road_construction', 'constructionReview', 'authorityEvidence'):
+                    self.assertIn(final[key], (stage/final['script']).read_text())
+                (tools/'source_atmosphere.mjs').write_text('export const version=2;')
+                sky_changed = models.stage_viewer_assets(stage)
+                self.assertNotEqual(final['script'], sky_changed['script'])
+                self.assertNotEqual(final['source_atmosphere'], sky_changed['source_atmosphere'])
+                self.assertEqual(final['details'], sky_changed['details'])
+                (root/'data/sources/nairobi_authority_evidence.json').write_text('{"version":2}')
+                evidence_changed = models.stage_viewer_assets(stage)
+                self.assertNotEqual(sky_changed['authorityEvidence'], evidence_changed['authorityEvidence'])
+                self.assertNotEqual(sky_changed['script'], evidence_changed['script'])
+                (root/'data/sources/nairobi_road_construction_index.json').write_text('{"version":2}')
+                review_changed = models.stage_viewer_assets(stage)
+                self.assertNotEqual(evidence_changed['constructionReview'], review_changed['constructionReview'])
+                self.assertNotEqual(evidence_changed['script'], review_changed['script'])
+                self.assertEqual(evidence_changed['source_atmosphere'], review_changed['source_atmosphere'])
 
     def test_server_sends_no_store_and_never_reuses_modified_since(self):
         with tempfile.TemporaryDirectory() as tmp:

@@ -1,0 +1,142 @@
+{
+  "schemaVersion": 1,
+  "reviewedOn": "2026-12-04",
+  "status": "document-evidence-not-as-built-geometry",
+  "geometryAccepted": false,
+  "sources": [
+    {
+      "id": "kura-ngong-naivasha-2024",
+      "publisher": "Kenya Urban Roads Authority",
+      "title": "Ngong Road / Naivasha Road flyover",
+      "url": "https://kura.go.ke/news/construction-of-ngong-road-naivasha-road-flyover-underway/16175/",
+      "documentDate": "2024-09-16",
+      "section": "Construction announcement",
+      "evidence": "KURA describes commencement at Junction Mall, with non-motorized facilities, street lighting, drainage and landscaping. The announcement gives a July 2027 completion expectation, not verified present-day progress.",
+      "geometryGap": "No georeferenced deck alignment, levels, ramp profiles or support schedule extracted from this announcement."
+    },
+    {
+      "id": "kenha-athi-machakos",
+      "publisher": "Kenya National Highways Authority",
+      "title": "Athi River – Machakos Turnoff",
+      "url": "https://kenha.co.ke/construction-of-the-second-carriageway-of-the-athi-river-machakos-turnoff-section-of-nairobi-mombasa-road-a109/",
+      "documentDate": null,
+      "section": "Scope and description of the project",
+      "evidence": "KeNHA describes approximately 20 km of second carriageway, two river bridges (Athi and Stony Athi), three interchange bridges, three pedestrian footbridges, culverts, scour protection and lighting. This is documented project scope, not a live works report.",
+      "geometryGap": "The narrative does not supply surveyed deck coordinates, elevations or ramp/support geometry."
+    },
+    {
+      "id": "afdb-outer-ring-2013",
+      "publisher": "African Development Bank / KURA project",
+      "title": "Outer Ring Road improvement ESIA summary",
+      "url": "https://www.afdb.org/fileadmin/uploads/afdb/Documents/Environmental-and-Social-Assessments/Kenya%20-%20Nairobi%20Outer-Ring%20Road%20Improvement%20Project%20%E2%80%93%20ESIA%20Summary.pdf",
+      "documentDate": "2013-06",
+      "section": "Sections 1–2: Introduction; Project Description and Justification",
+      "evidence": "The historical proposal describes a 13 km corridor, six grade-separated intersections, two underpasses, ten footbridges and non-motorized facilities. These are 2013 design intentions, not a current as-built inventory.",
+      "geometryGap": "A general location plan and counts do not establish georeferenced structural geometry."
+    },
+    {
+      "id": "nema-nairobi-rivers-2025",
+      "publisher": "NEMA-hosted ESIA; Nairobi Rivers Commission / Ministry of Defence",
+      "title": "Nairobi Rivers Basin rehabilitation ESIA",
+      "url": "https://nema.go.ke/wp-content/uploads/2025/09/EIA-2345-Beautification-and-Rehabilitation-of-Nairobi-River-Basin_SR-3616-min.pdf",
+      "documentDate": "2025-06",
+      "section": "Executive Summary pp. ii–vii; River Flood Control Works table p. v",
+      "evidence": "The proposal describes the Ondiri–Dandora corridor and subsequent Ngong/Mathare phases, walkways, cycle lanes and 27 bridge construction/rehabilitation works. Proposed vehicle/pedestrian bridge widths are 14.5 m / 3 m. These are proposal-level dimensions, not as-built measurements or replacements for mapped river banks.",
+      "geometryGap": "Annex 7 engineering drawings have not been extracted/georeferenced. Reference coordinates below describe proposed interception sites, NOT surveyed bridge decks. No channel widening, dredging, bridge or sewer meshes are added."
+    },
+    {
+      "id": "krb-map-portal",
+      "publisher": "Kenya Roads Board",
+      "title": "Road inventory, condition, surface and capital-project maps",
+      "url": "https://maps.krb.go.ke/kenya-roads-board12769/maps",
+      "documentDate": null,
+      "section": "Portal disclaimer, terms, and map catalogue",
+      "evidence": "The portal lists road classification, inventory/condition, surface and capital-project layers; its disclaimer identifies 2023 and 2018 national surveys. It is a useful authority cross-check, not proof of structural deck levels.",
+      "geometryGap": "Portal terms restrict reproduction and transfer without KRB consent. No portal tiles, vectors or images have been copied into the city; permission and a source-ID/spatial review are required before integration."
+    },
+    {
+      "id": "worldbank-krb-roads-2017",
+      "publisher": "World Bank Group / ENERGYDATA.INFO; data provider KRB",
+      "title": "Kenya roads · downloadable vector dataset catalogue",
+      "url": "https://energydata.info/dataset/kenya-roads-1",
+      "documentDate": "2017",
+      "section": "Data and Resources; About this data (catalogue updated 2023-11-28)",
+      "evidence": "The catalogue offers a road-network GeoJSON (366.7 MB) and SHP ZIP (321.9 MB), lists release year 2017 and Creative Commons Attribution 4.0. This separate catalogue licence must not be assumed to cover the newer KRB portal layers.",
+      "geometryGap": "Catalogue metadata reviewed only: archives have not been downloaded, hashed, schema/CRS-checked or matched to the uploaded map. A 2D inventory does not establish bridge elevations, current construction or as-built profiles.",
+      "dataResources": [
+        {
+          "format": "GeoJSON",
+          "sizeLabel": "366.7 MB",
+          "url": "https://energydata.info/dataset/b71146ac-0330-40f5-bd47-e0d20a761e48/resource/e9ff8ac9-a09a-4e5c-8310-e542e9ac97a0/download/roads.geojson"
+        },
+        {
+          "format": "SHP ZIP",
+          "sizeLabel": "321.9 MB",
+          "url": "https://energydata.info/dataset/b71146ac-0330-40f5-bd47-e0d20a761e48/resource/caf4f528-e982-4db8-811c-fdbf5322352f/download/roads.zip"
+        }
+      ],
+      "archiveStatus": "not-downloaded-not-validated",
+      "catalogueLicense": "CC-BY-4.0"
+    }
+  ],
+  "referenceViews": [
+    {
+      "id": "esia-interception-1",
+      "name": "Kirinyaga road bridge area",
+      "latLon": [
+        -1.2788632,
+        36.8219819
+      ]
+    },
+    {
+      "id": "esia-interception-2",
+      "name": "Globe round about · reference 1",
+      "latLon": [
+        -1.27855,
+        36.8216967
+      ]
+    },
+    {
+      "id": "esia-interception-3",
+      "name": "Globe round about · reference 2",
+      "latLon": [
+        -1.2784209,
+        36.8213756
+      ]
+    },
+    {
+      "id": "esia-interception-4",
+      "name": "Chiromo interchange area",
+      "latLon": [
+        -1.27387,
+        36.8106833
+      ]
+    },
+    {
+      "id": "esia-interception-5",
+      "name": "James Gichuru road bridge area",
+      "latLon": [
+        -1.2674269,
+        36.7745738
+      ]
+    },
+    {
+      "id": "esia-interception-6",
+      "name": "Kabasasiran road bridge area",
+      "latLon": [
+        -1.2673412,
+        36.7674523
+      ]
+    },
+    {
+      "id": "esia-interception-7",
+      "name": "Mau Mau informal settlement area",
+      "latLon": [
+        -1.2700454,
+        36.7628446
+      ]
+    }
+  ],
+  "referenceViewSource": "nema-nairobi-rivers-2025",
+  "referenceViewStatus": "Camera-only views of seven coordinates explicitly printed in the p. v proposed interception-site table; not a complete inventory, surveyed bridge coordinates, actual structures or construction progress. No scene geometry added."
+}
