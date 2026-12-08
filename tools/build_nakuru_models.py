@@ -1,0 +1,174 @@
+#!/usr/bin/env python3
+"""Compile inspect-only 3D massing from verified source cells, NOT routing worlds."""
+import argparse
+from collections import Counter
+import json
+import math
+from pathlib import Path
+import re
+import shutil
+import tempfile
+import os
+
+from import_osm_world import LocalFrame, building_from_feature
+from partition_osm_cells import RADIUS_M, _pinned_source, file_digest, verify_pack
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def building_model(way, nodes, relation_members, frame):
+    """Use one whole simple source ring, never a cell fragment or relation outer."""
+    if way['id'] in relation_members:
+        return None, 'relation-member-needs-polygon-assembly'
+    points = [list(frame.project(nodes[n]['lat'], nodes[n]['lon'])) for n in way['refs']]
+    if any(math.hypot(*p) > RADIUS_M for p in points):
+        return None, 'whole-ring-exceeds-local-radius'
+    result = building_from_feature({'id': f"way/{way['id']}", 'tags': way['tags'], 'points': points})
+    return (result, None) if result else (None, 'open-invalid-or-elevated-ring')
+
+
+def road_style(tags):
+    """Widths/surface appearance are explicitly visualization estimates if absent."""
+    match = re.fullmatch(r'\s*(\d+(?:\.\d+)?)\s*(?:m)?\s*', tags.get('width', ''))
+    width = float(match[1]) if match else None
+    if width is not None and .5 <= width <= 60:
+        status = 'source-width-tag-unverified'
+    else:
+        highway = tags.get('highway', '')
+        width = (1.8 if highway in {'path', 'footway', 'steps', 'cycleway'} else
+                 4 if highway in {'service', 'track'} else
+                 10 if highway in {'trunk', 'primary', 'motorway'} else 6)
+        status = 'inferred-visual-width'
+    return {'widthM': width, 'widthStatus': status, 'highway': tags.get('highway'),
+            'surface': tags.get('surface', 'unknown'), 'name': tags.get('name', '')}
+
+
+def build(pack, output, three_dir, *, expected_receipt=None):
+    pack, output, three_dir = Path(pack), Path(output), Path(three_dir)
+    if output.exists():
+        raise ValueError('output exists; choose a new directory')
+    # No renderer promotion of a pack that has not conserved the source.
+    verification = verify_pack(pack)
+    index = json.loads((pack/'index.json').read_text())
+    if expected_receipt is not None:
+        _pinned_source(index['source'], expected_receipt)
+        if index['sourceFrameOriginLatLon'] != expected_receipt['originLatLon']:
+            raise ValueError('source frame does not match Nakuru receipt')
+    package = json.loads((three_dir/'package.json').read_text())
+    if package.get('name') != 'three' or package.get('version') != '0.180.0':
+        raise ValueError('Three.js 0.180.0 required for reproducible viewer')
+    if index['cellSizeM'] != 1000:
+        raise ValueError('3D study requires 1000 m source cells for bounded visible detail')
+    def catalog(name):
+        return {v['id']: v for v in map(json.loads, (pack/name).read_text().splitlines())}
+    nodes = catalog('source-nodes.jsonl')
+    ways = catalog('source-ways.jsonl')
+    relations = catalog('source-relations.jsonl')
+    relation_members = {int(m['ref']) for r in relations.values()
+                        if r['tags'].get('type') in {'multipolygon', 'building'}
+                        for m in r['members'] if m['type'] == 'way'}
+    source_frame = LocalFrame(*index['sourceFrameOriginLatLon'])
+    tiles = {}
+    for c in index['cells']:
+        data = json.loads((pack/c['file']).read_text())
+        tiles[c['id']] = {'id': c['id'], 'originLatLon': c['originLatLon'],
+                          'grid': data['sourceFrameGridIndex'], 'buildings': [], 'roads': []}
+    rejected, heights, road_status = Counter(), Counter(), Counter()
+    omissions = []
+    for ident, way in sorted(ways.items()):
+        tags, refs = way['tags'], way['refs']
+        if tags.get('building', 'no') == 'no':
+            continue
+        if not refs:
+            rejected['empty-ring'] += 1
+            omissions.append({'sourceId': f'way/{ident}', 'reason': 'empty-ring'})
+            continue
+        # Whole building ownership at its first source node; never cut a ring.
+        point = source_frame.project(nodes[refs[0]]['lat'], nodes[refs[0]]['lon'])
+        key = tuple(math.floor(p/1000) for p in point)
+        tile = tiles[f'x{key[0]}_y{key[1]}']
+        model, reason = building_model(way, nodes, relation_members, LocalFrame(*tile['originLatLon']))
+        if model is None:
+            rejected[reason] += 1
+            omissions.append({'sourceId': f'way/{ident}', 'reason': reason})
+        else:
+            tile['buildings'].append(model)
+            heights[model['heightStatus']] += 1
+    for c in index['cells']:
+        tile = tiles[c['id']]
+        data = json.loads((pack/c['file']).read_text())
+        for f in data['wayFragments']:
+            tags = ways[f['wayId']]['tags']
+            if not tags.get('highway'):
+                continue
+            # Never draw unknown grade separation as an invented ground junction.
+            if (tags.get('bridge', 'no') != 'no' or tags.get('tunnel', 'no') != 'no'
+                    or tags.get('layer', '0') not in {'0', ''}):
+                omissions.append({'sourceId': f"way/{f['wayId']}",
+                                  'startNodeIndex': f['startNodeIndex'],
+                                  'reason': 'road-grade-separation-unresolved'})
+                road_status['grade-separated-fragments-not-rendered'] += 1
+                continue
+            tile['roads'].append({'sourceId': f"way/{f['wayId']}",
+                                  'startNodeIndex': f['startNodeIndex'],
+                                  'endNodeIndex': f['endNodeIndex'],
+                                  'nodeIds': f['nodeIds'], 'points': f['pointsM'], **road_style(tags)})
+            road_status['rendered-fragments'] += 1
+    output.parent.mkdir(parents=True, exist_ok=True)
+    stage = Path(tempfile.mkdtemp(prefix=f'.{output.name}.', dir=output.parent))
+    try:
+        (stage/'tiles').mkdir()
+        summaries = []
+        for ident, tile in sorted(tiles.items()):
+            if not tile['buildings'] and not tile['roads']:
+                continue
+            name = f'tiles/{ident}.json'
+            (stage/name).write_text(json.dumps(tile, separators=(',', ':'), allow_nan=False))
+            summaries.append({'id': ident, 'file': name, 'grid': tile['grid'],
+                              'originLatLon': tile['originLatLon'],
+                              'buildings': len(tile['buildings']), 'roadFragments': len(tile['roads']),
+                              **file_digest(stage/name)})
+        manifest = {'schemaVersion': 1, 'kind': 'nakuru-source-3d-massing-study',
+                    'sourceFrameOriginLatLon': index['sourceFrameOriginLatLon'],
+                    'sourceReceipt': index['sourceReceipt'], 'cellPackIndex': file_digest(pack/'index.json'),
+                    'cellVerification': verification, 'tiles': summaries,
+                    'buildingModels': sum(heights.values()), 'heightStatuses': dict(heights),
+                    'buildingOmissions': dict(rejected), 'roadRendering': dict(road_status),
+                    'navigationReady': False, 'constructionReady': False,
+                    'limitations': ['Whole simple rings only; relation/invalid/elevated buildings logged, not invented.',
+                                    'Flat visual ground, generic flat roofs/facades, no terrain or surveyed materials.',
+                                    'Estimated widths/unknown surfaces are visualization only; no legal routing.',
+                                    'Unresolved grade-separated road fragments remain in the verified source pack.',
+                                    'Only nearby tiles loaded for viewing; all compiled tiles remain on disk.']}
+        (stage/'index.json').write_text(json.dumps(manifest, indent=2)+'\n')
+        (stage/'omissions.json').write_text(json.dumps(omissions, separators=(',', ':'))+'\n')
+        for name in ('nakuru_models.html', 'nakuru_models.js'):
+            shutil.copyfile(ROOT/'tools'/name, stage/('index.html' if name.endswith('.html') else name))
+        (stage/'vendor').mkdir()
+        for src, dest in [('build/three.module.js', 'three.module.js'),
+                          ('build/three.core.js', 'three.core.js'),
+                          ('examples/jsm/controls/OrbitControls.js', 'OrbitControls.js'),
+                          ('LICENSE', 'THREE-LICENSE.txt')]:
+            shutil.copyfile(three_dir/src, stage/'vendor'/dest)
+        if output.exists():
+            raise ValueError('output appeared during build; existing output retained')
+        os.rename(stage, output)
+        return manifest
+    finally:
+        if stage.exists():
+            shutil.rmtree(stage)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--pack', type=Path, default=ROOT/'data/generated/nakuru_model_cells')
+    parser.add_argument('--output', type=Path, default=ROOT/'data/generated/nakuru_models')
+    parser.add_argument('--three-dir', type=Path, default=ROOT/'.cache/nakuru-3d/node_modules/three')
+    args = parser.parse_args()
+    receipt = json.loads((ROOT/'data/sources/nakuru_bbbike.json').read_text())
+    manifest = build(args.pack, args.output, args.three_dir, expected_receipt=receipt)
+    print(json.dumps({k: manifest[k] for k in ('buildingModels', 'heightStatuses', 'buildingOmissions', 'roadRendering')}, indent=2))
+
+
+if __name__ == '__main__':
+    main()
