@@ -37,6 +37,10 @@ struct VehicleTelemetryRow {
     double rainMmPerH; // rainfall rate, mm/h
     // Cruise AI (curve/roundabout lateral acceleration; mirrors tools/cruise_ai.js)
     double latG; // lateral acceleration, g
+    // Engine acoustics (research ledger docs/research/engine_firing_frequency.md):
+    // exact 4-stroke firing Hz (rpm/60 * cyl/2) and per-gear mesh whine Hz.
+    double firingHz;
+    double gearWhineHz;
 };
 
 class CsvTelemetryWriter {
@@ -54,6 +58,7 @@ private:
     std::FILE* f_{nullptr};
 };
 
-void captureVehicleTelemetry(const VehicleState& s, VehicleTelemetryRow& row);
+void captureVehicleTelemetry(const VehicleState& s, VehicleTelemetryRow& row,
+                             const VehicleParams* p = nullptr);
 
 } // namespace aura::sim

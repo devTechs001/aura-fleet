@@ -34,7 +34,22 @@ struct EngineAudio {
     // Harmonic bank: gain of the k-th multiple of the firing frequency
     // (k = 0 fundamental .. 4). The shell synthesizes or matches samples.
     double harmonics[5]{1.0, 0.40, 0.25, 0.15, 0.10};
+    // Idle resonance: firing fundamental meeting the ~35 Hz body band at
+    // 600-700 rpm (docs/research/engine_firing_frequency.md §2).
+    double idleResonanceGain{0.0};
+    // Compression-release (Jake)/exhaust-brake rapping: vents at the firing
+    // rate (one event per cylinder per two revs); effective 1200-2100 rpm.
+    double jakeRapGain{0.0};
 };
+
+// Measured bus resonance bands [Hz] — the fixed structural/cavity response
+// the order lines excite (research ledger §2): idle/order 35; 3rd order
+// 45/55; 4th/4.5th 80; 6th order 118/130.
+inline constexpr double kEngineResonanceBands[6] = {35.0, 45.0, 55.0,
+                                                    80.0, 118.0, 130.0};
+// Gearbox mesh teeth proxy per gear (GMF = teeth * inputRpm / 60): the whine
+// pitch is distinct per gear ratio and exact in rpm (research ledger §4).
+inline constexpr int kMeshTeethPerGear[9] = {19, 22, 25, 29, 33, 38, 43, 48, 52};
 
 struct RoadNoise {
     double gain{0.0};      // 0..1 rolling-noise layer volume
@@ -48,6 +63,9 @@ struct AudioMix {
     double clatterGain{0.0};
     double gearWhineHz{0.0};
     double gearWhineGain{0.0};
+    // Unloaded-gear rattle while the clutch is open (through and after a
+    // shift, or in neutral): 200-2000 Hz backlash family, 0..1.
+    double shiftRattle{0.0};
     RoadNoise road;
     double skidGain{0.0};   // 0..1 tire slip skid loops
     double brakeGain{0.0};  // 0..1 brake squeal under hard deceleration
@@ -107,12 +125,30 @@ inline AudioMix computeAudioMix(const sim::VehicleState& st,
                               0.0, 1.0);
     // Mechanical clatter: rpm-proportional, present even at idle.
     m.clatterGain = std::clamp(0.10 + 0.20 * revFrac, 0.0, 1.0);
-    // Gear whine: mesh frequency of the driven gear pair (teeth proxy 18).
+    // Gear whine: mesh frequency of the driven gear pair (per-gear teeth
+    // proxy: GMF = teeth * rpm / 60, distinct pitch per gear).
+    const int meshGi = std::clamp(std::abs(gear), 1, 9) - 1;
     m.gearWhineHz = std::fabs(st.omega[1]) * ratio * p.drivetrain.finalDrive *
-                    18.0 / (2.0 * 3.14159265358979323846);
+                    kMeshTeethPerGear[meshGi] /
+                    (2.0 * 3.14159265358979323846);
     m.gearWhineGain =
         std::clamp(0.15 + 0.45 * m.engine.load, 0.0, 1.0) *
         (gear != 0 && !st.drivetrain.shifting && std::fabs(st.u) > 0.5 ? 1.0 : 0.0); // no mesh whine with the clutch open
+    // Idle resonance: firing fundamental meets the ~35 Hz body band at
+    // 600-700 rpm idle (research ledger §2/§5).
+    m.engine.idleResonanceGain =
+        std::clamp((820.0 - rpm) / 260.0, 0.0, 1.0) * (1.0 - m.engine.load);
+    // Compression-release (Jake)/exhaust-brake rapping at the firing rate.
+    const double overrunBase =
+        std::clamp((rpm - 750.0) / 900.0, 0.0, 1.0) *
+        (1.0 - m.engine.load) * std::clamp(std::fabs(st.u) / 6.0, 0.0, 1.0);
+    m.engine.jakeRapGain =
+        overrunBase * std::clamp((rpm - 1000.0) / 700.0, 0.0, 1.0) *
+        (1.0 - std::clamp((rpm - 2150.0) / 250.0, 0.0, 1.0)) * 1.15;
+    // Unloaded-gear rattle while the clutch is open - through the shift AND
+    // after it, until torque re-engages (research ledger §4).
+    m.shiftRattle = std::clamp((rpm - 350.0) / 700.0, 0.0, 1.0) *
+                    ((st.drivetrain.shifting || gear == 0) ? 1.0 : 0.0) * 0.55;
     // Skid: combined slip beyond the grip envelope (per axle, worst wins).
     const double slip = std::max(std::fabs(st.lastKappa[0]),
                                  std::fabs(st.lastKappa[1]));
