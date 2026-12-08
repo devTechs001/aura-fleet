@@ -1,4 +1,5 @@
 #include "aura/core/test.hpp"
+#include "world_fixture.hpp"
 #include "aura/rt/paths.hpp"
 #include "aura/world/regional_climate.hpp"
 #include "engine/godot/aura_bridge.hpp"
@@ -8,11 +9,19 @@ using namespace aura;
 
 AURA_TEST(regional_climate_is_stateless_repeatable_and_smooth) {
     world::RegionalClimateConfig cfg;
-    const auto a = world::regionalConditions(cfg, 12.0, 6.5);
-    (void)world::regionalConditions(cfg, 100.0, 20.0);
-    const auto b = world::regionalConditions(cfg, 12.0, 6.5);
+    // Exercise the same runtime entry point for both samples. Optimizers can
+    // round two separately specialized inline copies differently (one ULP),
+    // which is not weather state. Keep exact replay checks; do not loosen them.
+    using Sampler = world::RegionalConditions (*)(const world::RegionalClimateConfig&, double, double);
+    Sampler volatile sample = &world::regionalConditions;
+    const auto a = sample(cfg, 12.0, 6.5);
+    (void)sample(cfg, 100.0, 20.0);
+    const auto b = sample(cfg, 12.0, 6.5);
     EXPECT_NEAR(a.rain01, b.rain01, 0);
     EXPECT_NEAR(a.wind01, b.wind01, 0);
+    EXPECT_NEAR(a.fog01, b.fog01, 0);
+    EXPECT_NEAR(a.snow01, b.snow01, 0);
+    EXPECT_NEAR(a.temperatureC, b.temperatureC, 0);
     const auto before = world::regionalConditions(cfg, 12.0, 9.0 - 1e-6);
     const auto after = world::regionalConditions(cfg, 12.0, 9.0 + 1e-6);
     EXPECT_NEAR(before.rain01, after.rain01, 1e-5);
@@ -83,7 +92,7 @@ AURA_TEST(osm_compiled_world_loads_without_invented_environment) {
 AURA_TEST(regional_climate_bridge_opt_in_and_manual_override) {
     engine::SimLoopBridge br;
     std::string error;
-    EXPECT_TRUE(br.loadWorld(rt::paths::resolveData("worlds/kenya_training_loop.json"),
+    EXPECT_TRUE(br.loadWorld(test::worldFixture("alignment_loop.json"),
                              rt::paths::resolveData("vehicles/coach.json"), 0, true, error));
     EXPECT_FALSE(br.regionalClimateActive());
     world::RegionalClimateConfig cfg;

@@ -32,7 +32,7 @@
   return mat;
  }
  function datumMaterial(THREE){
-  const mat=linearMaterial(new THREE.MeshStandardMaterial({color:0x545852,roughness:1,metalness:0}));
+  const mat=linearMaterial(new THREE.MeshStandardMaterial({color:0x514b3d,roughness:1,metalness:0}));
   mat.userData.appearance='artistic-neutral-urban-datum-not-landcover';mat.extensions={derivatives:true};
   mat.onBeforeCompile=shader=>{
    shader.vertexShader='varying vec3 vDatumP;\n'+shader.vertexShader;

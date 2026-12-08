@@ -6,6 +6,7 @@
 #include <vector>
 
 #include "aura/core/test.hpp"
+#include "world_fixture.hpp"
 #include "aura/rt/paths.hpp"
 #include "aura/sim/vehicle_params.hpp"
 #include "aura/world/environment.hpp"
@@ -19,12 +20,12 @@ AURA_TEST(environment_parses_and_generates_deterministically) {
     world::RoadNetwork net;
     std::string err;
     EXPECT_TRUE(world::loadRoadNetwork(
-        rt::paths::resolveData("worlds/four_biome_loop.json"), net, err));
+        test::worldFixture("physics_loop.json"), net, err));
     world::EnvironmentWorld a, b;
     EXPECT_TRUE(world::loadEnvironment(
-        rt::paths::resolveData("worlds/four_biome_loop.json"), net, a, err));
+        test::worldFixture("physics_loop.json"), net, a, err));
     EXPECT_TRUE(world::loadEnvironment(
-        rt::paths::resolveData("worlds/four_biome_loop.json"), net, b, err));
+        test::worldFixture("physics_loop.json"), net, b, err));
     // Woodland plus opt-in, collision-backed riparian vegetation.
     EXPECT_TRUE(a.trees.size() > 86);
     // Deterministic: identical world on reload (no RNG).
@@ -42,10 +43,10 @@ AURA_TEST(forest_trees_never_block_the_road) {
     world::RoadNetwork net;
     std::string err;
     EXPECT_TRUE(world::loadRoadNetwork(
-        rt::paths::resolveData("worlds/four_biome_loop.json"), net, err));
+        test::worldFixture("physics_loop.json"), net, err));
     world::EnvironmentWorld env;
     EXPECT_TRUE(world::loadEnvironment(
-        rt::paths::resolveData("worlds/four_biome_loop.json"), net, env,
+        test::worldFixture("physics_loop.json"), net, env,
         err));
     for (const world::TreeObstacle& t : env.trees) {
         double bestD = 1e30;
@@ -62,14 +63,14 @@ AURA_TEST(tree_collision_stops_and_pushes_out) {
     engine::SimLoopBridge br;
     std::string err;
     EXPECT_TRUE(br.loadWorld(
-        rt::paths::resolveData("worlds/four_biome_loop.json"),
+        test::worldFixture("physics_loop.json"),
         rt::paths::resolveData("vehicles/rigid_truck.json"), 2, true, err));
     world::RoadNetwork net;
     EXPECT_TRUE(world::loadRoadNetwork(
-        rt::paths::resolveData("worlds/four_biome_loop.json"), net, err));
+        test::worldFixture("physics_loop.json"), net, err));
     world::EnvironmentWorld env;
     EXPECT_TRUE(world::loadEnvironment(
-        rt::paths::resolveData("worlds/four_biome_loop.json"), net, env,
+        test::worldFixture("physics_loop.json"), net, env,
         err));
     EXPECT_TRUE(!env.trees.empty());
     // Teleport the player a few meters behind a tree, aimed at it, and floor
@@ -128,14 +129,14 @@ AURA_TEST(bridge_deck_crosses_the_creek_staying_dry) {
     engine::SimLoopBridge br;
     std::string err;
     EXPECT_TRUE(br.loadWorld(
-        rt::paths::resolveData("worlds/four_biome_loop.json"),
+        test::worldFixture("physics_loop.json"),
         rt::paths::resolveData("vehicles/rigid_truck.json"), 2, true, err));
     world::RoadNetwork net;
     EXPECT_TRUE(world::loadRoadNetwork(
-        rt::paths::resolveData("worlds/four_biome_loop.json"), net, err));
+        test::worldFixture("physics_loop.json"), net, err));
     world::EnvironmentWorld env;
     EXPECT_TRUE(world::loadEnvironment(
-        rt::paths::resolveData("worlds/four_biome_loop.json"), net, env,
+        test::worldFixture("physics_loop.json"), net, env,
         err));
     // Geometry consistency: the Creek flow line crosses lane 0 INSIDE the
     // bridge span (the water is under the deck).
@@ -189,7 +190,7 @@ AURA_TEST(off_lane_ground_is_grass_with_field_roll) {
     engine::SimLoopBridge br;
     std::string err;
     EXPECT_TRUE(br.loadWorld(
-        rt::paths::resolveData("worlds/four_biome_loop.json"),
+        test::worldFixture("physics_loop.json"),
         rt::paths::resolveData("vehicles/rigid_truck.json"), 2, true, err));
     br.setCockpitTargets(-1.0, -1.0, -1.0, -1.0, -1, false, false, true);
     // Drive hard right, off the spawn lane, onto the grass — leave within
@@ -243,7 +244,7 @@ AURA_TEST(weather_exposure_is_bounded_and_dries_gradually) {
 }
 
 AURA_TEST(riparian_trees_are_deterministic_collidable_and_clear_of_roads) {
-    const auto path = rt::paths::resolveData("worlds/four_biome_loop.json");
+    const auto path = test::worldFixture("physics_loop.json");
     world::RoadNetwork net; world::EnvironmentWorld env; std::string err;
     EXPECT_TRUE(world::loadRoadNetwork(path, net, err));
     EXPECT_TRUE(world::loadEnvironment(path, net, env, err));

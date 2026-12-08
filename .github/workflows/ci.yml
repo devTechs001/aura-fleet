@@ -78,14 +78,35 @@ jobs:
         run: cmake --build build -j
 
       - name: Unit tests
-        run: ctest --test-dir build --output-on-failure
+        run: |
+          if ctest --test-dir build --output-on-failure; then
+            exit 0
+          fi
+          # Keep failures visible through the checks API as well as log storage.
+          # Escape workflow-command delimiters; do not turn test output into commands.
+          python3 - <<'PYREPORT'
+          from pathlib import Path
+          text = Path('build/Testing/Temporary/LastTest.log').read_text(errors='replace')
+          lines = text.splitlines()
+          sections = ['\n'.join(lines[-45:])[-3000:]]
+          for i, line in enumerate(lines):
+              if any(marker in line for marker in ('FAIL', 'ERROR:', 'Traceback', 'terminate called')):
+                  sections.append('\n'.join(lines[max(0, i-2):i+22])[:3000])
+          # GitHub annotations truncate long messages; report focused failure contexts.
+          for section in sections[:9]:
+              chunk = section.replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
+              print('::error title=CTest failure output::' + chunk)
+          PYREPORT
+          exit 1
 
       - name: Offline world tooling tests
         run: python3 -m unittest discover -s tests -p 'test_*.py' -v
 
-      - name: Southern / Thika construction, landmarks, park and Mombasa geometry regression
+      - name: Historical fixture and shared-city geometry regression
         run: |
-          python3 tools/run_preview.py --prepare-only --jobs 2
+          # Test-only historical fixtures, NOT the active canonical-map launcher.
+          # The full uploaded map remains generated/ignored, with no old-city fallback.
+          python3 -c "import sys; sys.path.insert(0, 'tools'); import run_preview; run_preview.prepare_cities()"
           python3 tools/audit_city_links.py --check-report
           node tests/thika_mwiki_tests.js
           node tests/mwiki_finishing_tests.js
@@ -103,6 +124,8 @@ jobs:
           node tests/mombasa_links_tests.js
           node tests/mombasa_roadwork_tests.js
           node tests/nairobi_roadwork_tests.js
+          node tests/nairobi_public_realm_tests.js
+          node tests/asphalt_wear_tests.js
           node tests/mombasa_utilities_tests.js
           node tests/mombasa_scene_tests.js
           node tests/nairobi_building_colours_tests.js
@@ -115,6 +138,7 @@ jobs:
           node tests/environment_realism_tests.js
           node tests/road_finish_tests.js
           node tests/source_city_materials_tests.mjs
+          node tests/source_environment_tests.mjs
 
       - name: Headless scenario smoke tests
         run: |

@@ -1,5 +1,11 @@
 # AuraFleet 3D
 
+> **Current baseline:** the full uploaded Nairobi source view at `/nairobi-map/`,
+> with labelled visual estimates. Older partial/guessed city and landmark scenes
+> (including the former driving and Sameer/Thika views) are retired from the
+> active app. Historical feature notes below are not a current route inventory.
+> See [active source policy](docs/SOURCE_BASELINE_POLICY.md).
+
 **Realistic heavy-vehicle simulation** — trucks, coaches, and a logistics career in a seamless world. Built bottom-up: an owned, deterministic C++ vehicle-dynamics core first; the rendering engine (UE5 or Godot) is a replaceable shell chosen later.
 
 | Docs | |
@@ -11,6 +17,11 @@
 | [Roadmap](docs/ROADMAP.md) | Phase 0 (done) → Early Access |
 
 ## Nairobi roads, architecture and manufacturing study
+
+**New map received:** the uploaded `nairobi.osm.gz` is now pinned and its full
+4.06 million nodes / 708,219 ways audited without clipping. Integration into
+the working scene is pending; the current preview still uses the CBD source.
+[Acquisition, mapped barriers/drains, coverage limits and next gates](docs/NAIROBI_UPLOAD_AUDIT.md).
 
 ### Existing-part refinement — leather, dashboard, headlights (2026-12-06)
 
@@ -226,8 +237,10 @@ adding an unbounded light per pole. Use **Inspect street lighting** in `/drive`.
 
 ## Kenya-first world engineering
 
-The existing Kenya cities map is a **procedural blockout**, not a reconstructed
-road network. Start source-based construction with the new offline pipeline:
+The old compressed Kenya-cities blockout and fictional driving demos have been
+removed. Nairobi and the newer source-map city systems are retained.
+[Removal audit and test-only fixture policy](docs/LEGACY_WORLD_REMOVAL.md).
+Use the source-based construction pipeline:
 
 - [Research & construction specification](docs/research/kenya_world_construction.md):
   roads/materials, terrain/water, city systems, climate, lighting, vegetation,
@@ -343,18 +356,15 @@ A **headless, deterministic vehicle simulation** in plain C++ (no engine, no GPU
   (Tourismo 2,200 Nm/335 kW, 6.09 m wheelbase, 21.43 m turning circle, EAC
   8/10/18 t axle law); deterministic certificates (`aura_sim_cli manufacture`,
   `/manufacturing.json`, 271 tests)
-- **Godot 4.6 GDExtension vertical slice**: bridge v2 exposes the player
-  truck, cockpit, job, dashboard, audio v1 (rpm/skid/wind/wiper) and FFB v1
-  (±12 N·m rack torque); demo project in `demo/` (top-down driveable slice,
-  WASD + Q/E/R/T/V/L/Space, HUD) — build with `./scripts/build_demo.sh`
-- **Engine-ready by construction**: the Phase-4/6 loop runs behind an
-  engine-agnostic bridge — Godot 4.6 GDExtension built & linked (ADR 002
-  chose it for Phase 6), UE5 plugin scaffold retained
+- **Engine-independent bridge and optional Godot adapter**: simulation, cockpit,
+  dashboard, audio and FFB remain shared. The obsolete top-down Godot demo,
+  duplicated fleet/world data and staging launcher are removed. Godot hosts must
+  explicitly set a compiled source-city world path; no fictional default exists.
 - **Road network + traffic AI**: data-driven lane graphs (biomes, speed
   limits, mu, signalized junctions), pure-pursuit lane followers with
   car-following gap profiles and light obedience; rain shifts braking
-  distances through the tire model (`aura_sim_cli traffic` runs the 5.1 km
-  four-biome loop)
+  distances through the tire model. Synthetic regression coverage is test-only;
+  `aura_sim_cli traffic` is retired, while `traffic_idm` remains a numeric benchmark.
 - **Cruise AI (whole system)**: researched speed planning through corners,
   roundabouts and give-way junctions — AASHTO lateral-comfort limits
   (0.17 g @ 32 km/h → 0.10 g @ 113 km/h) with 3.4 m/s² look-ahead braking,
@@ -420,7 +430,7 @@ A **headless, deterministic vehicle simulation** in plain C++ (no engine, no GPU
   time Three.js client — rig-built 3D vehicles (coach default), chase +
   cockpit cams, day/night sun/fog, rain, synthesized engine/air-brake
   audio, horn, minimap, vehicle switcher — driven by the fixed-60 Hz C++
-  sim thread (no Godot binary needed; `/2d` keeps the top-down view)
+  sim thread (no Godot binary needed; `/2d` opens the current 3D client)
 - **Vehicle body rig (Phase 7.8, buses first)**: full casing/panel/door/
   mirror/hold/wheel/windscreen/screen model at real attachment points,
   engine placement (rear-engine coach), dashboard clusters, mechanical
@@ -540,13 +550,13 @@ separate artistic speed multiplier. Source-map provenance rules are unchanged.
 
 ### Grounded world geometry review
 
-The training scene now uses one graded terrain surface, grounded branching trees,
-cut river cross-sections, and shared simulation/render road heights. Inspect
-**Menu → Scenic Viewpoints → Highway Flyover / Forest Road / River Bridge**.
-The road topology audit reports disconnected links without inventing connectors:
+The retired training scene is no longer a playable city or menu option. Shared
+terrain/tree/river/road-height mechanics remain in the simulation libraries and
+test-only fixtures. The topology audit can inspect the alignment fixture without
+inventing connectors:
 
 ```sh
-python3 tools/audit_world_alignment.py data/worlds/kenya_training_loop.json
+python3 tools/audit_world_alignment.py tests/fixtures/worlds/alignment_loop.json
 ```
 
 [Research, diagnosed defects, geometry fixes, topology findings and limits](docs/research/grounded_world_geometry.md).
@@ -1156,3 +1166,42 @@ three views and independent layers; no moved points or inferred wires/lights.
 The partial source contains0 drain/ditch ways, not evidence that none exist.
 Existing paths, roadwork, Nairobi/Sameer and the blocked city links are unchanged.
 See [batch37 sources, exclusions and validation](docs/research/mapped_utilities_37.md).
+
+### Natural city presentation
+
+The Nairobi source-city view is the approved visual baseline for other cities:
+shared warm daylight, varied illustrative building finishes and retained source
+heights. Nakuru/Kisumu/Eldoret/Kakamega's tiled viewer now uses that shared
+appearance; existing generated bundles need asset restaging to adopt it. Full
+source coverage, distinct road-surface materials and provenance are preserved.
+The canonical Nairobi entry now opens the full source map; old guessed/partial
+Nairobi and authored Sameer/Thika geography are retired. See [scope, availability and tests](docs/NATURAL_CITY_PRESENTATION.md).
+
+### Full uploaded Nairobi map
+
+Open **`/nairobi-map/`** for the new full-upload source view: 698 demand-loaded
+geometry tiles, 615,961 building models, original-node road surfaces and 11,000
+mapped detail records. Explore by source place or coverage tile. This is a
+natural-appearance **source viewer**, not a fully drivable/terrain-complete world.
+`AURA_START_VIEW=nairobi-full` opens it by default; separate vehicle tools remain
+available, while guessed/partial Nairobi and authored Sameer/Thika scenes are retired. See [counts, deferrals and reproducible build
+instructions](docs/NAIROBI_FULL_MAP_VIEW.md).
+
+### Source-building integration
+
+In `/nairobi-map/`, use **Explore source buildings** to find a named building or
+original way ID and inspect its source evidence. The map now indexes 4,062
+retained building views, uses source roof/material tags where supported and
+keeps facade patterns metric on angled walls. Geometry/heights remain tied to
+the new upload; unsupported landmark relations are not replaced by old studies.
+See [scope and verification](docs/SOURCE_BUILDING_INTEGRATION.md).
+
+
+### Source-map environment refinement
+
+The canonical full-source map now includes source-surface road/path finishes,
+exact mapped green/water plans, instanced trees and lamps at mapped nodes, and
+independent tree/lamp plus labelled dusk-study controls. Form dimensions and
+surface patterns are visual estimates, not surveyed reconstruction. No road
+geometry or building heights change. Flyover engineering remains deferred where
+source elevations/profiles are absent. See [scope, evidence review and tests](docs/SOURCE_ENVIRONMENT_REFINEMENT.md).

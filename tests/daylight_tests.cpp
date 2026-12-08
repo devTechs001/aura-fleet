@@ -5,6 +5,7 @@
 #include <vector>
 
 #include "aura/core/test.hpp"
+#include "world_fixture.hpp"
 #include "aura/rt/paths.hpp"
 #include "aura/world/daylight.hpp"
 #include "aura/world/environment.hpp"
@@ -94,7 +95,7 @@ AURA_TEST(bridge_clock_runs_darkness_and_streetlights) {
     engine::SimLoopBridge br;
     std::string err;
     EXPECT_TRUE(br.loadWorld(
-        rt::paths::resolveData("worlds/four_biome_loop.json"),
+        test::worldFixture("physics_loop.json"),
         rt::paths::resolveData("vehicles/rigid_truck.json"), 2, true, err));
     // Start 8:00, day.
     EXPECT_NEAR(br.timeOfDayHours(), 8.0, 1e-6);
@@ -170,7 +171,7 @@ AURA_TEST(fog_is_independent_of_rain_and_reduces_visibility_and_ai_speed) {
 AURA_TEST(bridge_fog_does_not_change_surface_grip_or_precipitation) {
     engine::SimLoopBridge br;
     std::string err;
-    EXPECT_TRUE(br.loadWorld(rt::paths::resolveData("worlds/kenya_training_loop.json"),
+    EXPECT_TRUE(br.loadWorld(test::worldFixture("alignment_loop.json"),
                              rt::paths::resolveData("vehicles/rigid_truck.json"),
                              0, true, err));
     br.setWeatherRain(0.0);

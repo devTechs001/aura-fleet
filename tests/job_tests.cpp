@@ -9,6 +9,7 @@
 
 #include "aura/core/fixed_step.hpp"
 #include "aura/core/test.hpp"
+#include "world_fixture.hpp"
 #include "aura/rt/paths.hpp"
 #include "aura/world/audio_model.hpp"
 #include "aura/world/cockpit.hpp"
@@ -228,7 +229,7 @@ AURA_TEST(job_loop_load_drive_park_gets_paid) {
     world::RoadNetwork net;
     std::string err;
     EXPECT_TRUE(world::loadRoadNetwork(
-        rt::paths::resolveData("worlds/four_biome_loop.json"), net, err));
+        test::worldFixture("physics_loop.json"), net, err));
     const sim::VehicleParams base = truckParams();
     sim::VehicleParams p = base;
     sim::VehicleState st = sim::makeVehicleState(p);
@@ -240,7 +241,7 @@ AURA_TEST(job_loop_load_drive_park_gets_paid) {
     world::JobSystem job;
     std::vector<world::Zone> zones;
     EXPECT_TRUE(world::JobSystem::loadZones(
-        rt::paths::resolveData("worlds/four_biome_loop.json"), zones, err));
+        test::worldFixture("physics_loop.json"), zones, err));
     job.setZones(zones);
     world::JobConfig cfg;
     job.fuel_start(cfg);
@@ -365,7 +366,7 @@ AURA_TEST(job_fuel_zone_refuels_and_charges) {
     world::RoadNetwork net;
     std::string err;
     EXPECT_TRUE(world::loadRoadNetwork(
-        rt::paths::resolveData("worlds/four_biome_loop.json"), net, err));
+        test::worldFixture("physics_loop.json"), net, err));
     sim::VehicleParams p = truckParams();
     sim::VehicleState st = sim::makeVehicleState(p);
     // Stand in the fuel zone (lane 0, s 500-560).
@@ -377,7 +378,7 @@ AURA_TEST(job_fuel_zone_refuels_and_charges) {
     world::JobSystem job;
     std::vector<world::Zone> zones;
     EXPECT_TRUE(world::JobSystem::loadZones(
-        rt::paths::resolveData("worlds/four_biome_loop.json"), zones, err));
+        test::worldFixture("physics_loop.json"), zones, err));
     job.setZones(zones);
     world::JobConfig cfg;
     job.fuel_start(cfg);
@@ -411,7 +412,7 @@ AURA_TEST(garage_session_services_bay_pads_and_tires) {
     world::RoadNetwork net;
     std::string err;
     EXPECT_TRUE(world::loadRoadNetwork(
-        rt::paths::resolveData("worlds/four_biome_loop.json"), net, err));
+        test::worldFixture("physics_loop.json"), net, err));
     sim::VehicleParams p = truckParams();
     sim::VehicleState st = sim::makeVehicleState(p);
     // Stand in the garage zone (lane 2, s 420-480) with the hood up.
@@ -428,7 +429,7 @@ AURA_TEST(garage_session_services_bay_pads_and_tires) {
     world::JobSystem job;
     std::vector<world::Zone> zones;
     EXPECT_TRUE(world::JobSystem::loadZones(
-        rt::paths::resolveData("worlds/four_biome_loop.json"), zones, err));
+        test::worldFixture("physics_loop.json"), zones, err));
     job.setZones(zones);
     world::JobConfig cfg;
     job.fuel_start(cfg);
@@ -474,13 +475,13 @@ AURA_TEST(garage_upgrades_purchase_apply_and_charge) {
     world::RoadNetwork net;
     std::string err;
     EXPECT_TRUE(world::loadRoadNetwork(
-        rt::paths::resolveData("worlds/four_biome_loop.json"), net, err));
+        test::worldFixture("physics_loop.json"), net, err));
     sim::VehicleParams p = truckParams();
     sim::VehicleState st = sim::makeVehicleState(p);
     world::JobSystem job;
     std::vector<world::Zone> zones;
     EXPECT_TRUE(world::JobSystem::loadZones(
-        rt::paths::resolveData("worlds/four_biome_loop.json"), zones, err));
+        test::worldFixture("physics_loop.json"), zones, err));
     job.setZones(zones);
     world::JobConfig cfg;
     job.fuel_start(cfg);
@@ -599,7 +600,7 @@ AURA_TEST(bridge_player_spawns_loads_and_hauls) {
     engine::SimLoopBridge br;
     std::string err;
     EXPECT_TRUE(br.loadWorld(
-        rt::paths::resolveData("worlds/four_biome_loop.json"),
+        test::worldFixture("physics_loop.json"),
         rt::paths::resolveData("vehicles/rigid_truck.json"), 3, true, err));
     EXPECT_TRUE(br.hasPlayer());
     if (!br.hasPlayer()) return;
@@ -624,7 +625,7 @@ AURA_TEST(bridge_player_spawns_loads_and_hauls) {
 AURA_TEST(manual_rain_overrides_scenario_until_reenabled) {
     engine::SimLoopBridge br;
     std::string err;
-    EXPECT_TRUE(br.loadWorld(rt::paths::resolveData("worlds/four_biome_loop.json"),
+    EXPECT_TRUE(br.loadWorld(test::worldFixture("physics_loop.json"),
                              rt::paths::resolveData("vehicles/rigid_truck.json"),
                              0, true, err));
     br.setWeatherRain(0.0);

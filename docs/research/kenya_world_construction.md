@@ -1,3 +1,7 @@
+> Audit update: the compressed `kenya_cities.json` blockout and generator
+> discussed as the initial baseline below have now been deleted. The source-map
+> city pipelines and shared simulation remain. [Removal audit](../LEGACY_WORLD_REMOVAL.md).
+
 # Kenya-first world construction: evidence, systems and production specification
 
 Research / repository audit: **3 December 2026**. This document is the next-step

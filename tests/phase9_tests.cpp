@@ -7,6 +7,7 @@
 #include <vector>
 
 #include "aura/core/test.hpp"
+#include "world_fixture.hpp"
 #include "aura/rt/paths.hpp"
 #include "aura/world/environment.hpp"
 #include "aura/world/road_network.hpp"
@@ -18,7 +19,7 @@ AURA_TEST(world_loads_expressway_ring_chord_and_two_way_small_roads) {
     world::RoadNetwork net;
     std::string err;
     EXPECT_TRUE(world::loadRoadNetwork(
-        rt::paths::resolveData("worlds/four_biome_loop.json"), net, err));
+        test::worldFixture("physics_loop.json"), net, err));
     EXPECT_TRUE(static_cast<int>(net.lanes.size()) == 12);
     const world::Lane& ring = net.lanes[10];
     EXPECT_TRUE(ring.closed);
@@ -43,11 +44,11 @@ AURA_TEST(potholes_load_and_probe_window) {
     world::RoadNetwork net;
     std::string err;
     EXPECT_TRUE(world::loadRoadNetwork(
-        rt::paths::resolveData("worlds/four_biome_loop.json"), net, err));
+        test::worldFixture("physics_loop.json"), net, err));
     world::EnvironmentWorld env;
     std::string eErr;
     EXPECT_TRUE(world::loadEnvironment(
-        rt::paths::resolveData("worlds/four_biome_loop.json"), net, env,
+        test::worldFixture("physics_loop.json"), net, env,
         eErr));
     EXPECT_TRUE(static_cast<int>(env.potholes.size()) == 8);
     // Village + forest + chord all have potholes (rural emphasis).
@@ -69,11 +70,11 @@ AURA_TEST(tolls_and_flyover_load_with_geometry) {
     world::RoadNetwork net;
     std::string err;
     EXPECT_TRUE(world::loadRoadNetwork(
-        rt::paths::resolveData("worlds/four_biome_loop.json"), net, err));
+        test::worldFixture("physics_loop.json"), net, err));
     world::EnvironmentWorld env;
     std::string eErr;
     EXPECT_TRUE(world::loadEnvironment(
-        rt::paths::resolveData("worlds/four_biome_loop.json"), net, env,
+        test::worldFixture("physics_loop.json"), net, env,
         eErr));
     EXPECT_TRUE(static_cast<int>(env.tolls.size()) == 2);
     EXPECT_TRUE(env.tolls[0].name == "North plaza");
@@ -139,7 +140,7 @@ AURA_TEST(traffic_lights_posts_and_construction_sites) {
     world::RoadNetwork net;
     std::string err;
     EXPECT_TRUE(world::loadRoadNetwork(
-        rt::paths::resolveData("worlds/four_biome_loop.json"), net, err));
+        test::worldFixture("physics_loop.json"), net, err));
     // Junction stop lines: lanes 0/4 (group 0) + 2/6 (group 1) + the two
     // city-east streets (group 1).
     int stops01 = 0, stops11 = 0;
@@ -154,7 +155,7 @@ AURA_TEST(traffic_lights_posts_and_construction_sites) {
     engine::SimLoopBridge br;
     std::string eErr;
     EXPECT_TRUE(br.loadWorld(
-        rt::paths::resolveData("worlds/four_biome_loop.json"),
+        test::worldFixture("physics_loop.json"),
         rt::paths::resolveData("vehicles/coach.json"), 0, true, eErr));
     // Light posts exist at the stop lines (one per post, roadside).
     EXPECT_TRUE(br.tlGroupCount() == 2);
@@ -203,7 +204,7 @@ AURA_TEST(brake_squeal_layer_follows_hard_deceleration) {
     engine::SimLoopBridge br;
     std::string err;
     EXPECT_TRUE(br.loadWorld(
-        rt::paths::resolveData("worlds/four_biome_loop.json"),
+        test::worldFixture("physics_loop.json"),
         rt::paths::resolveData("vehicles/coach.json"), 0, true, err));
     br.setCockpitTargets(-1.0, -1.0, -1.0, -1.0, -1, false, false, true);
     // Spool up to speed.
@@ -235,7 +236,7 @@ AURA_TEST(bridge_pothole_jolt_thud_and_traffic_on_new_lanes) {
     engine::SimLoopBridge br;
     std::string err;
     EXPECT_TRUE(br.loadWorld(
-        rt::paths::resolveData("worlds/four_biome_loop.json"),
+        test::worldFixture("physics_loop.json"),
         rt::paths::resolveData("vehicles/coach.json"), 12, true, err));
     EXPECT_TRUE(br.potholeCount() == 8);
     EXPECT_TRUE(br.tollCount() == 2);
@@ -253,7 +254,7 @@ AURA_TEST(bridge_pothole_jolt_thud_and_traffic_on_new_lanes) {
     world::RoadNetwork net;
     std::string nerr;
     EXPECT_TRUE(world::loadRoadNetwork(
-        rt::paths::resolveData("worlds/four_biome_loop.json"), net, nerr));
+        test::worldFixture("physics_loop.json"), net, nerr));
     int lane = -1;
     std::vector<std::array<double, 2>> cache;
     for (int f = 0; f < 60 * 260 && br.potholeHits() < 1; ++f) {

@@ -290,10 +290,9 @@ and traffic layers:
   belong to the engine phase; the headless world is road-graph + biome
   behavior. The "editor" is the JSON format + validation; interactive
   editing comes with the engine.
-* Exit demo: `aura_sim_cli traffic` — 5.1 km four-biome loop
-  (highway/city/village/forest), 5 AI vehicles, one signalized junction:
-  every agent completes a lap, zero red-light violations, mean cross-track
-  0.38 m, no collisions, wet/dry braking 16.0 → 21.7 m.
+* The fictional traffic exit demo is removed. Shared lane following, traffic,
+  rain/braking and contact mechanics remain covered by test-only maps under
+  `tests/fixtures/worlds/`. `traffic_idm` remains a numeric CLI benchmark.
 
 ## 13. Vertical Slice Shell & Cockpit (Phase 6)
 
@@ -324,11 +323,10 @@ engine-agnostic and headless-tested**, the engine only adapts.
 * **GDExtension shim** (`engine/godot/aura_extension.cpp`): thin `AuraSimLoop`
   Node (ClassDB, ~40 methods) — lifecycle, player inputs, cockpit commands,
   dashboard/audio/FFB/job getters, lane/zone polylines for rendering.
-* **Demo project** (`demo/`): Godot 4.6 project — top-down driveable slice,
-  input map (WASD/arrows, Q/E doors, R/T windows, V wipers, L lights, Space
-  handbrake), HUD dashboard, zone-colored world, `AURA_SMOKETEST=1` headless
-  auto-drive that asserts the job loop and exits with a status code.
-  `./scripts/build_demo.sh` builds + stages the extension (GODOT_BIN runs it).
+* The obsolete top-down Godot project and its duplicated fleet/loop have been
+  removed. The optional adapter remains, with no default world and zero legacy
+  agents; hosts must explicitly call `set_world_path` before loading. The live
+  browser uses source-derived Nairobi. See [removal audit](LEGACY_WORLD_REMOVAL.md).
 
 **Drivetrain/wheel hardening (surfaced by the slice):** auto-shift decisions
 are road-referenced (`u / wheelRadius`) — wheel omegas carry tire slip

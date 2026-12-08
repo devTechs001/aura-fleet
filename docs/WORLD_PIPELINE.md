@@ -13,7 +13,7 @@ relations are unavailable; this is not a verified current extract.
 
 | Deliverable | Status |
 |---|---|
-| `kenya_cities.json` | **Legacy procedural blockout**, 1:10 distance compression, approximate city anchors, fictional oval streets and interpolated corridors. Not a faithful road reconstruction. |
+| Retired procedural worlds | The compressed city blockout/generator and old demos are removed. Two small synthetic maps remain only under `tests/fixtures/worlds/` for shared-physics regression. [Removal audit](LEGACY_WORLD_REMOVAL.md). |
 | `import_osm_world.py` | Offline streaming compiler for **complete local OSM XML / gzip** extracts. Preserves road geometry, node identity, source tags, building/waterway geometry and provenance. Produces a world loadable by the C++ core. |
 | `world_inspector.html` / `/survey` | Engineering map: pan/zoom, layers, source footprints, city anchors, directed paths, road selection, connectivity and uncertainty warnings. Opens compiled JSON locally; files are not uploaded. |
 | `osm_local.osm` / `.json` | **Synthetic** regression fixture near a Nairobi coordinate origin. It is NOT actual Nairobi streets or a downloaded OSM extract. |
@@ -34,11 +34,11 @@ cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build -j4
 ctest --test-dir build --output-on-failure
 
-# Legacy Kenya-inspired blockout; run from repository root.
-AURA_WORLD=kenya_cities ./build/aura_web_preview
+# Rebuild pinned Nairobi source geometry and launch the current preview.
+python3 tools/run_preview.py
 # http://<preview-host>/       existing 3D simulation
 # http://<preview-host>/survey source/engineering inspector
-# http://<preview-host>/2d     simpler simulation view
+# http://<preview-host>/2d     current 3D client (old 2D view retired)
 ```
 
 The server binds `0.0.0.0:8080`; set `AURA_WEB_PORT` to change it. Browser calls
@@ -254,11 +254,11 @@ relation-free mirrors cannot be recovered. Height priority is source `height`,
 then labeled `building:levels × 3.2 m`, then labeled 9.6 m default. A tagged height
 is not a verified measurement.
 
-The browser and planar C++ collision consume the same ring. The Godot demo is
-not yet source-polygon aware; this is not full 3D collision or building interiors.
+The browser and planar C++ collision consume the same ring. The old Godot demo
+is removed; this is not full 3D collision or building interiors.
 See [the Nairobi continuation notes](NAIROBI_SOURCE_DRAFT.md) for limitations,
 counts and reproduction. Source-file drafts default to no AI and autopilot off;
-`AURA_TRAFFIC_COUNT=0..32` explicitly overrides AI count for controlled tests.
+`AURA_TRAFFIC_COUNT` must remain `0`; the old AI fleet is retired.
 
 ### Validation output and release gates
 

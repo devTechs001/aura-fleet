@@ -6,6 +6,7 @@
 #include <vector>
 
 #include "aura/core/test.hpp"
+#include "world_fixture.hpp"
 #include "aura/rt/paths.hpp"
 #include "aura/sim/vehicle_params.hpp"
 #include "aura/sim/vehicle_sim.hpp"
@@ -66,7 +67,7 @@ AURA_TEST(lane_surfaces_and_bridges_parse_from_world_json) {
     world::RoadNetwork net;
     std::string err;
     EXPECT_TRUE(world::loadRoadNetwork(
-        rt::paths::resolveData("worlds/four_biome_loop.json"), net, err));
+        test::worldFixture("physics_loop.json"), net, err));
     using world::SurfaceType;
     EXPECT_TRUE(net.lane(2).surface == SurfaceType::Sett);   // city cobbles
     EXPECT_TRUE(net.lane(4).surface == SurfaceType::Dirt);   // village
@@ -85,7 +86,7 @@ AURA_TEST(traffic_agent_picks_up_lane_surface) {
     world::RoadNetwork net;
     std::string err;
     EXPECT_TRUE(world::loadRoadNetwork(
-        rt::paths::resolveData("worlds/four_biome_loop.json"), net, err));
+        test::worldFixture("physics_loop.json"), net, err));
     world::Weather w;
     sim::VehicleParams p = sim::defaultRigidTruck();
     sim::VehicleState st = sim::makeVehicleState(p);
@@ -139,7 +140,7 @@ AURA_TEST(player_spawns_on_asphalt_surface_feedback) {
     engine::SimLoopBridge br;
     std::string err;
     EXPECT_TRUE(br.loadWorld(
-        rt::paths::resolveData("worlds/four_biome_loop.json"),
+        test::worldFixture("physics_loop.json"),
         rt::paths::resolveData("vehicles/rigid_truck.json"), 2, true, err));
     // Spawn: lane 0 (highway asphalt), dry weather.
     EXPECT_TRUE(br.playerLane() == 0);
@@ -162,12 +163,12 @@ AURA_TEST(bridge_rail_contains_the_truck_and_counts_grazes) {
     engine::SimLoopBridge br;
     std::string err;
     EXPECT_TRUE(br.loadWorld(
-        rt::paths::resolveData("worlds/four_biome_loop.json"),
+        test::worldFixture("physics_loop.json"),
         rt::paths::resolveData("vehicles/rigid_truck.json"), 2, true, err));
     br.setCockpitTargets(-1.0, -1.0, -1.0, -1.0, -1, false, false, true);
     world::RoadNetwork net;
     EXPECT_TRUE(world::loadRoadNetwork(
-        rt::paths::resolveData("worlds/four_biome_loop.json"), net, err));
+        test::worldFixture("physics_loop.json"), net, err));
     const sim::VehicleParams p = sim::defaultRigidTruck();
     const double L = p.a + p.b;
     double navS = 50.0; // spawn arclength on lane 0
@@ -212,7 +213,7 @@ AURA_TEST(bridge_rail_contains_the_truck_and_counts_grazes) {
 AURA_TEST(surface_moisture_persists_after_rain_and_drives_player_grip) {
     engine::SimLoopBridge br;
     std::string err;
-    EXPECT_TRUE(br.loadWorld(rt::paths::resolveData("worlds/four_biome_loop.json"),
+    EXPECT_TRUE(br.loadWorld(test::worldFixture("physics_loop.json"),
                              rt::paths::resolveData("vehicles/rigid_truck.json"),
                              0, true, err));
     const double dryMu = br.surfaceMu();
@@ -237,7 +238,7 @@ AURA_TEST(traffic_grip_uses_retained_moisture_not_instant_rain) {
     world::RoadNetwork net;
     std::string err;
     EXPECT_TRUE(world::loadRoadNetwork(
-        rt::paths::resolveData("worlds/four_biome_loop.json"), net, err));
+        test::worldFixture("physics_loop.json"), net, err));
     world::Weather w;
     w.rain01 = 0.0;
     w.surfaceWetness01 = 0.8;

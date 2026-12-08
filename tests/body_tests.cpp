@@ -4,6 +4,7 @@
 #include <cmath>
 
 #include "aura/core/test.hpp"
+#include "world_fixture.hpp"
 #include "aura/rt/paths.hpp"
 #include "aura/rt/vehicle_defs.hpp"
 #include "aura/world/engine_bay.hpp"
@@ -103,10 +104,10 @@ AURA_TEST(garage_session_needs_hood_repairs_worst_first_and_charges) {
     world::RoadNetwork net;
     std::string err;
     EXPECT_TRUE(world::loadRoadNetwork(
-        rt::paths::resolveData("worlds/four_biome_loop.json"), net, err));
+        test::worldFixture("physics_loop.json"), net, err));
     std::vector<world::Zone> zones;
     EXPECT_TRUE(world::JobSystem::loadZones(
-        rt::paths::resolveData("worlds/four_biome_loop.json"), zones, err));
+        test::worldFixture("physics_loop.json"), zones, err));
     world::JobSystem job;
     job.setZones(zones);
     world::JobConfig cfg;
@@ -161,10 +162,10 @@ AURA_TEST(wash_cleans_body_dirt_and_recharges) {
     world::RoadNetwork net;
     std::string err;
     EXPECT_TRUE(world::loadRoadNetwork(
-        rt::paths::resolveData("worlds/four_biome_loop.json"), net, err));
+        test::worldFixture("physics_loop.json"), net, err));
     std::vector<world::Zone> zones;
     EXPECT_TRUE(world::JobSystem::loadZones(
-        rt::paths::resolveData("worlds/four_biome_loop.json"), zones, err));
+        test::worldFixture("physics_loop.json"), zones, err));
     world::JobSystem job;
     job.setZones(zones);
     world::JobConfig cfg;
@@ -206,7 +207,7 @@ AURA_TEST(bridge_body_bay_and_paint_exposed) {
     engine::SimLoopBridge br;
     std::string err;
     EXPECT_TRUE(br.loadWorld(
-        rt::paths::resolveData("worlds/four_biome_loop.json"),
+        test::worldFixture("physics_loop.json"),
         rt::paths::resolveData("vehicles/rigid_truck.json"), 2, true, err));
     // Toggle the hood via the shell protocol (edge-consumed).
     br.setBodyTargets(-1.0, -1.0, -1.0, -1.0, true, false, false, false);

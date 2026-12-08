@@ -1,4 +1,5 @@
-// Phase 7.9 (tooling): 3D WEB GAME CLIENT SERVER — drives the real
+// Source-map preview and shared vehicle-tool server (legacy game routes retired).
+// Historical Phase 7.9 implementation: 3D WEB GAME CLIENT SERVER — drives the real
 // SimLoopBridge on a fixed-timestep sim thread (60 Hz, wall-clock) and
 // serves the Three.js game client:
 //   GET  /        -> tools/web_preview3d.html (3D game)
@@ -41,6 +42,7 @@
 #include "aura/rt/paths.hpp"
 #include "aura/world/audio_model.hpp"
 #include "engine/godot/aura_bridge.hpp"
+#include "source_city_policy.hpp"
 
 namespace rt = aura::rt;
 namespace world = aura::world;
@@ -1481,9 +1483,15 @@ void handle(int fd, const std::string& req) {
         return p != std::string::npos && body.compare(p, 4, "true") == 0;
     };
 
+    const char* selectedStart = std::getenv("AURA_START_VIEW");
+    const bool retiredPage = aura::source_policy::retiredPage(route);
+    if (retiredPage || (route == "/" && aura::source_policy::retiredStart(selectedStart ? selectedStart : "")))
+        route = "/nairobi-map/";
     std::string payload;
     const char* type = "application/json";
-    if (route == "/" || route == "/drive" || route.rfind("/index", 0) == 0) {
+    if (aura::source_policy::retiredGeometry(route)) {
+        payload = "{\"error\":\"Retired city geometry: full pinned upload is the only active Nairobi baseline\",\"canonicalView\":\"/nairobi-map/\",\"navigationReady\":false}";
+    } else if (route == "/") {
         const char* startView = std::getenv("AURA_START_VIEW");
         const bool workshopStart = route == "/" && startView && std::string(startView) == "workshop";
         const bool atlasStart = route == "/" && startView && std::string(startView) == "atlas";
@@ -1537,6 +1545,51 @@ void handle(int fd, const std::string& req) {
         payload = safe ? readFileOr(directory + "/" + name,
             "{\"error\":\"Regional data missing. Run acquire_counties.py --fetch and build_regional_explorer.py\"}") :
             "{\"error\":\"Invalid regional file name\"}";
+    } else if (route == "/nairobi-map" || route.rfind("/nairobi-map/", 0) == 0) {
+        // Full pinned upload, streamed by cells; separate from the driving world.
+        const std::string name = route == "/nairobi-map" || route == "/nairobi-map/"
+            ? "index.html" : route.substr(13);
+        const bool safeChars = !name.empty() && name.size() < 160 &&
+            name.find("..") == std::string::npos && name.front() != '/' &&
+            std::all_of(name.begin(), name.end(), [](unsigned char c) {
+                return std::isalnum(c) || c == '-' || c == '_' || c == '.' || c == '/';
+            });
+        const auto extension = std::filesystem::path(name).extension().string();
+        const auto parent = std::filesystem::path(name).parent_path().string();
+        const bool safe = safeChars && (parent.empty() || parent == "tiles" || parent == "vendor") &&
+            (extension == ".html" || extension == ".json" || extension == ".js" || extension == ".mjs");
+        const char* configured = std::getenv("AURA_NAIROBI_MAP_DIR");
+        const std::string directory = configured && *configured ? configured : "data/generated/nairobi_upload_models_v1";
+        type = extension == ".html" ? "text/html; charset=utf-8" :
+               extension == ".js" || extension == ".mjs" ? "application/javascript" : "application/json";
+        payload = safe ? readFileOr(directory + "/" + name,
+            extension == ".html" ? "<h1>Full Nairobi map is not staged</h1><p>Build the pinned upload models. No substitute city loaded.</p><a href='/workshop'>Vehicle tools</a>" :
+            "{\"error\":\"Full Nairobi map asset unavailable\"}") : "{\"error\":\"Invalid map asset path\"}";
+        if (safe && name == "index.html") {
+            if (retiredPage) {
+                const auto body = payload.find("<header>");
+                if (body != std::string::npos) payload.insert(body + 8,
+                    "<p role='status'>Previous city scene retired. This full upload is the active Nairobi baseline. Full-map driving is not yet enabled.</p>");
+            }
+            const auto head = payload.find("<head>");
+            if (head != std::string::npos) payload.insert(head + 6, "<base href=\"/nairobi-map/\">");
+            const auto header = payload.find("<header>");
+            if (header != std::string::npos) payload.insert(header + 8,
+                "<nav style='margin-bottom:10px'><a href='/nairobi-map/'>Full source map</a> · <a href='/workshop'>Vehicle tools · separate study</a> · <a href='/cities'>Other source cities</a></nav>");
+        }
+    } else if (route == "/city-data/index.json") {
+        const char* configured = std::getenv("AURA_CITY_DIR");
+        const std::string directory = configured && *configured ? configured : "data/generated/city_network";
+        auto catalog = nlohmann::json::parse(readFileOr(directory + "/index.json", "{}"), nullptr, false);
+        if (catalog.is_object() && catalog.contains("cities") && catalog["cities"].is_array())
+            for (auto& city : catalog["cities"]) if (city.value("id", "") == "nairobi") {
+                for (const char* key : {"inputSha256", "laneCount", "buildingCount", "componentSizes", "roadWayCount", "bounds", "mapDate"}) city.erase(key);
+                city["manifest"] = "data/sources/nairobi_upload.json";
+                city["sourceReceiptId"] = "nairobi-upload-xml";
+                city["file"] = nullptr; city["status"] = "full-upload-canonical-view";
+                city["canonicalView"] = "/nairobi-map/";
+            }
+        payload = catalog.is_object() ? catalog.dump() : "{\"error\":\"Source city catalog unavailable\"}";
     } else if (route == "/cities" || route == "/cities/") {
         payload = readFileOr("tools/city_network.html", "City viewer missing");
         type = "text/html; charset=utf-8";
@@ -1619,6 +1672,16 @@ void handle(int fd, const std::string& req) {
         payload = readFileOr("tools/city_skyline.js", ""); type = "application/javascript";
     } else if (route == "/skyline-research") {
         payload = readFileOr("docs/research/skyline_balance_40.md", "Research unavailable"); type = "text/plain; charset=utf-8";
+    } else if (route == "/nairobi-street-materials") {
+        payload = readFileOr("tools/nairobi_street_materials.html", "Study unavailable"); type = "text/html; charset=utf-8";
+    } else if (route == "/asphalt-wear.js") {
+        payload = readFileOr("tools/asphalt_wear.js", ""); type = "application/javascript";
+    } else if (route == "/nairobi-public-realm.js") {
+        payload = readFileOr("tools/nairobi_public_realm.js", ""); type = "application/javascript";
+    } else if (route == "/nairobi-public-realm.json") {
+        payload = readFileOr("data/generated/nairobi-public-realm.json", "{}"); type = "application/json";
+    } else if (route == "/nairobi-surface-research") {
+        payload = readFileOr("docs/research/nairobi_public_realm.md", "Research unavailable"); type = "text/plain; charset=utf-8";
     } else if (route == "/city-appearance.js") {
         payload = readFileOr("tools/city_appearance.js", ""); type = "application/javascript";
     } else if (route == "/mombasa-scene.js") {
@@ -1680,7 +1743,7 @@ void handle(int fd, const std::string& req) {
     } else if (route == "/world-pipeline") {
         payload = readFileOr("docs/WORLD_PIPELINE.md", "Pipeline guide missing");
         type = "text/plain; charset=utf-8";
-    } else if (route.rfind("/2d", 0) == 0) {
+    } else if (route == "/2d") {
         payload = readFileOr("tools/web_preview3d.html", g.html3d);
         type = "text/html; charset=utf-8";
     } else if (route == "/terrain-lab" || route == "/terrain-lab/") {
@@ -2456,7 +2519,7 @@ void handle(int fd, const std::string& req) {
         double fogV = 0.0;
         if (jNum("fog", fogV)) g.bridge.setWeatherFog(fogV);
         payload = "{\"ok\":true}";
-    } else if (route.rfind("/world", 0) == 0) {
+    } else if (route == "/world") {
         payload = g.worldJson();
     } else if (route.rfind("/state", 0) == 0) {
         payload = g.stateJson();

@@ -21,10 +21,6 @@ __pycache__/
 # docs/research/presentation_gate_adr.md), never vendored
 third_party/godot-cpp/
 
-# Godot demo caches + staged extension copy
-demo/build/
-demo/.godot/
-
 # External GIS/DEM/imagery/audio inputs and locally compiled source worlds.
 # Keep only compact authored plans and explicitly synthetic test fixtures in Git.
 data/raw/

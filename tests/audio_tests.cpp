@@ -5,6 +5,7 @@
 #include <cmath>
 
 #include "aura/core/test.hpp"
+#include "world_fixture.hpp"
 #include "aura/rt/paths.hpp"
 #include "aura/rt/vehicle_defs.hpp"
 #include "aura/sim/telemetry.hpp"
@@ -228,7 +229,7 @@ AURA_TEST(bridge_events_fire_and_clear) {
     engine::SimLoopBridge br;
     std::string err;
     EXPECT_TRUE(br.loadWorld(
-        rt::paths::resolveData("worlds/four_biome_loop.json"),
+        test::worldFixture("physics_loop.json"),
         rt::paths::resolveData("vehicles/rigid_truck.json"), 2, true, err));
     br.setCockpitTargets(-1.0, -1.0, -1.0, -1.0, -1, false, false, true);
     bool sawShift = false;

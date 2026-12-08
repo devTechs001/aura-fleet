@@ -4,6 +4,7 @@
 #include <cmath>
 
 #include "aura/core/test.hpp"
+#include "world_fixture.hpp"
 #include "aura/rt/paths.hpp"
 #include "aura/rt/vehicle_defs.hpp"
 #include "aura/sim/vehicle_params.hpp"
@@ -78,7 +79,7 @@ AURA_TEST(bridge_pneumatic_release_jake_brake_and_door_hiss) {
     engine::SimLoopBridge br;
     std::string err;
     EXPECT_TRUE(br.loadWorld(
-        rt::paths::resolveData("worlds/four_biome_loop.json"),
+        test::worldFixture("physics_loop.json"),
         rt::paths::resolveData("vehicles/rigid_truck.json"), 2, true, err));
     EXPECT_TRUE(br.playerClass() == "truck");
     br.setCockpitTargets(-1.0, -1.0, -1.0, -1.0, -1, false, false, true);

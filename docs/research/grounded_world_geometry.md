@@ -1,3 +1,8 @@
+> Historical fictional-world review. The training worlds and their GPU demo
+> are now removed; shared mechanics remain native test fixtures. Current GPU
+> checks use `tests/nairobi_game_browser_smoke.cjs` against Nairobi, not invented
+> forests/bridges. [Removal audit](../LEGACY_WORLD_REMOVAL.md).
+
 # Grounded trees, terrain, roads, flyovers and rivers
 
 > Follow-up: [Nairobi-first gameplay and shared terrain contact](../NAIROBI_GAME_START.md)
@@ -148,7 +153,7 @@ physics or agreement between visual and simulated depth is made.
 Run:
 
 ```sh
-python3 tools/audit_world_alignment.py data/worlds/kenya_training_loop.json
+python3 tools/audit_world_alignment.py tests/fixtures/worlds/alignment_loop.json
 ```
 
 References in this format are **runtime lane array indices**, not `lane.id`
@@ -179,7 +184,7 @@ The scenery improvements do not imply the graph issues have disappeared.
   bridge endpoints included. **257 C++ tests passed, zero failures.**
 - `python3 -m unittest discover -s tests -p 'test_*.py'`: **147 tests passed**,
   including three read-only topology-audit cases and inline-script syntax.
-- `tests/grounded_world_browser_smoke.cjs`: actual C++ game + Chromium/WebGL,
+- Historical GPU review (test now removed with its fictional-world product):
   with ignored Playwright/Chromium selected by the environment variables at the
   script's top. Verifies roots, all road meshes, pier clearance, open channels,
   finite buffers, metadata-arrival ordering, source gating and four real-scene inspection views. Generated

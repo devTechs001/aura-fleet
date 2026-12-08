@@ -36,20 +36,13 @@ const base=process.env.AURA_NATURE_URL||'http://127.0.0.1:8080';
   await page.locator('#source').uncheck();await page.selectOption('#grass','mixed');assert.equal(await page.evaluate(()=>natureStudio.count),initial);
   await page.selectOption('#cloud','cumulus');await page.locator('#hour').fill('10');await page.locator('#eye').click();
   await page.setViewportSize({width:390,height:844});await snap('mobile');assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
-  await page.setViewportSize({width:1000,height:740});await page.goto(base+'/drive');await page.waitForFunction(()=>window._naturePresentation?.grassCount>0);
-  await page.waitForTimeout(400);await snap('game');
-  // Ensure same-sized edits and non-square grids rebuild the actual rendered terrain.
-  const rebuilt=await page.evaluate(()=>{
-   const t={c:3,r:2,cell:10,x0:0,y0:0,h:[0,1,2,3,4,5]};ensureTerrain({terrain:t});
-   const first=terrainMesh.geometry.attributes.position.getY(5);t.h[5]=7;ensureTerrain({terrain:t});
-   return [first,terrainMesh.geometry.attributes.position.getY(5)];
-  });assert.deepEqual(rebuilt,[5,7]);
-  const world=await (await page.request.get(base+'/world')).json();world.sourceDraft=true;world.sourceAttribution='Synthetic nature gating fixture';
-  await page.route('**/world',route=>route.fulfill({contentType:'application/json',body:JSON.stringify(world)}));
-  await page.reload();await page.waitForFunction(()=>window._naturePresentation?.sourceDraft===true);await page.waitForTimeout(300);
+  await page.setViewportSize({width:1000,height:740});await page.goto(base+'/drive');
+  await page.waitForFunction(()=>window._naturePresentation?.sourceDraft===true,null,{timeout:90000});
   assert.equal(await page.evaluate(()=>window._naturePresentation.grassCount),0);
-  assert.equal(await page.evaluate(()=>terrainMesh===null),true);
+  assert.equal(await page.evaluate(()=>typeof terrainMesh==='undefined'),true);
+  assert.equal(await page.locator('#viewpoints').count(),0);
+  await snap('source-game');
   assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
-  console.log('PASS: 4 grass profiles, 3 terrains, 6 skies, pause, day/night, desktop/mobile, game integration, terrain edits and synthetic source gating; no console errors or remote assets.');
+  console.log('PASS: 4 grass profiles, 3 terrains, 6 skies, pause, day/night, desktop/mobile, current source-city integration and no retired terrain/viewpoints; no console errors or remote assets.');
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

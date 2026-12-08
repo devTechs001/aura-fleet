@@ -115,7 +115,8 @@ const d=v=>v<=0.04045?v/12.92:Math.pow((v+0.055)/1.055,2.4);
   assert.ok(page.includes('_lampMat.emissive.setHex((tod.dark || 0) > 0.28 ? 0xffdf8a : 0x000000).convertSRGBToLinear();'),'lamp glow runtime write decodes');
   assert.ok(page.includes('sunOrb.userData.coreMat.color.setRGB(1.0, 0.96 - lowSun * 0.22, 0.84 - lowSun * 0.42).convertSRGBToLinear();'),'sun disc runtime write decodes');
   assert.ok(page.includes('flow.material.color.setHex(rFlood > 0.5 ? 0x77745b : 0x527b77).convertSRGBToLinear();'),'river states decodes');
-  assert.ok(page.includes("patchM.color.convertSRGBToLinear();patchM.userData.colorEncoding='srgb-decoded';"),'lazy terrain patch decodes');
+  assert.ok(!page.includes("patchM.color"),'retired synthetic terrain patch is not shipped in the city client');
+  assert.ok(page.includes("AuraNairobiDetail.datumMaterial(THREE)"),'source-city datum uses its decoded material helper');
   assert.ok(/sunLight\.color\.setRGB\(tod\.sun\[0\], tod\.sun\[1\], tod\.sun\[2\]\)\.convertSRGBToLinear\(\);/.test(page),'sun tod hue decodes');
 }
 

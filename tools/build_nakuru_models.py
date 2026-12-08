@@ -43,6 +43,22 @@ def stage_viewer_assets(stage):
     if script.count("'./source_city_materials.mjs'") != 1:
         raise ValueError('viewer material import must be versioned exactly once')
     script = script.replace("'./source_city_materials.mjs'", f"'./{material_name}'")
+    appearance = ROOT/'tools/city_appearance.js'
+    appearance_name = f"city_appearance.{file_digest(appearance)['sha256'][:20]}.js"
+    shutil.copyfile(appearance, stage/appearance_name)
+    if script.count("'./city_appearance.js'") != 1:
+        raise ValueError('viewer appearance import must be versioned exactly once')
+    script = script.replace("'./city_appearance.js'", f"'./{appearance_name}'")
+    details = ROOT/'tools/source_map_details.mjs'
+    detail_script = details.read_text(encoding='utf-8')
+    if detail_script.count("'./source_city_materials.mjs'") != 1:
+        raise ValueError('details material import must be versioned exactly once')
+    detail_script = detail_script.replace("'./source_city_materials.mjs'", f"'./{material_name}'")
+    details_name = f"source_map_details.{hashlib.sha256(detail_script.encode('utf-8')).hexdigest()[:20]}.mjs"
+    (stage/details_name).write_text(detail_script, encoding='utf-8')
+    if script.count("'./source_map_details.mjs'") != 1:
+        raise ValueError('viewer details import must be versioned exactly once')
+    script = script.replace("'./source_map_details.mjs'", f"'./{details_name}'")
     # Hash the final module bytes, including its dependency URL.
     script_name = f"source_city_models.{hashlib.sha256(script.encode('utf-8')).hexdigest()[:20]}.js"
     (stage/script_name).write_text(script, encoding='utf-8')
@@ -51,9 +67,9 @@ def stage_viewer_assets(stage):
         raise ValueError('viewer entry module must be versioned exactly once')
     page = page.replace('src="./nakuru_models.js"', f'src="./{script_name}"')
     (stage/'index.html').write_text(page, encoding='utf-8')
-    for name in ('nakuru_models.js', 'source_city_materials.mjs'):
+    for name in ('nakuru_models.js', 'source_city_materials.mjs', 'city_appearance.js', 'source_map_details.mjs'):
         shutil.copyfile(ROOT/'tools'/name, stage/name)
-    return {'script': script_name, 'materials': material_name}
+    return {'script': script_name, 'materials': material_name, 'appearance': appearance_name, 'details': details_name}
 
 
 def building_model(way, nodes, relation_members, frame):

@@ -21,11 +21,9 @@ ignored under `data/raw/` and `data/generated/`. No network fetch occurs in the
 C++ server or browser. Missing generated input causes a startup error with the
 acquisition command, **not a silent fallback to fictional geography**.
 `AURA_WORLD=nairobi` explicitly selects the same default. Existing
-`AURA_WORLD_FILE` overrides still work. To inspect the synthetic training world:
-
-```sh
-AURA_WORLD=kenya_training_loop ./build/aura_web_preview
-```
+`AURA_WORLD_FILE` overrides still work for georeferenced source-city compiler
+outputs. The synthetic training world and its selector are removed; the two
+small mechanics fixtures live only under `tests/fixtures/worlds/`.
 
 ## Starting point and candidate routes
 
@@ -96,7 +94,7 @@ See `NAIROBI_SOURCE_DRAFT.md` for provenance and remaining limitations.
   instead of inventing a connector, and reject changed start source identity.
 - `node tests/road_surface_tests.js` checks source-tagged profiles, textured but
   unverified fallback, material reversibility and metric texture UVs.
-- `python3 tools/audit_world_alignment.py data/worlds/kenya_training_loop.json`
+- `python3 tools/audit_world_alignment.py tests/fixtures/worlds/alignment_loop.json`
   reports no disconnected-next or flyover-without-crossing findings.
 - Optional `tests/nairobi_game_browser_smoke.cjs` runs the real default C++ game
   in Chromium, checks every compiled source corner survives `/world`, verifies
@@ -107,8 +105,8 @@ See `NAIROBI_SOURCE_DRAFT.md` for provenance and remaining limitations.
   `data/generated/nairobi_game_review/kenyatta-start.png`. The local GPU run
   verified 1,109 unique road meshes (1,106 with colour + normal maps), zero road
   height error and zero non-finite scene vertices.
-- The existing `tests/grounded_world_browser_smoke.cjs` is a **synthetic training
-  scene** test: launch the server with `AURA_WORLD=kenya_training_loop` for it.
+- The obsolete synthetic-training browser smoke and launch option are removed.
+  Shared synthetic mechanics remain native test fixtures, not runtime cities.
 
 These checks do not certify current roads, legal turns, all source topology,
 factory access or complete real-world road construction.

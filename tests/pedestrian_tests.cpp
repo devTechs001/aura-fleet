@@ -4,6 +4,7 @@
 #include <cmath>
 
 #include "aura/core/test.hpp"
+#include "world_fixture.hpp"
 #include "aura/rt/paths.hpp"
 #include "aura/world/pedestrians.hpp"
 #include "engine/godot/aura_bridge.hpp"
@@ -14,7 +15,7 @@ AURA_TEST(terminals_load_from_world_json) {
     std::vector<world::Terminal> terms;
     std::string err;
     EXPECT_TRUE(world::loadTerminals(
-        rt::paths::resolveData("worlds/four_biome_loop.json"), terms,
+        test::worldFixture("physics_loop.json"), terms,
         err));
     EXPECT_TRUE(terms.size() == 3);
     EXPECT_TRUE(terms[0].lane == 4); // village terminal
@@ -27,11 +28,11 @@ AURA_TEST(pedestrians_generate_on_sidewalk_deterministically) {
     world::RoadNetwork net;
     std::string nerr;
     EXPECT_TRUE(world::loadRoadNetwork(
-        rt::paths::resolveData("worlds/four_biome_loop.json"), net, nerr));
+        test::worldFixture("physics_loop.json"), net, nerr));
     std::vector<world::Terminal> terms;
     std::string terr;
     EXPECT_TRUE(world::loadTerminals(
-        rt::paths::resolveData("worlds/four_biome_loop.json"), terms,
+        test::worldFixture("physics_loop.json"), terms,
         terr));
     world::PedConfig cfg;
     std::vector<world::Pedestrian> a, b;
@@ -67,11 +68,11 @@ AURA_TEST(pedestrians_patrol_windows_and_pause) {
     world::RoadNetwork net;
     std::string nerr;
     EXPECT_TRUE(world::loadRoadNetwork(
-        rt::paths::resolveData("worlds/four_biome_loop.json"), net, nerr));
+        test::worldFixture("physics_loop.json"), net, nerr));
     std::vector<world::Terminal> terms;
     std::string terr;
     EXPECT_TRUE(world::loadTerminals(
-        rt::paths::resolveData("worlds/four_biome_loop.json"), terms,
+        test::worldFixture("physics_loop.json"), terms,
         terr));
     world::PedConfig cfg;
     std::vector<world::Pedestrian> peds;
@@ -108,7 +109,7 @@ AURA_TEST(bridge_serves_pedestrians_and_terminals) {
     engine::SimLoopBridge br;
     std::string err;
     EXPECT_TRUE(br.loadWorld(
-        rt::paths::resolveData("worlds/four_biome_loop.json"),
+        test::worldFixture("physics_loop.json"),
         rt::paths::resolveData("vehicles/coach.json"), 0, true, err));
     EXPECT_TRUE(br.terminalCount() == 3);
     EXPECT_TRUE(br.pedCount() == 24);
@@ -128,7 +129,7 @@ AURA_TEST(controls_smooth_rate_limited_pedals_and_steering) {
     engine::SimLoopBridge br;
     std::string err;
     EXPECT_TRUE(br.loadWorld(
-        rt::paths::resolveData("worlds/four_biome_loop.json"),
+        test::worldFixture("physics_loop.json"),
         rt::paths::resolveData("vehicles/coach.json"), 0, true, err));
     br.setCockpitTargets(-1.0, -1.0, -1.0, -1.0, -1, false, false, true);
     const double dt = 1.0 / 60.0;
