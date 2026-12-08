@@ -1234,3 +1234,12 @@ Nakuru now has a [pinned source-city construction study](docs/NAKURU_SOURCE_CITY
 Nakuru’s Roads menu also provides a camera-only review of all 24 source grade-deferred ways, with exact tags and original way links. The pinned extract has zero construction-tagged highway ways; this is not a live construction-status claim. See the [Nakuru source study](docs/NAKURU_SOURCE_CITY_VIEW.md#road-grade-review).
 
 Nakuru’s optional [rounded road-bend finish](docs/NAKURU_ROAD_FINISH.md) follows the reviewed Nairobi road PR steps: preserve original source ribbons/widths, use metric surface projection, withhold known obstacle/junction conflicts and keep bridge/terrain engineering deferred. Toggle it under Roads; it is a labelled visual surface estimate, not a new road network.
+
+Nakuru’s [vegetation, lamps and bump controls](docs/NAKURU_LANDSCAPE.md) are under Sky: 84 mapped cover polygons (18 forest/wood), 470 tree nodes, 5,271 lamps and 126 source traffic-calming features. Whole-extract search preserves original tags; 106 supported calming nodes have labelled visual-estimate forms and 20 features remain reference-only. Large vegetation polygons retain their source-owner tiles near the camera; no invented forest trees or operational-lighting claims are added. Pinned source tiles and receipts are unchanged.
+
+
+### Source-city camera and furnishing pass · Nakuru → Eldoret
+
+[Camera/path/furnishing controls](docs/SOURCE_CITY_FURNISHING.md) now include street-eye, elevated, plan and selected-building views; source-only path browsing/highlighting; mapped bench/bin forms, reference symbols and boundary frames. Untagged dimensions/orientation are labelled estimates, not surveyed infrastructure or walking/driving readiness.
+
+The next city is [Eldoret’s whole pinned source extract](docs/ELDORET_SOURCE_CITY_VIEW.md): **21,335 buildings / 527 model tiles**, 8,412 searchable rendered highway ways (265 path-class), 53 vegetation polygons, 80 lamps and shared environment/furnishing controls. Restore with `python tools/build_eldoret_source_view.py`, or use `--check` for an existing pack. Standalone preview: `python tools/serve_city_models.py --directory data/generated/eldoret_source_models_v1 --port 8084`. Coverage is not all Uasin Gishu County; unresolved grades/relations/terrain/routing remain deferred. Historical 1,291-cell Eldoret studies are not substituted for this view.

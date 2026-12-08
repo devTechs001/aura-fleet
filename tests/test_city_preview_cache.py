@@ -31,9 +31,9 @@ class CityPreviewCacheTests(unittest.TestCase):
             (root/'data/sources/nairobi_authority_evidence.json').write_text('{}')
             (root/'data/sources/nairobi_road_construction_index.json').write_text('{}')
             (root/'data/sources/nakuru_road_review.json').write_text('{}')
-            for name in ('source_atmosphere', 'source_waterways', 'source_road_construction'):
+            for name in ('source_atmosphere', 'source_waterways', 'source_road_construction', 'source_landscape', 'source_city_views'):
                 (tools/(name+'.mjs')).write_text('export const version=1;')
-            extra = "\nimport './source_atmosphere.mjs';\nimport './source_waterways.mjs';\nimport './source_road_construction.mjs';\nfetch('./nairobi_road_construction_index.json');\nfetch('./nairobi_authority_evidence.json');\nfetch('./source_road_index.json');\nfetch('./nakuru_road_review.json');"
+            extra = "\nimport './source_city_views.mjs';\nfetch('./source_furnishings.json');\nimport './source_landscape.mjs';\nfetch('./landscape_features.json');\nimport './source_atmosphere.mjs';\nimport './source_waterways.mjs';\nimport './source_road_construction.mjs';\nfetch('./nairobi_road_construction_index.json');\nfetch('./nairobi_authority_evidence.json');\nfetch('./source_road_index.json');\nfetch('./nakuru_road_review.json');"
             (tools/'nakuru_models.html').write_text('<script type="module" src="./nakuru_models.js"></script>')
             (tools/'nakuru_models.js').write_text("import './city_appearance.js';\nimport './source_map_details.mjs';\nimport {x} from './source_city_materials.mjs';\nconsole.log(x);"+extra)
             appearance = tools/'city_appearance.js'
@@ -66,7 +66,7 @@ class CityPreviewCacheTests(unittest.TestCase):
                 final = models.stage_viewer_assets(stage)
                 self.assertNotEqual(changed['script'], final['script'])
                 self.assertEqual(changed['materials'], final['materials'])
-                for key in ('source_atmosphere', 'source_waterways', 'source_road_construction', 'constructionReview', 'authorityEvidence', 'roadIndex', 'nakuruRoadReview'):
+                for key in ('source_atmosphere', 'source_waterways', 'source_road_construction', 'constructionReview', 'authorityEvidence', 'roadIndex', 'nakuruRoadReview', 'source_landscape'):
                     self.assertIn(final[key], (stage/final['script']).read_text())
                 (tools/'source_atmosphere.mjs').write_text('export const version=2;')
                 sky_changed = models.stage_viewer_assets(stage)
@@ -93,6 +93,22 @@ class CityPreviewCacheTests(unittest.TestCase):
                 self.assertNotEqual(road_changed['nakuruRoadReview'], grade_changed['nakuruRoadReview'])
                 self.assertNotEqual(road_changed['script'], grade_changed['script'])
                 self.assertEqual(road_changed['roadIndex'], grade_changed['roadIndex'])
+
+                (stage/'landscape_features.json').write_text('{"fixture":1}')
+                landscape = models.stage_viewer_assets(stage)
+                self.assertIn(landscape['landscape'], (stage/landscape['script']).read_text())
+                (stage/'landscape_features.json').write_text('{"fixture":2}')
+                changed_landscape = models.stage_viewer_assets(stage)
+                self.assertNotEqual(landscape['landscape'], changed_landscape['landscape'])
+                self.assertNotEqual(landscape['script'], changed_landscape['script'])
+
+                (stage/'source_furnishings.json').write_text('{"fixture":1}')
+                furniture = models.stage_viewer_assets(stage)
+                self.assertIn(furniture['furnishings'], (stage/furniture['script']).read_text())
+                (stage/'source_furnishings.json').write_text('{"fixture":2}')
+                changed_furniture = models.stage_viewer_assets(stage)
+                self.assertNotEqual(furniture['furnishings'], changed_furniture['furnishings'])
+                self.assertNotEqual(furniture['script'], changed_furniture['script'])
 
     def test_server_sends_no_store_and_never_reuses_modified_since(self):
         with tempfile.TemporaryDirectory() as tmp:
