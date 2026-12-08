@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "kisumu-bbbike-xml",
-  "status": "acquired-source-audited-local-cells-pending",
+  "status": "acquired-local-cells-and-3d-study-verified-runtime-gated",
   "format": "osm-xml-gzip",
   "repository": "devTechs001/maps-data",
   "commit": "444e68aa8627565690007692e74b0a88c2c2ef29",
@@ -81,12 +81,56 @@
       "multipolygon": 5
     },
     "worldCompile": "not attempted; audited extent exceeds single-world 30 km bound",
-    "localCellPack": "not built yet",
+    "localCellPack": {
+      "generatedPath": "data/generated/kisumu_model_cells",
+      "cellSizeM": 1000,
+      "cells": 1297,
+      "maxRadiusM": 4995.56262347278,
+      "indexSha256": "3b887b7d06f9515ee447a439d10a32349f2d1a3d1c647f0148374bf02055d161",
+      "independentSerializedVerification": "passed",
+      "sourceNodes": 943271,
+      "ownedNodes": 943271,
+      "sourceWays": 174483,
+      "sourceRelations": 253,
+      "sourceEdges": 965867,
+      "fragmentEdges": 965867,
+      "wayFragments": 186135,
+      "waysWithoutEdgesRetainedInCatalog": 0,
+      "sharedGeometryNodes": 12856,
+      "unresolvedRelationMembers": 3832,
+      "allSourceEdgesReconstructed": true
+    },
     "restrictionValidation": "not compiled; zero source restriction relations does not prove unrestricted turns",
     "navigationReady": false,
     "constructionReady": false,
-    "sourceArchiveModified": false
+    "sourceArchiveModified": false,
+    "source3dStudy": {
+      "generatedPath": "data/generated/kisumu_models_v1",
+      "tool": "tools/build_city_models.py --city kisumu",
+      "indexSha256": "9e963c033fb03b2b04a5e050a34624b4909cbc66633dc4d3b341f30fc0e6eb4b",
+      "tiles": 926,
+      "buildingModels": 160128,
+      "heightStatuses": {
+        "inferred-default-9.6m": 159963,
+        "inferred-3.2m-per-source-level": 135,
+        "source-height-tag-unverified": 30
+      },
+      "buildingOmissions": {
+        "relation-member-needs-polygon-assembly": 40,
+        "open-invalid-or-elevated-ring": 1
+      },
+      "relationDeferrals": {
+        "multipolygon": 115
+      },
+      "roadRendering": {
+        "rendered-fragments": 12804,
+        "grade-separated-fragments-not-rendered": 157
+      },
+      "browserSmoke": "passed; source picking, desktop/mobile, tile integrity and city-receipt rejection",
+      "navigationReady": false,
+      "constructionReady": false
+    }
   },
-  "nextStep": "Preserve full source; build independently verified bounded cells. Assemble or explicitly defer incomplete multipolygons before 3D/water rendering; no fabricated lakeshore or source clipping. Generalize source-model tooling rather than label Nakuru assets as Kisumu.",
+  "nextStep": "Refine source-based 3D construction; resolve/assemble or explicitly defer incomplete multipolygons, obtain terrain/grade and shoreline evidence, validate architecture and road/junction surfaces before runtime integration. The full original source is preserved; no drivable city or connected corridor promotion.",
   "storagePolicy": "Raw/archive and detailed generated audit are ignored; compact metadata only. This is not a JSON-elements adapter manifest or city promotion."
 }

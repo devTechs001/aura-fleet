@@ -101,13 +101,16 @@ counts/extents/radius/incomplete multipolygons, missing way-node reporting and
 refusal to write over source. Full Python discovery: **403 tests PASS,
 11 optional raw-source reproduction checks skipped**.
 
-## Next
+## Construction follow-up
 
-Build/verify Kisumu local cells from the **full** archive. Generalize the Nakuru
-model pipeline so city name, origin and presets come from the correct manifest;
-never relabel Nakuru geometry. Assemble or explicitly defer incomplete relation
-polygons before building/water rendering. The legacy `kisumu_mirror.json` remains
-a separately gated elements-JSON adapter, not a path for importing XML/gzip.
+The subsequent [Kisumu construction pass](kisumu_city_construction.md) has now
+built and independently verified 1,297 full-source local cells, then compiled
+160,128 whole-footprint building models into 926 nonempty 3D viewing tiles.
+No geometry was borrowed from Nakuru. Incomplete relation polygons remain
+explicitly deferred; no guessed lake fill/shoreline is rendered. This is an
+inspect-only construction study, not a runtime/drivable world. The legacy
+`kisumu_mirror.json` remains a separately gated elements-JSON adapter, not a path
+for importing XML/gzip.
 
 Retain © OpenStreetMap contributors attribution and applicable ODbL obligations
 for distributed source/derived databases. The GitHub repository currently has

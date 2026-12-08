@@ -146,3 +146,14 @@ terrain and grade/bridge evidence; refine road widths/junction surfaces, kerbs,
 paving and source-supported vegetation. Do not transplant Nairobi landmarks or
 invent a Nakuru landmark silhouette from a default footprint prism. Runtime
 routing/collision integration remains a separate fail-closed engineering stage.
+
+## Shared-city follow-up
+
+The subsequent [Kisumu construction pass](kisumu_city_construction.md) generalized
+the CLI/viewer without changing Nakuru source/model geometry counts.
+`tools/build_city_models.py --city nakuru` and the original entry point both use
+the pinned Nakuru receipt. The viewer derives city identity/origin/presets from
+the manifest and rejects cross-city receipt/frame mismatches; legacy Nakuru
+manifests remain supported. Surface families in the source-study viewer now
+separate concrete, generic paved and asphalt rather than conflating them.
+Original index hashes/count observations above describe that first build.
