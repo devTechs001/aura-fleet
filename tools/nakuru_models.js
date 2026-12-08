@@ -55,7 +55,7 @@ try{
  // Old Nakuru manifests remain viewable; only that legacy kind permits fallback.
  if(!manifest.city&&manifest.kind==='nakuru-source-3d-massing-study')manifest.city={id:'nakuru',name:'Nakuru',views:[{label:'CBD view',latLon:[-.2831,36.0699]},{label:'South view',latLon:[-.3031,36.08]}]};
  const city=manifest.city,receipt=manifest.sourceReceipt,origin=manifest.sourceFrameOriginLatLon;
- if(!city||!['nakuru','kisumu'].includes(city.id)||receipt?.id!==`${city.id}-bbbike-xml`)throw Error('Source receipt/city identity mismatch');
+ if(!city||!['nakuru','kisumu','eldoret'].includes(city.id)||receipt?.id!==`${city.id}-bbbike-xml`)throw Error('Source receipt/city identity mismatch');
  if(!Array.isArray(origin)||origin.length!==2||!origin.every(Number.isFinite)||Math.abs(origin[0])>85||Math.abs(origin[1])>180||JSON.stringify(origin)!==JSON.stringify(receipt.originLatLon))throw Error('Invalid or mismatched city source frame');
  if(manifest.kind==='nakuru-source-3d-massing-study'&&city.id!=='nakuru')throw Error('Legacy Nakuru study cannot be relabeled');
  views=city.views;

@@ -93,6 +93,10 @@ class NakuruModelTests(unittest.TestCase):
             kisumu = build(root/'pack', root/'kisumu-models', vendor, city='kisumu')
             self.assertEqual(kisumu['city']['id'], 'kisumu')
             self.assertEqual(kisumu['city']['name'], 'Kisumu')
+            eldoret = build(root/'pack', root/'eldoret-models', vendor, city='eldoret')
+            self.assertEqual(eldoret['city']['id'], 'eldoret')
+            self.assertEqual(eldoret['buildingModels'], 1)
+            self.assertEqual(eldoret['sourceFrameOriginLatLon'], [0, 36])
             self.assertEqual(kisumu['sourceFrameOriginLatLon'], [0, 36])  # actual fixture frame, not Nakuru's
             with self.assertRaisesRegex(ValueError, 'city mismatch'):
                 build(root/'pack', root/'wrong-city', vendor, city='kisumu',

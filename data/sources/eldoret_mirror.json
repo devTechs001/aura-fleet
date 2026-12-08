@@ -2,22 +2,25 @@
   "schemaVersion": 1,
   "id": "eldoret-osm-mirror",
   "status": "awaiting-licensed-source",
-  "purpose": "Full Eldoret road + building OpenStreetMap extract for a source-shaped city construction draft. NOT yet acquired: no complete extract for this city was found on a reachable host.",
+  "purpose": "Legacy elements-JSON adapter placeholder. Full BBBike XML/gzip is acquired separately in eldoret_bbbike.json and has a verified first-pass 3D construction study; this JSON adapter does not consume XML/gzip and no runtime city is promoted.",
   "repository": null,
   "commit": null,
   "url": null,
   "sha256": null,
   "retrievedDate": "2026-12-04",
-  "originLatLon": [0.5143, 35.2698],
+  "originLatLon": [
+    0.5143,
+    35.2698
+  ],
   "dataLicense": null,
   "attribution": null,
   "limitations": [
-    "No pinned, SHA-256-verified complete road + building OSM extract for Eldoret is present on an allowed host (github.com / codeload / api.github.com).",
+    "Full pinned XML source now has independently verified local cells and an initial whole-footprint 3D study. See eldoret_bbbike.json; do not pass gzip to acquire_city_draft.py.",
     "Highland plateau: Eldoret sits at ~2,100 m on the Uasin Gishu plateau; gentle grades but large roundabout/junction interchanges (e.g., the Eldoret bypass/SURPASS works) need current source.",
-    "Turn restrictions, access limits and bridge/rail separations are not available from the corridor skeleton source and must come from a full extract.",
-    "Building footprints + heights (CBD, Uganda border-bound transit depots, Moi University/sprawl) are not yet sourced."
+    "The XML source includes 66 restriction relations with resolved member references, but restriction semantics, legal access and grade separation are not compiled/validated.",
+    "Initial models cover 21,335 source building ways. Only 4 have explicit height tags; the rest are estimated from levels/defaults. Source coverage and architecture are not independently established as complete."
   ],
   "corridorGeometryRef": "data/generated/corridor_geometry.json#north-rift (to Nakuru, 142 km); transitively to Kisumu via Nakuru",
-  "researchNote": "Searched reachable GitHub hosts for a complete Eldoret OSM extract. The only OSM-derived Kenya source reachable here is gflexx/Angani-Labs-Geo-Data, which publishes trunk/primary 'major roads' only (corridor skeleton), not a city street grid or building footprints. Geofabrik/HOT-OSM/HDX/WFP national extracts exist but their download hosts are outside the sandbox allowlist and were not acquired. See docs/research/eldoret_world_research.md and docs/research/rift_western_corridors.md. Acquire by pinning a licensed extract into this manifest and running tools/acquire_city_draft.py once it exists.",
+  "researchNote": "Searched reachable GitHub hosts for a complete Eldoret OSM extract. The only OSM-derived Kenya source reachable here is gflexx/Angani-Labs-Geo-Data, which publishes trunk/primary 'major roads' only (corridor skeleton), not a city street grid or building footprints. Geofabrik/HOT-OSM/HDX/WFP national extracts exist but their download hosts are outside the sandbox allowlist and were not acquired. See docs/research/eldoret_world_research.md and docs/research/rift_western_corridors.md. Acquire by pinning a licensed extract into this manifest and running tools/acquire_city_draft.py once it exists. Follow-up: the user uploaded eldoret.osm.gz at maps-data commit 444e68aa8627565690007692e74b0a88c2c2ef29. Actual hashes, counts, source-preserving cells and model validation are in eldoret_bbbike.json and docs/research/eldoret_city_construction.md. Earlier no-source statements describe historical research.",
   "storagePolicy": "Raw and derived geometry stay ignored under data/raw/ and data/generated/; retain OSM attribution and applicable ODbL derivative-database obligations before any distribution."
 }
