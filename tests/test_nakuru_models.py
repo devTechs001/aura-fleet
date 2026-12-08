@@ -59,12 +59,17 @@ class NakuruModelTests(unittest.TestCase):
                 ET.SubElement(xml, 'node', id=str(ident), lat=str(n['lat']), lon=str(n['lon']))
             for ident, refs, tags in [(42, self.way['refs'], self.way['tags']),
                                       (43, [1, 2], {'highway': 'primary'}),
-                                      (44, [2, 3], {'highway': 'service', 'bridge': 'yes'})]:
+                                      (44, [2, 3], {'highway': 'service', 'bridge': 'yes'}),
+                                      (45, self.way['refs'], {'building': 'yes'})]:
                 way = ET.SubElement(xml, 'way', id=str(ident))
                 for n in refs:
                     ET.SubElement(way, 'nd', ref=str(n))
                 for k, v in tags.items():
                     ET.SubElement(way, 'tag', k=k, v=v)
+            relation = ET.SubElement(xml, 'relation', id='50')
+            ET.SubElement(relation, 'tag', k='type', v='multipolygon')
+            ET.SubElement(relation, 'member', type='way', ref='45', role='outer')
+            ET.SubElement(relation, 'member', type='way', ref='999', role='inner')
             raw = root/'map.osm'
             raw.write_bytes(ET.tostring(xml))
             build_pack(raw, root/'pack', (0, 36), cell_size_m=1000)
@@ -77,10 +82,26 @@ class NakuruModelTests(unittest.TestCase):
                 p.parent.mkdir(parents=True, exist_ok=True)
                 p.write_text('synthetic test vendor file')
             with self.assertRaisesRegex(ValueError, 'source receipt mismatch'):
-                build(root/'pack', root/'bad-models', vendor, expected_receipt={})
+                build(root/'pack', root/'bad-models', vendor, expected_receipt={'id': 'nakuru-bbbike-xml'})
             self.assertFalse((root/'bad-models').exists())
             result = build(root/'pack', root/'models', vendor)
             self.assertEqual(result['buildingModels'], 1)
+            self.assertEqual(result['relationDeferrals'], {'multipolygon': 1})
+            omissions = json.loads((root/'models/omissions.json').read_text())
+            self.assertEqual(next(o for o in omissions if o['sourceId'] == 'relation/50')['missingMemberOccurrences'], 1)
+            self.assertEqual(result['city']['id'], 'nakuru')
+            kisumu = build(root/'pack', root/'kisumu-models', vendor, city='kisumu')
+            self.assertEqual(kisumu['city']['id'], 'kisumu')
+            self.assertEqual(kisumu['city']['name'], 'Kisumu')
+            eldoret = build(root/'pack', root/'eldoret-models', vendor, city='eldoret')
+            self.assertEqual(eldoret['city']['id'], 'eldoret')
+            self.assertEqual(eldoret['buildingModels'], 1)
+            self.assertEqual(eldoret['sourceFrameOriginLatLon'], [0, 36])
+            self.assertEqual(kisumu['sourceFrameOriginLatLon'], [0, 36])  # actual fixture frame, not Nakuru's
+            with self.assertRaisesRegex(ValueError, 'city mismatch'):
+                build(root/'pack', root/'wrong-city', vendor, city='kisumu',
+                      expected_receipt={'id': 'nakuru-bbbike-xml'})
+            self.assertFalse((root/'wrong-city').exists())
             self.assertFalse(result['navigationReady'])
             self.assertFalse(result['constructionReady'])
             self.assertEqual(result['roadRendering']['grade-separated-fragments-not-rendered'], 1)

@@ -2,22 +2,25 @@
   "schemaVersion": 1,
   "id": "kisumu-osm-mirror",
   "status": "awaiting-licensed-source",
-  "purpose": "Full Kisumu road + building OpenStreetMap extract for a source-shaped city construction draft. NOT yet acquired: no complete extract for this city was found on a reachable host.",
+  "purpose": "Legacy elements-JSON adapter placeholder. A full BBBike XML/gzip source is acquired and audited separately in data/sources/kisumu_bbbike.json; this JSON adapter cannot consume it and no Kisumu world is promoted.",
   "repository": null,
   "commit": null,
   "url": null,
   "sha256": null,
   "retrievedDate": "2026-12-04",
-  "originLatLon": [-0.0917, 34.768],
+  "originLatLon": [
+    -0.0917,
+    34.768
+  ],
   "dataLicense": null,
   "attribution": null,
   "limitations": [
-    "No pinned, SHA-256-verified complete road + building OSM extract for Kisumu is present on an allowed host (github.com / codeload / api.github.com).",
+    "Pinned XML/gzip source acquired separately (kisumu_bbbike.json). Preserve the full source for bounded-cell handling; do not send gzip through acquire_city_draft.py.",
     "Lakeshore alignment: Kisumu borders Winam Gulf (Lake Victoria). Shoreline, pier/ferry and flood-prone low ground need verification before any water/terrain is built.",
     "Turn restrictions, access limits and bridge/rail separations are not available from the corridor skeleton source and must come from a full extract.",
-    "Building footprints + heights (lakefront, Kondele, central markets, industrial Kibos) are not yet sourced."
+    "The acquired XML contains 160,169 building-tagged ways; initial whole-ring 3D massing is built separately, but surveyed heights, architecture and runtime construction remain unvalidated. Five multipolygon relations have missing members; do not fill incomplete polygons."
   ],
   "corridorGeometryRef": "data/generated/corridor_geometry.json#western (to Nakuru, 175 km); transitively to Eldoret via Nakuru",
-  "researchNote": "Searched reachable GitHub hosts for a complete Kisumu OSM extract. The only OSM-derived Kenya source reachable here is gflexx/Angani-Labs-Geo-Data, which publishes trunk/primary 'major roads' only (corridor skeleton), not a city street grid or building footprints. Geofabrik/HOT-OSM/HDX/WFP national extracts exist but their download hosts are outside the sandbox allowlist and were not acquired. See docs/research/kisumu_world_research.md and docs/research/rift_western_corridors.md. Acquire by pinning a licensed extract into this manifest and running tools/acquire_city_draft.py once it exists.",
+  "researchNote": "Searched reachable GitHub hosts for a complete Kisumu OSM extract. The only OSM-derived Kenya source reachable here is gflexx/Angani-Labs-Geo-Data, which publishes trunk/primary 'major roads' only (corridor skeleton), not a city street grid or building footprints. Geofabrik/HOT-OSM/HDX/WFP national extracts exist but their download hosts are outside the sandbox allowlist and were not acquired. See docs/research/kisumu_world_research.md and docs/research/rift_western_corridors.md. Acquire by pinning a licensed extract into this manifest and running tools/acquire_city_draft.py once it exists. Update: the user uploaded kisumu.osm.gz to maps-data commit 444e68aa8627565690007692e74b0a88c2c2ef29. See kisumu_bbbike.json and docs/research/kisumu_bbbike_acquisition.md for independently observed hashes/counts and remaining gates. Earlier no-source statements describe historical research, not the present XML acquisition.",
   "storagePolicy": "Raw and derived geometry stay ignored under data/raw/ and data/generated/; retain OSM attribution and applicable ODbL derivative-database obligations before any distribution."
 }

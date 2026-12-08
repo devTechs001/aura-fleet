@@ -64,3 +64,13 @@ The corridor extractor now retains disjoint source parts (schema 2). Earlier
 "connected"/"reaches" wording above refers only to approximate snapped topology
 and endpoint proximity, **not source continuity**. No straight-line gap filling
 or intercity driving is enabled. The complete city OSM extract is still blocked.
+
+
+## Acquisition and construction follow-up
+
+The user-provided full BBBike XML/gzip is now pinned and independently audited.
+A verified full-source cell pack and 21,335-model initial 3D view are available;
+see [Eldoret city construction](eldoret_city_construction.md) and
+`data/sources/eldoret_bbbike.json`. Earlier no-source findings above are historical,
+not the present acquisition state. Terrain, architecture, the 66 restriction
+relations and runtime driving remain unvalidated/gated.

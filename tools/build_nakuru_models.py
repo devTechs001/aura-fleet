@@ -2,6 +2,8 @@
 """Compile inspect-only 3D massing from verified source cells, NOT routing worlds."""
 import argparse
 from collections import Counter
+from copy import deepcopy
+import hashlib
 import json
 import math
 from pathlib import Path
@@ -14,6 +16,44 @@ from import_osm_world import LocalFrame, building_from_feature
 from partition_osm_cells import RADIUS_M, _pinned_source, file_digest, verify_pack
 
 ROOT = Path(__file__).resolve().parents[1]
+CITY_PROFILES = {
+    'nakuru': {'id': 'nakuru', 'name': 'Nakuru',
+               'views': [{'label': 'CBD view', 'latLon': [-0.2831, 36.0699]},
+                         {'label': 'South view', 'latLon': [-0.3031, 36.08]}]},
+    'eldoret': {'id': 'eldoret', 'name': 'Eldoret',
+                'views': [{'label': 'Central view', 'latLon': [0.5143, 35.2698]},
+                          {'label': 'South view', 'latLon': [0.4943, 35.2698]}]},
+    'kisumu': {'id': 'kisumu', 'name': 'Kisumu',
+               'views': [{'label': 'Central view', 'latLon': [-0.1022, 34.7617]},
+                         {'label': 'Frame origin', 'latLon': [-0.0917, 34.768]}]},
+}
+
+
+def stage_viewer_assets(stage):
+    """Content-address application modules so old city tabs cannot mix builds.
+
+    Keep the unversioned aliases for old links; new HTML never imports them.
+    Geometry/index digests remain unchanged by this presentation-only staging.
+    """
+    stage = Path(stage)
+    material = ROOT/'tools/source_city_materials.mjs'
+    material_name = f"source_city_materials.{file_digest(material)['sha256'][:20]}.mjs"
+    shutil.copyfile(material, stage/material_name)
+    script = (ROOT/'tools/nakuru_models.js').read_text(encoding='utf-8')
+    if script.count("'./source_city_materials.mjs'") != 1:
+        raise ValueError('viewer material import must be versioned exactly once')
+    script = script.replace("'./source_city_materials.mjs'", f"'./{material_name}'")
+    # Hash the final module bytes, including its dependency URL.
+    script_name = f"source_city_models.{hashlib.sha256(script.encode('utf-8')).hexdigest()[:20]}.js"
+    (stage/script_name).write_text(script, encoding='utf-8')
+    page = (ROOT/'tools/nakuru_models.html').read_text(encoding='utf-8')
+    if page.count('src="./nakuru_models.js"') != 1:
+        raise ValueError('viewer entry module must be versioned exactly once')
+    page = page.replace('src="./nakuru_models.js"', f'src="./{script_name}"')
+    (stage/'index.html').write_text(page, encoding='utf-8')
+    for name in ('nakuru_models.js', 'source_city_materials.mjs'):
+        shutil.copyfile(ROOT/'tools'/name, stage/name)
+    return {'script': script_name, 'materials': material_name}
 
 
 def building_model(way, nodes, relation_members, frame):
@@ -43,17 +83,24 @@ def road_style(tags):
             'surface': tags.get('surface', 'unknown'), 'name': tags.get('name', '')}
 
 
-def build(pack, output, three_dir, *, expected_receipt=None):
+def build(pack, output, three_dir, *, expected_receipt=None, city='nakuru'):
+    if city not in CITY_PROFILES:
+        raise ValueError('unsupported source city')
+    profile = deepcopy(CITY_PROFILES[city])
     pack, output, three_dir = Path(pack), Path(output), Path(three_dir)
-    if output.exists():
+    if output.exists() or output.is_symlink():
         raise ValueError('output exists; choose a new directory')
     # No renderer promotion of a pack that has not conserved the source.
     verification = verify_pack(pack)
     index = json.loads((pack/'index.json').read_text())
+    if index.get('sourceReceipt') is not None and index['sourceReceipt'].get('id') != f'{city}-bbbike-xml':
+        raise ValueError('pack source receipt city mismatch')
     if expected_receipt is not None:
+        if expected_receipt.get('id') != f'{city}-bbbike-xml':
+            raise ValueError('source receipt city mismatch')
         _pinned_source(index['source'], expected_receipt)
         if index['sourceFrameOriginLatLon'] != expected_receipt['originLatLon']:
-            raise ValueError('source frame does not match Nakuru receipt')
+            raise ValueError('source frame does not match city receipt')
     package = json.loads((three_dir/'package.json').read_text())
     if package.get('name') != 'three' or package.get('version') != '0.180.0':
         raise ValueError('Three.js 0.180.0 required for reproducible viewer')
@@ -75,6 +122,19 @@ def build(pack, output, three_dir, *, expected_receipt=None):
                           'grid': data['sourceFrameGridIndex'], 'buildings': [], 'roads': []}
     rejected, heights, road_status = Counter(), Counter(), Counter()
     omissions = []
+    relation_deferrals = Counter()
+    # Relations remain whole in the source pack. Never fill incomplete lakes or
+    # independently extrude courtyard rings as standalone solids.
+    for relation in relations.values():
+        kind = relation['tags'].get('type')
+        if kind not in {'multipolygon', 'building'}:
+            continue
+        missing = sum(int(m['ref']) not in {'node': nodes, 'way': ways, 'relation': relations}[m['type']]
+                      for m in relation['members'])
+        relation_deferrals[kind] += 1
+        omissions.append({'sourceId': f"relation/{relation['id']}", 'relationType': kind,
+                          'missingMemberOccurrences': missing,
+                          'reason': 'relation-polygon-assembly-not-implemented'})
     for ident, way in sorted(ways.items()):
         tags, refs = way['tags'], way['refs']
         if tags.get('building', 'no') == 'no':
@@ -128,12 +188,15 @@ def build(pack, output, three_dir, *, expected_receipt=None):
                               'originLatLon': tile['originLatLon'],
                               'buildings': len(tile['buildings']), 'roadFragments': len(tile['roads']),
                               **file_digest(stage/name)})
-        manifest = {'schemaVersion': 1, 'kind': 'nakuru-source-3d-massing-study',
+        manifest = {'schemaVersion': 1, 'kind': ('nakuru-source-3d-massing-study' if city == 'nakuru'
+                                                        else 'source-city-3d-massing-study'),
+                    'city': profile,
                     'sourceFrameOriginLatLon': index['sourceFrameOriginLatLon'],
                     'sourceReceipt': index['sourceReceipt'], 'cellPackIndex': file_digest(pack/'index.json'),
                     'cellVerification': verification, 'tiles': summaries,
                     'buildingModels': sum(heights.values()), 'heightStatuses': dict(heights),
                     'buildingOmissions': dict(rejected), 'roadRendering': dict(road_status),
+                    'relationDeferrals': dict(relation_deferrals),
                     'navigationReady': False, 'constructionReady': False,
                     'limitations': ['Whole simple rings only; relation/invalid/elevated buildings logged, not invented.',
                                     'Flat visual ground, generic flat roofs/facades, no terrain or surveyed materials.',
@@ -142,15 +205,14 @@ def build(pack, output, three_dir, *, expected_receipt=None):
                                     'Only nearby tiles loaded for viewing; all compiled tiles remain on disk.']}
         (stage/'index.json').write_text(json.dumps(manifest, indent=2)+'\n')
         (stage/'omissions.json').write_text(json.dumps(omissions, separators=(',', ':'))+'\n')
-        for name in ('nakuru_models.html', 'nakuru_models.js'):
-            shutil.copyfile(ROOT/'tools'/name, stage/('index.html' if name.endswith('.html') else name))
+        stage_viewer_assets(stage)
         (stage/'vendor').mkdir()
         for src, dest in [('build/three.module.js', 'three.module.js'),
                           ('build/three.core.js', 'three.core.js'),
                           ('examples/jsm/controls/OrbitControls.js', 'OrbitControls.js'),
                           ('LICENSE', 'THREE-LICENSE.txt')]:
             shutil.copyfile(three_dir/src, stage/'vendor'/dest)
-        if output.exists():
+        if output.exists() or output.is_symlink():
             raise ValueError('output appeared during build; existing output retained')
         os.rename(stage, output)
         return manifest
@@ -161,12 +223,15 @@ def build(pack, output, three_dir, *, expected_receipt=None):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--pack', type=Path, default=ROOT/'data/generated/nakuru_model_cells')
-    parser.add_argument('--output', type=Path, default=ROOT/'data/generated/nakuru_models')
+    parser.add_argument('--city', choices=sorted(CITY_PROFILES), default='nakuru')
+    parser.add_argument('--pack', type=Path)
+    parser.add_argument('--output', type=Path)
     parser.add_argument('--three-dir', type=Path, default=ROOT/'.cache/nakuru-3d/node_modules/three')
     args = parser.parse_args()
-    receipt = json.loads((ROOT/'data/sources/nakuru_bbbike.json').read_text())
-    manifest = build(args.pack, args.output, args.three_dir, expected_receipt=receipt)
+    receipt = json.loads((ROOT/f'data/sources/{args.city}_bbbike.json').read_text())
+    pack = args.pack or ROOT/f'data/generated/{args.city}_model_cells'
+    output = args.output or ROOT/f'data/generated/{args.city}_models'
+    manifest = build(pack, output, args.three_dir, expected_receipt=receipt, city=args.city)
     print(json.dumps({k: manifest[k] for k in ('buildingModels', 'heightStatuses', 'buildingOmissions', 'roadRendering')}, indent=2))
 
 

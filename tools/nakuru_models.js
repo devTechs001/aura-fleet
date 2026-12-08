@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { materialKey, ROAD_MATERIALS } from './source_city_materials.mjs';
 
 // A source-geometry viewer only. No collision world, routing or inferred joins.
 const errorBox=document.querySelector('#error');
@@ -18,13 +19,13 @@ const groundMaterial=new THREE.MeshStandardMaterial({color:'#9b9c7c',roughness:1
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(16000,16000),groundMaterial);ground.rotation.x=-Math.PI/2;ground.position.y=-.08;scene.add(ground);
 function noiseMaterial(color,amount){const m=new THREE.MeshStandardMaterial({color,roughness:.96,metalness:0,vertexColors:color===0xffffff});m.onBeforeCompile=s=>{s.vertexShader='varying vec3 vStudyPosition;\n'+s.vertexShader;s.vertexShader=s.vertexShader.replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nvStudyPosition=(modelMatrix*vec4(transformed,1.0)).xyz;');s.fragmentShader='varying vec3 vStudyPosition;\n'+s.fragmentShader;s.fragmentShader=s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>\nfloat grain=fract(sin(dot(floor(vStudyPosition.xz*9.0),vec2(12.9898,78.233)))*43758.5453);\nfloat broad=sin(vStudyPosition.x*.043)*sin(vStudyPosition.z*.037);\ndiffuseColor.rgb*=1.0+${amount.toFixed(3)}*(grain-.5)+.035*broad;`);};return m;}
 const buildingMaterial=noiseMaterial(0xffffff,.06);
-const roadMaterials={asphalt:noiseMaterial('#343b3b',.13),unknown:noiseMaterial('#666b67',.1),dirt:noiseMaterial('#9a8060',.15),pavers:noiseMaterial('#8d8c80',.08),construction:noiseMaterial('#ad8b65',.16)};
+const roadMaterials=Object.fromEntries(Object.entries(ROAD_MATERIALS).map(([key,p])=>[key,noiseMaterial(p.color,p.grain)]));
 let manifest,tiles=[],loaded=new Map(),inflight=new Set(),failed=new Set(),active=0,started=false;
-const refLat=-.3031,refLon=36.08,earth=6371008.8,cos=Math.cos(refLat*Math.PI/180);
+const earth=6371008.8;let refLat=0,refLon=0,cos=1,views=[];
 function project(lat,lon){return [earth*(lon-refLon)*Math.PI/180*cos,earth*(lat-refLat)*Math.PI/180];}
 function goto(lat,lon,top=false){const [x,y]=project(lat,lon);controls.target.set(x,0,-y);camera.position.set(x+(top?0:500),top?1600:460,-y+(top?1:650));controls.update();ground.position.set(x,-.08,-y);if(manifest)updateTiles();}
-goto(-.2831,36.0699);
-function materialKey(r){if(r.highway==='construction')return 'construction';if(['asphalt','paved','concrete'].includes(r.surface))return 'asphalt';if(['paving_stones','sett','cobblestone'].includes(r.surface))return 'pavers';if(['ground','earth','dirt','unpaved','gravel','compacted','mud','sand'].includes(r.surface)||['track','path','footway','steps'].includes(r.highway))return 'dirt';return 'unknown';}
+camera.position.set(500,460,650);controls.update();
+
 function buildingColor(model){if(document.querySelector('#heightColors').checked)return model.heightStatus==='source-height-tag-unverified'?'#bdd6d0':'#d8a86b';const colors=['#c1b9a6','#c9bda5','#acae9f','#c0b39e','#b9b7ac','#d0c5ae'];return colors[Number(model.sourceId.split('/')[1])%colors.length];}
 function makeBuildings(tile){const positions=[],normals=[],colors=[],ranges=[];let face=0;
  for(const b of tile.buildings){const shape=new THREE.Shape();b.footprint.forEach(([x,y],i)=>i?shape.lineTo(x,y):shape.moveTo(x,y));shape.closePath();let g=new THREE.ExtrudeGeometry(shape,{depth:b.heightM,bevelEnabled:false,steps:1,curveSegments:1});g.rotateX(-Math.PI/2);if(g.index){const raw=g;g=g.toNonIndexed();raw.dispose();}const p=g.attributes.position,n=g.attributes.normal;const wall=new THREE.Color(buildingColor(b)),roof=new THREE.Color('#66736c');for(let i=0;i<p.count;i++){positions.push(p.getX(i),p.getY(i),p.getZ(i));normals.push(n.getX(i),n.getY(i),n.getZ(i));const c=n.getY(i)>.5?roof:wall;colors.push(c.r,c.g,c.b);}ranges.push({start:face,end:face+p.count/3,model:b});face+=p.count/3;g.dispose();}
@@ -34,17 +35,35 @@ function makeRoads(tile){const buckets={};for(const road of tile.roads){const ke
 function dispose(entry){scene.remove(entry.group);entry.group.traverse(o=>{if(o.geometry)o.geometry.dispose();});}
 function tileDistance(t){return Math.max(Math.abs(t.grid[0]-Math.floor(controls.target.x/1000)),Math.abs(t.grid[1]-Math.floor(-controls.target.z/1000)));}
 function updateStatus(){let b=0,r=0;for(const e of loaded.values()){b+=e.data.buildings.length;r+=e.data.roads.length;}document.querySelector('#status').textContent=`${b.toLocaleString()} building models · ${loaded.size} visible tiles${active?' · loading…':''}`;document.querySelector('#stats').textContent=`${manifest.buildingModels.toLocaleString()} compiled models across full source · ${r.toLocaleString()} loaded road fragments`;}
-async function loadTile(t){inflight.add(t.id);active++;try{const response=await fetch(t.file);if(!response.ok)throw Error(`Tile ${t.id}: HTTP ${response.status}`);const bytes=await response.arrayBuffer();const digest=await crypto.subtle.digest('SHA-256',bytes);const hash=[...new Uint8Array(digest)].map(v=>v.toString(16).padStart(2,'0')).join('');if(hash!==t.sha256||bytes.byteLength!==t.bytes)throw Error(`Tile ${t.id} checksum mismatch`);const data=JSON.parse(new TextDecoder().decode(bytes));if(tileDistance(t)>2)return;const group=new THREE.Group();group.add(makeBuildings(data),makeRoads(data));const [x,y]=project(...data.originLatLon);group.position.set(x,0,-y);group.scale.x=cos/Math.cos(data.originLatLon[0]*Math.PI/180);scene.add(group);loaded.set(t.id,{group,data,summary:t});}catch(e){failed.add(t.id);fail(e);}finally{inflight.delete(t.id);active--;updateStatus();updateTiles();}}
+async function loadTile(t){inflight.add(t.id);active++;try{const response=await fetch(`${t.file}?sha256=${t.sha256}`,{cache:'no-store'});if(!response.ok)throw Error(`Tile ${t.id}: HTTP ${response.status}`);const bytes=await response.arrayBuffer();const digest=await crypto.subtle.digest('SHA-256',bytes);const hash=[...new Uint8Array(digest)].map(v=>v.toString(16).padStart(2,'0')).join('');if(hash!==t.sha256||bytes.byteLength!==t.bytes)throw Error(`Tile ${t.id} checksum mismatch`);const data=JSON.parse(new TextDecoder().decode(bytes));if(tileDistance(t)>2)return;const group=new THREE.Group();group.add(makeBuildings(data),makeRoads(data));const [x,y]=project(...data.originLatLon);group.position.set(x,0,-y);group.scale.x=cos/Math.cos(data.originLatLon[0]*Math.PI/180);scene.add(group);loaded.set(t.id,{group,data,summary:t});}catch(e){failed.add(t.id);fail(e);}finally{inflight.delete(t.id);active--;updateStatus();updateTiles();}}
 function updateTiles(){if(!manifest)return;for(const [id,e] of loaded){if(tileDistance(e.summary)>2){dispose(e);loaded.delete(id);}}const wanted=tiles.filter(t=>tileDistance(t)<=1&&!loaded.has(t.id)&&!inflight.has(t.id)&&!failed.has(t.id)).sort((a,b)=>tileDistance(a)-tileDistance(b));while(active<2&&wanted.length)loadTile(wanted.shift());updateStatus();}
 let lastUpdate=0;
-renderer.setAnimationLoop(time=>{controls.update();if(time-lastUpdate>600){lastUpdate=time;if(manifest)updateTiles();ground.position.x=controls.target.x;ground.position.z=controls.target.z;}renderer.render(scene,camera);if(started)window.__nakuru3d={ready:true,loadedTiles:loaded.size,buildingModels:[...loaded.values()].reduce((n,e)=>n+e.data.buildings.length,0),triangles:renderer.info.render.triangles,calls:renderer.info.render.calls,navigationReady:false};});
+renderer.setAnimationLoop(time=>{controls.update();if(time-lastUpdate>600){lastUpdate=time;if(manifest)updateTiles();ground.position.x=controls.target.x;ground.position.z=controls.target.z;}renderer.render(scene,camera);if(started){window.__sourceCity3d={ready:true,city:manifest.city.id,loadedTiles:loaded.size,buildingModels:[...loaded.values()].reduce((n,e)=>n+e.data.buildings.length,0),triangles:renderer.info.render.triangles,calls:renderer.info.render.calls,navigationReady:false};if(manifest.city.id==='nakuru')window.__nakuru3d=window.__sourceCity3d;}});
 window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
-document.querySelector('#cbd').onclick=()=>goto(-.2831,36.0699);
-document.querySelector('#origin').onclick=()=>goto(-.3031,36.08);
+document.querySelector('#cbd').onclick=()=>{if(views.length)goto(...views[0].latLon);};
+document.querySelector('#origin').onclick=()=>{if(views.length>1)goto(...views[1].latLon);};
 document.querySelector('#top').onclick=()=>{const t=controls.target.clone();camera.position.set(t.x,1600,t.z+1);controls.update();};
 document.querySelector('#heightColors').onchange=()=>{for(const e of loaded.values()){const old=e.group.children.find(o=>o.userData.ranges),replacement=makeBuildings(e.data);e.group.remove(old);old.geometry.dispose();e.group.add(replacement);}};
 document.querySelector('#inspect').onchange=e=>document.body.classList.toggle('inspecting',e.target.checked);
 const ray=new THREE.Raycaster();let down=null;
 renderer.domElement.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY];});
 renderer.domElement.addEventListener('pointerup',e=>{if(!document.querySelector('#inspect').checked||!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>5)return;ray.setFromCamera(new THREE.Vector2(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2),camera);const meshes=[];for(const v of loaded.values())v.group.traverse(o=>{if(o.userData.ranges)meshes.push(o);});const hit=ray.intersectObjects(meshes)[0],panel=document.querySelector('#pick');if(!hit){panel.style.display='none';return;}const range=hit.object.userData.ranges.find(r=>hit.faceIndex>=r.start&&hit.faceIndex<r.end);if(!range)return;panel.replaceChildren();const b=range.model;for(const text of [b.name||'Source building',b.sourceId,`${b.heightM.toFixed(1)} m · ${b.heightStatus}`,'Generic flat roof/facade · ground elevation unverified']){const p=document.createElement('p');p.textContent=text;panel.append(p);}panel.style.display='block';});
-try{const response=await fetch('./index.json');if(!response.ok)throw Error(`Manifest HTTP ${response.status}`);manifest=await response.json();if(manifest.navigationReady!==false||manifest.constructionReady!==false||manifest.kind!=='nakuru-source-3d-massing-study')throw Error('Invalid construction-study readiness/schema');if(JSON.stringify(manifest.sourceFrameOriginLatLon)!==JSON.stringify([refLat,refLon]))throw Error('Unexpected Nakuru source frame');tiles=manifest.tiles;started=true;updateTiles();}catch(e){fail(e);}
+try{
+ const response=await fetch('./index.json',{cache:'no-store'});if(!response.ok)throw Error(`Manifest HTTP ${response.status}`);
+ manifest=await response.json();
+ if(manifest.navigationReady!==false||manifest.constructionReady!==false||!['nakuru-source-3d-massing-study','source-city-3d-massing-study'].includes(manifest.kind))throw Error('Invalid construction-study readiness/schema');
+ // Old Nakuru manifests remain viewable; only that legacy kind permits fallback.
+ if(!manifest.city&&manifest.kind==='nakuru-source-3d-massing-study')manifest.city={id:'nakuru',name:'Nakuru',views:[{label:'CBD view',latLon:[-.2831,36.0699]},{label:'South view',latLon:[-.3031,36.08]}]};
+ const city=manifest.city,receipt=manifest.sourceReceipt,origin=manifest.sourceFrameOriginLatLon;
+ if(!city||!['nakuru','kisumu','eldoret'].includes(city.id)||receipt?.id!==`${city.id}-bbbike-xml`)throw Error('Source receipt/city identity mismatch');
+ if(!Array.isArray(origin)||origin.length!==2||!origin.every(Number.isFinite)||Math.abs(origin[0])>85||Math.abs(origin[1])>180||JSON.stringify(origin)!==JSON.stringify(receipt.originLatLon))throw Error('Invalid or mismatched city source frame');
+ if(manifest.kind==='nakuru-source-3d-massing-study'&&city.id!=='nakuru')throw Error('Legacy Nakuru study cannot be relabeled');
+ views=city.views;
+ if(!Array.isArray(views)||views.length!==2||!views.every(v=>Array.isArray(v.latLon)&&v.latLon.length===2&&v.latLon.every(Number.isFinite)&&Math.abs(v.latLon[0])<=85&&Math.abs(v.latLon[1])<=180))throw Error('Invalid city viewing positions');
+ [refLat,refLon]=origin;cos=Math.cos(refLat*Math.PI/180);
+ document.title=`${city.name} · 3D construction study`;
+ document.querySelector('#cityLabel').textContent=`AURAFLEET / ${city.name.toUpperCase()} · FIRST MODELS`;
+ document.querySelector('#cityName').textContent=city.name;
+ document.querySelector('#cbd').textContent=views[0].label;document.querySelector('#origin').textContent=views[1].label;
+ tiles=manifest.tiles;started=true;goto(...views[0].latLon);
+}catch(e){manifest=null;started=false;fail(e);}

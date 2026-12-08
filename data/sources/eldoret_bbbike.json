@@ -1,0 +1,134 @@
+{
+  "schemaVersion": 1,
+  "id": "eldoret-bbbike-xml",
+  "status": "acquired-local-cells-and-3d-study-verified-runtime-gated",
+  "format": "osm-xml-gzip",
+  "repository": "devTechs001/maps-data",
+  "commit": "444e68aa8627565690007692e74b0a88c2c2ef29",
+  "path": "eldoret.osm.gz",
+  "url": "https://github.com/devTechs001/maps-data/blob/444e68aa8627565690007692e74b0a88c2c2ef29/eldoret.osm.gz",
+  "apiUrl": "https://api.github.com/repos/devTechs001/maps-data/contents/eldoret.osm.gz?ref=444e68aa8627565690007692e74b0a88c2c2ef29",
+  "upstreamDownloadUrl": "https://download2.bbbike.org/osm/extract/planet_35.131,0.342_35.399,0.658.osm.gz",
+  "gitBlobSha1": "b92313057ce8869b30c75d2f35e4633973a3eb4c",
+  "compressedSha256": "8f53873a9651cdcfec8764244f95f5fbcddd37be1362dcae331d458c5ee1d8d2",
+  "xmlSha256": "3e88db6ce62a8a31347850eb6e5c539ccf5ec98ba96b54d6e06042bc650de5b2",
+  "inputBytes": 3657906,
+  "uncompressedBytes": 42883209,
+  "expectedCounts": {
+    "node": 196704,
+    "way": 30887,
+    "relation": 153
+  },
+  "requestedBboxWsen": [
+    35.131,
+    0.342,
+    35.399,
+    0.658
+  ],
+  "requestedBoundsEvidence": "Pinned maps-data README; actual XML header independently matches. No separate provenance JSON or email receipt acquired.",
+  "declaredBboxWsen": [
+    35.131,
+    0.342,
+    35.399,
+    0.658
+  ],
+  "observedNodeBboxWsen": [
+    35.0023597,
+    0.1427408,
+    35.665614,
+    1.9114236
+  ],
+  "originLatLon": [
+    0.5143,
+    35.2698
+  ],
+  "snapshotDate": null,
+  "snapshotDateStatus": "unknown; no date inferred from file/element timestamps",
+  "dataLicense": "ODbL-1.0",
+  "attribution": "© OpenStreetMap contributors",
+  "licenseUrl": "https://www.openstreetmap.org/copyright",
+  "mirrorLicenseNote": "Repository has no declared repository license; upstream OSM attribution and ODbL obligations remain separate.",
+  "validation": {
+    "gzipAndXmlParse": "passed",
+    "gitBlobAndSize": "passed",
+    "sourceEdges": 201176,
+    "missingWayNodeReferences": 0,
+    "supportedMotorRoadWays": 8172,
+    "buildingTaggedWays": 21335,
+    "nodesBeyond30km": 932,
+    "maxRadiusM": 155655.34024372694,
+    "waysWithOutlyingNodes": 9,
+    "relationTypes": {
+      "boundary": 40,
+      "route": 19,
+      "multipolygon": 26,
+      "untagged": 1,
+      "restriction": 66,
+      "waterway": 1
+    },
+    "restrictionRelations": 66,
+    "unresolvedRelationMembers": 2394,
+    "unresolvedMembersByRelationType": {
+      "boundary": 1266,
+      "route": 1128
+    },
+    "unresolvedMembersByObjectType": {
+      "way": 2300,
+      "node": 6,
+      "relation": 88
+    },
+    "affectedRelationsByType": {
+      "boundary": 31,
+      "route": 10
+    },
+    "worldCompile": "not attempted; full audited extent exceeds single-world 30 km bound",
+    "localCellPack": {
+      "generatedPath": "data/generated/eldoret_model_cells",
+      "cellSizeM": 1000,
+      "cells": 1754,
+      "maxRadiusM": 2140.2719039503354,
+      "indexSha256": "57aa11e6d4cf10d64f57e3276f530f5946e7e32ae459e0c494d0772ab055edfa",
+      "independentSerializedVerification": "passed",
+      "sourceNodes": 196704,
+      "ownedNodes": 196704,
+      "sourceWays": 30887,
+      "sourceRelations": 153,
+      "sourceEdges": 201176,
+      "fragmentEdges": 201176,
+      "wayFragments": 37484,
+      "waysWithoutEdgesRetainedInCatalog": 0,
+      "sharedGeometryNodes": 7313,
+      "unresolvedRelationMembers": 2394,
+      "allSourceEdgesReconstructed": true
+    },
+    "restrictionValidation": "66 relations retained; member closure is not validated turn semantics or compiled routing",
+    "navigationReady": false,
+    "constructionReady": false,
+    "sourceArchiveModified": false,
+    "source3dStudy": {
+      "generatedPath": "data/generated/eldoret_models_v1",
+      "tool": "tools/build_city_models.py --city eldoret",
+      "indexSha256": "e1241e605eeaa353fca58030fd88cf4a4a80228c98ef0cf6f4c63d9dd7197951",
+      "tiles": 1291,
+      "buildingModels": 21335,
+      "heightStatuses": {
+        "inferred-default-9.6m": 21328,
+        "source-height-tag-unverified": 4,
+        "inferred-3.2m-per-source-level": 3
+      },
+      "buildingOmissions": {},
+      "relationDeferrals": {
+        "multipolygon": 26
+      },
+      "roadRendering": {
+        "rendered-fragments": 12591,
+        "grade-separated-fragments-not-rendered": 73
+      },
+      "browserSmoke": "passed; desktop/mobile, source picking, corrupt tiles, cross-city receipt and frame rejection",
+      "navigationReady": false,
+      "constructionReady": false
+    }
+  },
+  "nextStep": "Refine source-based models using verified roof/facade/terrain/grade references; assemble deferred relation polygons; compile and validate the 66 restriction relations before any runtime navigation promotion. No invented geometry to fill source gaps.",
+  "storagePolicy": "Raw/archive and generated geometry stay ignored; this compact receipt is metadata only, not an elements-JSON adapter manifest."
+}
