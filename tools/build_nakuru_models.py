@@ -60,7 +60,7 @@ def stage_viewer_assets(stage):
         raise ValueError('viewer details import must be versioned exactly once')
     script = script.replace("'./source_map_details.mjs'", f"'./{details_name}'")
     extras = {}
-    for name, suffix in [('source_atmosphere', '.mjs'), ('source_waterways', '.mjs'), ('source_road_construction', '.mjs')]:
+    for name, suffix in [('source_atmosphere', '.mjs'), ('source_waterways', '.mjs'), ('source_road_construction', '.mjs'), ('source_landscape', '.mjs'), ('source_city_views', '.mjs')]:
         asset = ROOT/'tools'/(name+suffix)
         versioned = f"{name}.{file_digest(asset)['sha256'][:20]}{suffix}"
         if script.count(f"'./{name}{suffix}'") != 1:
@@ -95,6 +95,18 @@ def stage_viewer_assets(stage):
         road_index_name = stage_index(stage)
         script = script.replace("'./source_road_index.json'", f"'./{road_index_name}'")
         extras['roadIndex'] = road_index_name
+    landscape = stage/'landscape_features.json'
+    if landscape.is_file():
+        landscape_name = f"landscape_features.{file_digest(landscape)['sha256'][:20]}.json"
+        shutil.copyfile(landscape, stage/landscape_name)
+        script = script.replace("'./landscape_features.json'", f"'./{landscape_name}'")
+        extras['landscape'] = landscape_name
+    furnishings = stage/'source_furnishings.json'
+    if furnishings.is_file():
+        furnishings_name = f"source_furnishings.{file_digest(furnishings)['sha256'][:20]}.json"
+        shutil.copyfile(furnishings, stage/furnishings_name)
+        script = script.replace("'./source_furnishings.json'", f"'./{furnishings_name}'")
+        extras['furnishings'] = furnishings_name
     # Hash the final module bytes, including its dependency URL.
     script_name = f"source_city_models.{hashlib.sha256(script.encode('utf-8')).hexdigest()[:20]}.js"
     (stage/script_name).write_text(script, encoding='utf-8')

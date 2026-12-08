@@ -5,12 +5,13 @@ AURA_TEST(source_baseline_retires_old_city_pages_and_start_aliases) {
     using namespace aura::source_policy;
     for (auto page : {"/nairobi", "/nairobi/", "/drive", "/2d", "/south-corridor", "/skyline-study", "/architecture-studies"})
         EXPECT_TRUE(retiredPage(page));
-    for (auto page : {"/nairobi-map/", "/nakuru-map/", "/nakuru", "/workshop", "/mombasa", "/cities"})
+    for (auto page : {"/nairobi-map/", "/nakuru-map/", "/nakuru", "/eldoret-map/", "/eldoret", "/workshop", "/mombasa", "/cities"})
         EXPECT_TRUE(!retiredPage(page));
     for (auto start : {"", "nairobi-city", "south-corridor", "unknown"}) EXPECT_TRUE(retiredStart(start));
     EXPECT_TRUE(!retiredStart("workshop"));
     EXPECT_TRUE(!retiredStart("mombasa"));
     EXPECT_TRUE(!retiredStart("nakuru"));
+    EXPECT_TRUE(!retiredStart("eldoret"));
 }
 AURA_TEST(source_baseline_blocks_geometry_not_shared_vehicle_or_city_helpers) {
     using namespace aura::source_policy;

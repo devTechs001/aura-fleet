@@ -1,0 +1,73 @@
+{
+  "schemaVersion": 1,
+  "id": "eldoret-bbbike-xml",
+  "format": "osm-xml-gzip",
+  "repository": "devTechs001/maps-data",
+  "commit": "444e68aa8627565690007692e74b0a88c2c2ef29",
+  "path": "eldoret.osm.gz",
+  "url": "https://github.com/devTechs001/maps-data/blob/444e68aa8627565690007692e74b0a88c2c2ef29/eldoret.osm.gz",
+  "gitBlobSha1": "b92313057ce8869b30c75d2f35e4633973a3eb4c",
+  "compressedSha256": "8f53873a9651cdcfec8764244f95f5fbcddd37be1362dcae331d458c5ee1d8d2",
+  "xmlSha256": "3e88db6ce62a8a31347850eb6e5c539ccf5ec98ba96b54d6e06042bc650de5b2",
+  "inputBytes": 3657906,
+  "uncompressedBytes": 42883209,
+  "expectedCounts": {
+    "node": 196704,
+    "way": 30887,
+    "relation": 153
+  },
+  "originLatLon": [
+    0.5143,
+    35.2698
+  ],
+  "requestedBboxWsen": [
+    35.131,
+    0.342,
+    35.399,
+    0.658
+  ],
+  "observedNodeBboxWsen": [
+    35.0023597,
+    0.1427408,
+    35.665614,
+    1.9114236
+  ],
+  "snapshotDate": null,
+  "snapshotDateStatus": "unknown; no date inferred from file/element timestamps",
+  "dataLicense": "ODbL-1.0",
+  "attribution": "© OpenStreetMap contributors",
+  "licenseUrl": "https://www.openstreetmap.org/copyright",
+  "mirrorLicenseNote": "Repository has no declared repository license; upstream OSM attribution and ODbL obligations remain separate.",
+  "coverageSummary": "Whole supplied Eldoret city-area extract, not all Uasin Gishu County. Outlying source references retained; source snapshot date unknown.",
+  "navigationReady": false,
+  "constructionReady": false,
+  "status": "pinned-source-extract-3d-study-not-routing",
+  "sourceDerivation": {
+    "upstreamReceipt": "data/sources/eldoret_bbbike.json",
+    "method": "Whole original pinned gzip/XML into verified disk catalog and tiled source models. No clipping or invented geography."
+  },
+  "limitations": [
+    "Whole supplied Eldoret city-area extract, not all Uasin Gishu County. Outlying source references retained; source snapshot date unknown.",
+    "Source bounds are not an administrative boundary or completeness guarantee.",
+    "Unresolved relation polygons and road grades remain deferred. No inferred bridges or network connections.",
+    "Flat ground, untagged dimensions and architectural/furnishing forms are labelled visual estimates. No terrain, collision, turn validation or routing readiness."
+  ],
+  "validation": {
+    "diskCatalog": {
+      "catalogFile": {
+        "sha256": "f9a2c7d1516206d398c0cdc422dff1e894a72df901ca0ed7884f52ae7302af3e",
+        "bytes": 14643200
+      }
+    }
+  },
+  "sourcePreview": {
+    "index.json": {
+      "sha256": "88daf470f62ab8505c81bea375b9696eb507e5ef7122c9c029d8ea24ee552009",
+      "bytes": 231814
+    },
+    "verification.json": {
+      "sha256": "f54309dbc19bab9821900872b2085facba01dad1d8ece8581a8e515b6d29d07b",
+      "bytes": 410
+    }
+  }
+}

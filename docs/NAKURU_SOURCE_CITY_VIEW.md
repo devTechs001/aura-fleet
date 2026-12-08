@@ -87,3 +87,15 @@ A separate count covers construction-tagged highway ways across the entire extra
 ## Road surface continuation
 
 The subsequent [Nakuru road-bend finish](NAKURU_ROAD_FINISH.md) records the Nairobi PRs reviewed before implementation and the bounded, reversible visual surface additions. It retains the original road generator and all source/model receipts; physical grades, bridge reconstruction and navigation remain deferred. Its dedicated WebGL/toggle/mobile tests and the full Nakuru navigation/source-evidence browser regression passed.
+
+
+## Vegetation, street lamps and bumps
+
+See [Nakuru landscape controls and provenance](NAKURU_LANDSCAPE.md). Sky now provides vegetation/forest switches and whole-extract cover/tree/lamp/calming search. It retains all 84 existing cover polygons (18 forest/wood), 470 mapped tree nodes and 5,271 lamp anchors, including support for explicit 1 m lamp heights. A source-bound sidecar adds 126 calming features: 106 source-aligned illustrative forms and 20 references. Large cover polygons can retain their distant owner tile when the camera is near/interior to their bounds. No guessed forest trees, surveyed bump dimensions, collision or operating-status claims are introduced; pinned model receipts remain unchanged.
+
+
+## Camera, paths and supported furnishing pass
+
+[Shared source-city controls](SOURCE_CITY_FURNISHING.md) add street-eye/elevated/plan/selected-building cameras and dedicated browsing/highlight for the 269 rendered path-class ways. Source anchors support 2 bench and 8 bin illustrative forms; bus-stop, crossing and drinking-water points stay reference symbols, not invented signs/fountains/paint. Boundary frames follow mapped wall/fence ways with estimated vertical extent. Original building footprints/heights and all pinned source receipts remain unchanged. Full surveyed roofs, terrain, relations, infrastructure operation, collision and routing are not claimed complete.
+
+The next city is [Eldoret](ELDORET_SOURCE_CITY_VIEW.md), now built as a separate whole-extract source view using these shared presentation controls.
