@@ -31,7 +31,9 @@ construction without treating fictional content as evidence.
 — a 4 km CBD clip compiled into the runtime lane format (32 k lanes, construction
 included, spawn authored), loadable by the C++ core today. It is a core slice,
 not the county. The follow-on grades/decks/mesh work is scoped in
-[NAIROBI_3D_ROADS_TODO.md](NAIROBI_3D_ROADS_TODO.md).
+[NAIROBI_3D_ROADS_TODO.md](NAIROBI_3D_ROADS_TODO.md); ground grades are already
+sampled from Copernicus GLO-30 and recorded in
+[NAIROBI_3D_ROADS.md](NAIROBI_3D_ROADS.md).
 
 ## Run and inspect
 

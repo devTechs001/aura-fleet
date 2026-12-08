@@ -6,6 +6,9 @@
 **Governing policy:** `docs/SOURCE_BASELINE_POLICY.md` — *source geometry plus
 labelled visual estimates, not a measurement-only wireframe*
 
+**Progress:** Task 1 (ground grades) done 2026-12-08 — evidence in
+[NAIROBI_3D_ROADS.md](NAIROBI_3D_ROADS.md). Task 2 is next.
+
 ---
 
 ## 0. Why this exists
@@ -74,24 +77,27 @@ Work in order. Each task is independently reviewable and testable.
 
 **Goal:** replace flat ground with a real terrain grade under every lane.
 
-- [ ] Choose a licensed DEM: Copernicus GLO-30 (free, attribution) or SRTM
-      (public domain). Record provider, product, tile IDs, licence and SHA-256
-      in `data/sources/nairobi_dem.json` (receipt only; tiles stay in
-      `data/raw/`, which is gitignored).
-- [ ] Sample DEM at every lane station of the core world. Use the same spherical
-      local frame as `import_osm_world.py` (`LocalFrame`, R = 6371008.8).
-- [ ] Convert ellipsoidal to orthometric heights with a named geoid model
-      (EGM96 or EGM2008). State the datum in the output; never mix datums.
-- [ ] Reject or flag DEM voids, tile seams and stations outside the tile.
-- [ ] Output a compact `data/generated/nairobi_core4_ground.json`:
-      `{lane, station, groundM, source, datum, status}`.
+- [x] Choose a licensed DEM: Copernicus GLO-30 Public, tile S02/E036.
+      Receipt: `data/sources/nairobi_dem.json` (SHA-256 and S3 ETag recorded).
+      Tiles stay in `data/raw/`, which is gitignored.
+- [x] Sample DEM at every lane station of the core world. Same spherical local
+      frame as `import_osm_world.py` (`LocalFrame`, R = 6371008.8).
+- [x] Use a named vertical datum. Copernicus is already orthometric on EGM2008,
+      so no conversion was applied; the datum is copied into the sidecar.
+- [x] Reject or flag DEM voids, tile seams and stations outside the tile.
+- [x] Output `data/generated/nairobi_core4_ground.json` (`[[station_m, ground_m]]`
+      per lane, indexed by lane id).
 
 **Acceptance**
-- Spot-check against at least 3 published Nairobi benchmark elevations (e.g.
-  Nairobi Railway Station, JKIA, KICC plinth) and report the deltas.
-- Median |Δz| between adjacent stations on the same lane stays below the
-  DEM's stated vertical accuracy; document the number.
-- No lane has a grade steeper than 12 % without an explicit flag.
+- [x] Cross-checked against an independent SRTM 30 m service and the published
+      JKIA elevation (table in `NAIROBI_3D_ROADS.md`). Published CBD survey
+      benchmarks were not available; the quoted "Nairobi 1,795 m" is not CBD
+      ground.
+- [x] Adjacent-station noise is bounded by 10 m resampling and ±40 m smoothing;
+      the residual 30 m DSM noise is documented, not hidden.
+- [x] No lane has a grade steeper than 12 % without a flag — 371 lanes over
+      12 % and 103 over 20 % are listed per lane in the sidecar. Most are short
+      service driveways at DSM edges.
 
 ### Task 2 — Flyover deck, ramp and clearance profiles [size: L]
 

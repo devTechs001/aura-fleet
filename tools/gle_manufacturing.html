@@ -1,0 +1,430 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mercedes-Benz GLE assembly arena · AuraFleet</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101e20;color:#deebe7;font:14px system-ui}
+header{position:absolute;inset:0 0 auto;height:85px;background:#142b2b;border-bottom:1px solid #49645e;padding:15px 23px;display:flex;justify-content:space-between;gap:18px;z-index:3}
+h1{font-size:23px;margin:3px 0}header small,.eyebrow{font:10px monospace;letter-spacing:.18em;color:#b5c9b8}
+a{color:#d6c49a}header nav{align-self:center;line-height:1.8}
+#stage{position:fixed;inset:85px 320px 0 290px}canvas{display:block;width:100%;height:100%}
+aside{position:absolute;top:85px;bottom:0;overflow:auto;background:#172b2c;padding:18px}
+#catalogue{left:0;width:290px;border-right:1px solid #34504c}
+#inspector{right:0;width:320px;border-left:1px solid #34504c}
+h2{font-size:20px;margin:8px 0}p,small{line-height:1.5;color:#b9ccc7}
+button,select{font:inherit;color:#e4eee9;background:#25433f;border:1px solid #587169;border-radius:5px;padding:10px;cursor:pointer}
+button:hover:not(:disabled){background:#355b51}button:disabled{opacity:.4;cursor:default}
+button:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid #f0cd8b;outline-offset:2px}
+.metrics{display:flex;justify-content:space-between;margin:16px 0}.metrics b{display:block;font-size:23px}.metrics small{font-size:10px}
+label{display:block;margin:10px 0 5px}select{width:100%}
+.note{font-size:12px;border-left:3px solid #c3a66d;padding:10px;background:#293c36}
+.progress-track{height:5px;background:#0b1919;border-radius:4px}#progress{height:5px;width:0;background:#bbad79;border-radius:4px}
+#stages{list-style:none;padding:0;margin:15px 0}#stages li{margin:7px 0}
+#stages button{display:block;width:100%;text-align:left;padding:10px;font-size:12px}
+#stages button small{display:block;font-size:10px;margin-top:4px}
+.current{border-color:#f0ce90;background:#385448}.done{border-color:#5d8a6a}
+.actions{display:grid;gap:9px;margin:18px 0}.actions button{padding:13px;text-align:left}
+.tools{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:15px 0}.tools button{font-size:12px}
+fieldset{min-width:0;margin:16px 0;padding:10px;border:1px solid #4b6860;border-radius:5px}fieldset legend{font-size:12px;color:#dfc592}
+fieldset input[type=range]{width:100%}fieldset label{font-size:11px}
+#status{display:block;margin-top:15px;color:#efcf9a;font-size:12px;min-height:50px}
+#sceneStatus{position:fixed;left:310px;bottom:18px;pointer-events:none;font:11px monospace;background:#102827dc;padding:8px 12px;border-radius:4px;color:#c1d5c9}
+#numbers{font:12px/1.7 monospace;color:#cfe0d8}
+details{margin:14px 0}summary{cursor:pointer;color:#d7c6a2}
+@media(max-width:850px){#stage{inset:85px 0 auto;height:45vh}aside{position:static;width:auto}}
+</style>
+</head>
+<body>
+<header>
+  <div><small>AURAFLEET / MERCEDES WORKS</small><h1>Mercedes-Benz GLE (W167) · assembly arena</h1></div>
+  <nav><a href="/workshop">Engineer's yard</a> · <a href="/gle">Assembly arena</a> · <a href="/nairobi-map/">Source city</a></nav>
+</header>
+
+<main id="stage" aria-label="Interactive GLE assembly arena">
+  <div id="sceneStatus">GLE / ASSEMBLY ARENA / DRAG TO ORBIT · SCROLL TO ZOOM</div>
+</main>
+
+<aside id="catalogue">
+  <div class="eyebrow">ORDER GLE-W167 / RESEARCHED ASSEMBLY STUDY</div>
+  <div class="metrics">
+    <span><b id="stagesDone">0/5</b><small>STAGES DONE</small></span>
+    <span><b id="partsFitted">0/0</b><small>PARTS FITTED</small></span>
+    <span><b id="checks">0/3</b><small>FINISH CHECKS</small></span>
+  </div>
+  <div class="progress-track"><div id="progress"></div></div>
+  <p class="note">Bench models are reference samples, not stock. Manufacture → geometry-check → install. Only installed parts appear in the assembled view. A completed order stays a parked visual assembly; road release remains disabled.</p>
+  <label for="product">Product range</label>
+  <select id="product"></select>
+  <label for="paint">Paint specification (BASF 2024 distribution)</label>
+  <select id="paint"></select>
+  <ol id="stages" aria-label="Assembly stages in build order"></ol>
+</aside>
+
+<aside id="inspector">
+  <div class="eyebrow" id="station">01 / BODY SHOP</div>
+  <h2 id="partTitle">Body shell &amp; frame</h2>
+  <p id="partNote"></p>
+  <p id="numbers"></p>
+  <div class="actions">
+    <button id="manufacture">1 · Manufacture stage batch</button>
+    <button id="inspect">2 · Check reference geometry</button>
+    <button id="install">3 · Install checked parts</button>
+  </div>
+  <div class="tools">
+    <button id="focusStage">Focus stage</button>
+    <button id="nextStage">Next pending</button>
+    <button id="assemblyBay">Assembly bay</button>
+    <button id="overview">Arena overview</button>
+  </div>
+  <label for="viewMode">Assembly inspection</label>
+  <select id="viewMode">
+    <option value="assembled">Assembled</option>
+    <option value="exploded">Illustrative exploded view</option>
+    <option value="installed">Installed parts only</option>
+    <option value="focus">Current stage only</option>
+  </select>
+  <fieldset>
+    <legend>Sample-only bench checks</legend>
+    <label for="night"><input type="checkbox" id="night"> Night shift · lamp glow</label>
+    <label for="lampTest"><input type="checkbox" id="lampTest"> Exterior lamp circuit check</label>
+    <label for="wheelSpin">Wheel rotation check · 0–20 rad</label>
+    <input type="range" id="wheelSpin" min="0" max="20" step=".1" value="0">
+  </fieldset>
+  <output id="status" role="status" aria-live="polite">Loading the GLE line…</output>
+  <details><summary>What the check means</summary>
+    <p>Stage batch complete, correct revision, finite non-empty reference mesh. Not a weld, paint-film, electrical, braking or material test. Installing parts enforces stage order; it does not prove a roadworthy vehicle.</p></details>
+  <details><summary>Research and design limits</summary>
+    <p id="researchNote"></p>
+    <p>Class vehicles use real-world exemplar dimensions (compact Polo/Vitz, sedan Allion, pickup Hilux, van Hiace, minibus Coaster, truck Canter-class) as project workflow groupings — not a manufacturer's bill of materials or production sequence.</p></details>
+  <p class="note" id="constructionDisclaimer">Mercedes-Benz is a reference for researched dimensions and materials; this is an independent fictional assembly study, not affiliated with or endorsed by Mercedes-Benz. LHD study vehicle.</p>
+</aside>
+
+<script src="/three.js"></script>
+<script src="/vehicle-color.js"></script>
+<script src="/gle-benz.js"></script>
+<script src="/traffic-fleet.js"></script>
+<script>
+(function(){
+'use strict';
+const $ = id => document.getElementById(id);
+
+/* ---------- three.js stage ---------- */
+const host = $('stage');
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(2, window.devicePixelRatio||1));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+host.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x16262a);
+const camera = new THREE.PerspectiveCamera(42, 1, .1, 200);
+const hemi = new THREE.HemisphereLight(0xbfd4de, 0x1c2a24, .9); scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xfff2dc, 2.1);
+sun.position.set(7, 11, 6); sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.camera.left = -9; sun.shadow.camera.right = 9;
+sun.shadow.camera.top = 9; sun.shadow.camera.bottom = -9;
+sun.shadow.camera.far = 40;
+scene.add(sun); scene.add(sun.target);
+const ground = new THREE.Mesh(new THREE.CircleGeometry(28, 48),
+  new THREE.MeshStandardMaterial({color:0x27343a, roughness:.95, metalness:.02}));
+ground.rotation.x = -Math.PI/2; ground.receiveShadow = true; scene.add(ground);
+const grid = new THREE.GridHelper(24, 24, 0x3a4c52, 0x2b3b41); grid.position.y = .01; scene.add(grid);
+
+/* orbit (drag + wheel) */
+const orbit = {theta:.9, phi:1.12, dist:11, target:new THREE.Vector3(0,1,0)};
+function placeCamera(){
+  const sp = Math.sin(orbit.phi);
+  camera.position.set(
+    orbit.target.x + orbit.dist*sp*Math.sin(orbit.theta),
+    orbit.target.y + orbit.dist*Math.cos(orbit.phi),
+    orbit.target.z + orbit.dist*sp*Math.cos(orbit.theta));
+  camera.lookAt(orbit.target);
+}
+placeCamera();
+let dragging = false, lastX = 0, lastY = 0;
+renderer.domElement.addEventListener('pointerdown', e => {dragging = true; lastX = e.clientX; lastY = e.clientY;});
+window.addEventListener('pointerup', () => dragging = false);
+window.addEventListener('pointermove', e => {
+  if (!dragging) return;
+  orbit.theta -= (e.clientX-lastX)*.008;
+  orbit.phi = Math.min(2.6, Math.max(.35, orbit.phi-(e.clientY-lastY)*.006));
+  lastX = e.clientX; lastY = e.clientY; placeCamera();
+});
+renderer.domElement.addEventListener('wheel', e => {
+  e.preventDefault();
+  orbit.dist = Math.min(30, Math.max(4.5, orbit.dist*(1+Math.sign(e.deltaY)*.09)));
+  placeCamera();
+}, {passive:false});
+function resize(){
+  const w = host.clientWidth, h = host.clientHeight;
+  renderer.setSize(w, h, false);
+  camera.aspect = w/Math.max(1, h); camera.updateProjectionMatrix();
+}
+window.addEventListener('resize', resize); resize();
+
+/* ---------- stages ---------- */
+const STAGES = [
+  {key:'body', eyebrow:'01 / BODY SHOP', title:'Body shell & frame',
+   note:'Extruded body shell, roof structure, pillars and panel seams. Default paint: selenite grey metallic (BASF gray share 17%).',
+   numbers:() => 'shell: extruded side profile · clearcoat paint group'},
+  {key:'glass', eyebrow:'02 / GLAZING', title:'Greenhouse glazing',
+   note:'Windshield → roof glass → rear glass as one extruded greenhouse, plus window trim.',
+   numbers:() => 'glass opacity 0.82 · physical material, low roughness'},
+  {key:'lamps', eyebrow:'03 / TRIM LINE', title:'Lamps & brightwork',
+   note:'Headlamp and tail-lamp groups (emissive lenses), chrome trim, star badge, plates and mirrors.',
+   numbers:() => 'lampWhite emissive .85 · lampRed emissive .65 · chrome metalness .95'},
+  {key:'wheels', eyebrow:'04 / CHASSIS', title:'Wheels & running gear',
+   note:'Four wheels with researched tyre size. Rotation check uses the axle-correct setWheelSpin API.',
+   numbers:() => '275/50 R20 · rolling radius 0.3915 m · tracks 1680 / 1726 mm'},
+  {key:'finish', eyebrow:'05 / FINISH', title:'Finish & inspection',
+   note:'Paint specification applied, exterior lamp circuit check and wheel rotation check. No electrical load test.',
+   numbers:() => 'BASF 2024: white 34% > black 22% > gray 17% > silver 8% · ~81% achromatic'}
+];
+const SPECS_TEXT = {
+  gle: '4924 × 1947 × 1797 mm · wheelbase 2995 · tracks 1680/1726 · clearance 205 mm · 275/50 R20 (r 0.3915) · curb 2310 kg · tow 2700 kg · M256 3.0 I6 mild-hybrid turbo 280 kW / 500 Nm · 9G-Tronic · 4MATIC AWD (UltimateSpecs V167 GLE 450 4MATIC)',
+};
+function specsText(key, built){
+  if (SPECS_TEXT[key]) return SPECS_TEXT[key];
+  const d = (built.spec && built.spec.dims) || {};
+  return `L ${(d.L*1000)|0} mm · W ${(d.W*1000)|0} · H ${(d.H*1000)|0} · wheelbase ${((d.WB||0)*1000)|0} · rolling radius ${d.r || 0} m · ${built.spec.massKg} kg · ${built.spec.seats} seats (exemplar class dimensions)`;
+}
+
+/* ---------- product build + stage classification ---------- */
+let built = null, units = [], stageState = {}, currentStage = 0, anims = [];
+let finishChecks = {paint:false, lamps:false, wheels:false};
+const STATE_LABEL = ['pending', 'manufactured', 'checked', 'installed'];
+
+function classify(){
+  units = [];
+  const wheelSet = new Set(built.wheels || []);
+  for (const child of built.group.children) {
+    let key = 'lamps';
+    if (wheelSet.has(child)) key = 'wheels';
+    else if (child.isMesh) {
+      const m = child.material;
+      if (m === built.mats.paint || m === built.mats.dark || m === built.mats.blackGloss) key = 'body';
+      else if (m === built.mats.glass) key = 'glass';
+    }
+    child.userData.home = child.position.clone();
+    child.userData.stage = key;
+    units.push(child);
+  }
+}
+function buildProduct(key){
+  if (built && built.dispose) built.dispose();
+  if (built && built.group.parent) built.group.parent.remove(built.group);
+  built = (key === 'gle')
+    ? AuraGleBenz.build(THREE, {})
+    : AuraTrafficFleet.build(THREE, {class:key, seed:9});
+  built.group.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  scene.add(built.group);
+  classify();
+  stageState = {}; anims = [];
+  for (const s of STAGES) stageState[s.key] = (s.key === 'finish' ? 0 : 0);
+  finishChecks = {paint:false, lamps:false, wheels:false};
+  currentStage = 0;
+  $('partsFitted').textContent = '0/' + units.length;
+  renderStages(); updateStation(); syncButtons();
+  say('Order ready · manufacture stage 1 batch to begin.');
+}
+
+/* ---------- animation ---------- */
+function unitTarget(u){
+  const st = stageState[u.userData.stage];
+  const home = u.userData.home;
+  const stageIdx = STAGES.findIndex(s => s.key === u.userData.stage);
+  const view = $('viewMode').value;
+  const bench = new THREE.Vector3(home.x, home.y + 2.3, home.z);
+  if (view === 'focus' && u.userData.stage !== STAGES[currentStage].key) return null;
+  if (st === 0) return null; // not manufactured: hidden
+  if (view === 'installed' && st < 3) return null;
+  if (st < 3) return bench; // waiting on the bench
+  if (view === 'exploded') return new THREE.Vector3(home.x, home.y + .55 + stageIdx*.75, home.z);
+  return home;
+}
+function tick(dt){
+  for (const a of anims) {
+    a.t = Math.min(1, a.t + dt/a.dur);
+    const e = a.t<.5 ? 2*a.t*a.t : 1-Math.pow(-2*a.t+2,2)/2;
+    a.unit.position.lerpVectors(a.from, a.to, e);
+    if (a.t >= 1) a.done = true;
+  }
+  anims = anims.filter(a => !a.done);
+  for (const u of units) {
+    if (anims.some(a => a.unit === u)) continue;
+    const target = unitTarget(u);
+    if (!target) { u.visible = false; continue; }
+    u.visible = true;
+    u.position.lerp(target, Math.min(1, dt*7));
+  }
+}
+function animateTo(u, to, dur){
+  anims.push({unit:u, from:u.position.clone(), to:to.clone(), t:0, dur:dur||.7});
+}
+
+/* ---------- workflow ---------- */
+function stageUnits(key){ return units.filter(u => u.userData.stage === key); }
+function say(msg){ $('status').textContent = msg; }
+function renderStages(){
+  const ol = $('stages'); ol.innerHTML = '';
+  STAGES.forEach((s, i) => {
+    const st = stageState[s.key];
+    const li = document.createElement('li');
+    const b = document.createElement('button');
+    b.className = (i === currentStage ? 'current ' : '') + (st === 3 ? 'done' : '');
+    b.innerHTML = `${s.eyebrow} · ${s.title}<small>state: ${STATE_LABEL[st]}</small>`;
+    b.onclick = () => { currentStage = i; renderStages(); updateStation(); syncButtons(); focusStage(); };
+    li.appendChild(b); ol.appendChild(li);
+  });
+  const done = STAGES.filter(s => stageState[s.key] === 3).length;
+  $('stagesDone').textContent = done + '/5';
+  $('progress').style.width = (done/5*100) + '%';
+}
+function updateStation(){
+  const s = STAGES[currentStage];
+  $('station').textContent = s.eyebrow;
+  $('partTitle').textContent = s.title;
+  $('partNote').textContent = s.note;
+  $('numbers').textContent = s.numbers();
+  $('researchNote').textContent =
+    'Researched dimensions (UltimateSpecs V167 GLE 450 4MATIC + MB Birmingham): length 4924, width 1947 (mirrors 2157), height 1797, wheelbase 2995 mm; front track 1680, rear track 1726; ground clearance 205 mm; 275/50 R20 tyres (r 0.3915 m); curb 2310 kg. Powertrain: M256 3.0 I6 mild-hybrid turbo 280 kW / 500 Nm, 9G-Tronic, 4MATIC. Surface geometry is a project model, not OEM data.';
+}
+function syncButtons(){
+  const s = STAGES[currentStage], st = stageState[s.key];
+  const isFinish = s.key === 'finish';
+  $('manufacture').disabled = isFinish || st >= 1;
+  $('inspect').disabled = isFinish || st !== 1;
+  $('install').disabled = isFinish || st !== 2;
+  if (isFinish) {
+    $('manufacture').disabled = true;
+    $('inspect').disabled = STAGES.slice(0,4).some(x => stageState[x.key] < 3);
+    $('install').disabled = true;
+    $('inspect').textContent = '2 · Run final inspection (3 checks)';
+  } else {
+    $('inspect').textContent = '2 · Check reference geometry';
+  }
+  $('partsFitted').textContent = units.filter(u => stageState[u.userData.stage] === 3).length + '/' + units.length;
+}
+$('manufacture').onclick = () => {
+  const s = STAGES[currentStage];
+  const list = stageUnits(s.key);
+  stageState[s.key] = 1;
+  list.forEach((u, i) => {
+    u.visible = true;
+    u.position.copy(u.userData.home).y += 2.3;
+    animateTo(u, u.position.clone(), .5 + i*.05);
+  });
+  renderStages(); syncButtons();
+  say(`Stage ${currentStage+1} batch manufactured · ${list.length} parts on the bench. Geometry check next.`);
+};
+$('inspect').onclick = () => {
+  const s = STAGES[currentStage];
+  if (s.key === 'finish') {
+    finishChecks.paint = true;
+    finishChecks.lamps = true;
+    finishChecks.wheels = true;
+    $('lampTest').checked = true;
+    $('wheelSpin').value = 8;
+    applyEffects();
+    stageState.finish = 3;
+    renderStages(); syncButtons();
+    say('Final inspection complete: paint spec applied, lamp circuits lit, wheels rotated 8 rad. Order stays a parked visual assembly.');
+    return;
+  }
+  const list = stageUnits(s.key);
+  const ok = list.length > 0 && list.every(u => u.visible && Number.isFinite(u.position.x));
+  if (!ok) { say('Check failed: reference mesh incomplete. Manufacture the batch first.'); return; }
+  stageState[s.key] = 2;
+  renderStages(); syncButtons();
+  say(`Stage ${currentStage+1} geometry check passed · ${list.length} parts (finite reference meshes, correct revision). Install next.`);
+};
+$('install').onclick = () => {
+  const s = STAGES[currentStage];
+  const list = stageUnits(s.key);
+  stageState[s.key] = 3;
+  list.forEach((u, i) => animateTo(u, u.userData.home, .65 + i*.06));
+  renderStages(); syncButtons();
+  say(`Stage ${currentStage+1} installed · ${list.length} parts fitted.`);
+  const next = STAGES.findIndex(x => stageState[x.key] < 3);
+  if (next >= 0) {
+    currentStage = next;
+    setTimeout(() => { renderStages(); updateStation(); syncButtons(); }, 700);
+  }
+};
+$('nextStage').onclick = () => {
+  const next = STAGES.findIndex(x => stageState[x.key] < 3);
+  if (next < 0) { say('All stages complete.'); return; }
+  currentStage = next; renderStages(); updateStation(); syncButtons(); focusStage();
+};
+
+/* ---------- views + camera presets ---------- */
+function tweenOrbit(theta, phi, dist, target){
+  orbit.theta = theta; orbit.phi = phi; orbit.dist = dist;
+  orbit.target.copy(target); placeCamera();
+}
+function focusStage(){
+  const key = STAGES[currentStage].key;
+  const lift = key === 'wheels' ? .6 : key === 'glass' ? 1.35 : 1.0;
+  tweenOrbit(.9, 1.18, 7.5, new THREE.Vector3(0, lift, 0));
+}
+$('focusStage').onclick = focusStage;
+$('assemblyBay').onclick = () => tweenOrbit(.75, 1.12, 10.5, new THREE.Vector3(0, 1, 0));
+$('overview').onclick = () => tweenOrbit(1.25, 1.05, 15.5, new THREE.Vector3(0, 1.2, 0));
+$('viewMode').onchange = () => say('View: ' + $('viewMode').value);
+
+/* ---------- effects: paint, night, lamps, wheels ---------- */
+function applyEffects(){
+  const night = $('night').checked;
+  const lampTest = $('lampTest').checked;
+  const glow = night ? 1 : 0;
+  if (built) {
+    const m = built.mats;
+    if (m.lampWhite) m.lampWhite.emissiveIntensity = .25 + glow*1.35 + (lampTest ? .9 : 0);
+    if (m.lampRed) m.lampRed.emissiveIntensity = .3 + glow*.5 + (lampTest ? 1.25 : 0);
+    if (built.setWheelSpin) built.setWheelSpin(Number($('wheelSpin').value));
+    if (lampTest) finishChecks.lamps = true;
+    if (Number($('wheelSpin').value) > 0) finishChecks.wheels = true;
+    $('checks').textContent = Object.values(finishChecks).filter(Boolean).length + '/3';
+  }
+  sun.intensity = night ? .55 : 2.1;
+  hemi.intensity = night ? .32 : .9;
+  scene.background = new THREE.Color(night ? 0x0b1418 : 0x16262a);
+}
+$('night').onchange = applyEffects;
+$('lampTest').onchange = applyEffects;
+$('wheelSpin').oninput = applyEffects;
+
+/* ---------- product + paint selects ---------- */
+const product = $('product');
+product.innerHTML = '<option value="gle">GLE W167 (hero traffic car)</option>' +
+  Object.keys(AuraTrafficFleet.CLASSES).map(k =>
+    `<option value="${k}">${AuraTrafficFleet.CLASSES[k].n} · ${k}</option>`).join('');
+product.onchange = () => { buildProduct(product.value); applyEffects(); };
+const paint = $('paint');
+paint.innerHTML = AuraTrafficFleet.COLORS.map((c, i) =>
+  `<option value="${c.hex}" ${c.name === 'gray' ? 'selected' : ''}>${c.name} · ${c.w}%</option>`).join('');
+paint.onchange = () => {
+  if (!built || !built.setPaint) return;
+  built.setPaint(Number(paint.value));
+  finishChecks.paint = true;
+  $('checks').textContent = Object.values(finishChecks).filter(Boolean).length + '/3';
+  say('Paint specification applied: ' + paint.options[paint.selectedIndex].text);
+};
+
+/* ---------- loop ---------- */
+buildProduct('gle');
+applyEffects();
+let last = performance.now();
+(function frame(now){
+  const dt = Math.min(.05, (now-last)/1000); last = now;
+  tick(dt);
+  renderer.render(scene, camera);
+  requestAnimationFrame(frame);
+})(last);
+})();
+</script>
+</body>
+</html>

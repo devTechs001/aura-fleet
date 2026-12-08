@@ -139,11 +139,34 @@ const Fleet=require('../tools/traffic_fleet');
   assert(html.includes('src="/gle-benz.js"'), 'gle-benz.js must load in the 3D scene');
   assert(html.includes('src="/traffic-fleet.js"'), 'traffic_fleet.js must load in the 3D scene');
   assert(html.includes('AuraTrafficFleet.build(THREE'), 'agent pool must build fleet meshes');
-  assert(html.includes('updateTrafficFleetScene(pose)'), 'agent pool must track the smoothed agent poses');
+  assert(html.includes('updateTrafficFleetScene(pose, dt'), 'agent pool must track the smoothed agent poses with frame dt');
+  assert(html.includes('setWheelSpin(slot.spin)'), 'fleet wheels must roll from travelled distance');
+  assert(html.includes('slot.brake * 1.25'), 'brake lamps must boost on deceleration');
+  assert(html.includes('nightGlow * 1.35'), 'headlamps must glow after dark');
+  assert(html.includes('apronFleet.push({ built: disp })'), 'apron display fleet must feed the lamp state');
   assert(html.includes('parkedDisplayFleet'), 'apron display fleet must park at the terminal');
   const cpp = fs.readFileSync(path.join(__dirname, '..', 'tools', 'web_preview.cpp'), 'utf8');
   assert(cpp.includes('"/traffic-fleet.js"') && cpp.includes('"/gle-benz.js"'), 'server must serve the fleet scripts');
   assert(cpp.includes('const int trafficCount = 0;'), 'legacy traffic stays retired (never resurrect AURA_TRAFFIC_COUNT)');
 }
 
-console.log('PASS: GLE W167 researched dimensions (4924x1947x1797, WB 2995, tracks 1680/1726, star badge, four wheels), traffic fleet class proportions, BASF 2024 colour distribution (white>black>gray>silver, ~81% achromatic), ETS2-style mix and seeded variety, scene wiring (agent-pool meshes + apron display fleet + served scripts)');
+// ---- GLE assembly arena surface (active manufacturing preview) ----
+{
+  const fs = require('fs'), path = require('path');
+  const gle = fs.readFileSync(path.join(__dirname, '..', 'tools', 'gle_manufacturing.html'), 'utf8');
+  assert(gle.includes('GLE assembly arena') || gle.includes('assembly arena'), 'gle page must be the assembly arena');
+  assert(gle.includes('AuraGleBenz.build(THREE'), 'arena must build the researched GLE');
+  assert(gle.includes('AuraTrafficFleet.build(THREE'), 'arena must cover the fleet product range');
+  assert(gle.includes('1 · Manufacture stage batch'), 'arena must keep the manufacture→check→install workflow');
+  assert(gle.includes('setWheelSpin'), 'arena must include the wheel rotation check');
+  assert(gle.includes('road release remains disabled'), 'arena must state the road-release gate');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'tools', 'web_preview3d.html'), 'utf8');
+  const cpp = fs.readFileSync(path.join(__dirname, '..', 'tools', 'web_preview.cpp'), 'utf8');
+  assert(cpp.includes('"/gle-manufacturing"') && cpp.includes('gle_manufacturing.html'), 'server must serve the GLE arena routes');
+  assert(cpp.includes('std::string(startView) == "gle"'), 'the gle start view must reach the arena');
+  const policy = fs.readFileSync(path.join(__dirname, '..', 'tools', 'source_city_policy.hpp'), 'utf8');
+  assert(/"gle"\)/.test(policy) || policy.includes('"gle"'), 'policy must allow the gle start (deliberate active surface)');
+  void html;
+}
+
+console.log('PASS: GLE W167 researched dimensions (4924x1947x1797, WB 2995, tracks 1680/1726, star badge, four wheels), traffic fleet class proportions, BASF 2024 colour distribution (white>black>gray>silver, ~81% achromatic), ETS2-style mix and seeded variety, scene wiring (agent-pool meshes + apron display fleet + served scripts), presentation (rolling wheels from travel, brake lamps on decel, night headlamps/tails), GLE assembly arena surface (manufacture→check→install, product range, road-release gate)');
