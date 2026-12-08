@@ -5,15 +5,15 @@
  'use strict';
  const palettes={
   mombasa:{walls:[0xe0d3b9,0xd3c4a6,0xd7b5a0,0xd9d4c2,0xb4c8bc,0xe3d9c5,0xc5bba8,0xc6d0c8],roofs:[0x938b7a,0xb39c82,0x978b79,0xa29283]},
-  nairobi:{walls:[0xc4b9a5,0xb6aea0,0xd8cfba,0xacb9b5,0xbfa58e,0xcbc6b9,0xa6b3b4,0xd5c7af],roofs:[0x82867f,0x998d7e,0x797e7c,0xa19786]}
+  nairobi:{walls:[0xd4c5a3,0xbb9c79,0xb27860,0xc4aa70,0x9eaa8c,0xc7b8a5,0xae9990,0xd5d0bf,0x938778,0xb7b99e,0xc5aa9b,0xa7a69b],roofs:[0x82867f,0x998d7e,0x797e7c,0xa19786]}
  };
  function hash(id){let h=2166136261;for(const c of String(id))h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;return h;}
  function style(city,building){
   if(!palettes[city]||typeof building?.sourceId!=='string'||!Number.isFinite(building.heightM)||building.heightM<.5||building.heightM>1000)throw Error('Invalid city appearance input');
-  const n=hash(building.sourceId),height=building.heightM;
+  const n=hash(building.sourceId),height=building.heightM,tags=building.tags||building.source?.tags||{},tagged=city==='nairobi'?(tags['building:colour']||tags['building:color']):null,glass=tags['building:material']==='glass';
   // Aesthetic families, NOT inferred uses, observed storeys or named landmarks.
-  const baseFamily=height>=45?(city==='nairobi'?3:4):(n>>>5)%3,family=city==='mombasa'&&height<=16&&baseFamily===0?5:baseFamily,bay=[2.7,3.3,1.8,1.55,3.3,2.7][family]+((n>>>10)%4)*.12,sourceLevels=building.heightStatus==='inferred-3.2m-per-source-level'&&Number.isInteger(building.floors)&&building.floors>0&&building.floors<=300,storeys=sourceLevels?building.floors:Math.max(1,Math.round(height/(family===1?3.8:3.3)));
-  return {family,bayM:bay,storeyM:height/storeys,seed:(n%997)/997,wall:height>=45?(city==='nairobi'?0x99afb3:0xdacdb5):palettes[city].walls[n%8],roof:palettes[city].roofs[(n>>>12)%4],sourceLevelsUsed:sourceLevels,status:'generic-illustrative-not-surveyed'};
+  const baseFamily=city==='nairobi'&&glass?3:height>=45?(city==='nairobi'?[1,2,3][(n>>>5)%3]:4):(n>>>5)%3,family=city==='mombasa'&&height<=16&&baseFamily===0?5:baseFamily,bay=[2.7,3.3,1.8,1.55,3.3,2.7][family]+((n>>>10)%4)*.12,sourceLevels=building.heightStatus==='inferred-3.2m-per-source-level'&&Number.isInteger(building.floors)&&building.floors>0&&building.floors<=300,storeys=sourceLevels?building.floors:Math.max(1,Math.round(height/(family===1?3.8:3.3)));
+  return {family,bayM:bay,storeyM:height/storeys,seed:(n%997)/997,wall:tagged||(city==='nairobi'?glass?0x799395:palettes[city].walls[n%palettes[city].walls.length]:height>=45?0xdacdb5:palettes[city].walls[n%8]),roof:palettes[city].roofs[(n>>>12)%4],sourceLevelsUsed:sourceLevels,colorStatus:tagged?'source-tag-unverified':'artistic-palette',status:'generic-illustrative-not-surveyed'};
  }
  function color(T,value){return new T.Color(value).convertSRGBToLinear();}
  const noise=`
@@ -21,7 +21,8 @@
  float auraNoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(auraHash(i),auraHash(i+vec2(1,0)),f.x),mix(auraHash(i+vec2(0,1)),auraHash(i+vec2(1,1)),f.x),f.y);}
  float auraBox(vec2 p,vec2 lo,vec2 hi,vec2 aa){vec2 v=smoothstep(lo-aa,lo+aa,p)*(1.0-smoothstep(hi-aa,hi+aa,p));return v.x*v.y;}
  `;
- function facadeMaterial(T){
+ function facadeMaterial(T,{city}={}){
+  const capital=city==='nairobi';
   const m=new T.MeshStandardMaterial({vertexColors:true,roughness:.89,metalness:0});m.extensions={derivatives:true};
   m.userData={appearance:'illustrative-architecture-39',geometryModified:false,observedFacades:false};
   m.onBeforeCompile=shader=>{
@@ -50,9 +51,13 @@
     diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*1.15,floorBand*.45);
     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.62,0.59,0.52),max(0.0,frame)*.66);
     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.025,.035,.032),reveal*.86);
-    // Artistic sky tint/curtain variation, not an image/reflection of actual buildings.
-    vec3 glass=mix(vec3(.028,.053,.061),vec3(.12,.20,.22),variation*.75);
-    glass+=vec3(.045,.060,.064)*smoothstep(.2,.8,cell.y);
+    // Generic Nairobi panes vary charcoal/bronze/olive, not a city-wide blue wash.
+    // Other cities and named landmarks retain their separate appearance paths.
+    vec3 glass=mix(vec3(${capital?'.050,.046,.037':'.028,.053,.061'}),vec3(${capital?'.18,.16,.12':'.12,.20,.22'}),variation*.75);
+    glass+=vec3(${capital?'.052,.050,.042':'.045,.060,.064'})*smoothstep(.2,.8,cell.y);
+    ${capital?`glass=mix(glass,vec3(.060,.085,.080),step(.66,vStyle.w)*.50);
+    float curtain=step(2.5,vStyle.z)*(1.0-step(3.5,vStyle.z));
+    glass=mix(glass,mix(vec3(.028,.053,.061),vec3(.12,.20,.22),variation*.75)+vec3(.045,.060,.064)*smoothstep(.2,.8,cell.y),curtain);`:''}
     glass=mix(glass,vec3(.27,.265,.22),step(.88,variation)*.55);
     float mullion=(1.0-smoothstep(.008,.022,abs(cell.x-.5)))*commercial;
     glass=mix(glass,vec3(.20,.22,.21),mullion*.8);
@@ -84,7 +89,7 @@
     diffuseColor.rgb*=1.0-roofJoint*.045;`);
    shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(clamp(roughnessFactor+0.04*(plaster-.5),.65,1.0),.30,pane*(1.0-shuttered));');
   };
-  m.customProgramCacheKey=()=> 'aura-city-architecture42-coastal-v1';return m;
+  m.customProgramCacheKey=()=> 'aura-city-architecture43-varied-'+(city||'default');return m;
  }
  // Composable hook for the already accepted Mombasa road meshes only. Nairobi
  // uses the shared road_surface.js finish (including its reversible wetness).

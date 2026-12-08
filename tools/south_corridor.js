@@ -110,12 +110,12 @@
    }
   }
   for(const [i,b]of data.buildings.entries()){
-   const m=P.createPrism(T,b,N.center(b.footprint),roof,facade(['#a79f88','#999f91','#aa9981','#8f9c98'][i%4]));m.castShadow=m.receiveShadow=true;m.userData.sourceId=b.sourceId;layers.buildings.add(m);inventory.sourceBuildings++;
+   const m=P.createPrism(T,b,N.center(b.footprint),roof,facade(N.buildingAppearance(b).color,N.buildingAppearance(b).style));m.castShadow=m.receiveShadow=true;m.userData.sourceId=b.sourceId;layers.buildings.add(m);inventory.sourceBuildings++;
   }
   if(cbd){
    for(const [i,b]of cbd.buildings.entries()){
     const archives=b.tags?.name==='Kenya National Archives',odeon=b.tags?.name==='Odeon';
-    const m=P.createPrism(T,b,N.center(b.footprint),archives?mat('#527b51'):roof,facade(archives?'#c5b991':odeon?'#a99b7d':['#a29a82','#969c8c','#a28e77'][i%3],archives?'heritage':'city'));m.userData.sourceId=b.sourceId;layers.cbdBuildings.add(m);
+    const m=P.createPrism(T,b,N.center(b.footprint),archives?mat('#527b51'):roof,facade(archives?'#c5b991':odeon?'#a99b7d':N.buildingAppearance(b).color,archives?'heritage':odeon?'city':N.buildingAppearance(b).style));m.userData.sourceId=b.sourceId;layers.cbdBuildings.add(m);
    }
    for(const s of cbd.stages){const [x,n]=s.point;targets[s.id]={point:[x,-n],distance:s.id==='bs'?270:210,elevation:.8,name:s.name,status:s.status+' Streets and surrounding building plans are retained source geometry; widths, facade details and untagged heights are artistic.',url:s.researchUrl};tag(s.name+' · area reference',x,32,-n,105);}
    for(const j of cbd.junctions){const [x,n]=j.point;targets[j.id]={point:[x,-n],distance:210,elevation:1.2,name:j.name,status:j.precision+'. Circulating surfaces follow supplied pieces separately. Widths are artistic; no island boundary, traffic signal layout or legal turns have been inferred.',url:j.id==='haile'?cbd.roads.find(r=>r.sourceId===j.sourceIds[0]).sourceUrl:data.roadSource.url};tag(j.name+' · source road pieces',x,22,-n,120);}
@@ -171,7 +171,7 @@
       cube(layers.landscape,.55,5,.55,ax,2.5,-an,bark);const tree=new T.Mesh(new T.IcosahedronGeometry(3.4,1),leaf);tree.position.set(ax,6,-an);tree.scale.set(1,1.25,.9);layers.landscape.add(tree);continue;
      }
      if(['building','glazing','roof','guardhouse'].includes(asset.kind)){
-      const m=referenceBlock(parent,ax,an,asset.width,asset.height,asset.depth,'city','#b09f7d');
+      const m=referenceBlock(parent,ax,an,asset.width,asset.height,asset.depth,'sameer-approved','#b09f7d');
       if(asset.kind==='glazing')m.material[1]=glass;
       m.geometry.rotateZ(layout.angle);m.position.y=asset.elevation;
      }else{

@@ -18,7 +18,7 @@
   return {city,variant,rows,towers,road:{x:0,z:57,width:18,length:286,endZ:-86},plaza:{x:0,z:-111,width:58,depth:42},coordinateSystem:'isolated-local-design-metres',sourceGeometry:false,mapPlacement:false,collision:false,navigationReady:false,dimensionsStatus:'artistic-not-surveyed',replica:false};
  }
  function create(T,city,variant){
-  const result=layout(city,variant),group=new T.Group(),materials=new Set(),geometries=new Set(),facade=A.facadeMaterial(T);materials.add(facade);group.userData={...result,rows:result.rows.length,towers:result.towers.length};
+  const result=layout(city,variant),group=new T.Group(),materials=new Set(),geometries=new Set(),facade=A.facadeMaterial(T,{city});materials.add(facade);group.userData={...result,rows:result.rows.length,towers:result.towers.length};
   const mat=(hex,roughness=.9)=>{const m=new T.MeshStandardMaterial({color:A.color(T,hex),roughness,metalness:0});materials.add(m);return m;},ground=mat(0x7f8277),paving=mat(0xb5ae9c),asphalt=mat(0x414746),trim=mat(city==='nairobi'?0xc4c4b6:0xe2d2b4);
   function add(g,m,data={}){geometries.add(g);const mesh=new T.Mesh(g,m);mesh.castShadow=true;mesh.receiveShadow=true;mesh.userData={...data,synthetic:true,mapPlacement:false,collision:false};group.add(mesh);return mesh;}
   function box(x,y,z,w,h,d,m,data){const mesh=add(new T.BoxGeometry(w,h,d),m,data);mesh.position.set(x,y+h/2,z);return mesh;}

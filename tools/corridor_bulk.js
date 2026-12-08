@@ -2,6 +2,7 @@
 (function(root){
  'use strict';
  const D=typeof module!=='undefined'&&module.exports?require('./corridor_district.js'):root.AuraCorridorDistrict;
+ const N=typeof module!=='undefined'&&module.exports?require('./nairobi_detail.js'):root.AuraNairobiDetail;
  const P=typeof module!=='undefined'&&module.exports?require('./source_building_mesh.js'):root.AuraSourceBuildingMesh;
  function create(T,plan,{roads,keepOut,layers,cube,tag,mat,facade,roof,remember,buildRoads}){
   if(plan?.schemaVersion!==1||plan.mapPlacement!==false||plan.navigationReady!==false||plan.collision!==false||plan.connectionPolicy!=='none-no-inferred-joins'||!plan.approaches?.length||plan.approaches.length>160||!plan.buildings?.length||plan.buildings.length>64||!plan.references?.length||plan.references.length>8||!plan.areas?.length||plan.areas.length>4)throw Error('Invalid bulk corridor context');
@@ -17,7 +18,7 @@
    targets['bulk-road:'+r.sourceId]={point:[c[0],-c[1]],distance:Math.max(160,Math.min(5000,r.lengthM*.8)),elevation:1.1,name:r.name+' · '+r.sourceId,status:'Complete pinned simplified horizontal source line. No shared source node IDs, joins, turns, compound entrances, road width or elevation are established. '+'Constructed pavement, shoulders and edge paint use explicit game-scale defaults; a visual crossing is not a verified junction. Source width and grade remain unknown.',url:plan.source.url};
   }
   const construction=buildRoads(plan.approaches,layers.bulkSurfaces);
-  for(const b of plan.buildings){const c=[b.footprint.reduce((s,p)=>s+p[0],0)/b.footprint.length,b.footprint.reduce((s,p)=>s+p[1],0)/b.footprint.length],m=P.createPrism(T,b,c,roof,facade('#a79980'));m.userData.sourceId=b.sourceId;m.castShadow=m.receiveShadow=true;layers.bulkBuildings.add(m);}
+  for(const b of plan.buildings){const c=[b.footprint.reduce((s,p)=>s+p[0],0)/b.footprint.length,b.footprint.reduce((s,p)=>s+p[1],0)/b.footprint.length],m=P.createPrism(T,b,c,roof,facade(N.buildingAppearance(b).color,N.buildingAppearance(b).style));m.userData.sourceId=b.sourceId;m.castShadow=m.receiveShadow=true;layers.bulkBuildings.add(m);}
   for(const r of plan.references){
    if(r.footprint!==null||!Array.isArray(r.point)||r.point.length!==2||!r.point.every(Number.isFinite))throw Error('Invalid bulk reference identity');
    let p;try{p=D.place(r.point,roads,r.widthM,r.depthM,keepOut,{allowLateralShift:true});}catch(e){throw Error(r.id+': '+e.message);}keepOut.push(p.polygon);const parts=[];

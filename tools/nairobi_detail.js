@@ -41,6 +41,22 @@
   };
   mat.customProgramCacheKey=()=> 'aura-neutral-datum-v1';return mat;
  }
+ // Artistic fallback swatches, not surveyed facade colours. Stable source-ID
+ // hashing avoids striping by iteration order and stays bounded for material reuse.
+ const buildingPalette=Object.freeze(['#d4c5a3','#bb9c79','#b27860','#c4aa70','#9eaa8c','#c7b8a5','#ae9990','#d5d0bf','#938778','#b7b99e','#c5aa9b','#a7a69b']);
+ function buildingAppearance(source={},metadata={}){
+  const tags=source.tags||source.source?.tags||{};
+  const tagged=tags['building:colour']||tags['building:color'];
+  let seed=2166136261;
+  for(const c of String(source.sourceId||''))seed=Math.imul(seed^c.charCodeAt(0),16777619)>>>0;
+  const special=metadata.style&&metadata.style!=='city';
+  const colour=tagged||(metadata.colorStatus==='source-tag-unverified'||special?metadata.color:null);
+  const glass=tags['building:material']==='glass'&&!special;
+  return {...metadata,style:special?metadata.style:glass?'tower':'city',
+   color:colour||(glass?'#5a787b':buildingPalette[seed%buildingPalette.length]),
+   colorStatus:tagged?'source-tag-unverified':colour?metadata.colorStatus||'authored-profile':'artistic-palette',
+   lightFlavour:metadata.lightFlavour||'amber'};
+ }
  function facadeKey(style={}){
   const kind=style.style||'city';
   const pitch=Number.isFinite(style.storeyM)?Math.max(2,Math.min(6,style.storeyM)):kind==='afya'?3.2:kind==='heritage'?4.8:3.4;
@@ -50,6 +66,7 @@
  }
  function facadeMaterial(THREE,style={}){
   const kind=style.style||'city',heritage=kind==='heritage',stone=kind==='stone',afya=kind==='afya',glass=['tower','times','coop','anniversary','hospital'].includes(kind),mall=kind==='mall',farmers=kind==='farmers';
+  const masonry=kind==='city'||kind==='southern-source';
   const storey=Number.isFinite(style.storeyM)?Math.max(2,Math.min(6,style.storeyM)):afya?3.2:heritage?4.8:3.4;
   const bay=afya?1.45:farmers?2.8:mall?2.3:kind==='coop'?1.25:heritage?3.4:glass?1.7:2.7;
   const mat=new THREE.MeshStandardMaterial({color:style.color||'#b1aaa0',roughness:glass?0.48:0.86,metalness:glass?0.2:0.025});
@@ -65,7 +82,7 @@
     // Edge-distance UVs are in metres, so diagonal source walls do not stretch.
     float course=fract(vFacadeUV.y/${storey.toFixed(6)});
     float bay=fract(vFacadeUV.x/${bay.toFixed(6)});
-    float cityWindow=step(${glass?'0.08':mall?'0.24':'0.23'},course)*(1.0-step(${glass?'0.94':heritage?'0.86':'0.82'},course))*step(${afya?'0.19':farmers?'0.20':glass?'0.035':'0.14'},bay)*(1.0-step(${afya?'0.81':farmers?'0.80':glass?'0.965':'0.86'},bay));
+    float cityWindow=step(${glass?'0.08':mall?'0.24':masonry?'0.28':'0.23'},course)*(1.0-step(${glass?'0.94':heritage?'0.86':masonry?'0.76':'0.82'},course))*step(${afya?'0.19':farmers?'0.20':glass?'0.035':masonry?'0.20':'0.14'},bay)*(1.0-step(${afya?'0.81':farmers?'0.80':glass?'0.965':masonry?'0.80':'0.86'},bay));
     float edgeShade=smoothstep(0.12,0.27,bay)*(1.0-smoothstep(0.74,0.89,bay));
     float grain=fract(sin(dot(floor(vCityPosition*23.0),vec3(12.9898,78.233,37.719)))*43758.5453);
     float facadeGrainFade=1.0-smoothstep(.02,.12,max(length(dFdx(vCityPosition)),length(dFdy(vCityPosition))));
@@ -83,10 +100,10 @@
     ${mall?`// Rounded plan comes from the ring, not an invented cylinder.
     float fascia=1.0-smoothstep(0.12,0.19,course);
     diffuseColor.rgb=mix(diffuseColor.rgb,citySRGB(vec3(0.78,0.80,0.74)),fascia*0.75);`:''}
-    vec3 glassColor=vec3(${afya?'0.075,0.22,0.16':kind==='coop'?'0.075,0.16,0.19':kind==='times'?'0.12,0.22,0.24':kind==='hospital'?'0.30,0.43,0.48':'0.22,0.30,0.34'});
+    vec3 glassColor=vec3(${afya?'0.075,0.22,0.16':kind==='coop'?'0.075,0.16,0.19':kind==='times'?'0.12,0.22,0.24':kind==='hospital'?'0.30,0.43,0.48':masonry?'0.24,0.235,0.22':'0.22,0.30,0.34'});
     float pane=fract(sin(dot(floor(vFacadeUV/vec2(${bay.toFixed(6)},${storey.toFixed(6)})),vec2(37.719,12.9898)))*43758.5453);
-    // Soft blue sky reflection and varied individual panes; no all-wall glow.
-    glassColor=mix(glassColor,vec3(0.29,0.40,0.45),${glass?'0.34':'0.14'}*smoothstep(0.0,100.0,vFacadeUV.y));
+    // Neutral/dusty panes on masonry; deliberate glass landmarks retain cool reflections.
+    glassColor=mix(glassColor,vec3(${masonry?'0.43,0.42,0.38':'0.29,0.40,0.45'}),${glass?'0.34':'0.14'}*smoothstep(0.0,100.0,vFacadeUV.y));
     glassColor=citySRGB(glassColor*1.35)*(0.82+pane*0.34);
     diffuseColor.rgb=mix(diffuseColor.rgb,glassColor,cityWindow);
     diffuseColor.rgb*=1.0-${farmers?'0.40':heritage?'0.30':'0.15'}*cityWindow*(1.0-edgeShade);
@@ -103,7 +120,7 @@
     roughnessFactor=mix(roughnessFactor-uNairobiWet*.08,${glass?'0.27':'0.40'},cityWindow);`);
    nightShader(shader,'cityWindow','vCityPosition',style.lightFlavour);
   };
-  mat.customProgramCacheKey=()=> 'nairobi-facade-v6-damp-'+kind+'-'+storey.toFixed(6)+'-'+(style.lightFlavour||'amber');return mat;
+  mat.customProgramCacheKey=()=> 'nairobi-facade-v7-masonry-'+kind+'-'+storey.toFixed(6)+'-'+(style.lightFlavour||'amber');return mat;
  }
  function center(ring){return ring.reduce((a,p)=>[a[0]+p[0]/ring.length,a[1]+p[1]/ring.length],[0,0]);}
  function polygon(THREE,ring,material,height){
@@ -544,6 +561,6 @@ vStreetP=(modelMatrix*streetWorld).xyz;vStreetVertical=1.0-abs(normal.y);`);
   tag.position.set(c[0],source.heightM+4,-c[1]);tag.scale.set(30,5.16,1);
   tag.userData={type:'landmarkNameTag',sourceId:source.sourceId,artistic:true};return tag;
  }
- const api={kiccMaterial,timesMaterial,artisticApron,linearMaterial,datumMaterial,updatePublicRealm,streetTexture,streetMaterial,crownGeometry,updateStreetscape,facadeKey,createStreetscape,createStreetStudy,createNameTag,pavingMaterial,center,pathGeometry,roofGeometry,createGround,createLandmark,facadeMaterial,setNight,setWeather};
+ const api={buildingPalette,buildingAppearance,kiccMaterial,timesMaterial,artisticApron,linearMaterial,datumMaterial,updatePublicRealm,streetTexture,streetMaterial,crownGeometry,updateStreetscape,facadeKey,createStreetscape,createStreetStudy,createNameTag,pavingMaterial,center,pathGeometry,roofGeometry,createGround,createLandmark,facadeMaterial,setNight,setWeather};
  if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.AuraNairobiDetail=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

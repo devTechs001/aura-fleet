@@ -2342,9 +2342,7 @@ function buildWorld(w) {
   window._sourceFacadeStats={materials:0};
   const sourceFacade=source=>{
     if(!window.AuraNairobiDetail?.facadeMaterial)return wallMats[2];
-    const tones=['#a89a83','#96988a','#b3a488','#8b8f89','#9c8974','#92908a'];
-    const seed=[...source.sourceId].reduce((n,c)=>(n*31+c.charCodeAt(0))>>>0,0);
-    const base=facadeStyles.get(source.sourceId)||{style:'city',color:tones[seed%tones.length],lightFlavour:'amber'};
+    const base=AuraNairobiDetail.buildingAppearance(source,facadeStyles.get(source.sourceId));
     const style={...base,storeyM:source.heightM/Math.max(1,source.floors||Math.round(source.heightM/3.2))};
     const key=AuraNairobiDetail.facadeKey(style);
     if(!facadePalette.has(key)){
