@@ -65,5 +65,33 @@ model.setCockpitView(true);model.update(.1);assert.equal(model.driver.group.visi
 model.setCockpitView(false);model.update(.1);assert.equal(model.driver.group.visible,true);
 const html=fs.readFileSync('tools/man_coach.html','utf8');for(const mode of ['chassis','roof','deck'])assert.ok(html.includes('data-view="'+mode+'"'));
 assert.ok(fs.readFileSync('tools/man_factory_ui.js','utf8').includes('totals.installed/F.parts.length*100'));
+// Heavyweight styled chassis (user: "need heavyweight chassis, styled, large"):
+// deep frame sections, drive-axle mass, driveline casing, fuel/air systems and
+// full-width styled fairings — inside the rolling_chassis/powertrain/systems
+// kits so the arena bench samples carry them too.
+{
+  const chassisParts={
+    'heavyweight frame web':'rolling_chassis',
+    'heavyweight frame top flange':'rolling_chassis',
+    'heavyweight rear axle carrier':'rolling_chassis',
+    'heavyweight rear axle tube':'rolling_chassis',
+    'heavyweight front axle beam':'rolling_chassis',
+    'styled chassis side fairing':'rolling_chassis',
+    'fairing accent rail':'rolling_chassis',
+    'fuel tank 480 l project volume':'systems',
+    'fuel tank 200 l project volume':'systems',
+    'fuel tank strap':'systems',
+    'AdBlue tank packaging':'systems',
+    'vertical air reservoir packaging':'systems',
+    'D26 engine packaging block':'powertrain',
+    'TipMatic gearbox packaging casing':'powertrain',
+    'driveline coupling disc':'powertrain',
+    'dual 120 A generator packaging':'powertrain'
+  };
+  for(const [name,id] of Object.entries(chassisParts)){
+    const object=find(name);
+    assert.equal(entries.find(e=>e.object===object).id,id,name+' kit owner');
+  }
+}
 model.dispose();model.dispose();assert.equal(model.setReconstructionView('roof'),false);
 console.log('PASS: reference-labelled MAN cap/roof/dashboard surfaces, kit ownership, catalogue datums, raised control stack/low footwell, x-forward working wipers, reversible isolated inspections and driver visibility');
