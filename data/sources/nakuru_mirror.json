@@ -2,22 +2,25 @@
   "schemaVersion": 1,
   "id": "nakuru-osm-mirror",
   "status": "awaiting-licensed-source",
-  "purpose": "Full Nakuru road + building OpenStreetMap extract for a source-shaped city construction draft. NOT yet acquired: no complete extract for this city was found on a reachable host.",
+  "purpose": "Legacy OSM elements-JSON acquisition placeholder. A BBBike XML/gzip source is now acquired and inventoried separately in data/sources/nakuru_bbbike.json; it is not supported by this JSON-mirror adapter and has not been compiled/promoted as a city.",
   "repository": null,
   "commit": null,
   "url": null,
   "sha256": null,
   "retrievedDate": "2026-12-04",
-  "originLatLon": [-0.3031, 36.08],
+  "originLatLon": [
+    -0.3031,
+    36.08
+  ],
   "dataLicense": null,
   "attribution": null,
   "limitations": [
-    "No pinned, SHA-256-verified complete road + building OSM extract for Nakuru is present on an allowed host (github.com / codeload / api.github.com).",
+    "A full XML/gzip archive is pinned separately in nakuru_bbbike.json. This manifest still awaits an elements-JSON mirror; do not send the XML archive through acquire_city_draft.py. Direct XML world compilation failed the existing 30 km radius check. The full source now has a separately verified local-cell input pack; runtime compilation/navigation remain gated (see nakuru_local_cells.md).",
     "Rift Valley elevation: the city sits on the Mau Escarpment fringe; grade/elevation data (DEM) is required before any terrain or grade separation is built.",
     "Turn restrictions, access limits and bridge/rail separations are not available from the corridor skeleton source and must come from a full extract.",
-    "Building footprints + heights (CBD towers, suburbs, industrial zones at the Naka/Nakuru sites) are not yet sourced."
+    "The separate acquired XML includes source geometry/tags; Nakuru building footprints, heights, topology and visual construction are not yet compiled or validated. Do not infer surveyed heights from absent tags."
   ],
   "corridorGeometryRef": "data/generated/corridor_geometry.json#rift (to Nairobi, 134 km), #western (to Kisumu, 175 km), #north-rift (to Eldoret, 142 km)",
-  "researchNote": "Searched reachable GitHub hosts for a complete Nakuru OSM extract (nodes + ways + buildings). The adopted gflexx/Angani-Labs-Geo-Data source publishes simplified major roads (corridor skeleton), not a city street grid or building footprints. Further research found a tiny Nakuru OSMnx edge CSV and clipped vector-tile basemap context, neither suitable for promotion to a complete source-node city network; see docs/research/nakuru_road_candidates.md. Geofabrik/HOT-OSM/HDX/WFP national extracts exist but their download hosts are outside the sandbox allowlist and were not acquired. See docs/research/nakuru_world_research.md and docs/research/rift_western_corridors.md. Acquire by pinning a licensed extract (mirror of the Mombasa/Nairobi pattern) into this manifest and running tools/acquire_city_draft.py once it exists.",
+  "researchNote": "Searched reachable GitHub hosts for a complete Nakuru OSM extract (nodes + ways + buildings). The adopted gflexx/Angani-Labs-Geo-Data source publishes simplified major roads (corridor skeleton), not a city street grid or building footprints. Further research found a tiny Nakuru OSMnx edge CSV and clipped vector-tile basemap context, neither suitable for promotion to a complete source-node city network; see docs/research/nakuru_road_candidates.md. Geofabrik/HOT-OSM/HDX/WFP national extracts exist but their download hosts are outside the sandbox allowlist and were not acquired. See docs/research/nakuru_world_research.md and docs/research/rift_western_corridors.md. Acquire by pinning a licensed extract (mirror of the Mombasa/Nairobi pattern) into this manifest and running tools/acquire_city_draft.py once it exists. Subsequent user-controlled GitHub transfer succeeded: see data/sources/nakuru_bbbike.json and docs/research/nakuru_bbbike_transfer.md for actual hashes/counts and the local-radius blocker. Earlier no-source statements describe the initial research, not the current XML receipt.",
   "storagePolicy": "Raw and derived geometry stay ignored under data/raw/ and data/generated/; retain OSM attribution and applicable ODbL derivative-database obligations before any distribution."
 }

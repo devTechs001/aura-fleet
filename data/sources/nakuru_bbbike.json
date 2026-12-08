@@ -1,0 +1,103 @@
+{
+  "schemaVersion": 1,
+  "id": "nakuru-bbbike-xml",
+  "status": "acquired-local-cells-verified-runtime-blocked",
+  "format": "osm-xml-gzip",
+  "repository": "devTechs001/maps-data",
+  "commit": "b77d139402c07478f64ae7834c24e3e8b9c76953",
+  "path": "nakuru.osm.gz",
+  "url": "https://github.com/devTechs001/maps-data/blob/b77d139402c07478f64ae7834c24e3e8b9c76953/nakuru.osm.gz",
+  "apiUrl": "https://api.github.com/repos/devTechs001/maps-data/contents/nakuru.osm.gz?ref=b77d139402c07478f64ae7834c24e3e8b9c76953",
+  "upstreamDownloadUrl": "https://download2.bbbike.org/osm/extract/planet_36.033,-0.427_36.211,-0.192.osm.gz",
+  "gitBlobSha1": "0e7e0e9fd913364f020bade41a28548b2be3d9a8",
+  "compressedSha256": "079e398d89bda54068cf1a0379c65c3074e8d5f13984ad53e89d769c73051b25",
+  "xmlSha256": "6b2bbcd2c6228719e6d27ad588df72d7cb1f30ba56687c296a549efed20b3e9f",
+  "inputBytes": 15090803,
+  "uncompressedBytes": 206289104,
+  "expectedCounts": {
+    "node": 877192,
+    "way": 174899,
+    "relation": 183
+  },
+  "requestedBboxWsen": [
+    36.033,
+    -0.427,
+    36.211,
+    -0.192
+  ],
+  "observedNodeBboxWsen": [
+    35.9132438,
+    -0.7977597,
+    36.462586,
+    -0.0938728
+  ],
+  "originLatLon": [
+    -0.3031,
+    36.08
+  ],
+  "snapshotDate": null,
+  "snapshotDateStatus": "unknown; neither element edit timestamps nor extract publication is a database snapshot date",
+  "dataLicense": "ODbL-1.0",
+  "attribution": "© OpenStreetMap contributors",
+  "licenseUrl": "https://www.openstreetmap.org/copyright",
+  "mirrorLicenseNote": "GitHub repository metadata reports no repository license; data attribution refers to upstream BBBike/OpenStreetMap, not a software license inferred for the mirror. Retain receipt and attribution before distribution.",
+  "validation": {
+    "gzipAndXmlParse": "passed",
+    "gitBlobAndSize": "passed",
+    "missingWayNodeReferences": 0,
+    "supportedMotorRoadWays": 7040,
+    "nodesBeyond30km": 210,
+    "maxRadiusKm": 69.492,
+    "waysWithOutlyingNodes": 3,
+    "outlyingWayIds": [
+      30160440,
+      1029859106,
+      1431584700
+    ],
+    "supportedMotorRoadWaysWithOutliers": 1,
+    "worldCompile": "failed-local-30km-radius",
+    "restrictionValidation": "not reached by world compiler; still pending",
+    "navigationReady": false,
+    "constructionReady": false,
+    "sourceArchiveModified": false,
+    "localCellPack": {
+      "tool": "tools/partition_osm_cells.py",
+      "schemaVersion": 1,
+      "generatedPath": "data/generated/nakuru_cells_v1",
+      "indexSha256": "dc37067547ccd25bcde3fe77bc1701a802dcf51552986313e7293d9b2f764460",
+      "cellSizeM": 20000,
+      "cells": 11,
+      "localRadiusLimitM": 30000,
+      "maxRadiusM": 14253.432085743714,
+      "sourceEdges": 875317,
+      "fragmentEdges": 875317,
+      "wayFragments": 175524,
+      "ownedNodes": 877192,
+      "sharedGeometryNodes": 741,
+      "independentSerializedVerification": "passed",
+      "unresolvedRelationMembers": 3051,
+      "unresolvedMembersByRelationType": {
+        "boundary": 775,
+        "route": 2274,
+        "site": 2
+      },
+      "affectedRelationsByType": {
+        "boundary": 40,
+        "route": 6,
+        "site": 1
+      },
+      "sourceRelationsByType": {
+        "boundary": 60,
+        "route": 6,
+        "multipolygon": 114,
+        "site": 3
+      },
+      "sourceRestrictionRelations": 0,
+      "restrictionNote": "No restriction relations in this extract is not evidence of unrestricted turns or complete routing coverage.",
+      "navigationReady": false,
+      "constructionReady": false
+    }
+  },
+  "storagePolicy": "Raw archive and detailed audit are ignored in data/raw and data/generated; this compact receipt is metadata only. No city/corridor promotion.",
+  "nextStep": "Compile bounded local runtime geometry with original whole-way/ring and relation semantics, explicit cross-cell source-node continuity, restriction/access/elevation checks and fail-closed navigation validation. Verified construction cells are input only, not city/world promotion. This XML receipt is not a JSON-mirror adapter manifest."
+}
