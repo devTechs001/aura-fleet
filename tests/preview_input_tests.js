@@ -16,7 +16,7 @@ ctx.keys.KeyW=false;for(let i=0;i<60;i++)vm.runInContext('flushInputImmediate(0.
 assert.equal(sent.at(-1).body.th,0);
 ctx.state.class='car';vm.runInContext('flushInputImmediate(0.03)',ctx);assert.equal(ctx.vehParts.pedals.thUp,9.5);
 ctx.catalogue=[{slug:'unknown',pedals:{thUp:5.8,thDown:9.6,brUp:9,brDown:13.5}}];vm.runInContext('flushInputImmediate(0.03)',ctx);assert.equal(ctx.vehParts.pedals.thUp,5.8);
-ctx.catalogue=[];ctx.state.vehicle='mercedes_tourismo';vm.runInContext('flushInputImmediate(0.03)',ctx);assert.equal(ctx.vehParts.pedals.thUp,8,'server catalogue without pedal metadata keeps vehicle-specific rates');
+ctx.catalogue=[];ctx.state.vehicle='mercedes_tourismo';vm.runInContext('flushInputImmediate(0.03)',ctx);assert.equal(ctx.vehParts.pedals.thUp,3,'server catalogue without pedal metadata keeps vehicle-specific rates');
 console.log('PASS: actual preview input before state/rig creation, empty/server catalogue fallback, car/coach rates, model override, throttle/release without undefined stateNow or null rig errors.');
 
 assert.ok(!html.includes('function makeCabFrontTexture'));

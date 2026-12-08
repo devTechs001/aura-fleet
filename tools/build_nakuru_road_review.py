@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Inspect exact Nakuru source road grades; never build bridge/roadwork geometry."""
+"""Inspect exact source road grades (Nakuru CLI, Eldoret opt-in); never build bridges."""
 import argparse
 import json
 from pathlib import Path
@@ -11,9 +11,9 @@ from osm_disk_catalog import connect_readonly
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def build_review(catalog, receipt):
-    if receipt.get('id') != 'nakuru-bbbike-xml':
-        raise ValueError('Nakuru source identity required; no cross-city relabeling')
+def build_review(catalog, receipt, *, city='nakuru'):
+    if city not in {'nakuru', 'eldoret'} or receipt.get('id') != city+'-bbbike-xml':
+        raise ValueError(city.title()+' source identity required; no cross-city relabeling')
     source_check(catalog, receipt)
     conn = connect_readonly(catalog)
     records, construction_count = [], 0
@@ -33,7 +33,7 @@ def build_review(catalog, receipt):
                             'renderStatus': 'grade-deferred-camera-only'})
     finally:
         conn.close()
-    return {'schemaVersion': 1, 'kind': 'nakuru-source-road-grade-review',
+    return {'schemaVersion': 1, 'kind': city+'-source-road-grade-review',
             'sourceReceipt': {k: receipt[k] for k in ('id', 'commit', 'compressedSha256', 'xmlSha256')},
             'counts': {'deferredRoadWays': len(records), 'constructionTaggedRoadWays': construction_count},
             'geometryAdded': False, 'navigationReady': False, 'constructionReady': False,

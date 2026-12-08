@@ -3,7 +3,8 @@
 (function(root){
  'use strict';
  const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,Number.isFinite(x)?x:0));
- const pedals=Object.freeze({thUp:8,thDown:16,brUp:12,brDown:20,hardBrake:0.5,brakeLight:0.08});
+ // Progressive pull-away demand only; prompt lift-off and service braking are retained.
+ const pedals=Object.freeze({thUp:3,thDown:16,brUp:12,brDown:20,hardBrake:0.5,brakeLight:0.08});
  // Gearbox mesh teeth proxy per gear (GMF = teeth * inputRpm / 60): whine
  // pitch is distinct per gear ratio and exact in rpm (research ledger §4).
  const MESH_TEETH=Object.freeze([19,22,25,29,33,38,43,48,52]);
@@ -190,7 +191,7 @@
  function suspension(){
   const pose={pitch:0,roll:0,heave:0},velocity={pitch:0,roll:0,heave:0};
   return {pose,update(dt,p={}){dt=clamp(dt,0,0.25);const goals={pitch:clamp((p.ax||0)*0.0034,-0.045,0.035)+(p.roadPitch||0),roll:clamp((p.yawRate||0)*(p.u||0)*0.0035,-0.055,0.055),heave:clamp(-(p.jolt||0)*0.0025,-0.04,0.04)};
-   const n=Math.max(1,Math.ceil(dt*240)),h=dt/n;for(let i=0;i<n;i++)for(const key of Object.keys(pose)){const w=2*Math.PI*({pitch:1.35,roll:1.05,heave:1.55}[key]);velocity[key]+=(w*w*(goals[key]-pose[key])-2*0.86*w*velocity[key])*h;pose[key]+=velocity[key]*h;pose[key]=clamp(pose[key],-0.12,0.12);}return pose;
+   const n=Math.max(1,Math.ceil(dt*240)),h=dt/n;for(let i=0;i<n;i++)for(const key of Object.keys(pose)){const w=2*Math.PI*({pitch:1.10,roll:.90,heave:1.25}[key]);velocity[key]+=(w*w*(goals[key]-pose[key])-2*0.94*w*velocity[key])*h;pose[key]+=velocity[key]*h;pose[key]=clamp(pose[key],-0.12,0.12);}return pose;
   }};
  }
  function create(providedContext){

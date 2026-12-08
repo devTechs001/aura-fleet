@@ -2884,11 +2884,26 @@
 
   function buildModernDashShell(THREE,mats) {
     const group=new THREE.Group(),fixed=new THREE.Group();group.add(fixed);
-    const box=(type,size,at,material,r=0.025)=>{const o=new THREE.Mesh(roundedPart(THREE,...size,r,5),material);o.position.set(...at);o.userData.type=type;fixed.add(o);return o;};
+    const box=(type,size,at,material,r=0.025,segments=5)=>{const o=new THREE.Mesh(roundedPart(THREE,...size,r,segments),material);o.position.set(...at);o.userData.type=type;fixed.add(o);return o;};
     // Continuous moulded cross-section, drawn from the curved Comfort Plus layout.
     const section=new THREE.Shape();section.moveTo(-0.47,-0.28);section.lineTo(-0.47,0.12);section.quadraticCurveTo(-0.35,0.31,-0.07,0.29);section.quadraticCurveTo(0.28,0.27,0.46,0.11);section.lineTo(0.43,-0.22);section.quadraticCurveTo(0.26,-0.40,-0.24,-0.38);section.closePath();
-    const shell=new THREE.Mesh(new THREE.ExtrudeGeometry(section,{depth:2.10,bevelEnabled:true,bevelSize:0.035,bevelThickness:0.035,bevelSegments:5,curveSegments:24}),mats.dashTop);shell.position.z=-1.42;shell.userData.type='continuousModernDashShell';fixed.add(shell);
-    box('stitchedCognacKneeCasing',[0.16,0.28,1.98],[0.35,-0.18,-0.37],mats.cognac,0.065);
+    const moulding=(profile,depth,z,type)=>{const mesh=new THREE.Mesh(new THREE.ExtrudeGeometry(profile,{depth,bevelEnabled:true,bevelSize:0.018,bevelThickness:0.012,bevelSegments:3,curveSegments:12}),mats.dashTop);mesh.position.z=z;mesh.userData={type,dimensionsStatus:'project-estimate'};fixed.add(mesh);return mesh;};
+    moulding(section,1.02,-1.42,'continuousModernDashShell');
+    moulding(section,0.10,0.58,'continuousModernDashShell');
+    const upperShelf=new THREE.Shape();upperShelf.moveTo(-0.47,0.08);upperShelf.lineTo(-0.47,0.12);upperShelf.quadraticCurveTo(-0.35,0.31,-0.07,0.29);upperShelf.quadraticCurveTo(0.28,0.27,0.46,0.11);upperShelf.lineTo(0.43,0.04);upperShelf.quadraticCurveTo(0.10,0.07,-0.47,0.08);upperShelf.closePath();
+    moulding(upperShelf,0.98,-0.40,'openKneeUpperShelf');
+    // Original refit: split the lower trim around the LHD knee/column bay,
+    // rather than a full-width decorative slab across the driver's legs.
+    // Dimensions are authored visual estimates, not an ergonomic certification.
+    box('passengerKneeCasing',[0.16,0.28,0.96],[0.35,-0.18,-0.88],mats.cognac,0.045,2);
+    box('driverKneeCasingReturn',[0.16,0.28,0.12],[0.35,-0.18,0.62],mats.cognac,0.025,2);
+    const waterfall=new THREE.Shape();waterfall.moveTo(0.29,0.25);waterfall.quadraticCurveTo(0.49,0.25,0.49,0.05);waterfall.lineTo(0.51,-0.28);waterfall.quadraticCurveTo(0.54,-0.40,0.73,-0.46);waterfall.lineTo(0.72,-0.54);waterfall.quadraticCurveTo(0.36,-0.49,0.33,-0.27);waterfall.closePath();
+    const consoleReturn=new THREE.Mesh(new THREE.ExtrudeGeometry(waterfall,{depth:0.035,bevelEnabled:true,bevelSize:0.008,bevelThickness:0.006,bevelSegments:2,curveSegments:16}),mats.dashLower);
+    consoleReturn.position.z=-0.47;consoleReturn.userData={type:'supportedConsoleWaterfall',dimensionsStatus:'project-estimate',sourceScope:'generation-style-reference-not-OEM-CAD'};fixed.add(consoleReturn);
+    const edge=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[0.50,0.17,-0.422],[0.52,-0.20,-0.422],[0.57,-0.37,-0.422],[0.72,-0.47,-0.422]].map(p=>new THREE.Vector3(...p))),24,0.006,6,false),mats.warmTrim);edge.userData.type='consoleWaterfallEdge';fixed.add(edge);
+    // Restrained service-panel reveals stay on the passenger console, not the wheel bay.
+    for(const y of [-0.09,-0.30])box('consoleServiceReveal',[0.008,0.006,0.56],[0.506,y,-0.92],mats.dark,0.001,1);
+
     box('integratedMediaConsole',[0.21,0.76,0.79],[0.39,0.18,-0.92],mats.dashLower,0.075);
     box('mediaScreenRecess',[0.025,0.335,0.66],[0.509,0.385,-0.92],mats.dark,0.010);
     // Instrument cowl is a hooded, rounded binnacle attached to the main moulding.

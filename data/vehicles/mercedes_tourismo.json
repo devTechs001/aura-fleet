@@ -447,7 +447,7 @@
     ]
   },
   "controls": {
-    "throttleRateUp": 8.0,
+    "throttleRateUp": 3.0,
     "throttleRateDown": 16.0,
     "brakeRateUp": 12.0,
     "brakeRateDown": 20.0,
