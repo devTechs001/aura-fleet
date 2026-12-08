@@ -3,7 +3,7 @@
  * researched 1.8-2.2 steps/s) and sitting transitions. Characters only: not
  * perception, not social simulation. */
 (function(root){'use strict';
-const Human=typeof module!=='undefined'&&module.exports?require('../assets/characters/driver/makehuman_head'):root.AuraScaniaHumanHead;
+const humanApi=()=>typeof module!=='undefined'&&module.exports?require('../assets/characters/driver/makehuman_head'):(root.AuraScaniaHumanHead||null);
 const clamp=(v,a,b)=>Number.isFinite(v)?Math.max(a,Math.min(b,v)):a;
 const TONES={deep:0x674b3e,warm:0xb78e79,light:0xc99f89};
 const JACKETS=[0x2c3e50,0x7b2d26,0x274d3c,0x5d4a6e,0xb08442,0x2f3438,0x8a6f52,0x33566b];
@@ -13,6 +13,7 @@ let headGeom=null,eyeGeom=null;
 function sharedHeadGeometry(T){
  if(!headGeom){
   const g=data=>{const b=new T.BufferGeometry();for(const [n,k,s]of[['position','position',3],['normal','normal',3],['uv','uv',2]])b.setAttribute(n,new T.Float32BufferAttribute(data[k],s));b.setIndex(data.index);return b;};
+  const Human=humanApi();
   if(Human&&Human.head){headGeom=g(Human.head);eyeGeom=g(Human.eyes);}
  }
  return {headGeom,eyeGeom};

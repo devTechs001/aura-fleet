@@ -167,6 +167,14 @@ const Fleet=require('../tools/traffic_fleet');
   assert(gle.includes("prefers-reduced-motion"), 'arena must respect prefers-reduced-motion');
   const man = fs.readFileSync(path.join(__dirname, '..', 'tools', 'man_manufacturing.html'), 'utf8');
   assert(man.includes('href="/gle"'), 'MAN arena must cross-link the GLE arena');
+  // Arena menu layout: panels anchor to MEASURED header/nav heights so menus
+  // never overlap at any width (the Scania arena overlap report).
+  const scaniaArena = fs.readFileSync(path.join(__dirname, '..', 'tools', 'scania_manufacturing.html'), 'utf8');
+  assert(scaniaArena.includes('--header-h') && scaniaArena.includes('--nav-h'), 'Scania arena must anchor panels to measured header/nav heights');
+  assert(!scaniaArena.includes('.panel{top:133px'), 'Scania panels must not use a hard-coded top');
+  assert(scaniaArena.includes("addEventListener('resize',responsive)"), 'Scania arena must re-measure on resize');
+  assert(man.includes('--header-h'), 'MAN arena must anchor its stage/asides to the measured header height');
+  assert(gle.includes('--header-h'), 'GLE arena must anchor its stage/asides to the measured header height');
   assert(gle.includes('road release remains disabled'), 'arena must state the road-release gate');
   const html = fs.readFileSync(path.join(__dirname, '..', 'tools', 'web_preview3d.html'), 'utf8');
   const cpp = fs.readFileSync(path.join(__dirname, '..', 'tools', 'web_preview.cpp'), 'utf8');

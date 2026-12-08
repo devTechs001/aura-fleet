@@ -129,3 +129,22 @@ for(const part of E.productionParts){
 }
 assert.match(workshopHtml,/id="productionParts"/);
 console.log('PASS: 24 vehicle parts indexed directly in Production with existing visual targets and explicit study limits');
+
+// Load-order contract (the MAN workspace failed to load): the workshop page
+// must evaluate the shared character modules before touring-driver.js, and the
+// drivers must never snapshot shared globals at load time (call-time lazy
+// resolution is what makes any script order safe).
+{
+  const html2=fs.readFileSync('tools/engineer_yard.html','utf8');
+  const at=s=>html2.indexOf('<script src="'+s+'"></script>');
+  assert.ok(at('/driver-life.js')<at('/touring-driver.js'),'driver-life.js must load before touring-driver.js');
+  assert.ok(at('/scania-human-head.js')<at('/touring-driver.js'),'scania-human-head.js must load before touring-driver.js');
+  for(const file of ['tools/touring_driver.js','tools/scania_driver.js']){
+    const src=fs.readFileSync(file,'utf8');
+    assert.ok(src.includes('lifeApi()')&&!src.includes('const Life=typeof module'),file+' must resolve driver_life at call time');
+    assert.ok(src.includes('humanApi()'),file+' must resolve makehuman_head at call time');
+    assert.ok(src.includes('NO_LIFE'),file+' must degrade without driver_life, never crash');
+  }
+  assert.ok(fs.readFileSync('tools/passenger_figures.js','utf8').includes('humanApi()'),'passenger figures must resolve makehuman_head at call time');
+}
+console.log('PASS: shared-character load order and call-time resolution pinned for the workshop yard');

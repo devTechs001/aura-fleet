@@ -4,8 +4,14 @@
  * gripping hands, and driver_life motion (breath, blink morph, gaze, cues).
  * Not OEM ergonomics, not a driving-physics or driver-monitoring system. */
 (function(root){'use strict';
-const Life=typeof module!=='undefined'&&module.exports?require('./driver_life'):root.AuraDriverLife;
-const Human=typeof module!=='undefined'&&module.exports?require('../assets/characters/driver/makehuman_head'):root.AuraScaniaHumanHead;
+// Shared modules resolve at CALL time: pages such as /workshop evaluate this
+// file before /driver-life.js and /scania-human-head.js execute, so load-time
+// snapshots left Life/Human undefined and crashed the whole yard (the MAN
+// workspace failed to load). Missing modules degrade to a neutral pose and a
+// placeholder head — never a crash.
+const lifeApi=()=>typeof module!=='undefined'&&module.exports?require('./driver_life'):(root.AuraDriverLife||null);
+const humanApi=()=>typeof module!=='undefined'&&module.exports?require('../assets/characters/driver/makehuman_head'):(root.AuraScaniaHumanHead||null);
+const NO_LIFE=Object.freeze({create:()=>{const s=Object.freeze({breath:0,yaw:0,pitch:0,blink:0,action:'forward'});return Object.freeze({update:()=>s,react:()=>false,setPersonality:id=>id,setEnabled:()=>false,setReducedMotion:()=>false,setSuspended:()=>{},getState:()=>({...s,clock:0,blinkCount:0,enabled:false,reducedMotion:false,suspended:false,personality:'professional'}),dispose(){}});}});
 const clamp=(v,a,b)=>Number.isFinite(v)?Math.max(a,Math.min(b,v)):0;
 const TONES=Object.freeze({deep:0x674b3e,warm:0xb78e79,light:0xc99f89});
 const SKIN_ROUGHNESS=.58,SHEEN=0xd99a72,REACH_MAX=.56;
@@ -37,7 +43,7 @@ function build(T,opts={}){
  function geometry(data){const g=new T.BufferGeometry();for(const [name,key,size]of[['position','position',3],['normal','normal',3],['uv','uv',2]])g.setAttribute(name,new T.Float32BufferAttribute(data[key],size));g.setIndex(data.index);return g;}
  const faceSkin=skin.clone(),eyeMaterial=new T.MeshPhysicalMaterial({color:0xffffff,roughness:.26,clearcoat:.6,clearcoatRoughness:.12});
  const collar=new T.Mesh(new T.CylinderGeometry(.105,.120,.070,32,1,true),shirt);collar.name='fitted fabric neck collar';collar.position.copy(v(-.125,.478,0));collar.scale.z=.82;group.add(collar);
- let face=null,eyes=null;
+ let face=null,eyes=null;const Human=humanApi();
  if(Human&&Human.head){face=new T.Mesh(geometry(Human.head),faceSkin);face.name='MakeHuman anatomical head and neck';head.add(face);
  eyes=new T.Mesh(geometry(Human.eyes),eyeMaterial);eyes.name='fitted anatomical eye pair';head.add(eyes);}
  else{const ph=new T.Mesh(new T.SphereGeometry(1,16,12),faceSkin);ph.name='head placeholder';ph.position.copy(v(.02,.02,0));ph.scale.set(.104,.118,.102);head.add(ph);} // missing makehuman_head.js degrades, never crashes
@@ -85,7 +91,7 @@ function build(T,opts={}){
  for(let i=0;i<originalFace.length;i+=3){const x=originalFace[i],y=originalFace[i+1],z=originalFace[i+2],dz=Math.abs(z)-.03065,dy=y+.0016;if(x>.057&&Math.abs(dz)<.024&&Math.abs(dy)<.022){const weight=(1-Math.pow(Math.abs(dz)/.024,4))*Math.min(1,(.022-Math.abs(dy))/.010);lidVertices.push({i,y,weight});}}
  let lastBlink=-1,steerGaze=0;
  const resolveHW=()=>typeof opts.handwheel==='function'?opts.handwheel():opts.handwheel;
- const life=Life.create(s=>{torso.scale.x=1+s.breath*.022;torso.position.x=(hip.x-.08)*(1-torso.scale.x);head.position.y=hip.y+.63+s.breath*.0018;
+ const life=(lifeApi()||NO_LIFE).create(s=>{torso.scale.x=1+s.breath*.022;torso.position.x=(hip.x-.08)*(1-torso.scale.x);head.position.y=hip.y+.63+s.breath*.0018;
   const hw=resolveHW();steerGaze=clamp((hw&&hw.rotation?hw.rotation.x:0)*.16,-.26,.26);
   head.rotation.set(0,s.yaw+steerGaze,s.pitch);collar.position.y=hip.y+.478+s.breath*.0008;
   if(face&&s.blink!==lastBlink){const positions=face.geometry.attributes.position;for(const vv of lidVertices)positions.array[vv.i+1]=vv.y+(-.0016-vv.y)*vv.weight*s.blink;positions.needsUpdate=true;eyes.visible=s.blink<.78;lastBlink=s.blink;}

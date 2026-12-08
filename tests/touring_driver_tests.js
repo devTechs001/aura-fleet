@@ -115,4 +115,22 @@ function mockRig(){
   assert.equal(exp.driver.head.visible,false,'first person hides head');
 }
 
+// Browser-order regression (the MAN workspace failed to load): shared modules
+// resolve at CALL time and degrade when absent. A page that evaluates this
+// file before /driver-life.js or /scania-human-head.js executes must still
+// build — never crash. Simulated here in module-less browser mode.
+{
+  const vm=require('node:vm'),fs2=require('node:fs'),path2=require('node:path');
+  const ctx=vm.createContext({});
+  vm.runInContext(fs2.readFileSync(path2.join(__dirname,'..','tools','touring_driver.js'),'utf8'),ctx,{filename:'touring_driver.js'});
+  assert.ok(ctx.AuraTouringDriver,'browser-mode export without module');
+  const rig=mockRig();
+  const d=ctx.AuraTouringDriver.build(T,{parent:rig.parent,wheelMount:rig.wheel,handwheel:rig.wheel});
+  assert.ok(d.group,'build degrades when AuraDriverLife/AuraScaniaHumanHead load later');
+  assert.ok(d.head.getObjectByName('head placeholder'),'missing head asset degrades to a placeholder');
+  assert.equal(d.getState().breath,0,'neutral life state when driver_life is absent');
+  d.update(.016);
+  d.dispose();
+}
+
 console.log('PASS: touring driver anatomy (head/hands/nails), pose + reach-clamp bounds, motion bounds, skin tones, MAN studio and Mercedes experience integration');
