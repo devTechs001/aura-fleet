@@ -8,7 +8,7 @@ const Factory=require('../tools/man_manufacturing');
 const model=Coach.build(T,new T.Group(),Parts);
 const find=name=>{const o=model.group.getObjectByName(name);assert.ok(o,name);return o;};
 const bounds=name=>new T.Box3().setFromObject(find(name));
-assert.equal(model.getState().geometryRevision,'man-reconstruction-v7');
+assert.equal(model.getState().geometryRevision,'man-reconstruction-v8');
 const expected={
  'MAN continuous crowned roof skin':'roof',
  'HVAC faired housing — unmeasured option':'climate',
@@ -171,6 +171,25 @@ assert.ok(fs.readFileSync('tools/man_factory_ui.js','utf8').includes('totals.ins
   for(const n of ['rear window','continuous upper saloon glazing','single MAN-style windscreen — unmeasured curvature']){
     const c=find(n).material.color;
     assert.ok(c.r<.12&&c.g<.12&&c.b<.15,n+' carries the dark tint');
+  }
+}
+// Real-bus dark graphic + hardware (photo research: docs/research/
+// how_real_buses_look.md): the flowing swoosh/mask contrast edges, small
+// amber/red side markers, dark windscreen visor band and handle-height
+// crease that make real coaches read as real — no trim frames.
+{
+  for(const name of ['MAN side mask swoosh','MAN front dark mask band','side marker lamp — amber','side marker lamp — red','roof front visor band','flank character crease'])find(name);
+  const realBusParts={
+    'MAN side mask swoosh':'body_shell',
+    'MAN front dark mask band':'fascia',
+    'side marker lamp — amber':'lighting',
+    'side marker lamp — red':'lighting',
+    'roof front visor band':'roof',
+    'flank character crease':'body_shell'
+  };
+  for(const [name,id] of Object.entries(realBusParts)){
+    const object=find(name);
+    assert.equal(entries.find(e=>e.object===object).id,id,name+' kit owner');
   }
 }
 model.dispose();model.dispose();assert.equal(model.setReconstructionView('roof'),false);
