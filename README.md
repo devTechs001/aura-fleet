@@ -226,8 +226,10 @@ adding an unbounded light per pole. Use **Inspect street lighting** in `/drive`.
 
 ## Kenya-first world engineering
 
-The existing Kenya cities map is a **procedural blockout**, not a reconstructed
-road network. Start source-based construction with the new offline pipeline:
+The old compressed Kenya-cities blockout and fictional driving demos have been
+removed. Nairobi and the newer source-map city systems are retained.
+[Removal audit and test-only fixture policy](docs/LEGACY_WORLD_REMOVAL.md).
+Use the source-based construction pipeline:
 
 - [Research & construction specification](docs/research/kenya_world_construction.md):
   roads/materials, terrain/water, city systems, climate, lighting, vegetation,
@@ -343,18 +345,15 @@ A **headless, deterministic vehicle simulation** in plain C++ (no engine, no GPU
   (Tourismo 2,200 Nm/335 kW, 6.09 m wheelbase, 21.43 m turning circle, EAC
   8/10/18 t axle law); deterministic certificates (`aura_sim_cli manufacture`,
   `/manufacturing.json`, 271 tests)
-- **Godot 4.6 GDExtension vertical slice**: bridge v2 exposes the player
-  truck, cockpit, job, dashboard, audio v1 (rpm/skid/wind/wiper) and FFB v1
-  (±12 N·m rack torque); demo project in `demo/` (top-down driveable slice,
-  WASD + Q/E/R/T/V/L/Space, HUD) — build with `./scripts/build_demo.sh`
-- **Engine-ready by construction**: the Phase-4/6 loop runs behind an
-  engine-agnostic bridge — Godot 4.6 GDExtension built & linked (ADR 002
-  chose it for Phase 6), UE5 plugin scaffold retained
+- **Engine-independent bridge and optional Godot adapter**: simulation, cockpit,
+  dashboard, audio and FFB remain shared. The obsolete top-down Godot demo,
+  duplicated fleet/world data and staging launcher are removed. Godot hosts must
+  explicitly set a compiled source-city world path; no fictional default exists.
 - **Road network + traffic AI**: data-driven lane graphs (biomes, speed
   limits, mu, signalized junctions), pure-pursuit lane followers with
   car-following gap profiles and light obedience; rain shifts braking
-  distances through the tire model (`aura_sim_cli traffic` runs the 5.1 km
-  four-biome loop)
+  distances through the tire model. Synthetic regression coverage is test-only;
+  `aura_sim_cli traffic` is retired, while `traffic_idm` remains a numeric benchmark.
 - **Cruise AI (whole system)**: researched speed planning through corners,
   roundabouts and give-way junctions — AASHTO lateral-comfort limits
   (0.17 g @ 32 km/h → 0.10 g @ 113 km/h) with 3.4 m/s² look-ahead braking,
@@ -420,7 +419,7 @@ A **headless, deterministic vehicle simulation** in plain C++ (no engine, no GPU
   time Three.js client — rig-built 3D vehicles (coach default), chase +
   cockpit cams, day/night sun/fog, rain, synthesized engine/air-brake
   audio, horn, minimap, vehicle switcher — driven by the fixed-60 Hz C++
-  sim thread (no Godot binary needed; `/2d` keeps the top-down view)
+  sim thread (no Godot binary needed; `/2d` opens the current 3D client)
 - **Vehicle body rig (Phase 7.8, buses first)**: full casing/panel/door/
   mirror/hold/wheel/windscreen/screen model at real attachment points,
   engine placement (rear-engine coach), dashboard clusters, mechanical
@@ -540,13 +539,13 @@ separate artistic speed multiplier. Source-map provenance rules are unchanged.
 
 ### Grounded world geometry review
 
-The training scene now uses one graded terrain surface, grounded branching trees,
-cut river cross-sections, and shared simulation/render road heights. Inspect
-**Menu → Scenic Viewpoints → Highway Flyover / Forest Road / River Bridge**.
-The road topology audit reports disconnected links without inventing connectors:
+The retired training scene is no longer a playable city or menu option. Shared
+terrain/tree/river/road-height mechanics remain in the simulation libraries and
+test-only fixtures. The topology audit can inspect the alignment fixture without
+inventing connectors:
 
 ```sh
-python3 tools/audit_world_alignment.py data/worlds/kenya_training_loop.json
+python3 tools/audit_world_alignment.py tests/fixtures/worlds/alignment_loop.json
 ```
 
 [Research, diagnosed defects, geometry fixes, topology findings and limits](docs/research/grounded_world_geometry.md).

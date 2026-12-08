@@ -4,6 +4,11 @@ _Living document: what is DONE, what is IN FLIGHT, and the NEXT STEPS.
 Mirrors `docs/ROADMAP.md` (phase-by-phase detail) — this file is the
 executive summary._
 
+> Current runtime: source-derived Nairobi and newer source-city studies. The
+> pre-Nairobi blockout, training demo, Godot demo and fictional scenic controls
+> are removed; shared mechanics remain tested. [Audit](LEGACY_WORLD_REMOVAL.md).
+> Historical phase counts below are not current city coverage.
+
 ## Progress so far (all merged to main through PR #16, plus this branch)
 
 ### Simulation core (Phases 0–6)
@@ -14,7 +19,7 @@ executive summary._
 ### Presentation (Godot + web)
 - GDExtension shim (`engine/godot`), headless C++ test rig (159 tests),
   **3D web client** (`tools/web_preview3d.html` — the playable build) and
-  a top-down Godot demo (`demo/`).
+  the retained optional Godot adapter (the old top-down demo is removed).
 
 ### World (Phase 7)
 - Multi-biome loop: highway / connectors / 8-lane city (28 m) / village /

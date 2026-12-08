@@ -301,7 +301,7 @@ for (const [role,x] of Object.entries(m3)) {
   assert.ok(Math.abs(w.position.z)+0.15>dims.W/2,'wheel face visible outside the placeholder shell');
  }
 }
-for (const file of ['data/vehicles/mercedes_tourismo.json','demo/data/vehicles/mercedes_tourismo.json']) {
+for (const file of ['data/vehicles/mercedes_tourismo.json']) {
  const rig=JSON.parse(fs.readFileSync(path.join(__dirname,'..',file),'utf8')).body.rig;
  assert.equal(rig.shell.length,13.115,file+' length');
  for(const [role,x] of [['front',10.225],['rear',4.135],['tag',2.785]]) {

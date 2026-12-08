@@ -12,6 +12,7 @@
 //    free-rev.
 //  * Telemetry columns: the CSV schema carries shiftMode + parkBrake.
 #include "aura/core/test.hpp"
+#include "world_fixture.hpp"
 #include "aura/rt/paths.hpp"
 #include "aura/rt/vehicle_defs.hpp"
 #include "aura/sim/drivetrain.hpp"
@@ -210,7 +211,7 @@ AURA_TEST(epbc_applies_at_standstill_holds_grade_and_releases_on_moveoff) {
 AURA_TEST(tyre_pressure_control_stays_within_physical_bounds) {
     engine::SimLoopBridge br;
     std::string err;
-    EXPECT_TRUE(br.loadWorld(rt::paths::resolveData("worlds/four_biome_loop.json"),
+    EXPECT_TRUE(br.loadWorld(test::worldFixture("physics_loop.json"),
                              rt::paths::resolveData("vehicles/mercedes_tourismo.json"),
                              0, true, err));
     for (int i = 0; i < 30; ++i) br.stepFrame(1.0 / 60.0);

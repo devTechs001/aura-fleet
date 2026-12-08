@@ -6,6 +6,7 @@
 #include <cmath>
 
 #include "aura/core/test.hpp"
+#include "world_fixture.hpp"
 #include "aura/rt/paths.hpp"
 #include "aura/rt/vehicle_defs.hpp"
 #include "aura/world/vehicle_rig.hpp"
@@ -164,7 +165,7 @@ AURA_TEST(bridge_introspection_matches_rig_and_renders) {
     engine::SimLoopBridge br;
     std::string err;
     EXPECT_TRUE(br.loadWorld(
-        rt::paths::resolveData("worlds/four_biome_loop.json"),
+        test::worldFixture("physics_loop.json"),
         rt::paths::resolveData("vehicles/coach.json"), 2, true, err));
     EXPECT_TRUE(br.playerClass() == "coach");
     EXPECT_TRUE(std::string(br.enginePosition()) == "rear");
@@ -257,7 +258,7 @@ AURA_TEST(all_14_vehicle_casings_cabins_and_dashboards_load_cleanly) {
         // Verify bridge loads and exposes casing, axle, cabin, and dash flavours.
         engine::SimLoopBridge br;
         EXPECT_TRUE(br.loadWorld(
-            rt::paths::resolveData("worlds/four_biome_loop.json"),
+            test::worldFixture("physics_loop.json"),
             rt::paths::resolveData(e.file), 1, true, err));
         EXPECT_TRUE(std::string(br.shellCasing()) == e.casing);
         EXPECT_TRUE(std::string(br.axleLayout()) == e.axle);
@@ -276,7 +277,7 @@ AURA_TEST(bridge_forward_and_reverse_wheel_roll_and_gear_modes) {
     engine::SimLoopBridge br;
     std::string err;
     EXPECT_TRUE(br.loadWorld(
-        rt::paths::resolveData("worlds/four_biome_loop.json"),
+        test::worldFixture("physics_loop.json"),
         rt::paths::resolveData("vehicles/mercedes_amg_gt.json"), 0, true, err));
     // Release handbrake and accelerate forward in Auto D.
     br.setCockpitTargets(-1, -1, -1, -1, -1, false, false, true);
@@ -305,7 +306,7 @@ AURA_TEST(bridge_neutral_free_rev_with_park_holds_and_door_interlocks) {
     engine::SimLoopBridge br;
     std::string err;
     EXPECT_TRUE(br.loadWorld(
-        rt::paths::resolveData("worlds/four_biome_loop.json"),
+        test::worldFixture("physics_loop.json"),
         rt::paths::resolveData("vehicles/mercedes_tourismo.json"), 0, true, err));
     br.setGearMode(0);
     br.setPlayerInputsRaw(0.8, 0.0, 0.0);
@@ -329,7 +330,7 @@ AURA_TEST(bridge_current_coach_brakes_stop_in_both_travel_directions) {
         engine::SimLoopBridge br;
         std::string err;
         EXPECT_TRUE(br.loadWorld(
-            rt::paths::resolveData("worlds/four_biome_loop.json"),
+            test::worldFixture("physics_loop.json"),
             rt::paths::resolveData("vehicles/mercedes_tourismo.json"), 0, true, err));
         br.setGearMode(0);
         br.stepFrame(1.0/60.0);
@@ -398,7 +399,7 @@ AURA_TEST(current_coach_acceleration_coast_and_brake_have_physical_bounds) {
 
 AURA_TEST(current_coach_single_actuator_reaches_pedals_without_cascaded_delay) {
     engine::SimLoopBridge br;std::string err;
-    EXPECT_TRUE(br.loadWorld(rt::paths::resolveData("worlds/four_biome_loop.json"),rt::paths::resolveData("vehicles/mercedes_tourismo.json"),0,true,err));
+    EXPECT_TRUE(br.loadWorld(test::worldFixture("physics_loop.json"),rt::paths::resolveData("vehicles/mercedes_tourismo.json"),0,true,err));
     br.setPlayerInputs(1,0,0);
     for(int i=0;i<2;++i)br.stepFrame(1.0/60);
     EXPECT_TRUE(br.smoothedThrottle()>.24);

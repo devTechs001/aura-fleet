@@ -20,9 +20,10 @@ class AuraSimLoop : public Node {
 
 private:
     aura::engine::SimLoopBridge bridge_;
-    String worldPath = "res://data/worlds/four_biome_loop.json";
-    String vehicleDefPath = "res://data/vehicles/rigid_truck.json";
-    int agentCount = 4; // AI traffic; the player spawns on top when loaded
+    // No bundled demo world: the host must explicitly supply a source-city build.
+    String worldPath;
+    String vehicleDefPath = "res://data/vehicles/mercedes_tourismo.json";
+    int agentCount = 0; // No legacy AI fleet in a source-city host.
     bool loaded = false;
 
     bool validIndex(int i) const {
@@ -379,6 +380,11 @@ protected:
 
 public:
     bool loadWorld() {
+        if (worldPath.is_empty()) {
+            loaded = false;
+            UtilityFunctions::push_error("AuraSimLoop: set_world_path to a compiled source city before load_world.");
+            return false;
+        }
         const String gWorld = ProjectSettings::get_singleton()->globalize_path(
             worldPath);
         const String gDef = ProjectSettings::get_singleton()->globalize_path(

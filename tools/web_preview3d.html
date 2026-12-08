@@ -501,13 +501,6 @@
         <button class="actBtn" data-cam="front"><span>Front Fascia</span><kbd>3</kbd></button>
         <button class="actBtn" data-cam="left"><span>Side Profile</span><kbd>5</kbd></button>
       </div>
-      <div class="secTitle">Scenic Viewpoints (vehicle continues driving)</div>
-      <div class="ctrlGrid3" id="viewpoints">
-        <button class="actBtn" data-viewpoint="0"><span>Highway Flyover</span></button>
-        <button class="actBtn" data-viewpoint="1"><span>Forest Road</span></button>
-        <button class="actBtn" data-viewpoint="2"><span>River Bridge</span></button>
-        <button class="actBtn" data-viewpoint="3"><span>Village Speed Hump</span></button>
-      </div>
       <div class="secTitle">Time of Day (Sun · Moon · Stars · Clouds)</div>
       <div class="ctrlGrid3" id="todBar">
         <button class="actBtn" data-tod="morning"><span>Morning</span></button>
@@ -781,13 +774,11 @@ let ambientLife=null;
 const ambientPreference=matchMedia('(prefers-reduced-motion: reduce)');
 document.getElementById('weatherMotion').checked=!ambientPreference.matches;
 const ambientSettings={moving:!ambientPreference.matches,birds:!ambientPreference.matches,cloud:'weather'};
-let natureSky = null, natureGrass = null, grassCandidates = [], grassAllow = null;
+let natureSky = null;
 const windTrees = [];
-let siteGeometry=null,siteTerrain=null,siteSample=null,treeLibrary=null;
-const groundedObjects=[],channelBanks=[],outsideGround=[];
+let treeLibrary=null;
 let tlPosts = [];
 let sunOrb = null, moonOrb = null, rainSys = null, naturalWeather = null, snowSys = null, sprayPool = [];
-let terrainMesh = null, terrainSig = '';
 let cabinLightMode = 'auto'; // 'auto' | 'on' | 'off'
 let termPaxPool = [];
 let pedMeshes = [];
@@ -901,12 +892,8 @@ const chaseSpring = AuraCoachSystems.chaseRig();
 // Camera modes: cockpit | chase | free360 | cabin | dash | mech | orbit
 let camMode = 'chase';
 let scenicIndex = 0;
-const scenicViews = [
-  { pos: [-300, 38, 690], target: [-188, 5, 600] },
-  { pos: [-710, 35, -130], target: [-800, 4, -200] },
-  { pos: [60, 40, -700], target: [150, 2, -600] },
-  { pos: [324, 7, -612], target: [310, 0, -600] }
-];
+// Populated only from retained Nairobi landmarks / source-backed study views.
+const scenicViews = [];
 let rmbDown = false;
 const orbit = { relYaw: Math.PI, pitch: 0.24, dist: 17 };
 const keys = {};
@@ -1138,42 +1125,20 @@ function buildWorld(w) {
 
   // Source drafts use a neutral flat datum, not invented forests/mountains.
   const sourceDraft = !!w.sourceDraft;
-  const sourceRoadClear=sourceDraft?AuraTerrainNature.exclusion({lanes:w.lanes.map(l=>({...l,w:Math.max(0.1,l.w-3.0)}))}):null;
-  siteGeometry=sourceDraft?null:AuraWorldGeometry.createSite(w,AuraTerrainNature);
+  const sourceRoadClear=AuraTerrainNature.exclusion({lanes:w.lanes.map(l=>({...l,w:Math.max(0.1,l.w-3.0)}))});
   let groundSize=2800;
   if(sourceDraft) for(const lane of w.lanes) for(const p of lane.pts)
     groundSize=Math.max(groundSize,2*Math.max(Math.abs(p[0]),Math.abs(p[1]))+400);
-  // Photographic dressing is retained only for the procedural training worlds.
+  // A neutral source datum: no inherited fictional woodland floor or relief.
   const ground = new THREE.Mesh(
       new THREE.PlaneGeometry(groundSize, groundSize),
-      sourceDraft ? AuraNairobiDetail.datumMaterial(THREE) : new THREE.MeshStandardMaterial({ color: 0xffffff,
-        map: sourceDraft ? null : environmentTexture('grass04_c.jpg', true, 350, 350),
-        roughness: 0.98, metalness: 0 }));
-  ground.userData.type=sourceDraft?'sourceUrbanDatum':'syntheticGround';
+      AuraNairobiDetail.datumMaterial(THREE));
+  ground.userData.type='sourceUrbanDatum';
   ground.rotation.x = -Math.PI / 2;
   ground.position.y = -0.08;
   scene.add(ground);
-  window._naturePlanarGround = [ground];
 
-  if (!sourceDraft) {
-  // Woodland floor uses a second photographic ground type with a soft edge.
-  const maskCanvas = document.createElement('canvas'); maskCanvas.width = maskCanvas.height = 128;
-  const maskCtx = maskCanvas.getContext('2d');
-  const fade = maskCtx.createRadialGradient(64, 64, 20, 64, 64, 64);
-  fade.addColorStop(0, 'white'); fade.addColorStop(0.65, 'white'); fade.addColorStop(1, 'black');
-  maskCtx.fillStyle = fade; maskCtx.fillRect(0, 0, 128, 128);
-  const forestMat = new THREE.MeshStandardMaterial({
-    map: environmentTexture('grass01_c.jpg', true, 55, 55),
-    normalMap: environmentTexture('grass01_n.jpg', false, 55, 55),
-    normalScale: new THREE.Vector2(0.35, 0.35),
-    alphaMap: new THREE.CanvasTexture(maskCanvas), transparent: true, depthWrite: false, roughness: 1
-  });
-  const forestFloor = new THREE.Mesh(new THREE.PlaneGeometry(360, 680), forestMat);
-  forestFloor.rotation.x = -Math.PI / 2; forestFloor.position.set(-800, -0.075, 0); scene.add(forestFloor);
-  window._naturePlanarGround.push(forestFloor);
-
-  // Relief comes from ONE continuous, grounded heightfield, never rotated sheets.
-  } // Procedural scenic dressing is not geographic evidence.
+   // Procedural scenic dressing is not geographic evidence.
 
   // Animated directional ripples travel along each river polyline. This is a
   // procedural shading approximation, not a fluid solver or terrain carving.
@@ -1200,7 +1165,7 @@ function buildWorld(w) {
     if (pts.length < 2) continue;
     const width = (w.riverWidths || [])[ri] || 8;
     const bank=new THREE.Mesh(AuraWorldGeometry.channelGeometry(THREE,channel,width,()=>({height:-0.08})),bankMat);
-    bank.userData.type='riverBank';scene.add(bank);channelBanks.push({mesh:bank,points:channel,width});
+    bank.userData.type='riverBank';scene.add(bank);
     const normalMap = rippleNormalTexture();
     const mat = new THREE.MeshStandardMaterial({ color: 0x527b77, roughness: 0.24,
       metalness: 0, normalMap, normalScale: new THREE.Vector2(0.19, 0.19) });
@@ -1209,9 +1174,8 @@ function buildWorld(w) {
     window._riverFlows.push({ material: mat, texture: normalMap, speed: (w.riverFlowSpeeds || [])[ri] ?? 0.5 });
   }
 
-  // Lanes by surface: textured aggregate asphalt + raised concrete curbs + lane dividers + sign gantries
+  // Source lanes: textured aggregate and only explicitly authored study markings.
   const markMat = AuraRoadSurface.createMarkingMaterial(THREE,0xdad8cb,true);
-  const yellowCenterMat = AuraRoadSurface.createMarkingMaterial(THREE,0xc8a940,false);
   const curbMat = new THREE.MeshStandardMaterial({ color: 0x9aa4b0, roughness: 0.75 });
   const asphaltTexPaved = environmentTexture('road01_c.jpg', true);
   const asphaltNormal = environmentTexture('road01_n.jpg', false);
@@ -1236,9 +1200,6 @@ function buildWorld(w) {
     if (run.length > 1) runs.push(run);
     return runs;
   }
-
-  const gantrySteelM = new THREE.MeshStandardMaterial({ color: 0x4b5563, metalness: 0.65, roughness: 0.35 });
-  const gantryBoardM = new THREE.MeshStandardMaterial({ color: 0x0f5132, emissive: 0x0b3d26, emissiveIntensity: 0.45, roughness: 0.35 });
 
   const roadMaps = {
       road01: {map:asphaltTexPaved, normalMap:asphaltNormal},
@@ -1276,7 +1237,6 @@ function buildWorld(w) {
     const fly = (w.flyovers || []).find(f => f[0] === li);
     const profileKey = AuraRoadSurface.keyForLane(ln, sourceDraft);
     const profile = AuraRoadSurface.profiles[profileKey];
-    const isRural = !['asphalt','sett'].includes(profileKey);
     const mat = AuraRoadSurface.createMaterial(THREE, profileKey,
       {...(roadMaps[profile.map] || {}), roughnessMap:roadRoughness}, roadEnvironment.texture);
     window._roadStdMats.push(mat);
@@ -1301,60 +1261,7 @@ function buildWorld(w) {
           if(window._nairobiDetail)window._nairobiDetail.markedLanes++;
         }
       }
-      // Paved shoulders follow the exact same profile, including the ramps.
-      if(!sourceDraft && !isRural)for(const side of [-1,1]) {
-        const shoulder=ribbon(offsetPts(run,side*(ln.w/2+0.55)),1.1,0, -0.015,{material:mat,tileM:profile.tileM});
-        scene.add(shoulder);
-        scene.add(ribbon(offsetPts(run,side*(ln.w/2-0.15)),0.12,0xf0ede0,0.024,{}));
-      }
-      // Fine, intermittent wheel-path fatigue cracks; cosmetic only.
-      if (!sourceDraft && ln.surface === 0 && ln.t !== 1) {
-        const cracks = [];
-        for (let i = 12; i + 3 < run.length; i += 18) {
-          const side = (i % 36 ? 1 : -1), off = side * Math.min(ln.w * 0.25, 1.9);
-          for (let j = 0; j < 3; j++) {
-            const a = run[i+j], b = run[i+j+1], dx = b[0]-a[0], dy = b[1]-a[1], len = Math.hypot(dx,dy) || 1;
-            const oa = off + (detailNoise(i+j, li)-0.5)*0.12, ob = off + (detailNoise(i+j+1, li)-0.5)*0.12;
-            cracks.push(a[0]-dy/len*oa, a[3]+0.026, -(a[1]+dx/len*oa), b[0]-dy/len*ob, b[3]+0.026, -(b[1]+dx/len*ob));
-          }
-        }
-        const crackGeo = new THREE.BufferGeometry(); crackGeo.setAttribute('position', new THREE.Float32BufferAttribute(cracks, 3));
-        scene.add(new THREE.LineSegments(crackGeo, new THREE.LineBasicMaterial({ color: 0x121719, transparent: true, opacity: 0.48 })));
-      }
-      // Raised granite road curbs on paved multi-lane corridors
-      if (!sourceDraft && !isRural && ln.w >= 6.5) {
-        scene.add(ribbon(offsetPts(run, ln.w / 2 + 0.24), 0.36, 0x9aa4b0, 0.055, { material: curbMat }));
-        scene.add(ribbon(offsetPts(run, -(ln.w / 2 + 0.24)), 0.36, 0x9aa4b0, 0.055, { material: curbMat }));
-      }
-      const n = Math.max(1, ln.n | 0);
-      for (let k = 1; !sourceDraft && !isRural && k < n; k++) {
-        const off = -0.5 * ln.w + k * (ln.w / n);
-        const isMid = (n >= 2 && Math.abs(k - n / 2) < 0.01);
-        scene.add(ribbon(offsetPts(run, off), isMid ? 0.18 : 0.13, 0xffffff, 0.022,
-            { material: isMid ? yellowCenterMat : markMat, uvScale:1/9 }));
-      }
-      // Overhead Highway Sign Gantries on major multi-lane corridors
-      if (!sourceDraft && !isRural && n >= 2 && run.length > 18 && li % 2 === 0) {
-        const gi = Math.floor(run.length * 0.45);
-        const p0 = run[gi], p1 = run[Math.min(run.length - 1, gi + 1)];
-        const gyaw = Math.atan2(p1[1] - p0[1], p1[0] - p0[0]);
-        const gg = new THREE.Group();
-        const span = ln.w + 2.4;
-        for (const sz of [-span / 2, span / 2]) {
-          const post = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, 6.4, 8), gantrySteelM);
-          post.position.set(0, 3.2, sz);
-          gg.add(post);
-        }
-        const truss = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.55, span + 0.6), gantrySteelM);
-        truss.position.set(0, 6.2, 0);
-        gg.add(truss);
-        const board = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.45, Math.min(span - 1.4, 8.6)), gantryBoardM);
-        board.position.set(0.24, 6.1, 0);
-        gg.add(board);
-        gg.position.set(p0[0], p0[3]||0, -p0[1]);
-        gg.rotation.y = gyaw;
-        scene.add(gg);
-      }
+
     }
     if (fly) {
       const deck = elevated.filter(p => p[2] >= fly[5] - fly[7] && p[2] <= fly[6] + fly[7]);
@@ -1374,29 +1281,7 @@ function buildWorld(w) {
             wall.userData.type='flyoverBarrier';scene.add(wall);
           }
         }
-        let lastPier = -Infinity;
-        for (const p of deck) {
-          if (p[2] < fly[5] || p[2] > fly[6] || p[2] - lastPier < 55) continue;
-          if(!siteGeometry?.pierAllowed(p[0],p[1],li))continue;
-          lastPier = p[2];
-          const height = Math.max(0.1, p[3] - 0.65);
-          const pier = new THREE.Mesh(new THREE.BoxGeometry(1.4, height, Math.max(2, ln.w * 0.42)), concrete);
-          pier.position.set(p[0], height / 2, -p[1]);
-          pier.userData.type='flyoverPier';pier.userData.lane=li;scene.add(pier);
-          // T-cap and elastomeric bearing blocks visibly support the deck.
-          // Decorative components only: not a structural/scour calculation.
-          const cap = new THREE.Mesh(new THREE.BoxGeometry(1.9,0.45,ln.w*0.88),concrete);
-          cap.position.set(p[0],height-0.35,-p[1]); scene.add(cap);
-          const here = deck.indexOf(p), next = deck[Math.min(deck.length-1,here+1)];
-          const heading = Math.atan2(next[1]-p[1],next[0]-p[0]);
-          pier.rotation.y = cap.rotation.y = heading;
-          for (const side of [-1,1]) {
-            const offset = side*ln.w*0.3;
-            const bearing = new THREE.Mesh(new THREE.BoxGeometry(0.7,0.14,0.75),gantrySteelM);
-            bearing.position.set(p[0]-Math.sin(heading)*offset,height-0.07,-(p[1]+Math.cos(heading)*offset));
-            bearing.rotation.y=heading; scene.add(bearing);
-          }
-        }
+        // No inferred source piers: positions and clearance remain unresolved.
       }
     }
   });
@@ -1557,28 +1442,12 @@ function buildWorld(w) {
     if(t[2]===2){
       const rock=new THREE.Mesh(rockGeo,rockMat);rock.scale.set(radius,radius*0.75,radius*0.9);
       rock.position.set(t[0],radius*0.55,-t[1]);scene.add(rock);
-      groundedObjects.push({object:rock,x:t[0],y:t[1],offset:radius*0.55});continue;
+      continue;
     }
     const tree=treeLibrary.create(ti,t[2],radius);tree.position.set(t[0],0,-t[1]);scene.add(tree);
-    groundedObjects.push({object:tree,x:t[0],y:t[1],offset:-0.025});
   }
   addEventListener('pagehide',()=>{treeLibrary.dispose();bark.dispose();rockGeo.dispose();rockMat.dispose();},{once:true});
 
-  // Synthetic roadside cover only. Segment exclusions and terrain sampling are shared with /terrain-lab.
-  grassCandidates = [];
-  if (!sourceDraft && w.lanes.length) {
-    const rand = AuraTerrainNature.random(2026);
-    for (let i=0;i<10000;i++) {
-      const lane=w.lanes[i%w.lanes.length],pts=lane.pts;
-      if (pts.length<2) continue;
-      const index=Math.floor(rand()*(pts.length-1)),a=pts[index],b=pts[index+1];
-      const dx=b[0]-a[0],dy=b[1]-a[1],length=Math.hypot(dx,dy)||1;
-      const offset=(lane.w/2+2+42*rand())*(rand()<0.5?-1:1),u=rand();
-      grassCandidates.push([a[0]+dx*u-dy/length*offset,a[1]+dy*u+dx/length*offset]);
-    }
-    grassAllow=AuraTerrainNature.exclusion(w);
-    rebuildNatureGrass(null);
-  }
   natureSky = AuraTerrainNature.createSky(THREE,{low:window._previewGraphics?.low}); scene.add(natureSky.mesh);
   try {
     const spawn=w.scenario?.spawn;
@@ -1589,8 +1458,8 @@ function buildWorld(w) {
       ambientLife.update({enabled:ambientSettings.birds,moving:ambientSettings.moving});
     }
   }catch(error){sceneWarning('Bird ambience unavailable',error);}
-  window._naturePresentation = {sourceDraft, grassCount: natureGrass ? natureGrass.stats.instances : 0};
-  addEventListener('pagehide',()=>{if(natureGrass)natureGrass.dispose();if(natureSky)natureSky.dispose();if(ambientLife)ambientLife.dispose();},{once:true});
+  window._naturePresentation = {sourceDraft, grassCount: 0};
+  addEventListener('pagehide',()=>{if(natureSky)natureSky.dispose();if(ambientLife)ambientLife.dispose();},{once:true});
 
   // Scenario celestial presentation: sun, stylized moon, stars and rain. Sky clouds are 2D procedural shading, NOT volumetric.
   {
@@ -1639,7 +1508,7 @@ function buildWorld(w) {
 
     // Bounded local precipitation; additive lightning is opt-in and reduced-motion safe.
     naturalWeather=AuraNaturalWeather.create(THREE,{low:!!window._previewGraphics?.low,
-      groundHeight:(x,z)=>siteSample?.(x,-z)?.height??0,onThunder:event=>AudioSys.thunder(event)});
+      groundHeight:()=>0,onThunder:event=>AudioSys.thunder(event)});
     scene.add(naturalWeather.group);rainSys=naturalWeather.rain;window._naturalWeather=naturalWeather;
     addEventListener('pagehide',e=>{if(!e.persisted)naturalWeather.dispose();},{once:true});
     addEventListener('visibilitychange',()=>{if(document.hidden)naturalWeather.update({camera,paused:true});});
@@ -1861,9 +1730,8 @@ function buildWorld(w) {
     const [apX, apY] = P(31, 8.2);
     // The authored terminal apron used to cover part of a source carriageway
     // with a pale slab. Clip decoration, never the authoritative road or bay triggers.
-    const apron = sourceDraft ? AuraNairobiDetail.artisticApron(THREE,{width:62,depth:30,x:apX,north:apY,y:elev0+.09,yaw:depYaw,material:cabroMat,allow:sourceRoadClear})
-        : new THREE.Mesh(new THREE.BoxGeometry(62, 0.08, 30), cabroMat);
-    if(!sourceDraft){apron.position.set(apX, elev0 + 0.05, -apY);apron.rotation.y = depYaw;}
+    const apron = AuraNairobiDetail.artisticApron(THREE,{width:62,depth:30,x:apX,north:apY,y:elev0+.09,yaw:depYaw,material:cabroMat,allow:sourceRoadClear});
+
     T.add(apron);
     const coachLane = new THREE.Mesh(new THREE.BoxGeometry(60, 0.09, 6.2), bayMat);
     const [clX, clY] = P(31, 6.4);
@@ -2197,30 +2065,6 @@ function buildWorld(w) {
     const puddle = new THREE.Mesh(new THREE.CircleGeometry(ph[2] * 0.52, 16), window._puddleMat);
     puddle.rotation.x = -Math.PI / 2; puddle.position.set(ph[0], 0.04, -ph[1]); scene.add(puddle);
   }
-
-  // Authored wear zones receive stronger, localized fatigue/raveling marks.
-  // Hairline tears remain cosmetic; centimeter roughness is sampled by tires.
-  const wearCracks = [];
-  for (const wear of w.roadWear || []) {
-    const lane = w.lanes[wear.lane];
-    if (!lane || sourceDraft) continue;
-    const severity = Math.max(0, Math.min(1, wear.severity));
-    const count = Math.min(350, Math.ceil((wear.s1-wear.s0)*severity/1.8));
-    for (let i=0; i<count; i++) {
-      const station = wear.s0 + detailNoise(i, wear.lane+91)*(wear.s1-wear.s0);
-      const p = lanePointAt(lane, station), q = lanePointAt(lane, station+0.6);
-      if (!p || !q) continue;
-      const yaw = Math.atan2(q[1]-p[1],q[0]-p[0]);
-      const lateral = (detailNoise(i,37)-0.5)*lane.w*0.8;
-      const len = 0.15+detailNoise(i,42)*0.75;
-      const x=p[0]-Math.sin(yaw)*lateral, z=p[1]+Math.cos(yaw)*lateral;
-      wearCracks.push(x,(p[3]||0)+0.032,-z, x+Math.cos(yaw+1.1)*len,(p[3]||0)+0.032,-(z+Math.sin(yaw+1.1)*len));
-    }
-  }
-  const wearGeo = new THREE.BufferGeometry();
-  wearGeo.setAttribute('position',new THREE.Float32BufferAttribute(wearCracks,3));
-  const wearMarks = new THREE.LineSegments(wearGeo,new THREE.LineBasicMaterial({color:0x171511,transparent:true,opacity:0.8}));
-  wearMarks.userData.type='roadWear'; scene.add(wearMarks);
 
   // Construction sites
   const coneMat = new THREE.MeshStandardMaterial({ color: 0xf06a1e, roughness: 0.7 });
@@ -2671,7 +2515,6 @@ function updateTerminalPassengers(stateNow, rx, ry, ryaw, dt) {
 function update(stateNow, pose, dt) {
   const p = stateNow.player, rig = stateNow.rig;
   animClock += dt;
-  ensureTerrain(stateNow);
   const rivers = stateNow.river || [];
   for (let ri = 0; ri < (window._riverFlows || []).length; ri++) {
     const flow = window._riverFlows[ri];
@@ -2690,7 +2533,6 @@ function update(stateNow, pose, dt) {
   AuraNairobiDetail.setWeather(stateNow.weather?.wetness||0);
   if(treeLibrary)treeLibrary.update(animClock,(stateNow.weather||{}).wind||0,stateNow.weather?.wetness||0,{moving:ambientSettings.moving&&!document.hidden});
   if(window._streetContext)window.AuraNairobiDetail?.updateStreetscape?.(_streetContext,{dt,wind:(stateNow.weather||{}).wind||0,moving:ambientSettings.moving&&!document.hidden});
-  if (natureGrass) natureGrass.update(camera, animClock, (stateNow.weather || {}).wind || 0, 0.26);
   const buildKey = [stateNow.class, stateNow.vehicle, stateNow.liv.i,
     rig.casing || '', stateNow.liv.cabin || rig.cabin || ''].join('|');
   if (!vehGroup || vehParts.className !== buildKey) {
@@ -2721,7 +2563,6 @@ function update(stateNow, pose, dt) {
     vehParts.cityCoach.inspect(subsysVisible,xrayMode,explodedMode);
     vehParts.cityCoach.update(stateNow,dt,{camera:camMode,cabinLights:cabinLightMode==='on'||(cabinLightMode==='auto'&&((tod.dark||0)>.28||stateNow.dash.doorAjar))});
   }
-
 
   // 9. 5-Phase Atmosphere: Sun, Illuminated Moon, Stars, Shaded 3D Clouds & Wet-Road Specular!
   const skyC = new THREE.Color(
@@ -2839,7 +2680,7 @@ function update(stateNow, pose, dt) {
   const cpPose = (vehParts && vehParts.cockpitPose) || {
     eyeX: rig.len / 2 - 1.4, eyeY: 2.26, seatSide: -0.48, dashX: rig.len / 2 - 0.72, dashY: 1.72
   };
-  if (camMode === 'scenic' && !rmbDown) {
+  if (camMode === 'scenic' && scenicViews[scenicIndex] && !rmbDown) {
     const view = scenicViews[scenicIndex];
     camera.position.set(...view.pos); camera.lookAt(...view.target); camera.fov = 54;
   } else if (camMode === 'orbit' || camMode === 'free360' || rmbDown) {
@@ -2929,13 +2770,6 @@ function update(stateNow, pose, dt) {
     camera.fov = 72 + stateNow.cam.fov * 0.35;
   }
   // External cameras cannot inspect through the underside of a hillside.
-  if(siteSample && ['chase','orbit','free360','scenic'].includes(camMode)){
-    const floor=(siteSample(camera.position.x,-camera.position.z)?.height??-0.08)+0.6;
-    if(camera.position.y<floor){
-      const target=camera.position.clone().addScaledVector(camera.getWorldDirection(new THREE.Vector3()),40);
-      camera.position.y=floor;camera.lookAt(target);
-    }
-  }
 
   const coachCamera=vehParts.cityCoach?.camera(camMode,stateNow.cam.look||0,camMode==='cabin'?interiorNav:['cockpit','dash'].includes(camMode)?driverLook:null);
   if(coachCamera&&!rmbDown){camera.position.copy(coachCamera.eye);camera.lookAt(coachCamera.look);camera.fov=camMode==='dash'?52:camMode==='cabin'?interiorNav.pose.fov:driverLook.pose.fov;}
@@ -3024,55 +2858,6 @@ function updateSnow(dt, rx, ry) {
       snowSys.geometry.attributes.position.needsUpdate = true;
     }
   }
-}
-
-function rebuildNatureGrass(terrain) {
-  if (natureGrass) {scene.remove(natureGrass.group);natureGrass.dispose();natureGrass=null;}
-  if (!world || world.sourceDraft || !grassCandidates.length) return;
-  const sample=terrain ? AuraTerrainNature.terrainSampler(terrain) : ()=>({height:0,slope:0});
-  const placements=AuraTerrainNature.plant(grassCandidates,{profile:'mixed',sample,allow:grassAllow,max:10000});
-  natureGrass=AuraTerrainNature.createGrass(THREE,placements);
-  scene.add(natureGrass.group);
-  if (window._naturePresentation) window._naturePresentation.grassCount=placements.length;
-}
-
-function ensureTerrain(st) {
-  // Source drafts have no verified DEM/land cover: never make terrain from scenario noise.
-  if (!world || world.sourceDraft) return;
-  const t=st && st.terrain;
-  if (!AuraTerrainNature.validGrid(t)) return;
-  // Compare actual samples as well as metadata; equal-size edits must rebuild.
-  const sig=JSON.stringify(t);
-  if (terrainSig===sig && terrainMesh) return;
-  if (terrainMesh) {scene.remove(terrainMesh);terrainMesh.geometry.dispose();if(terrainMesh.material.map)terrainMesh.material.map.dispose();terrainMesh.material.dispose();}
-  siteTerrain=t.graded?t:(siteGeometry&&t.c*t.r>=16?siteGeometry.grade(t):t);
-  siteSample=AuraTerrainNature.terrainSampler(siteTerrain);
-  const geometry=AuraTerrainNature.terrainGeometry(THREE,siteTerrain);
-  const map=environmentTexture('grass01_c.jpg',true);
-  const material=AuraTerrainNature.createLandMaterial(THREE,map);
-  terrainMesh=new THREE.Mesh(geometry,material);terrainMesh.receiveShadow=true;scene.add(terrainMesh);
-  // Flat scenic ground must not cut through negative-height valleys and hide roots.
-  for (const plane of window._naturePlanarGround || []) plane.visible=false;
-  for(const entry of groundedObjects)entry.object.position.y=(siteSample(entry.x,entry.y)?.height??-0.08)+entry.offset;
-  for(const bank of channelBanks){bank.mesh.geometry.dispose();bank.mesh.geometry=AuraWorldGeometry.channelGeometry(THREE,bank.points,bank.width,siteSample);}
-  // Menu viewpoints follow actual feature positions instead of stale coordinates.
-  const f=world?.flyovers?.[0],tree=groundedObjects.find(e=>e.object.userData.kind===0),river=channelBanks[0];
-  if(f)scenicViews[0]={pos:[f[1]+55,18,-f[2]+42],target:[f[1],f[4]*0.5,-f[2]]};
-  if(tree){const h=tree.object.position.y;scenicViews[1]={pos:[tree.x+14,h+6,-tree.y+14],target:[tree.x,h+4,-tree.y]};}
-  if(river){const p=river.points[Math.floor(river.points.length/2)];scenicViews[2]={pos:[p[0]+30,18,-p[1]+35],target:[p[0],0,-p[1]]};}
-  for(const view of scenicViews)view.pos[1]=Math.max(view.pos[1],(siteSample(view.pos[0],-view.pos[2])?.height??0)+5);
-  window._siteReview={grounded:groundedObjects.length,terrainVertices:geometry.attributes.position.count,channels:channelBanks.length};
-  for(const mesh of outsideGround){scene.remove(mesh);mesh.geometry.dispose();mesh.material.dispose();}outsideGround.length=0;
-  const x0=siteTerrain.x0,x1=x0+(siteTerrain.c-1)*siteTerrain.cell;
-  const y0=siteTerrain.y0,y1=y0+(siteTerrain.r-1)*siteTerrain.cell;
-  const reach=Math.max(4000,Math.abs(x0)+500,Math.abs(x1)+500,Math.abs(y0)+500,Math.abs(y1)+500);
-  for(const [a,b,c,d]of [[-reach,x0,-reach,reach],[x1,reach,-reach,reach],[x0,x1,-reach,y0],[x0,x1,y1,reach]]){
-    const patchM=new THREE.MeshStandardMaterial({color:0x506840,roughness:1});
-    patchM.color.convertSRGBToLinear();patchM.userData.colorEncoding='srgb-decoded';
-    const m=new THREE.Mesh(new THREE.PlaneGeometry(b-a,d-c),patchM);
-    m.rotation.x=-Math.PI/2;m.position.set((a+b)/2,-0.081,-(c+d)/2);scene.add(m);outsideGround.push(m);
-  }
-  terrainSig=sig;rebuildNatureGrass(siteTerrain);
 }
 
 // ============================== UNOBTRUSIVE HUD & COMMAND DRAWER ===========
@@ -3186,7 +2971,7 @@ function renderShowcase() {
     (v.engine ? ('Engine: ' + v.engine + ' · ' + (v.disp ?? '') + 'L ' + (v.engCfg || '') + ' · ' + (v.cyl ?? '') + '-cyl<br>') : '') +
     (v.seats ? ('Seats: ' + v.seats + ' · Mass: ' + Math.round(v.mass || 0) + ' kg<br>') : '') +
     (v.horn ? ('Horn: ' + v.horn + ' · voice: ' + (v.engVoice || '') + '<br>') : '') +
-    '<span class="tipRot">Orbit uses the scenic camera · details in Fleet ▸</span>';
+    '<span class="tipRot">Orbit uses the 360° camera · details in Fleet ▸</span>';
 }
 function buildGuideRouteList() {
   const el = $('guideRouteList');
@@ -3242,7 +3027,7 @@ function buildTourLists() {
     if (tour.enabled) buildTourLists();
   });
   const cam = (m) => () => { if (typeof setView === 'function') setView(m); };
-  if ($('showcaseOrbit')) $('showcaseOrbit').addEventListener('click', cam('scenic'));
+  if ($('showcaseOrbit')) $('showcaseOrbit').addEventListener('click', cam('free360'));
   if ($('showcaseCockpit')) $('showcaseCockpit').addEventListener('click', cam('cockpit'));
   if ($('showcaseChase')) $('showcaseChase').addEventListener('click', cam('chase'));
   if ($('showcaseDash')) $('showcaseDash').addEventListener('click', cam('dash'));
@@ -4170,7 +3955,6 @@ function setView(preset) {
   if(preset==='cabin'){interiorNav.jump('front');post('/input',JSON.stringify({th:0,br:0,st:0}));}
   if(preset==='cockpit')driverLook.jump('driver');
   for(const k of Object.keys(keys))keys[k]=false;mouseDrive.th=mouseDrive.br=mouseDrive.st=0;
-  document.querySelectorAll('#viewpoints button').forEach(b => b.classList.remove('on'));
   document.querySelectorAll('#cambar button').forEach(b =>
       b.classList.toggle('on', b.dataset.cam === preset));
   if (['chase', 'cockpit', 'free360', 'cabin', 'dash', 'mech'].includes(preset)) {
@@ -4374,14 +4158,6 @@ document.querySelectorAll('#catChips button[data-cat]').forEach((b) => {
 });
 document.querySelectorAll('#cambar button[data-cam]').forEach((b) => {
   b.addEventListener('click', () => setView(b.dataset.cam));
-});
-document.querySelectorAll('#viewpoints button[data-viewpoint]').forEach(button => {
-  button.addEventListener('click', () => {
-    scenicIndex = Number(button.dataset.viewpoint); camMode = 'scenic';
-    document.querySelectorAll('#cambar button').forEach(b => b.classList.remove('on'));
-    document.querySelectorAll('#viewpoints button').forEach(b => b.classList.toggle('on', b === button));
-    syncGaugeHudVisibility();
-  });
 });
 $('bpModal').addEventListener('click', () => $('bpModal').classList.remove('open'));
 $('bpSearch').addEventListener('input', renderBlueprintGallery);

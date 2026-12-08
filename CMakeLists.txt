@@ -149,7 +149,6 @@ add_executable(aura_tests
     tests/environment_master_tests.cpp
     tests/source_building_tests.cpp
     tests/regional_climate_tests.cpp
-    tests/kenya_cities_tests.cpp
     tests/jolt_tests.cpp
     tests/manufacturing_tests.cpp
     tests/vehicle_def_bounds_tests.cpp
@@ -157,6 +156,8 @@ add_executable(aura_tests
     tests/wear_tests.cpp
     tests/contact_tests.cpp
 )
+target_compile_definitions(aura_tests PRIVATE
+    AURA_TEST_WORLD_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/worlds")
 target_link_libraries(aura_tests PRIVATE aura_sim aura_rt aura_jolt aura_core aura_world)
 target_compile_options(aura_tests PRIVATE
     $<$<NOT:$<CXX_COMPILER_ID:MSVC>>:-Wall -Wextra -Wpedantic>)

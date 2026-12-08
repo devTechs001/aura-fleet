@@ -7,6 +7,7 @@
 #include <nlohmann/json.hpp>
 
 #include "aura/core/test.hpp"
+#include "world_fixture.hpp"
 #include "aura/rt/paths.hpp"
 #include "aura/world/environment.hpp"
 #include "aura/world/job_system.hpp"
@@ -16,17 +17,17 @@ using namespace aura;
 
 namespace {
 
-world::EnvironmentWorld loadWithBuildings(const char* worldRel) {
+world::EnvironmentWorld loadWithBuildings(const std::filesystem::path& worldRel) {
     world::RoadNetwork net;
     std::string err;
-    (void)world::loadRoadNetwork(rt::paths::resolveData(worldRel), net, err);
+    (void)world::loadRoadNetwork(worldRel, net, err);
     std::vector<world::Zone> zones;
     std::string zerr;
     (void)world::JobSystem::loadZones(
-        rt::paths::resolveData(worldRel), zones, zerr);
+        worldRel, zones, zerr);
     world::EnvironmentWorld env;
     (void)world::loadEnvironment(
-        rt::paths::resolveData(worldRel), net, env, err);
+        worldRel, net, env, err);
     return env;
 }
 
@@ -34,9 +35,9 @@ world::EnvironmentWorld loadWithBuildings(const char* worldRel) {
 
 AURA_TEST(buildings_generate_deterministically_near_zones_and_roads) {
     const world::EnvironmentWorld a = loadWithBuildings(
-        "worlds/four_biome_loop.json");
+        test::worldFixture("physics_loop.json"));
     const world::EnvironmentWorld b = loadWithBuildings(
-        "worlds/four_biome_loop.json");
+        test::worldFixture("physics_loop.json"));
     // Deterministic: identical placement across loads.
     EXPECT_TRUE(a.buildings.size() == b.buildings.size());
     EXPECT_TRUE(a.buildings.size() > 28); // zones + roadside (edge-clear)
@@ -53,9 +54,9 @@ AURA_TEST(buildings_clear_the_road_corridor_water_and_each_other) {
     world::RoadNetwork net;
     std::string err;
     (void)world::loadRoadNetwork(
-        rt::paths::resolveData("worlds/four_biome_loop.json"), net, err);
+        test::worldFixture("physics_loop.json"), net, err);
     const world::EnvironmentWorld env = loadWithBuildings(
-        "worlds/four_biome_loop.json");
+        test::worldFixture("physics_loop.json"));
     for (const world::Building& bl : env.buildings) {
         // Road corridor: nearest lane keeps 10 m.
         for (std::size_t li = 0; li < net.lanes.size(); ++li) {
@@ -113,7 +114,7 @@ AURA_TEST(bridge_blocks_the_truck_with_a_building) {
     engine::SimLoopBridge br;
     std::string err;
     EXPECT_TRUE(br.loadWorld(
-        rt::paths::resolveData("worlds/four_biome_loop.json"),
+        test::worldFixture("physics_loop.json"),
         rt::paths::resolveData("vehicles/coach.json"), 2, true, err));
     EXPECT_TRUE(br.buildingCount() > 0);
     EXPECT_TRUE(br.buildingKind(0) >= 0);
@@ -133,7 +134,7 @@ AURA_TEST(bridge_blocks_the_truck_with_a_building) {
 }
 
 AURA_TEST(buildings_generated_after_rivers_and_clear_full_footprints) {
-    const auto path = rt::paths::resolveData("worlds/four_biome_loop.json");
+    const auto path = test::worldFixture("physics_loop.json");
     world::RoadNetwork net;
     world::EnvironmentWorld env;
     std::string err;
@@ -166,7 +167,7 @@ AURA_TEST(bridge_exposes_environment_widths) {
     world::RoadNetwork net;
     world::EnvironmentWorld env;
     std::string err;
-    const auto path = rt::paths::resolveData("worlds/four_biome_loop.json");
+    const auto path = test::worldFixture("physics_loop.json");
     EXPECT_TRUE(br.loadWorld(path, rt::paths::resolveData("vehicles/rigid_truck.json"), 2, true, err));
     EXPECT_TRUE(world::loadRoadNetwork(path, net, err));
     EXPECT_TRUE(world::loadEnvironment(path, net, env, err));
@@ -183,7 +184,7 @@ AURA_TEST(bridge_exposes_environment_widths) {
 // Regression: place an authored river across a previously generated building.
 // Loading must reject that candidate, not generate before reading the river.
 AURA_TEST(load_environment_rejects_building_candidate_on_authored_river) {
-    const auto path = rt::paths::resolveData("worlds/four_biome_loop.json");
+    const auto path = test::worldFixture("physics_loop.json");
     world::RoadNetwork net;
     world::EnvironmentWorld original, modified;
     std::string err;

@@ -4,6 +4,7 @@
 #include <cmath>
 
 #include "aura/core/test.hpp"
+#include "world_fixture.hpp"
 #include "aura/rt/paths.hpp"
 #include "engine/godot/aura_bridge.hpp"
 
@@ -17,7 +18,7 @@ AURA_TEST(bridge_drives_phase4_loop_from_data) {
     engine::SimLoopBridge bridge;
     std::string err;
     const bool ok = bridge.loadWorld(
-        rt::paths::resolveData("worlds/four_biome_loop.json").string(),
+        test::worldFixture("physics_loop.json").string(),
         rt::paths::resolveData("vehicles/rigid_truck.json").string(), 5, err);
     EXPECT_TRUE(ok);
     if (!ok) std::printf("      (%s)\n", err.c_str());
@@ -74,10 +75,10 @@ AURA_TEST(bridge_is_deterministic_across_instances) {
     engine::SimLoopBridge a, b;
     std::string err;
     const bool okA = a.loadWorld(
-        rt::paths::resolveData("worlds/four_biome_loop.json").string(),
+        test::worldFixture("physics_loop.json").string(),
         rt::paths::resolveData("vehicles/rigid_truck.json").string(), 3, err);
     const bool okB = b.loadWorld(
-        rt::paths::resolveData("worlds/four_biome_loop.json").string(),
+        test::worldFixture("physics_loop.json").string(),
         rt::paths::resolveData("vehicles/rigid_truck.json").string(), 3, err);
     EXPECT_TRUE(okA && okB);
     const double frameDt = 1.0 / 60.0;
@@ -99,7 +100,7 @@ AURA_TEST(player_and_ai_vehicles_collide_solidly_without_pass_through) {
     std::string err;
     // Also verify new bus JSON & acoustic fields first.
     EXPECT_TRUE(br.loadWorld(
-        rt::paths::resolveData("worlds/four_biome_loop.json").string(),
+        test::worldFixture("physics_loop.json").string(),
         rt::paths::resolveData("vehicles/volvo_9900.json").string(), 1, true,
         err));
     EXPECT_TRUE(std::string(br.hornStyle()) == "hadley_train_triple");
@@ -109,7 +110,7 @@ AURA_TEST(player_and_ai_vehicles_collide_solidly_without_pass_through) {
     // during the 3 s depot loading phase, and cruises at the 70 km/h speed
     // limit while the player sprints up to 120+ km/h and overtakes into AI #0.
     EXPECT_TRUE(br.loadWorld(
-        rt::paths::resolveData("worlds/four_biome_loop.json").string(),
+        test::worldFixture("physics_loop.json").string(),
         rt::paths::resolveData("vehicles/mercedes_amg_gt.json").string(), 1,
         true, err));
     br.setCockpitTargets(-1.0, -1.0, -1.0, -1.0, -1, false, false, true);
@@ -150,7 +151,7 @@ AURA_TEST(player_and_ai_vehicles_collide_solidly_without_pass_through) {
 AURA_TEST(bridge_pressure_deflection_and_firing_telemetry) {
     engine::SimLoopBridge br;
     std::string err;
-    EXPECT_TRUE(br.loadWorld(rt::paths::resolveData("worlds/four_biome_loop.json").string(),
+    EXPECT_TRUE(br.loadWorld(test::worldFixture("physics_loop.json").string(),
                              rt::paths::resolveData("vehicles/rigid_truck.json").string(), 0, true, err));
     for (int i = 0; i < 30; ++i) br.stepFrame(1.0 / 60.0);
     const double normal = br.playerTireDeflectionM(0);
@@ -171,7 +172,7 @@ AURA_TEST(bridge_pressure_deflection_and_firing_telemetry) {
 AURA_TEST(bridge_flyover_ramp_deck_and_return_to_grade) {
     engine::SimLoopBridge br;
     std::string err;
-    EXPECT_TRUE(br.loadWorld(rt::paths::resolveData("worlds/four_biome_loop.json").string(),
+    EXPECT_TRUE(br.loadWorld(test::worldFixture("physics_loop.json").string(),
                              rt::paths::resolveData("vehicles/rigid_truck.json").string(), 0, true, err));
     br.setCockpitTargets(-1, -1, -1, -1, -1, false, false, true);
     br.setPlayerInputsRaw(1.0, 0.0, 0.0);
@@ -193,7 +194,7 @@ AURA_TEST(left_hand_training_world_spawns_and_keeps_player_and_ai_left) {
     engine::SimLoopBridge br;
     world::RoadNetwork net;
     std::string err;
-    const auto path = rt::paths::resolveData("worlds/kenya_training_loop.json");
+    const auto path = test::worldFixture("alignment_loop.json");
     EXPECT_TRUE(world::loadRoadNetwork(path, net, err));
     EXPECT_TRUE(br.loadWorld(path, rt::paths::resolveData("vehicles/rigid_truck.json"),
                              1, true, err));

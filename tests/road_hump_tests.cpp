@@ -7,6 +7,7 @@
 #include <nlohmann/json.hpp>
 
 #include "aura/core/test.hpp"
+#include "world_fixture.hpp"
 #include "aura/rt/paths.hpp"
 #include "aura/sim/road_suspension.hpp"
 #include "aura/sim/vehicle_sim.hpp"
@@ -63,7 +64,7 @@ AURA_TEST(speed_hump_suspension_responds_to_speed_and_axle_delay) {
 
 AURA_TEST(authored_hump_render_samples_match_physics_profile) {
     engine::SimLoopBridge br; std::string err;
-    auto path=rt::paths::resolveData("worlds/four_biome_loop.json");
+    auto path=test::worldFixture("physics_loop.json");
     EXPECT_TRUE(br.loadWorld(path, rt::paths::resolveData("vehicles/rigid_truck.json"), 0, true, err));
     EXPECT_TRUE(br.speedHumpCount()==2);
     for (int i=0;i<br.speedHumpCount();++i) {
@@ -78,7 +79,7 @@ AURA_TEST(authored_hump_render_samples_match_physics_profile) {
 }
 
 AURA_TEST(playable_vehicle_samples_hump_per_axle) {
-    auto source=rt::paths::resolveData("worlds/four_biome_loop.json");
+    auto source=test::worldFixture("physics_loop.json");
     nlohmann::json j; {std::ifstream in(source); in >> j;}
     j["environment"]["speedHumps"] = {{{"lane",0},{"s",85.0},{"length",3.66},{"height",0.076}}};
     const auto temp=std::filesystem::temp_directory_path() /
@@ -118,7 +119,7 @@ AURA_TEST(river_flow_follows_polyline_and_drag_relaxes_relative_velocity) {
 }
 
 AURA_TEST(playable_vehicle_is_pushed_by_authored_river_current) {
-    auto source=rt::paths::resolveData("worlds/four_biome_loop.json");
+    auto source=test::worldFixture("physics_loop.json");
     nlohmann::json j; {std::ifstream in(source); in >> j;}
     // Depot starts on lane zero at station 50. Put a broad river around it,
     // with its authored flow perpendicular to the truck's heading.
@@ -142,7 +143,7 @@ AURA_TEST(playable_vehicle_is_pushed_by_authored_river_current) {
 }
 
 AURA_TEST(speed_hump_loader_rejects_invalid_and_elevated_locations) {
-    auto source=rt::paths::resolveData("worlds/four_biome_loop.json");
+    auto source=test::worldFixture("physics_loop.json");
     nlohmann::json j; {std::ifstream in(source); in >> j;}
     j["environment"]["speedHumps"] = {
         {{"lane",4},{"s",190},{"length",3.66},{"height",0.076}},
@@ -180,7 +181,7 @@ AURA_TEST(pothole_is_a_smooth_radial_depression_not_a_lane_trigger) {
 
 AURA_TEST(playable_potholes_drive_suspension_front_then_rear) {
     nlohmann::json j;
-    {std::ifstream in(rt::paths::resolveData("worlds/four_biome_loop.json")); in >> j;}
+    {std::ifstream in(test::worldFixture("physics_loop.json")); in >> j;}
     j["environment"]["speedHumps"] = nlohmann::json::array();
     j["environment"]["potholes"] = {{{"lane",0},{"s",85.0},{"r",2.2},{"depth",0.12}}};
     const auto temp=std::filesystem::temp_directory_path() /
@@ -204,7 +205,7 @@ AURA_TEST(playable_potholes_drive_suspension_front_then_rear) {
 
 AURA_TEST(pothole_loader_rejects_unphysical_dimensions) {
     nlohmann::json j;
-    {std::ifstream in(rt::paths::resolveData("worlds/four_biome_loop.json")); in >> j;}
+    {std::ifstream in(test::worldFixture("physics_loop.json")); in >> j;}
     const auto temp=std::filesystem::temp_directory_path() /
         ("aura-pothole-invalid-"+std::to_string(std::chrono::steady_clock::now().time_since_epoch().count())+".json");
     for (double radius : {-1.0,0.0,11.0}) {
@@ -218,7 +219,7 @@ AURA_TEST(pothole_loader_rejects_unphysical_dimensions) {
 }
 
 AURA_TEST(shared_road_alignment_matches_bridge_export_and_derivatives) {
-    const auto path=rt::paths::resolveData("worlds/kenya_training_loop.json");
+    const auto path=test::worldFixture("alignment_loop.json");
     world::RoadNetwork net;world::EnvironmentWorld env;std::string err;
     EXPECT_TRUE(world::loadRoadNetwork(path,net,err));
     EXPECT_TRUE(world::loadEnvironment(path,net,env,err));
@@ -270,7 +271,7 @@ AURA_TEST(terrain_contact_uses_rendered_triangle_not_bilinear_surface) {
 
 AURA_TEST(playable_vehicle_crosses_road_end_onto_shared_graded_terrain) {
     nlohmann::json j;
-    {std::ifstream in(rt::paths::resolveData("worlds/four_biome_loop.json"));in>>j;}
+    {std::ifstream in(test::worldFixture("physics_loop.json"));in>>j;}
     j["lanes"]={{{"id",0},{"width",7},{"lanes",2},{"speedLimit",20},{"mu",0.85},
                  {"points",{{0,0},{3,1},{20,1}}},{"next",nlohmann::json::array()}}};
     j["spawn"]={{"lane",0},{"s",10}};

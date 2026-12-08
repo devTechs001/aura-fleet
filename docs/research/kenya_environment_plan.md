@@ -1,3 +1,8 @@
+> Historical research: the fictional training/legacy worlds and Godot demo
+> described below are removed. The preview now uses source-derived Nairobi;
+> `AURA_WORLD=legacy` is rejected, not a supported launch option. Small mechanics
+> fixtures live only in `tests/fixtures/worlds/`. [Removal audit](../LEGACY_WORLD_REMOVAL.md).
+
 # Kenya-first environment: research and engineering plan
 
 Research and first implementation, December 2026. This is a design and validation plan, not a claim that the current prototype is a surveyed Kenyan road network or a photorealistic simulation. Existing fictional `four_biome_loop.json` is a systems test bed; do not label it Nairobi or treat its buildings, surfaces, junctions or water levels as surveyed data.
@@ -38,7 +43,7 @@ provide these new menu controls. The fictional world is not a real forecast.
 
 ## Left-hand training loop
 
-`data/worlds/kenya_training_loop.json` is a **fictional copy** of the existing loop with `"trafficSide": "left"`; it is not Nairobi or a real route. The web preview uses it by default; set `AURA_WORLD=legacy` for the previous right-hand loop. A missing `trafficSide` defaults to `"right"`; invalid values fail loading. The bridge spawns and targets AI in the chosen outer lane, moves the player spawn and web autopilot target to the left for the training loop, and keeps terminal pedestrians and passenger boarding at the traffic-side curb. Single-lane roads use the center. Lane offsets assume equal-width sub-lanes across the full authored carriageway.
+`data/worlds/kenya_training_loop.json` is a **fictional copy** of the existing loop with `"trafficSide": "left"`; it is not Nairobi or a real route. Neither fictional loop is selectable in the current preview. A missing `trafficSide` defaults to `"right"`; invalid values fail loading. The bridge spawns and targets AI in the chosen outer lane, moves the player spawn and web autopilot target to the left for the training loop, and keeps terminal pedestrians and passenger boarding at the traffic-side curb. Single-lane roads use the center. Lane offsets assume equal-width sub-lanes across the full authored carriageway.
 
 This is **not** a complete two-way Kenya road system: all existing graph paths are authored in one forward direction, no oncoming traffic or general overtaking/junction rules are implemented, lane markings are generic, and the existing vehicle rig/cockpit assets are not converted to right-hand drive. Local surveying, authentic streetscapes and weather remain future work. The sample duplicates the fictional world to avoid changing the existing regression world; changes to that world do not automatically propagate to the training copy.
 

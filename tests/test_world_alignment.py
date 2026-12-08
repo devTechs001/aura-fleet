@@ -30,9 +30,9 @@ class WorldAlignmentTests(unittest.TestCase):
         self.assertEqual(ALIGNMENT.audit(world)["findings"][0]["kind"],
                          "flyover-without-crossed-road")
 
-    def test_playable_training_has_no_teleport_edges_or_empty_flyovers(self):
+    def test_alignment_fixture_has_no_teleport_edges_or_empty_flyovers(self):
         import json
-        world = json.loads((ROOT / "data/worlds/kenya_training_loop.json").read_text())
+        world = json.loads((ROOT / "tests/fixtures/worlds/alignment_loop.json").read_text())
         self.assertEqual(ALIGNMENT.audit(world)["findings"], [])
 
     def test_rejects_invalid_reference(self):

@@ -6,6 +6,7 @@
 #include <fstream>
 
 #include "aura/core/test.hpp"
+#include "world_fixture.hpp"
 #include "aura/rt/paths.hpp"
 #include "aura/rt/vehicle_defs.hpp"
 #include "engine/godot/aura_bridge.hpp"
@@ -63,7 +64,7 @@ AURA_TEST(bridge_applies_livery_paint_plate_company) {
     engine::SimLoopBridge br;
     std::string err;
     EXPECT_TRUE(br.loadWorld(
-        rt::paths::resolveData("worlds/four_biome_loop.json"),
+        test::worldFixture("physics_loop.json"),
         rt::paths::resolveData("vehicles/coach.json"), 2, true, err));
     // Livery 0 is applied at load (Intercity Express).
     EXPECT_TRUE(br.liveryCount() == 3);
@@ -104,7 +105,7 @@ AURA_TEST(tourismo_current_garage_finish_is_the_only_live_configuration) {
     EXPECT_TRUE(def.rig.engineVoice == "garage_om470");
     EXPECT_TRUE(def.rig.hornStyle == "coach_dual_air");
     engine::SimLoopBridge br;
-    EXPECT_TRUE(br.loadWorld(rt::paths::resolveData("worlds/four_biome_loop.json"),
+    EXPECT_TRUE(br.loadWorld(test::worldFixture("physics_loop.json"),
                              rt::paths::resolveData("vehicles/mercedes_tourismo.json"), 0, true, err));
     EXPECT_TRUE(br.liveryCount() == 3);
     EXPECT_TRUE(br.liveryColorAt(0, 0) == 52);
@@ -141,7 +142,7 @@ AURA_TEST(livery_pattern_and_cabin_flavour_override_without_polluting_state_hash
     engine::SimLoopBridge br;
     std::string err;
     EXPECT_TRUE(br.loadWorld(
-        rt::paths::resolveData("worlds/four_biome_loop.json"),
+        test::worldFixture("physics_loop.json"),
         rt::paths::resolveData("vehicles/coach.json"), 2, true, err));
     EXPECT_TRUE(std::string(br.cabinFlavour()) == "continental_teal");
     EXPECT_TRUE(std::string(br.liveryPattern()) == "touring_sweep");
@@ -160,7 +161,7 @@ AURA_TEST(livery_pattern_and_cabin_flavour_override_without_polluting_state_hash
 
     // Verify Scania 880S L.VAD Super wrap is present on scania_r730.json.
     EXPECT_TRUE(br.loadWorld(
-        rt::paths::resolveData("worlds/four_biome_loop.json"),
+        test::worldFixture("physics_loop.json"),
         rt::paths::resolveData("vehicles/scania_r730.json"), 2, true, err));
     EXPECT_TRUE(br.liveryCount() == 3);
     EXPECT_TRUE(std::string(br.liveryName(2)) == "880S L.VAD Super");

@@ -23,7 +23,7 @@ const base=process.env.AURA_ENV_URL||'http://127.0.0.1:8080';
    const bounds=landmarks.map(o=>({id:o.userData.sourceId,height:new THREE.Box3().setFromObject(o).max.y}));
    const realm=scene.children.find(o=>o.name==='Source CBD public realm');
    let pavingTriangles=0;realm.traverse(o=>{if(o.userData.type==='sourceFootway')pavingTriangles+=o.geometry.index.count/3;});
-   return {..._nairobiDetail,invalid,bounds,pavingTriangles,tags:scene.children.filter(o=>o.userData.type==='landmarkNameTag').length,terrain:terrainMesh===null};
+   return {..._nairobiDetail,invalid,bounds,pavingTriangles,tags:scene.children.filter(o=>o.userData.type==='landmarkNameTag').length,terrain:typeof terrainMesh==='undefined'};
   });
   assert.equal(audit.tags,20);assert.equal(audit.footways,130);assert.equal(audit.greens,28);assert.equal(audit.landmarks.length,20);
   assert.ok(audit.markedLanes>20);assert.ok(audit.pavingTriangles>100);assert.equal(audit.invalid,0);assert.equal(audit.terrain,true);

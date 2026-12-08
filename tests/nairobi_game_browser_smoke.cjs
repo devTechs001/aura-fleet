@@ -17,6 +17,7 @@ const base=process.env.AURA_ENV_URL||'http://127.0.0.1:8080';
   await page.request.post(base+'/env',{data:{preset:'midday',rain:0}});
   await page.goto(base+'/drive');
   await page.waitForFunction(()=>window._naturePresentation?.sourceDraft && typeof world!=='undefined' && world.scenario.routes,null,{timeout:90000});
+  assert.equal(await page.locator('#viewpoints').count(),0);assert.equal(await page.evaluate(()=>scenicViews.every(v=>[...v.pos,...v.target].every(Number.isFinite))),true);
   const report=await page.evaluate(()=>{
    const roads=scene.children.filter(o=>o.userData.type==='roadSurface');
    const keys=roads.map(o=>world.lanes[o.userData.lane].pavementKey);
@@ -24,7 +25,7 @@ const base=process.env.AURA_ENV_URL||'http://127.0.0.1:8080';
    for(const road of roads){const pos=road.geometry.attributes.position;world.lanes[road.userData.lane].pts.forEach((p,i)=>{maxError=Math.max(maxError,Math.abs(pos.getY(i*2)-p[3]));});}
    scene.traverse(o=>{for(const n of o.geometry?.attributes?.position?.array||[])if(!Number.isFinite(n))invalid++;});
    return {roads:roads.length,unique:new Set(keys).size,textured:roads.filter(o=>o.material.map && o.material.normalMap).length,
-    maxError,invalid,start:scene.children.some(o=>o.userData.type==='authoredStart'),terrain:terrainMesh===null};
+    maxError,invalid,start:scene.children.some(o=>o.userData.type==='authoredStart'),terrain:typeof terrainMesh==='undefined'};
   });
   assert.ok(report.roads>1000);assert.equal(report.unique,report.roads);
   assert.ok(report.textured>report.roads*0.9);assert.ok(report.maxError<1e-5);

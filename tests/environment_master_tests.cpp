@@ -7,6 +7,7 @@
 #include <vector>
 
 #include "aura/core/test.hpp"
+#include "world_fixture.hpp"
 #include "aura/rt/paths.hpp"
 #include "aura/world/ambience.hpp"
 #include "aura/world/daylight.hpp"
@@ -347,7 +348,7 @@ AURA_TEST(ambience_wind_couples_to_speed) {
 AURA_TEST(bridge_loads_terrain_wear_and_river_flowage) {
     engine::SimLoopBridge br;
     std::string err;
-    EXPECT_TRUE(br.loadWorld(rt::paths::resolveData("worlds/kenya_training_loop.json"),
+    EXPECT_TRUE(br.loadWorld(test::worldFixture("alignment_loop.json"),
                              rt::paths::resolveData("vehicles/coach.json"), 2,
                              true, err));
     // Terrain heightfield loaded and valid.
@@ -370,7 +371,7 @@ AURA_TEST(bridge_loads_terrain_wear_and_river_flowage) {
 AURA_TEST(bridge_snow_changes_surface_grip_and_accumulates) {
     engine::SimLoopBridge br;
     std::string err;
-    EXPECT_TRUE(br.loadWorld(rt::paths::resolveData("worlds/kenya_training_loop.json"),
+    EXPECT_TRUE(br.loadWorld(test::worldFixture("alignment_loop.json"),
                              rt::paths::resolveData("vehicles/coach.json"), 2,
                              true, err));
     br.setWeatherSnow(1.0);
@@ -383,7 +384,7 @@ AURA_TEST(bridge_snow_changes_surface_grip_and_accumulates) {
 AURA_TEST(bridge_river_flood_rises_with_rain) {
     engine::SimLoopBridge br;
     std::string err;
-    EXPECT_TRUE(br.loadWorld(rt::paths::resolveData("worlds/kenya_training_loop.json"),
+    EXPECT_TRUE(br.loadWorld(test::worldFixture("alignment_loop.json"),
                              rt::paths::resolveData("vehicles/coach.json"), 2,
                              true, err));
     br.setWeatherRain(1.0);
@@ -397,7 +398,7 @@ AURA_TEST(bridge_river_flood_rises_with_rain) {
 AURA_TEST(bridge_moon_and_ambience_state_exposed) {
     engine::SimLoopBridge br;
     std::string err;
-    EXPECT_TRUE(br.loadWorld(rt::paths::resolveData("worlds/kenya_training_loop.json"),
+    EXPECT_TRUE(br.loadWorld(test::worldFixture("alignment_loop.json"),
                              rt::paths::resolveData("vehicles/coach.json"), 2,
                              true, err));
     br.setTimeOfDay(0.0); // midnight
@@ -420,17 +421,17 @@ AURA_TEST(bridge_moon_and_ambience_state_exposed) {
 // ---------------------------------------------------------------------------
 
 // Load a world's road network + environment into one EnvironmentWorld.
-static world::EnvironmentWorld loadEnvWorld(const char* worldRel) {
+static world::EnvironmentWorld loadEnvWorld(const std::filesystem::path& worldRel) {
     world::RoadNetwork net;
     std::string err;
-    (void)world::loadRoadNetwork(rt::paths::resolveData(worldRel), net, err);
+    (void)world::loadRoadNetwork(worldRel, net, err);
     world::EnvironmentWorld env;
-    (void)world::loadEnvironment(rt::paths::resolveData(worldRel), net, env, err);
+    (void)world::loadEnvironment(worldRel, net, env, err);
     return env;
 }
 
 AURA_TEST(crossings_autogenerate_on_city_lanes) {
-    world::EnvironmentWorld env = loadEnvWorld("worlds/kenya_training_loop.json");
+    world::EnvironmentWorld env = loadEnvWorld(test::worldFixture("alignment_loop.json"));
     // Auto-generated zebra crossings exist on city/village lanes.
     EXPECT_TRUE(env.crossings.size() > 0);
     for (const auto& c : env.crossings) {
@@ -453,7 +454,7 @@ AURA_TEST(crossings_autogenerate_on_city_lanes) {
 
 AURA_TEST(crossings_author_and_stripe_geometry) {
     // Authored crossings take the generated path and carry stripe geometry.
-    world::EnvironmentWorld env = loadEnvWorld("worlds/four_biome_loop.json");
+    world::EnvironmentWorld env = loadEnvWorld(test::worldFixture("physics_loop.json"));
     bool anyAuthored = false;
     for (const auto& c : env.crossings) {
         if (c.stripeGap > 0.0) anyAuthored = true;
@@ -467,7 +468,7 @@ AURA_TEST(crossings_author_and_stripe_geometry) {
 }
 
 AURA_TEST(gas_stations_autogenerate_on_city_lanes) {
-    world::EnvironmentWorld env = loadEnvWorld("worlds/kenya_training_loop.json");
+    world::EnvironmentWorld env = loadEnvWorld(test::worldFixture("alignment_loop.json"));
     // Auto gas stations placed off-road with pump counts.
     EXPECT_TRUE(env.gasStations.size() > 0);
     for (const auto& g : env.gasStations) {
@@ -486,7 +487,7 @@ AURA_TEST(gas_stations_autogenerate_on_city_lanes) {
 }
 
 AURA_TEST(tree_sway_is_bounded_and_phase_per_tree) {
-    world::EnvironmentWorld env = loadEnvWorld("worlds/kenya_training_loop.json");
+    world::EnvironmentWorld env = loadEnvWorld(test::worldFixture("alignment_loop.json"));
     // Seed tree-sway phases per tree.
     world::stepTreeSway(env, 0.0, 0.0);
     const int n = static_cast<int>(env.treeSwayPhase.size());
@@ -506,7 +507,7 @@ AURA_TEST(tree_sway_is_bounded_and_phase_per_tree) {
 }
 
 AURA_TEST(curves_characterized_with_radius_and_bank) {
-    world::EnvironmentWorld env = loadEnvWorld("worlds/kenya_training_loop.json");
+    world::EnvironmentWorld env = loadEnvWorld(test::worldFixture("alignment_loop.json"));
     EXPECT_TRUE(env.curves.size() > 0);
     for (const auto& c : env.curves) {
         EXPECT_TRUE(c.lane >= 0);
@@ -528,7 +529,7 @@ AURA_TEST(curves_characterized_with_radius_and_bank) {
 AURA_TEST(bridge_exposes_crossings_gas_curves_sway) {
     engine::SimLoopBridge br;
     std::string err;
-    EXPECT_TRUE(br.loadWorld(rt::paths::resolveData("worlds/kenya_training_loop.json"),
+    EXPECT_TRUE(br.loadWorld(test::worldFixture("alignment_loop.json"),
                              rt::paths::resolveData("vehicles/coach.json"), 2,
                              true, err));
     br.stepFrame(1.0 / 60.0);

@@ -1,3 +1,7 @@
+> Historical demo update: the fictional-world GPU smoke is removed. Shared
+> mechanics remain covered by native fixtures; current source-city GPU checks
+> run `tests/nairobi_game_browser_smoke.cjs`. [Removal audit](../LEGACY_WORLD_REMOVAL.md).
+
 # Living environment and infrastructure: gameplay pass
 
 Follow-up: [grounded world geometry review](grounded_world_geometry.md) corrects
@@ -100,7 +104,7 @@ loss is introduced. Confirm the intended meaning before adding a zone schema.
   invalid dimensions and deterministic bounded wear.
 - `python3 -m unittest discover -s tests -p 'test_*.py'` includes inline browser
   script syntax checks.
-- Optional actual browser: run `node tests/environment_mechanics_browser_smoke.cjs`
+- Historical actual-browser review (the fictional-world demo is now removed)
   against the C++ server, selecting Playwright/Chromium through the environment
   variables documented at the script's top. Checks exports, finite wear geometry,
   animated current, source-draft suppression and absence of external assets.

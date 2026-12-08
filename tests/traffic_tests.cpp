@@ -8,6 +8,7 @@
 #include "aura/core/fixed_step.hpp"
 #include "aura/core/math.hpp"
 #include "aura/core/test.hpp"
+#include "world_fixture.hpp"
 #include "aura/rt/paths.hpp"
 #include "aura/sim/vehicle_params.hpp"
 #include "aura/world/road_network.hpp"
@@ -112,7 +113,7 @@ AURA_TEST(world_json_loads_and_validates) {
     world::RoadNetwork net;
     std::string err;
     const bool ok = world::loadRoadNetwork(
-        rt::paths::resolveData("worlds/four_biome_loop.json"), net, err);
+        test::worldFixture("physics_loop.json"), net, err);
     EXPECT_TRUE(ok);
     if (!ok) std::printf("      (%s)\n", err.c_str());
     EXPECT_TRUE(net.lanes.size() == 12);
@@ -139,7 +140,7 @@ AURA_TEST(traffic_ai_tracks_loop_stays_on_lanes) {
     world::RoadNetwork net;
     std::string err;
     EXPECT_TRUE(world::loadRoadNetwork(
-        rt::paths::resolveData("worlds/four_biome_loop.json"), net, err));
+        test::worldFixture("physics_loop.json"), net, err));
     const sim::VehicleParams p = sim::defaultRigidTruck();
     std::vector<AgentRun> agents;
     spawnAgents(agents, net, p,
@@ -285,11 +286,11 @@ AURA_TEST(traffic_side_config_and_lane_centers) {
     world::RoadNetwork net;
     std::string err;
     EXPECT_TRUE(world::loadRoadNetwork(
-        rt::paths::resolveData("worlds/four_biome_loop.json"), net, err));
+        test::worldFixture("physics_loop.json"), net, err));
     EXPECT_TRUE(net.trafficSide == world::TrafficSide::Right);
     EXPECT_NEAR(world::travelLaneOffset(net.lane(0), net.trafficSide), -5.25, 1e-9);
     EXPECT_TRUE(world::loadRoadNetwork(
-        rt::paths::resolveData("worlds/kenya_training_loop.json"), net, err));
+        test::worldFixture("alignment_loop.json"), net, err));
     EXPECT_TRUE(net.trafficSide == world::TrafficSide::Left);
     EXPECT_NEAR(world::travelLaneOffset(net.lane(0), net.trafficSide), 5.25, 1e-9);
     EXPECT_NEAR(world::travelLaneOffset(net.lane(0), net.trafficSide, true), 1.75, 1e-9);
@@ -299,7 +300,7 @@ AURA_TEST(traffic_side_config_and_lane_centers) {
     EXPECT_NEAR(world::travelLaneOffset(single, world::TrafficSide::Right), 0.0, 1e-9);
     // Loading a legacy world after a left-hand one restores the default.
     EXPECT_TRUE(world::loadRoadNetwork(
-        rt::paths::resolveData("worlds/four_biome_loop.json"), net, err));
+        test::worldFixture("physics_loop.json"), net, err));
     EXPECT_TRUE(net.trafficSide == world::TrafficSide::Right);
 }
 

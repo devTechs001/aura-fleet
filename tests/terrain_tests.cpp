@@ -4,6 +4,7 @@
 #include <cmath>
 
 #include "aura/core/test.hpp"
+#include "world_fixture.hpp"
 #include "aura/rt/paths.hpp"
 #include "aura/world/environment.hpp"
 #include "engine/godot/aura_bridge.hpp"
@@ -41,7 +42,7 @@ AURA_TEST(world_authors_two_fords_and_six_mud_pits) {
     engine::SimLoopBridge br;
     std::string err;
     EXPECT_TRUE(br.loadWorld(
-        rt::paths::resolveData("worlds/four_biome_loop.json"),
+        test::worldFixture("physics_loop.json"),
         rt::paths::resolveData("vehicles/coach.json"), 2, true, err));
     EXPECT_TRUE(br.fordCount() == 2);
     EXPECT_TRUE(br.mudCount() == 6);
@@ -59,7 +60,7 @@ AURA_TEST(bridge_drives_into_mud_and_counts_entry) {
     std::string err;
     // Zero agents: the point is the mud entry, not the car-following.
     EXPECT_TRUE(br.loadWorld(
-        rt::paths::resolveData("worlds/four_biome_loop.json"),
+        test::worldFixture("physics_loop.json"),
         rt::paths::resolveData("vehicles/coach.json"), 0, true, err));
     br.setCockpitTargets(-1.0, -1.0, -1.0, -1.0, -1, false, false, true);
     // Pit 0 sits at (60, -580) r8 — 20 m left of the highway. Drive east,
@@ -95,7 +96,7 @@ AURA_TEST(bridge_drives_into_mud_and_counts_entry) {
 AURA_TEST(authored_offroad_patches_have_real_surface_response) {
     world::RoadNetwork net;
     std::string err;
-    const auto path = rt::paths::resolveData("worlds/four_biome_loop.json");
+    const auto path = test::worldFixture("physics_loop.json");
     EXPECT_TRUE(world::loadRoadNetwork(path, net, err));
     world::EnvironmentWorld env;
     EXPECT_TRUE(world::loadEnvironment(path, net, env, err));
@@ -114,7 +115,7 @@ AURA_TEST(authored_offroad_patches_have_real_surface_response) {
 AURA_TEST(bridge_player_reaches_authored_sand_surface) {
     engine::SimLoopBridge br;
     std::string err;
-    EXPECT_TRUE(br.loadWorld(rt::paths::resolveData("worlds/four_biome_loop.json"),
+    EXPECT_TRUE(br.loadWorld(test::worldFixture("physics_loop.json"),
                              rt::paths::resolveData("vehicles/rigid_truck.json"), 0, true, err));
     br.setCockpitTargets(-1, -1, -1, -1, -1, false, false, true);
     bool found = false;

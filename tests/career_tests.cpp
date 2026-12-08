@@ -6,6 +6,7 @@
 #include <string>
 
 #include "aura/core/test.hpp"
+#include "world_fixture.hpp"
 #include "aura/rt/paths.hpp"
 #include "aura/world/career.hpp"
 #include "engine/godot/aura_bridge.hpp"
@@ -104,7 +105,7 @@ AURA_TEST(bridge_career_loop_accept_and_day_rollover) {
     engine::SimLoopBridge br;
     std::string err;
     EXPECT_TRUE(br.loadWorld(
-        rt::paths::resolveData("worlds/four_biome_loop.json"),
+        test::worldFixture("physics_loop.json"),
         rt::paths::resolveData("vehicles/coach.json"), 0, true, err));
     // Starter fleet is owned; scania is not until bought.
     EXPECT_TRUE(br.careerOwnsVehicle("coach"));

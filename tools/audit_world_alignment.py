@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Read-only audit of authored local game worlds; never fills gaps/connects roads.
 
-Usage: python3 tools/audit_world_alignment.py data/worlds/kenya_training_loop.json
+Usage: python3 tools/audit_world_alignment.py tests/fixtures/worlds/alignment_loop.json
 Output is JSON on stdout; redirect large reports into ignored data/generated.
 References such as next/lane are runtime ARRAY INDICES, not lane.id labels.
 """

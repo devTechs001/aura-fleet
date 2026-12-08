@@ -1149,155 +1149,6 @@ int runCrash(const Options& opt) {
 }
 
 
-// ---------------------------------------------------------------- traffic
-
-// Phase-4 exit demo: 5.1 km four-biome loop from data/worlds/, five AI
-// vehicles chained on the lane graph through one signalized junction, plus
-// the rain-braking bound. AI obeys lights, keeps gaps, stays on lanes.
-int runTraffic(const Options& opt) {
-    const double duration = opt.seconds > 0.0 ? opt.seconds : 400.0;
-    world::RoadNetwork net;
-    std::string err;
-    if (!world::loadRoadNetwork(
-            rt::paths::resolveData("worlds/four_biome_loop.json"), net, err)) {
-        std::printf("traffic: %s\n", err.c_str());
-        return 1;
-    }
-    rt::VehicleDef def;
-    if (!rt::loadVehicleDef(rt::paths::resolveData("vehicles/rigid_truck.json"),
-                            def, err)) {
-        std::printf("traffic: %s\n", err.c_str());
-        return 1;
-    }
-
-    rt::Registry reg;
-    struct Spawn { int lane; double s; };
-    const std::vector<Spawn> spawns = {{0, 60.0}, {2, 40.0}, {4, 40.0},
-                                       {6, 40.0}, {0, 400.0}};
-    std::vector<rt::Entity> agents;
-    for (const Spawn& sp : spawns) {
-        const rt::Entity e = reg.create();
-        reg.add<rt::CVehicleParams>(e, rt::CVehicleParams{def.params});
-        rt::CVehicleState vs;
-        vs.state = sim::makeVehicleState(def.params);
-        const world::LaneSample sm = net.sampleLane(sp.lane, sp.s);
-        vs.state.x = sm.x;
-        vs.state.y = sm.y;
-        vs.state.yaw = sm.heading;
-        reg.add<rt::CVehicleState>(e, std::move(vs));
-        reg.add<rt::CVehicleInputs>(e, rt::CVehicleInputs{});
-        rt::CTrafficAgent ta;
-        ta.agent.lane = sp.lane;
-        ta.agent.s = sp.s;
-        ta.vehicleLength = def.params.a + def.params.b + 1.8;
-        reg.add<rt::CTrafficAgent>(e, ta);
-        agents.push_back(e);
-    }
-
-    world::Weather weather;
-    world::TrafficAiTuning tune;
-    core::FixedStepClock clock(kSimHz);
-    const double frameDt = 1.0 / 60.0;
-    const double perimeter = 5084.2;
-    std::vector<double> distance(agents.size(), 0.0);
-    double minGap = 1e30;
-    double latSum = 0.0, latMax = 0.0;
-    int latN = 0;
-    for (double t = 0.0; t < duration; t += frameDt) {
-        clock.advance(frameDt);
-        clock.tick([&](double dt) {
-            rt::trafficSystem(reg, net, weather, tune, t, dt);
-            std::size_t i = 0;
-            for (rt::Entity e : agents) {
-                const rt::CVehicleState& vs = reg.get<rt::CVehicleState>(e);
-                const rt::CTrafficAgent& ta = reg.get<rt::CTrafficAgent>(e);
-                distance[i] += std::max(vs.state.u, 0.0) * dt;
-                ++i;
-                (void)ta;
-            }
-        });
-        if (t > 20.0 && std::fmod(t, 1.0) < frameDt) {
-            std::size_t i = 0;
-            for (rt::Entity e : agents) {
-                const rt::CTrafficAgent& ta = reg.get<rt::CTrafficAgent>(e);
-                latSum += std::fabs(ta.agent.lateral);
-                latMax = std::max(latMax, std::fabs(ta.agent.lateral));
-                ++latN;
-                ++i;
-            }
-            for (std::size_t a = 0; a < agents.size(); ++a) {
-                for (std::size_t b = a + 1; b < agents.size(); ++b) {
-                    const auto& ta = reg.get<rt::CTrafficAgent>(agents[a]);
-                    const auto& tb = reg.get<rt::CTrafficAgent>(agents[b]);
-                    if (ta.agent.lane != tb.agent.lane) continue;
-                    const double ds = std::fabs(ta.agent.s - tb.agent.s);
-                    minGap = std::min(minGap,
-                                      std::max(0.0, ds - ta.vehicleLength));
-                }
-            }
-        }
-    }
-
-    // Rain bound: same truck, dry vs wet ABS stop from 50 km/h.
-    double stop[2] = {0.0, 0.0};
-    for (int run = 0; run < 2; ++run) {
-        world::Weather wr;
-        wr.rain01 = run == 0 ? 0.0 : 0.8;
-        sim::VehicleState st = sim::makeVehicleState(def.params);
-        st.u = 50.0 * kKmh;
-        double xBrake = -1;
-        for (double t = 0.0; t < 15.0 && stop[run] < 1e-9; t += frameDt) {
-            clock.advance(frameDt);
-            clock.tick([&](double dt) {
-                sim::VehicleInputs in;
-                in.enableAbs = true;
-                if (t < 1.0) {
-                    in.throttle = st.u < 50.0 * kKmh ? 0.8 : 0.0;
-                } else {
-                    if (xBrake < 0.0) xBrake = st.x;
-                    in.brake = 1.0;
-                }
-                st.muAxle[0] = 0.85 * wr.muMultiplier();
-                st.muAxle[1] = st.muAxle[0];
-                sim::stepVehicle(def.params, st, in, dt);
-            });
-            if (xBrake >= 0.0 && st.u < 0.3 * kKmh) stop[run] = st.x - xBrake;
-        }
-    }
-
-    if (!opt.quiet) {
-        std::printf("scenario: traffic (%.1f km four-biome loop, %zu AI vehicles, %.0f s)\n",
-                    perimeter / 1000.0, agents.size(), duration);
-        for (std::size_t i = 0; i < agents.size(); ++i) {
-            const rt::CTrafficAgent& ta = reg.get<rt::CTrafficAgent>(agents[i]);
-            const rt::CVehicleState& vs = reg.get<rt::CVehicleState>(agents[i]);
-            std::printf("  agent %zu: %.1f km (%.1f laps), %d lane switches, "
-                        "%d red violations, %.0f km/h final\n",
-                        i, distance[i] / 1000.0, distance[i] / perimeter,
-                        ta.agent.laneSwitches, ta.agent.redViolations,
-                        vs.state.u / kKmh);
-        }
-        std::printf("  cross-track: mean %.2f m, max %.2f m; min gap %.1f m\n",
-                    latSum / latN, latMax, minGap);
-        std::printf("  rain bound: dry %.1f m vs wet %.1f m from 50 km/h\n",
-                    stop[0], stop[1]);
-    }
-    bool ok = true;
-    for (std::size_t i = 0; i < agents.size(); ++i) {
-        const rt::CTrafficAgent& ta = reg.get<rt::CTrafficAgent>(agents[i]);
-        ok &= ta.agent.redViolations == 0;
-        ok &= ta.agent.laneSwitches >= 4;
-        ok &= distance[i] > 0.85 * perimeter;
-    }
-    ok &= latSum / latN < 0.8;
-    ok &= latMax < 2.5;
-    ok &= minGap >= 2.0;
-    ok &= stop[0] > 10.0 && stop[0] < 25.0;
-    ok &= stop[1] > 1.12 * stop[0];
-    if (!opt.quiet) std::printf("  %s\n", ok ? "PASS" : "FAIL: bounds violated");
-    return ok ? 0 : 1;
-}
-
 void printHelp() {
     std::printf("AuraFleet 3D headless vehicle simulator (Phase 0-3)\n\n"
                 "scenarios:\n"
@@ -1314,13 +1165,13 @@ void printHelp() {
                 "(default mercedes_tourismo)\n"
                 "  drive        run a data-defined scene (ECS spawn + scripts)\n"
                 "  replay-check record a scene drive, replay it, verify hashes\n"
-                "  grade        6% climb + descent with engine brake vs retarder\n"
+                "  grade        6%% climb + descent with engine brake vs retarder\n"
                 "  combo        tractor + semitrailer articulation tour\n"
                 "  chassis6     6-DOF Jolt chassis: settle/brake/steer/tilt-table\n"
                 "  axles        4x2/6x2/8x4 settle, split-mu diff lock, 8x4 launch\n"
                 "  crash        6-DOF damage model: wall impact + drive-away check\n"
                 "  wear         tire tread / brake fade / engine wear (Phase 8)\n"
-                "  traffic      5.1 km four-biome loop: AI traffic, lights, rain bound\n"
+                "  tyres        current Nairobi coach tyre-pressure service check\n"
                 "  boarding     stop dwell: researched board/alight dwell + pax telemetry\n"
                 "  traffic_idm IDM car-following: researched Treiber flow + gap/speed telemetry\n"
                 "  rain        rain fall: Gunn-Kinzer velocities + Marshall-Palmer sizes\n"
@@ -1778,10 +1629,10 @@ int runEpbc(const Options& opt) {
 int runTyres(const Options& opt) {
     engine::SimLoopBridge br;
     std::string err;
-    if (!br.loadWorld(rt::paths::resolveData("worlds/four_biome_loop.json"),
+    if (!br.loadWorld(rt::paths::resolveData("generated/nairobi_cbd_source_draft.json"),
                       rt::paths::resolveData("vehicles/mercedes_tourismo.json"),
                       0, true, err)) {
-        std::fprintf(stderr, "tyres: cannot load world: %s\n", err.c_str());
+        std::fprintf(stderr, "tyres: cannot load current Nairobi world: %s\nRun python tools/acquire_nairobi_draft.py --fetch first.\n", err.c_str());
         return 1;
     }
     for (int i = 0; i < 60; ++i) br.stepFrame(1.0 / 60.0);
@@ -1838,16 +1689,6 @@ int runTyres(const Options& opt) {
 // with the passenger-flow telemetry columns (pax, dwell_s). Mirrors
 // tools/passenger_flow.js and src/aura/sim/passenger_flow.hpp.
 int runBoarding(const Options& opt) {
-    engine::SimLoopBridge br;
-    std::string err;
-    if (!br.loadWorld(rt::paths::resolveData("worlds/four_biome_loop.json"),
-                      rt::paths::resolveData("vehicles/mercedes_tourismo.json"),
-                      0, true, err)) {
-        std::fprintf(stderr, "boarding: cannot load world: %s\n", err.c_str());
-        return 1;
-    }
-    for (int i = 0; i < 60; ++i) br.stepFrame(1.0 / 60.0);
-
     sim::PassengerFlow flow;
     flow.boarding = 12;
     flow.alighting = 6;
@@ -1862,7 +1703,6 @@ int runBoarding(const Options& opt) {
         if (w.ok()) {
             const double dt = 1.0 / 60.0;
             for (double t = 0.0; t <= dwell + 1e-6; t += dt) {
-                br.stepFrame(dt);
                 const double done =
                     t < sim::PassengerFlow::kDoorOpenS
                         ? 0.0
@@ -2203,6 +2043,10 @@ int main(int argc, char** argv) {
     }
 
     const std::string s(scenario);
+    if (s == "--help" || s == "-h" || s == "help") {
+        printHelp();
+        return 0;
+    }
     if (s == "accel") return runAccel(opt);
     if (s == "brake") return runBrake(opt);
     if (s == "stepsteer") return runStepSteer(opt);
@@ -2226,11 +2070,11 @@ int main(int argc, char** argv) {
     if (s == "epbc") return runEpbc(opt);
     if (s == "tyres") return runTyres(opt);
     if (s == "boarding") return runBoarding(opt);
-    if (s == "traffic") return runTraffic(opt);
     if (s == "contact") return runContact(opt);
     if (s == "traffic_idm") return runTrafficIdm(opt);
     if (s == "cruise") return runCruise(opt);
     if (s == "rain") return runRain(opt);
+    std::fprintf(stderr, "Unknown or retired scenario: %s\n", scenario);
     printHelp();
-    return 0;
+    return 2;
 }

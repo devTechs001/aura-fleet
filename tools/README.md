@@ -57,7 +57,9 @@ See [the full pipeline guide](../docs/WORLD_PIPELINE.md) and
 - `world_inspector.html`: `/survey` on the running preview server. Pan/zoom,
   layer controls, source building/waterway geometry and selected-road inspection.
   Local JSON loading stays in the browser and does not alter the live world.
-- `AURA_WORLD=kenya_cities`: the older Kenya-inspired **procedural blockout**.
+- `AURA_WORLD=nairobi` (default): current source-city runtime. The old blockout
+  generator, fictional maps and demo launchers have been removed; old selectors
+  are rejected. See [removal audit](../docs/LEGACY_WORLD_REMOVAL.md).
 - `AURA_WORLD_FILE=/absolute/path/to/compiled.json`: operator-selected local draft.
 - `POST /env {"climate":"highlands"}`: opt into provisional seeded regional
   weather; also `coast`, `drylands`, `lake`, `off`. Selecting a region releases

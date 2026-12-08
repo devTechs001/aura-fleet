@@ -1,6 +1,6 @@
 {
-  "name": "kenya_training_loop",
-  "description": "Fictional training loop with left-hand traffic. Not a surveyed Kenyan location.",
+  "name": "alignment_loop_test_fixture",
+  "description": "TEST ONLY: synthetic regression geometry; not a city, runtime world or navigation dataset. Fictional training loop with left-hand traffic. Not a surveyed Kenyan location.",
   "lanes": [
     {
       "id": 0,
