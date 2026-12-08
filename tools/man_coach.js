@@ -97,7 +97,7 @@ function build(T,parent,Parts){const p=Profile.selected,a=p.assumptions,g=new T.
    if(c.x>0)doorAnchor=[c.x,0,1.25];
   }
  });
- const transit=TransitScene.create(T,{root:g,seats:seatSlots,door:doorAnchor,floorY:1.0,boarding:8,seated:12,pedestrians:3,seed:11});
+ const transit=TransitScene.create(T,{root:g,seats:seatSlots,door:doorAnchor,floorY:1.49,boarding:8,seated:12,pedestrians:3,seed:11}); // saloon deck top
  // Rain weather: researched flakes + windscreen water/wipers + cabin isolation.
  const rainFx=RainFx.buildVisual(T,{root:g,count:200,rate:0,seed:23,volume:{w:34,h:13,d:26}});
  const windscreen=WindscreenWater.build(T,{root:g,center:[5.78,2.02,0],tilt:-0.6,planeW:2.35,planeH:1.22,sweepDeg:110,seed:31});

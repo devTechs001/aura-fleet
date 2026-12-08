@@ -2,6 +2,8 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),THREE=require('../tools/web/three.min.js');
 globalThis.THREE=THREE; // showroom photo loader + parts catalogue integration
 globalThis.AuraVehicleParts=require('../tools/vehicle_parts.js'); // mirror the browser global
+globalThis.AuraManCoach=require('../tools/man_coach.js'); // enhanced MAN study (browser global)
+globalThis.AuraScaniaIrizar=require('../tools/scania_irizar.js'); // enhanced Scania / Irizar study
 const E=require('../tools/engineer_yard.js');
 // Training work order (unchanged contract).
 const s=E.createSession();assert.equal(s.complete('quality'),false);assert.equal(s.count(),0);
@@ -107,11 +109,15 @@ assert.ok(yard.group.children.length<900,'bounded plant prop budget (training ya
 // Brand showcase row: the three manufactured coaches displayed full-size with
 // reference-photo stands, plus the inspection pit with real tools.
 assert.ok(yard.brandShowcase,'brand showcase present');
-assert.equal(yard.brandShowcase.pads.length,1,'only the current manufactured garage coach, no legacy brand bodies');
+assert.deepEqual(yard.brandShowcase.pads.map(p=>p.id).sort(),
+ ['man_lions_coach','mercedes_tourismo','scania_irizar'],
+ 'the three manufactured studies (enhanced builds), no legacy brand bodies');
 assert.ok(yard.brandShowcase.tools.length>=8,'real underbody tools in the pit ('+yard.brandShowcase.tools.length+')');
 for(const pad of yard.brandShowcase.pads){
  assert.ok(pad.id&&pad.label&&pad.image,'brand pad fields');
- assert.ok(fs.existsSync(path.join(__dirname,'..','assets','reference_blueprints','parts',pad.id,pad.image)),'brand photo on disk: '+pad.id+'/'+pad.image);
+ const photoOnDisk=fs.existsSync(path.join(__dirname,'..','assets','reference_blueprints','parts',pad.id,pad.image))
+  ||fs.existsSync(path.join(__dirname,'..','assets','reference_blueprints',pad.image));
+ assert.ok(photoOnDisk,'brand photo on disk: '+pad.id+'/'+pad.image);
 }
 console.log('PASS: training work order intact, 22-step production plan, strict gates, 10 facilities + 19-plinth parts showroom with photo panels, finite geometry, four bounded lamps, prop budget.');
 

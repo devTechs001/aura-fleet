@@ -20,14 +20,14 @@ function create(T,opts={}){
  const filled=Math.min(seats.length,Math.max(0,opts.seated!=null?opts.seated:Math.min(12,seats.length)));
  for(let i=0;i<filled;i++){
   const s=seats[(i*7+3)%seats.length];
-  const f=Figures.build(T,{seed:seed+i*13,seated:true,baseY:floorY});
-  f.group.position.set(s.x,floorY,s.z);f.group.rotation.y=(s.yaw!=null?s.yaw:Math.PI/2)+(rand(i*3)>0.5?0:0.06); // face coach front (+x)
+  const f=Figures.build(T,{seed:seed+i*13,seated:true,baseY:floorY,cushionY:s.cushionY});
+  f.setPosition(s.x,floorY,s.z);f.group.rotation.y=(s.yaw!=null?s.yaw:Math.PI/2)+(rand(i*3)>0.5?0:0.06); // face coach front (+x)
   f.setSitting(1);group.add(f.group);figures.push(f);
  }
  function addWalker(target,slot){
   const f=Figures.build(T,{seed:seed+100+slot,baseY:floorY});
   const startX=door[0]+(slot%2?0.5:-0.5),startZ=door[2]+2.0+slot*0.55;
-  f.group.position.set(startX,floorY,startZ);f.setWalkAmount(1);
+  f.setPosition(startX,floorY,startZ);f.setWalkAmount(1);
   const path=[
    new T.Vector3(startX,floorY,startZ),
    new T.Vector3(door[0],floorY,door[2]+0.35),
@@ -35,16 +35,20 @@ function create(T,opts={}){
    new T.Vector3(target.x+0.7,floorY,target.z)
   ];
   group.add(f.group);
-  walkers.push({fig:f,path,seg:0,u:0,speed:1.2,target,sitting:0,done:false});
+  const speed=1.15+rand(slot*17)*0.35; // researched 1.15-1.5 m/s boarding walk
+  f.setWalkSpeed(speed);
+  walkers.push({fig:f,path,seg:0,u:0,speed,target,sitting:0,done:false});
  }
  // Sidewalk pedestrians loop along the kerb line at researched walking speeds.
  const pedCount=opts.pedestrians!=null?opts.pedestrians:3;
  for(let i=0;i<pedCount;i++){
   const f=Figures.build(T,{seed:seed+200+i,baseY:groundY});
   const z=door[2]+3.2+i*0.9,x=-9+rand(i*5)*18;
-  f.group.position.set(x,groundY,z);f.setWalkAmount(1);
+  f.setPosition(x,groundY,z);f.setWalkAmount(1);
   group.add(f.group);
-  pedestrians.push({fig:f,x,z,dir:rand(i*9)>0.5?1:-1,speed:0.77+rand(i*11)*0.53}); // 0.77-1.3 m/s researched
+  const speed=0.77+rand(i*11)*0.53; // 0.77-1.3 m/s researched
+  f.setWalkSpeed(speed);
+  pedestrians.push({fig:f,x,z,dir:rand(i*9)>0.5?1:-1,speed});
  }
  function beginBoarding(){
   if(disposed)return null;
@@ -74,7 +78,7 @@ function create(T,opts={}){
    w.fig.update(t);
    if(w.done){
     if(w.sitting<1){w.sitting=Math.min(1,w.sitting+t*0.7);w.fig.setSitting(w.sitting);
-     if(w.sitting>=1&&w.target){w.fig.group.position.set(w.target.x,w.target.y,w.target.z);w.fig.group.rotation.y=w.target.yaw!=null?w.target.yaw:Math.PI/2;}}
+     if(w.sitting>=1&&w.target){w.fig.setPosition(w.target.x,w.target.y,w.target.z);w.fig.group.rotation.y=w.target.yaw!=null?w.target.yaw:Math.PI/2;}}
     continue;
    }
    const seg=w.path[w.seg],nxt=w.path[w.seg+1];
@@ -83,17 +87,17 @@ function create(T,opts={}){
    w.u+=w.speed*t/len;
    if(w.u>=1){w.u=0;w.seg++;if(!w.path[w.seg+1]){w.done=true;w.fig.setWalkAmount(0);w.fig.setSitting(0);}}
    const p=seg.clone().lerp(nxt||seg,Math.min(1,w.u));
-   w.fig.group.position.set(p.x,p.y,p.z);
+   w.fig.setPosition(p.x,p.y,p.z);
    w.fig.group.rotation.y=Math.atan2((nxt.x-seg.x),(nxt.z-seg.z));
    if(w.done&&w.sitting<1){w.sitting=Math.min(1,w.sitting+t*0.7);w.fig.setSitting(w.sitting);
-    if(w.sitting>=1&&w.target){w.fig.group.position.set(w.target.x,w.target.y,w.target.z);w.fig.group.rotation.y=w.target.yaw||0;}
+    if(w.sitting>=1&&w.target){w.fig.setPosition(w.target.x,w.target.y,w.target.z);w.fig.group.rotation.y=w.target.yaw||0;}
    }
   }
   for(const p of pedestrians){
    p.fig.update(t);
    p.x+=p.dir*p.speed*t;
    if(p.x>10){p.dir=-1;}if(p.x<-10){p.dir=1;}
-   p.fig.group.position.x=p.x;
+   p.fig.setPosition(p.x,groundY,p.z);
    p.fig.group.rotation.y=p.dir>0?Math.PI/2:-Math.PI/2;
   }
   let tele=null;

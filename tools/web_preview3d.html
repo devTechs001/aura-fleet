@@ -694,7 +694,7 @@
 <script src="/touring-driver.js"></script>
 <script src="/vehicle-parts.js"></script>
 <script src="/coach-systems.js"></script>
-<script src="/coach-drive.js"></script>
+<script src="/coach-drive.js"></script><script src="/human-gait.js"></script><script src="/transit-sfx.js"></script><script src="/passenger-flow.js"></script><script src="/passenger-figures.js"></script><script src="/transit-scene.js"></script><script src="/rain-fx.js"></script><script src="/windscreen-water.js"></script><script src="/cabin-acoustics.js"></script><script src="/man-profile.js"></script><script src="/man-cabin.js"></script><script src="/man-coach.js"></script><script src="/scania-profile.js"></script><script src="/scania-body-finish.js"></script><script src="/scania-components.js"></script><script src="/scania-driver.js"></script><script src="/scania-cockpit.js"></script><script src="/scania-live-mirrors.js"></script><script src="/scania-experience.js"></script><script src="/scania-smart-controls.js"></script><script src="/scania-irizar.js"></script>
 <script src="/ui-bundle.js"></script>
 <script>window.THREE || document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"><\\/script>');</script>
 <div id="err" style="position:fixed;top:60px;left:50%;transform:translateX(-50%);
@@ -2043,7 +2043,8 @@ function buildWorld(w) {
       const elev0 = a0[3] || 0;
       const term = buildNairobiCoachTerminal(a0, tx2, ty2, nx2, ny2, depYaw, elev0);
       scene.add(term.group);
-      // Park the current garage assembly, not the old brand-display shells.
+      // Park the three manufactured brand coaches nose-in: the current garage
+      // Tourismo plus the enhanced MAN Lion's Coach and Scania / Irizar studies.
       const bay=term.bays[0];
       if(bay){
         const parked=AuraCoachDrive.create(THREE,AuraVehicleParts,AuraCoachSystems,{vehicle:'mercedes_tourismo',trafficSide:w.trafficSide||'left'});
@@ -2052,6 +2053,27 @@ function buildWorld(w) {
         parked.group.position.set(bay[0],elev0+.13,-bay[1]);
         parked.group.rotation.y=depYaw+Math.PI;scene.add(parked.group);
       }
+      try{
+        const bay1=term.bays[1];
+        if(bay1&&window.AuraManCoach){
+          const man=window.AuraManCoach.build(THREE,scene,AuraVehicleParts);
+          man.group.userData.parkedBrandCoach='man_lions_coach';
+          man.group.position.set(bay1[0],elev0+.13,-bay1[1]);
+          man.group.rotation.y=depYaw+Math.PI;
+          man.update&&man.update(0);
+        }
+      }catch(e){console.warn('parked MAN skipped:',e&&e.message);}
+      try{
+        const bay2=term.bays[2];
+        if(bay2&&window.AuraScaniaIrizar){
+          const sc=window.AuraScaniaIrizar.build(THREE,AuraVehicleParts);
+          sc.group.userData.parkedBrandCoach='scania_irizar';
+          sc.group.position.set(bay2[0],elev0+.13,-bay2[1]);
+          sc.group.rotation.y=depYaw+Math.PI;
+          scene.add(sc.group);
+          sc.update&&sc.update(0);
+        }
+      }catch(e){console.warn('parked Scania skipped:',e&&e.message);}
       // Heavy service garage stays behind the terminal (engineering row).
       buildHeavyServiceGarage(a0[0], a0[1], depYaw, 15.5);
     } catch (e) { /* decorative terminal must never break the boot */ }
@@ -2445,7 +2467,44 @@ function buildWorld(w) {
 
 function buildVehicle(rig, paint, cls) {
   if (vehParts?.cityCoach) vehParts.cityCoach.dispose();
+  if (vehParts?.study?.dispose) vehParts.study.dispose();
   if (vehGroup) scene.remove(vehGroup);
+  // Launched manufacturing studies: the ENHANCED brand builds (MAN Lion's
+  // Coach, Scania / Irizar) — never the retired brand-display shells.
+  const pick = state && state.vehicle;
+  if (pick === 'man_lions_coach' && window.AuraManCoach && window.AuraVehicleParts) {
+    const man = AuraManCoach.build(THREE, scene, AuraVehicleParts);
+    man.group.userData.selectedStudy = 'man_lions_coach';
+    vehGroup = man.group;
+    vehParts = {
+      cityCoach: null,
+      study: { update: (dt) => man.update && man.update(dt), dispose: () => man.dispose && man.dispose() },
+      sprungGroup: man.group,
+      subGroups: {
+        body: man.group.getObjectByName('MAN body study'),
+        cockpit: man.group.getObjectByName('independent MAN SmartSelect cockpit study'),
+        chassis: man.group.getObjectByName('two-axle running gear')
+      },
+      bodyShellMaterials: [], wheels: man.wheels || [], doors: man.doors || [],
+      seatedPassengers: man.transit ? man.transit.figures.map(f => f.group) : [],
+      className: ''
+    };
+    scene.add(vehGroup); applyXrayAndSubsystems(); return;
+  }
+  if (pick === 'scania_irizar' && window.AuraScaniaIrizar && window.AuraVehicleParts) {
+    const sc = AuraScaniaIrizar.build(THREE, AuraVehicleParts);
+    sc.group.userData.selectedStudy = 'scania_irizar';
+    vehGroup = sc.group;
+    vehParts = {
+      cityCoach: null,
+      study: { update: (dt) => sc.update && sc.update(dt), dispose: () => sc.dispose && sc.dispose() },
+      sprungGroup: sc.group,
+      subGroups: { body: sc.shell, cockpit: sc.cockpit, chassis: sc.chassis },
+      bodyShellMaterials: [], wheels: sc.wheels || [], doors: [],
+      seatedPassengers: [], className: ''
+    };
+    scene.add(vehGroup); applyXrayAndSubsystems(); return;
+  }
   // No generic truck/chassis fallback: the garage owns the complete assembly.
   const cityCoach=AuraCoachDrive.create(THREE,AuraVehicleParts,AuraCoachSystems,{
     vehicle:state?.vehicle,trafficSide:state?.trafficSide,cgFront:state?.player?.cgFront,
@@ -2706,6 +2765,8 @@ function update(stateNow, pose, dt) {
   if(vehParts.cityCoach){
     vehParts.cityCoach.inspect(subsysVisible,xrayMode,explodedMode);
     vehParts.cityCoach.update(stateNow,dt,{camera:camMode,cabinLights:cabinLightMode==='on'||(cabinLightMode==='auto'&&((tod.dark||0)>.28||stateNow.dash.doorAjar))});
+  } else if (vehParts.study) {
+    vehParts.study.update(dt);
   }
 
 
@@ -4260,7 +4321,7 @@ $('paxBar').addEventListener('click', () => act('door_r'));
 function installCityPointerControls(){
  const canvas=renderer.domElement;canvas.style.touchAction='none';
  canvas.addEventListener('pointerdown',event=>{if(!['cockpit','dash','cabin'].includes(camMode)||event.button>0&&camMode!=='cabin')return;
-  const hit=cityPick(event),key=hit&&AuraCoachSystems.controlKey(hit.object,vehParts.cityCoach.experience.group,hit.uv);
+  const hit=cityPick(event),key=hit&&vehParts.cityCoach&&AuraCoachSystems.controlKey(hit.object,vehParts.cityCoach.experience.group,hit.uv);
   if(key==='steering'&&camMode!=='cabin')citySteeringPointer={id:event.pointerId,x:event.clientX,value:mouseDrive.st};
   else cabinPointer={id:event.pointerId,x:event.clientX,y:event.clientY,startX:event.clientX,startY:event.clientY,hit};canvas.setPointerCapture(event.pointerId);});
  canvas.addEventListener('pointermove',event=>{if(citySteeringPointer){mouseDrive.st=Math.max(-1,Math.min(1,citySteeringPointer.value-(event.clientX-citySteeringPointer.x)/220));$('driveSteering').value=-mouseDrive.st*100;}

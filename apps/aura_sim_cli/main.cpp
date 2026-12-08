@@ -50,6 +50,7 @@
 #include "aura/sim/traffic_flow.hpp"
 #include "aura/sim/rain_fall.hpp"
 #include "aura/sim/cruise_ai.hpp"
+#include "aura/sim/gait.hpp"
 #include "aura/sim/telemetry.hpp"
 #include "aura/sim/trailer_params.hpp"
 #include "aura/sim/vehicle_sim.hpp"
@@ -1324,7 +1325,8 @@ void printHelp() {
                 "  boarding     stop dwell: researched board/alight dwell + pax telemetry\n"
                 "  traffic_idm IDM car-following: researched Treiber flow + gap/speed telemetry\n"
                 "  rain        rain fall: Gunn-Kinzer velocities + Marshall-Palmer sizes\n"
-                "  cruise      cruise AI: corners, roundabouts, give-way gap acceptance\n\n"
+                "  cruise      cruise AI: corners, roundabouts, give-way gap acceptance\n"
+                "  gait        human gait: researched stride/cadence + joint arcs\n\n"
                 "options:\n"
                 "  --surface MU     override surface friction\n"
                 "  --csv FILE       write telemetry CSV\n"
@@ -1945,6 +1947,54 @@ int runTrafficIdm(const Options& opt) {
     return ok ? 0 : 1;
 }
 
+int runGait(const Options& opt) {
+    // Human gait: researched speed-coupled cadence (stride log-increasing with
+    // speed), Rancho phases and sagittal joint arcs (pace_spm telemetry).
+    using aura::sim::Gait;
+    bool ok = true;
+    if (opt.csv) {
+        sim::CsvTelemetryWriter w(opt.csv);
+        if (w.ok()) {
+            double t = 0.0;
+            for (double v = 0.6; v <= 1.81; v += 0.2) {
+                for (int k = 0; k < 10; ++k) {
+                    sim::VehicleTelemetryRow row{};
+                    row.t = t;
+                    row.u = v;
+                    row.paceSpm = Gait::cadenceSpm(v);
+                    w.write(row);
+                    t += 0.5;
+                }
+            }
+        }
+    }
+    if (!opt.quiet) {
+        std::printf("scenario: gait (researched stride/cadence + joint arcs, 0.6-1.8 m/s)\n");
+        for (double v : {0.6, 0.9, 1.2, 1.4, 1.8}) {
+            const double stride = Gait::strideM(v), spm = Gait::cadenceSpm(v);
+            const bool band = (v >= 0.85 && v <= 1.55) ? (spm >= 88.0 && spm <= 125.0) : true;
+            ok = ok && band;
+            std::printf("  v %.1f m/s -> stride %.2f m, cadence %5.1f spm, cycle %.2f s (%s)\n",
+                        v, stride, spm, Gait::cycleS(v), band ? "ok" : "OFF");
+        }
+        // No-skate coupling: one phase cycle advances exactly one stride.
+        const double v = 1.2;
+        ok = ok && std::abs(Gait::phaseRateHz(v) * Gait::strideM(v) - v) < 1e-9;
+        ok = ok && std::abs(Gait::hipDeg(0.0) - 30.0) < 1e-6 &&
+             std::abs(Gait::hipDeg(0.50) + 10.0) < 1e-6 &&
+             Gait::kneeSwingPeakDeg() > 55.0 && Gait::kneeSwingPeakDeg() < 65.0 &&
+             std::abs(Gait::ankleDeg(0.45) - 10.0) < 1e-6 &&
+             std::abs(Gait::ankleDeg(0.60) + 20.0) < 1e-6;
+        std::printf("  arcs: hip +30/-10 deg, knee 5/18/60 deg, ankle +10/-20 deg; "
+                    "stance %.0f%%, swing %.0f%%, double support %.0f%%x2\n",
+                    Gait::kStanceFraction * 100, Gait::kSwingFraction * 100,
+                    Gait::kDoubleSupportFraction * 100);
+        std::printf("  verdict: %s\n", ok ? "gait within researched bounds"
+                                          : "GAIT OUT OF BOUNDS");
+    }
+    return ok ? 0 : 1;
+}
+
 int runCruise(const Options& opt) {
     // Cruise AI: AASHTO curve comfort + HCM 2010 roundabout give-way gaps;
     // whole-system speed plan through corners and roundabouts (lat_g telemetry).
@@ -2229,6 +2279,7 @@ int main(int argc, char** argv) {
     if (s == "traffic") return runTraffic(opt);
     if (s == "contact") return runContact(opt);
     if (s == "traffic_idm") return runTrafficIdm(opt);
+    if (s == "gait") return runGait(opt);
     if (s == "cruise") return runCruise(opt);
     if (s == "rain") return runRain(opt);
     printHelp();

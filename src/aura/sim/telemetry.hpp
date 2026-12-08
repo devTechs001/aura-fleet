@@ -37,6 +37,8 @@ struct VehicleTelemetryRow {
     double rainMmPerH; // rainfall rate, mm/h
     // Cruise AI (curve/roundabout lateral acceleration; mirrors tools/cruise_ai.js)
     double latG; // lateral acceleration, g
+    // Human gait (researched cadence; mirrors tools/human_gait.js)
+    double paceSpm; // walking cadence, steps/min
 };
 
 class CsvTelemetryWriter {
