@@ -119,3 +119,12 @@ python -m unittest discover -s tests -p test_nairobi_upload.py
 Full audit checks passed against the downloaded archive. Raw/archive, database
 and generated reports remain excluded from Git; only this note, the small
 source receipt and offline receipt-regression tests are committed.
+
+## Follow-up: full-upload source preview now built
+
+The previously pending **source-view** integration is now implemented at
+`/nairobi-map/`; driving integration remains pending. See
+[NAIROBI_FULL_MAP_VIEW.md](NAIROBI_FULL_MAP_VIEW.md) for counts, exact deferrals,
+reproduction commands and browser checks. The full original catalog is unchanged.
+Do not read the earlier runtime-pending milestone as the current source-view
+availability, or this new preview as legal navigation/collision readiness.

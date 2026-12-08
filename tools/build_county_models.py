@@ -2,6 +2,7 @@
 """Whole-county source massing from a pinned SQLite catalog; no runtime routing."""
 import argparse
 from collections import Counter
+from copy import deepcopy
 import json
 import math
 import os
@@ -15,10 +16,26 @@ from import_osm_world import LocalFrame, building_from_feature
 from osm_disk_catalog import check_pin, compact, connect_readonly
 from partition_osm_cells import _array, file_digest
 from build_nakuru_models import road_style, stage_viewer_assets, ROOT
+from source_map_details import records as detail_records
 
 PROFILE = {'id':'kakamega','name':'Kakamega County',
            'views':[{'label':'Town view','latLon':[.2827,34.7519]},
                     {'label':'South view','latLon':[.2627,34.7519]}]}
+
+
+PROFILES = {
+    'kakamega-bbbike-xml': PROFILE,
+    'nairobi-upload-xml': {'id':'nairobi','name':'Nairobi · full uploaded extract',
+                         'views':[{'label':'Nairobi CBD','latLon':[-1.286389,36.817223]},
+                                  {'label':'South Nairobi · camera view','latLon':[-1.326,36.866]}]},
+}
+
+
+def source_profile(receipt):
+    profile = PROFILES.get(receipt.get('id'))
+    if profile is None:
+        raise ValueError('unsupported source receipt identity; no relabeling')
+    return deepcopy(profile)
 
 
 def source_nodes(conn, refs):
@@ -34,8 +51,9 @@ def source_nodes(conn, refs):
 
 
 def source_check(catalog, receipt):
-    if receipt.get('id') != 'kakamega-bbbike-xml' or not receipt.get('xmlSha256'):
-        raise ValueError('completed Kakamega source receipt required')
+    source_profile(receipt)
+    if not receipt.get('xmlSha256'):
+        raise ValueError('completed pinned source receipt required')
     if file_digest(catalog) != receipt['validation']['diskCatalog']['catalogFile']:
         raise ValueError('disk catalog checksum mismatch')
     conn = connect_readonly(catalog)
@@ -65,24 +83,24 @@ def verify_models(directory, catalog, receipt):
     directory = Path(directory)
     meta = source_check(catalog,receipt)
     manifest = json.loads((directory/'index.json').read_text())
-    if (manifest.get('schemaVersion')!=1 or manifest['kind']!='source-city-3d-massing-study' or manifest['city']['id']!='kakamega'
+    if (manifest.get('schemaVersion')!=1 or manifest['kind']!='source-city-3d-massing-study' or manifest['city']!=source_profile(receipt)
             or manifest['navigationReady'] is not False or manifest['constructionReady'] is not False
             or manifest['cellSizeM']!=meta['cellSizeM']
             or manifest['sourceFrameOriginLatLon']!=meta['sourceFrameOriginLatLon']):
         raise ValueError('invalid county model identity/frame/readiness')
     check_pin(meta['source'],manifest['sourceReceipt'])
-    if (manifest['sourceReceipt']['id']!='kakamega-bbbike-xml' or manifest['sourceCounts']!=meta['source']['counts']
+    if (manifest['sourceReceipt']['id']!=receipt['id'] or manifest['sourceCounts']!=meta['source']['counts']
             or manifest['sourceCatalog']!=receipt['validation']['diskCatalog']['catalogFile']):
         raise ValueError('model source provenance mismatch')
     if not 0<len(manifest['tiles'])<=4096:
         raise ValueError('county model tile budget exceeded')
     conn=connect_readonly(catalog)
     source_frame=LocalFrame(*meta['sourceFrameOriginLatLon']);size=meta['cellSizeM']
-    counts=Counter();heights=Counter();tile_ids=set()
+    counts=Counter();heights=Counter();tile_ids=set();detail_counts=Counter()
     with tempfile.TemporaryDirectory(prefix='county-model-check-') as tmp:
         seen=sqlite3.connect(Path(tmp)/'seen.sqlite')
         seen.execute('PRAGMA cache_size=-8192')
-        seen.executescript('CREATE TABLE buildings(id INTEGER PRIMARY KEY); CREATE TABLE polygons(id INTEGER PRIMARY KEY); CREATE TABLE edges(way INTEGER,a INTEGER,b INTEGER,PRIMARY KEY(way,a));')
+        seen.executescript('CREATE TABLE buildings(id INTEGER PRIMARY KEY); CREATE TABLE polygons(id INTEGER PRIMARY KEY); CREATE TABLE edges(way INTEGER,a INTEGER,b INTEGER,PRIMARY KEY(way,a)); CREATE TABLE details(id TEXT PRIMARY KEY,grid TEXT,data TEXT);')
         try:
             for tags,members in conn.execute('SELECT tags,members FROM relations'):
                 if json.loads(tags).get('type') in {'multipolygon','building'}:
@@ -112,6 +130,7 @@ def verify_models(directory, catalog, receipt):
                     owner=source_frame.project(nodes[refs[0]]['lat'],nodes[refs[0]]['lon'])
                     if [math.floor(v/size) for v in owner]!=key:raise ValueError('wrong whole-building owner')
                     expected=building_from_feature({'id':b['sourceId'],'tags':tags,'points':[list(frame.project(nodes[n]['lat'],nodes[n]['lon'])) for n in refs]})
+                    if (receipt['id']=='nairobi-upload-xml' or 'tags' in b) and expected is not None: expected['tags']=tags
                     if expected!=b or any(math.hypot(*p)>30000 for p in b['footprint']):
                         raise ValueError('building does not preserve whole source footprint/height status')
                     seen.execute('INSERT INTO buildings VALUES(?)',(way,))
@@ -134,8 +153,25 @@ def verify_models(directory, catalog, receipt):
                         if [math.floor((u+v)/2/size) for u,v in zip(x,y)]!=key:raise ValueError('road edge in wrong cell')
                     seen.execute('INSERT INTO edges VALUES(?,?,?)',(way,a,b))
                     counts['fragments']+=1;counts['edges']+=b-a
+                for feature in data.get('details',[]):
+                    seen.execute('INSERT INTO details VALUES(?,?,?)',(feature['sourceId'],compact(key),compact(feature)))
+                    detail_counts[feature['kind']]+=1
+                if len(data.get('details',[]))!=summary.get('details',0):raise ValueError('tile detail count mismatch')
                 if len(data['buildings'])!=summary['buildings'] or len(data['roads'])!=summary['roadFragments']:
                     raise ValueError('tile record counts mismatch')
+            if 'sourceDetails' in manifest:
+                detail_omissions=Counter();expected_details=0;expected_places=[]
+                for key,feature in detail_records(conn,meta['sourceFrameOriginLatLon'],size,source_nodes,lambda r:detail_omissions.update([r['reason']])):
+                    row=seen.execute('SELECT grid,data FROM details WHERE id=?',(feature['sourceId'],)).fetchone()
+                    if row!=(compact(list(key)),compact(feature)):raise ValueError('missing/modified/misplaced exact source detail')
+                    expected_details+=1
+                    if feature['kind']=='place' and feature['tags'].get('name'):
+                        local=LocalFrame(*source_frame.inverse((key[0]+.5)*size,(key[1]+.5)*size))
+                        lat,lon=local.inverse(*feature['points'][0])
+                        expected_places.append({'sourceId':feature['sourceId'],'name':feature['tags']['name'],'latLon':[lat,lon]})
+                if expected_details!=sum(detail_counts.values()) or manifest['sourceDetails']!={'rendered':dict(detail_counts),'deferred':dict(detail_omissions)}:raise ValueError('source detail coverage mismatch')
+                if manifest.get('places')!=expected_places:raise ValueError('mapped place identity/position mismatch')
+            elif receipt['id']=='nairobi-upload-xml':raise ValueError('Nairobi source details missing')
             omitted=Counter()
             with (directory/'omissions.jsonl').open() as stream:
                 for line in stream:
@@ -165,7 +201,7 @@ def verify_models(directory, catalog, receipt):
             if (counts['buildings']!=manifest['buildingModels'] or dict(heights)!=manifest['heightStatuses']
                     or counts['fragments']!=manifest['roadRendering'].get('rendered-fragments',0)
                     or counts['edges']!=manifest['renderedRoadEdges']):raise ValueError('model reconstruction counts mismatch')
-            return {'verified':True,**dict(counts),'allSerializedModelsChecked':True,'navigationReady':False}
+            return {'verified':True,**dict(counts),'allSerializedModelsChecked':True,'sourceDetails':dict(detail_counts),'navigationReady':False}
         except sqlite3.IntegrityError as exc:
             raise ValueError('duplicate serialized source model/edge') from exc
         finally:seen.close();conn.close()
@@ -184,17 +220,17 @@ def build(catalog,output,receipt,three_dir):
     scratch=sqlite3.connect(stage/'scratch.sqlite')
     scratch.execute('PRAGMA cache_size=-16384');scratch.execute('PRAGMA temp_store=FILE')
     scratch.executescript('CREATE TABLE objects(tile TEXT,kind TEXT,data TEXT); CREATE TABLE polygonMembers(id INTEGER PRIMARY KEY);')
-    tiles={};heights=Counter();rejected=Counter();roads=Counter();relations=Counter();rendered_edges=0
+    places=[];tiles={};detail_counts=Counter();detail_omissions=Counter();heights=Counter();rejected=Counter();roads=Counter();relations=Counter();rendered_edges=0
     def tile(key):
         ident=f'x{key[0]}_y{key[1]}'
         if ident not in tiles:
             if len(tiles)>=4096:raise ValueError('model tile budget exceeded; no source clipped')
             tiles[ident]={'id':ident,'grid':list(key),'originLatLon':list(source_frame.inverse((key[0]+.5)*size,(key[1]+.5)*size)),
-                          'buildings':0,'roadFragments':0}
+                          'buildings':0,'roadFragments':0,'details':0}
         return tiles[ident]
     def put(t,kind,data):
         scratch.execute('INSERT INTO objects VALUES(?,?,?)',(t['id'],kind,compact(data)))
-        t['buildings' if kind=='building' else 'roadFragments']+=1
+        t[{'building':'buildings','road':'roadFragments','detail':'details'}[kind]]+=1
     try:
         with (stage/'omissions.jsonl').open('w') as omissions:
             def omit(value):omissions.write(compact(value)+'\n')
@@ -228,7 +264,9 @@ def build(catalog,output,receipt,three_dir):
                     if model is None:
                         reason=reason or 'open-invalid-or-elevated-ring';rejected[reason]+=1
                         omit({'sourceId':f'way/{ident}','reason':reason})
-                    else:put(tile(key),'building',model);heights[model['heightStatus']]+=1
+                    else:
+                        if receipt['id']=='nairobi-upload-xml':model['tags']=tags
+                        put(tile(key),'building',model);heights[model['heightStatus']]+=1
                 if not is_road or len(refs)<2:continue
                 if tags.get('bridge','no')!='no' or tags.get('tunnel','no')!='no' or tags.get('layer','0') not in {'0',''}:
                     roads['grade-separated-ways-not-rendered']+=1
@@ -244,6 +282,14 @@ def build(catalog,output,receipt,three_dir):
                     if any(math.hypot(*p)>30000 for p in points):raise ValueError('road source edge cannot fit 30 km; none split or clipped')
                     put(t,'road',{'sourceId':f'way/{ident}','startNodeIndex':a,'endNodeIndex':b,'nodeIds':ids,'points':points,**road_style(tags)})
                     roads['rendered-fragments']+=1;rendered_edges+=b-a;a=b
+            if receipt['id']=='nairobi-upload-xml':
+                def omit_detail(r):
+                    detail_omissions[r['reason']]+=1;omit(r)
+                for key,feature in detail_records(conn,meta['sourceFrameOriginLatLon'],size,source_nodes,omit_detail):
+                    put(tile(key),'detail',feature);detail_counts[feature['kind']]+=1
+                    if feature['kind']=='place' and feature['tags'].get('name'):
+                        lat,lon=LocalFrame(*tile(key)['originLatLon']).inverse(*feature['points'][0])
+                        places.append({'sourceId':feature['sourceId'],'name':feature['tags']['name'],'latLon':[lat,lon]})
         scratch.execute('CREATE INDEX by_tile ON objects(tile,kind)');scratch.commit()
         (stage/'tiles').mkdir()
         summaries=[]
@@ -255,10 +301,12 @@ def build(catalog,output,receipt,three_dir):
                 _array(stream,(json.loads(row[0]) for row in scratch.execute("SELECT data FROM objects WHERE tile=? AND kind='building' ORDER BY rowid",(ident,))))
                 stream.write(',"roads":')
                 _array(stream,(json.loads(row[0]) for row in scratch.execute("SELECT data FROM objects WHERE tile=? AND kind='road' ORDER BY rowid",(ident,))))
+                stream.write(',"details":')
+                _array(stream,(json.loads(row[0]) for row in scratch.execute("SELECT data FROM objects WHERE tile=? AND kind='detail' ORDER BY rowid",(ident,))))
                 stream.write('}\n')
             summaries.append({**t,'file':name,**file_digest(stage/name)})
         if sum(heights.values())+sum(rejected.values())!=meta['stats']['buildingTaggedWays']:raise ValueError('unaccounted building ways')
-        manifest={'schemaVersion':1,'kind':'source-city-3d-massing-study','city':PROFILE,
+        manifest={'schemaVersion':1,'kind':'source-city-3d-massing-study','city':source_profile(receipt),
                   'sourceFrameOriginLatLon':meta['sourceFrameOriginLatLon'],'cellSizeM':size,
                   'sourceReceipt':{k:receipt[k] for k in ('id','format','repository','commit','path','url','compressedSha256','xmlSha256','inputBytes','uncompressedBytes','expectedCounts','originLatLon','dataLicense','attribution','licenseUrl','snapshotDate') if k in receipt},
                   'sourceCatalog':receipt['validation']['diskCatalog']['catalogFile'],'sourceCounts':meta['source']['counts'],
@@ -269,6 +317,9 @@ def build(catalog,output,receipt,three_dir):
                                  'Whole simple building rings only; unsupported relation polygons logged, not invented.',
                                  'Flat visual support, generic roofs/facades and mostly estimated heights, no terrain or surveyed materials.',
                                  'Road ribbons are not legal lanes/turns; unknown grades deferred; restrictions uncompiled.']}
+        if receipt['id']=='nairobi-upload-xml':
+            manifest['sourceDetails']={'rendered':dict(detail_counts),'deferred':dict(detail_omissions)}
+            manifest['places']=places
         (stage/'index.json').write_text(json.dumps(manifest,indent=2)+'\n')
         # Re-read all serialized model data from disk, never promote a partial pack.
         verification=verify_models(stage,catalog,receipt)

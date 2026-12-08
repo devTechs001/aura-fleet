@@ -1,5 +1,12 @@
 # Pre-Nairobi fictional-world removal audit
 
+## Follow-up user-visible impact review
+
+See [CLEANUP_IMPACT_REVIEW.md](CLEANUP_IMPACT_REVIEW.md) for the subsequent
+Sameer/menu/Thika/flyover/vehicle/cloud runtime review, confirmed losses,
+preview-route mismatch, and unresolved vehicle smoke-test limitation. Preserved
+source files must not be equated with full integration or verified fleet behavior.
+
 ## Agreed scope
 
 The user selected **old fictional worlds only**, not removal of the newer

@@ -43,6 +43,27 @@ class CountyModelTests(unittest.TestCase):
         self.assertFalse((self.root/'models/scratch.sqlite').exists())
         with self.assertRaisesRegex(ValueError,'output exists'):self.build()
 
+    def test_nairobi_receipt_is_explicit_and_other_identities_rejected(self):
+        self.receipt['id']='nairobi-upload-xml'
+        manifest,verified=self.build()
+        self.assertEqual(manifest['city']['id'],'nairobi')
+        self.assertEqual(manifest['sourceReceipt']['id'],'nairobi-upload-xml')
+        self.assertIn('sourceDetails',manifest)
+        self.assertEqual(verified['sourceDetails'],{})
+        self.receipt['id']='nairobi-bbbike-xml'
+        with self.assertRaisesRegex(ValueError,'unsupported source receipt identity'):
+            county.verify_models(self.root/'models',self.catalog,self.receipt)
+
+    def test_nairobi_source_building_tags_cannot_be_silently_dropped(self):
+        self.receipt['id']='nairobi-upload-xml'
+        manifest,_=self.build()
+        summary=next(t for t in manifest['tiles'] if t['buildings'])
+        path=self.root/'models'/summary['file'];data=json.loads(path.read_text())
+        del data['buildings'][0]['tags'];path.write_text(json.dumps(data));summary.update(file_digest(path))
+        (self.root/'models/index.json').write_text(json.dumps(manifest))
+        with self.assertRaisesRegex(ValueError,'whole source footprint'):
+            county.verify_models(self.root/'models',self.catalog,self.receipt)
+
     def test_rehashed_geometry_corruption_rejected(self):
         manifest,_=self.build()
         summary=next(t for t in manifest['tiles'] if t['buildings'])

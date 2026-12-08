@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "nairobi-upload-xml",
-  "status": "acquired-full-disk-catalog-verified-runtime-integration-pending",
+  "status": "acquired-full-disk-catalog-verified-source-preview-available-driving-integration-pending",
   "format": "osm-xml-gzip",
   "repository": "devTechs001/maps-data",
   "commit": "3f0f87677e6a195b5035346560db4a4c9519d989",
@@ -24,7 +24,7 @@
   "snapshotDate": null,
   "snapshotDateStatus": "Unknown; individual element timestamps do not establish extract date.",
   "dataLicense": "ODbL-1.0",
-  "attribution": "© OpenStreetMap contributors",
+  "attribution": "\u00a9 OpenStreetMap contributors",
   "licenseUrl": "https://www.openstreetmap.org/copyright",
   "storagePolicy": "Raw/archive, SQLite source catalog and generated reports stay ignored; compact metadata only. No automatic runtime replacement.",
   "declaredBboxWsen": [
@@ -184,5 +184,55 @@
       "sand": 1
     },
     "status": "source-tag inventory only; no spatial/grade/clearance acceptance or mesh placement yet"
+  },
+  "sourcePreview": {
+    "kind": "full-upload-bounded-source-view-not-driving-world",
+    "route": "/nairobi-map/",
+    "generatedDirectory": "data/generated/nairobi_upload_models_v1",
+    "manifestFile": {
+      "sha256": "4266d05370fcf3425413f1bd2904a845f264a1b16861130cf4a18111d36cf96b",
+      "bytes": 320465
+    },
+    "verificationFile": {
+      "sha256": "5a6f208823a4f6afe5a3eb94e5d034d97fea38b772833fe09c3041e3bb79d636",
+      "bytes": 388
+    },
+    "tileCount": 698,
+    "buildingModels": 615961,
+    "buildingOmissions": {
+      "relation-member-needs-polygon-assembly": 330,
+      "open-invalid-or-elevated-ring": 20
+    },
+    "heightStatuses": {
+      "inferred-default-9.6m": 611623,
+      "inferred-3.2m-per-source-level": 3367,
+      "source-height-tag-unverified": 971
+    },
+    "roadFragments": 83279,
+    "renderedRoadEdges": 493418,
+    "gradeSeparatedRoadWaysDeferred": 1011,
+    "sourceDetails": {
+      "rendered": {
+        "place": 358,
+        "opening": 1775,
+        "lamp": 740,
+        "tree": 1155,
+        "utility": 1933,
+        "green": 3073,
+        "waterway": 542,
+        "boundary": 1081,
+        "water": 343
+      },
+      "deferred": {
+        "detail-relation-polygon-needs-assembly": 255,
+        "detail-grade-unresolved": 306,
+        "detail-polygon-not-simple-closed-ring": 1
+      }
+    },
+    "namedPlaceViews": 357,
+    "allSerializedModelsChecked": true,
+    "navigationReady": false,
+    "constructionReady": false,
+    "sourceCoveragePolicy": "Full pinned catalog retained. All supported whole building rings, eligible road edges and supported detail records compiled without geographic clipping. Unsupported relations/grades explicitly deferred. Tiles are demand-loaded, not a claim that every source element has a physical mesh."
   }
 }

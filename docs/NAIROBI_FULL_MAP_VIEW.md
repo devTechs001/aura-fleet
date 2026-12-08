@@ -1,0 +1,153 @@
+# Full uploaded Nairobi map in the natural source view
+
+## What is live
+
+`/nairobi-map/` serves the full-upload **source presentation**, not only the older
+CBD extract. `AURA_START_VIEW=nairobi-full` also opens it at the preview root.
+The same server keeps `/drive`, `/south-corridor` and `/nairobi` available; the
+full-map header links explicitly to the simulator, approved corridor studies and
+older refined CBD scene. No browser-side localhost calls or separate-service
+assumptions are needed.
+
+The uploader receipt remains `data/sources/nairobi_upload.json`, pinned to
+`maps-data` commit `3f0f87677e6a195b5035346560db4a4c9519d989`. It now contains a
+compact `sourcePreview` verification receipt, not generated geometry in Git.
+
+## Coverage and rendered records
+
+The entire original normalized source remains in the unchanged SQLite catalog:
+4,056,275 nodes, 708,219 ways and 1,859 relations. No smaller geographic extract
+was substituted and no nodes were moved to fit a single-world radius.
+
+| Compiled output | Count |
+| --- | ---: |
+| Supported geometry tiles, 2 km owner cells | 698 |
+| Whole building-ring models | 615,961 |
+| Original-node road fragments | 83,279 |
+| Original road edges represented | 493,418 |
+| Additional source-detail records | 11,000 |
+| Named source-place camera destinations | 357 |
+
+Detail records: 3,073 green/park/land-cover plans, 343 water plans, 1,081 mapped
+boundaries, 542 waterways/drains/ditches, 1,155 tree locations, 740 lamp locations,
+1,933 utility locations, 1,775 openings/gates and 358 place nodes (one unnamed).
+Their source IDs, tags and original point/node sequences are retained and checked.
+
+**Full source does not mean a mesh for every OSM element.** The source's 834
+node-owner cells include unsupported/source-only geometry; 698 cells have
+supported rendered records. Source relation members extending beyond the core
+area are retained even where no supported mesh can be constructed. No road gaps
+are bridged or new connections fabricated to make these counts look complete.
+
+## Appearance and access
+
+- Uses the approved shared natural daylight, inland facade families and surface
+  materials. Source building colours/material tags are retained where present.
+- Whole source footprints and height statuses are preserved. **611,623 buildings
+  still use the explicitly inferred 9.6 m default**, 3,367 use source-tagged levels,
+  and 971 use unverified source height tags. The upload does not supply surveyed
+  heights for most buildings; colour/facade variety does not fix this evidence gap.
+- Green/water polygons are flat source-plan fills. Boundaries/waterways are
+  symbolic lines; mapped trees, lamps, utilities and gates are point symbols.
+  They are not finished physical walls, drainage channels, species-specific
+  trees, functioning lights or surveyed electrical networks.
+- Use **Mapped place**, **Any source tile**, or the clickable **coverage grid** to
+  explore beyond the initial CBD. The grid represents retained tile availability,
+  not a road map or administrative boundary. Gold indicates loaded tiles.
+- A one-cell neighbourhood is requested, loading two tiles concurrently. A small
+  two-cell retention margin allows panning; distant tiles are disposed. Browser
+  checks observed nine loaded tiles, not 615,961 buildings simultaneously loaded.
+- Existing navigation/collision flags remain false. This is not yet a drivable
+  full-Nairobi network, and the approved detailed Sameer/Thika models remain in
+  the corridor rather than being silently replaced or claimed integrated here.
+
+## Explicit deferrals
+
+All 616,311 building-tagged ways are accounted for: 615,961 models, 330 relation
+members needing polygon assembly and 20 open/invalid/elevated rings. In addition,
+900 multipolygon and 38 building relations are logged for future assembly rather
+than guessed into standalone outer polygons.
+
+1,011 bridge/tunnel/layer-tagged road ways are withheld from flat road rendering.
+There are 562 detail deferrals: 255 relation-polygon members, 306 unresolved-grade
+ways and one non-simple/nonclosed polygon. The earlier full-source audit's 5,572
+unresolved relation members remain a source limitation. Source damage/wear,
+terrain, legal access, turn restrictions and present-day conditions are not
+established by this preview. Old detailed CBD enhancements are accessible through
+its link; this full-source milestone does not claim all of those physical assets
+have been merged into the larger tiled renderer.
+
+## Build and verify
+
+Large inputs, SQLite files and the approximately 273 MiB generated viewer stay
+ignored under `data/raw/` and `data/generated/`. They are not Git deliverables and
+may need recreation in a new sandbox. Keep the pinned source receipt and original
+archive; do not rebuild an existing catalog or overwrite an existing model output.
+
+With the pinned upload at `data/raw/nairobi-upload/nairobi.osm.gz`, create the
+catalog **only if absent**:
+
+```sh
+python tools/osm_disk_catalog.py data/raw/nairobi-upload/nairobi.osm.gz \
+  --source-manifest data/sources/nairobi_upload.json \
+  --output data/generated/nairobi_upload_source.sqlite \
+  --report data/generated/nairobi-upload-source-audit.json
+```
+
+The input file is pinned by compressed/XML hashes and record counts in the
+receipt. Its repository/commit/path are also recorded there; do not replace it
+with a different similarly named Nairobi file.
+
+Using a local Three.js **0.180.0** package (the session used
+`.cache/natural-view/node_modules/three`):
+
+```sh
+python tools/build_county_models.py \
+  --catalog data/generated/nairobi_upload_source.sqlite \
+  --source-manifest data/sources/nairobi_upload.json \
+  --output data/generated/nairobi_upload_models_v1 \
+  --three-dir .cache/natural-view/node_modules/three
+
+python tools/build_county_models.py \
+  --catalog data/generated/nairobi_upload_source.sqlite \
+  --source-manifest data/sources/nairobi_upload.json \
+  --output data/generated/nairobi_upload_models_v1 --check
+
+AURA_START_VIEW=nairobi-full ./build/aura_web_preview
+```
+
+The disk compiler now has explicit receipt profiles for Kakamega and this Nairobi
+upload. No identity/global-profile monkeypatch is used. It stages atomically,
+checks every serialized building/road/detail against the original catalog,
+checks complete eligible road-edge accounting and named-place positions, then
+promotes the output. Asset paths are content-fingerprinted; the C++ endpoint
+rejects traversal and limits reads to viewer asset directories/types.
+
+To update **only application assets** in an already verified geometry bundle,
+call `build_nakuru_models.stage_viewer_assets(output)`; this does not recompile
+or validate changed source geometry. Any manifest metadata change requires a
+fresh `--check` before refreshing the compact receipt's hashes.
+
+## Verification performed
+
+- Full source build and initial serialized verification: **124.2 seconds,
+  203,576 KiB peak compiler RSS** on this sandbox. Not a universal browser-memory
+  guarantee. A subsequent complete `--check` passed after adding the place index.
+- Real modern-WebGL browser check on `/nairobi-map/`: CBD, Karen and a supported
+  tile more than 30 km from the source frame; bounded loading, source-detail
+  toggle, mobile layout and zero browser/GLSL errors. Initial CBD region loaded
+  29,126 buildings and 1,565 detail records across nine tiles.
+- Real C++ root/base-path test, simulator/corridor/CBD availability and malformed
+  map asset/traversal rejection passed. The web-preview binary rebuilt successfully.
+- **438 Python tests and 310 native tests pass; all 118 JS unit-suite files and
+  the source-surface module test pass.** The full JS run was split after the
+  first command reached its time budget; remaining suites completed separately.
+- Offline Python tests cover explicit receipt identity, unchanged source geometry,
+  detail coordinates/counts and deferrals, rehashed corruption, relabel rejection,
+  place provenance and dependency cache fingerprints.
+- Browser test: `tests/nairobi_full_map_browser_smoke.cjs`. The separate
+  `natural_city_presentation_browser_smoke.cjs` is a synthetic five-profile shader
+  test, **not** the evidence used to claim the real Nairobi map is available.
+
+No full-world driving, terrain/DEM, bridge engineering, full fleet behavior or
+relation reconstruction acceptance is claimed by these checks.

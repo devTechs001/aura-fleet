@@ -1481,6 +1481,9 @@ void handle(int fd, const std::string& req) {
         return p != std::string::npos && body.compare(p, 4, "true") == 0;
     };
 
+    const char* selectedStart = std::getenv("AURA_START_VIEW");
+    if (route == "/" && selectedStart && std::string(selectedStart) == "nairobi-full")
+        route = "/nairobi-map/";
     std::string payload;
     const char* type = "application/json";
     if (route == "/" || route == "/drive" || route.rfind("/index", 0) == 0) {
@@ -1537,6 +1540,33 @@ void handle(int fd, const std::string& req) {
         payload = safe ? readFileOr(directory + "/" + name,
             "{\"error\":\"Regional data missing. Run acquire_counties.py --fetch and build_regional_explorer.py\"}") :
             "{\"error\":\"Invalid regional file name\"}";
+    } else if (route == "/nairobi-map" || route.rfind("/nairobi-map/", 0) == 0) {
+        // Full pinned upload, streamed by cells; separate from the driving world.
+        const std::string name = route == "/nairobi-map" || route == "/nairobi-map/"
+            ? "index.html" : route.substr(13);
+        const bool safeChars = !name.empty() && name.size() < 160 &&
+            name.find("..") == std::string::npos && name.front() != '/' &&
+            std::all_of(name.begin(), name.end(), [](unsigned char c) {
+                return std::isalnum(c) || c == '-' || c == '_' || c == '.' || c == '/';
+            });
+        const auto extension = std::filesystem::path(name).extension().string();
+        const auto parent = std::filesystem::path(name).parent_path().string();
+        const bool safe = safeChars && (parent.empty() || parent == "tiles" || parent == "vendor") &&
+            (extension == ".html" || extension == ".json" || extension == ".js" || extension == ".mjs");
+        const char* configured = std::getenv("AURA_NAIROBI_MAP_DIR");
+        const std::string directory = configured && *configured ? configured : "data/generated/nairobi_upload_models_v1";
+        type = extension == ".html" ? "text/html; charset=utf-8" :
+               extension == ".js" || extension == ".mjs" ? "application/javascript" : "application/json";
+        payload = safe ? readFileOr(directory + "/" + name,
+            extension == ".html" ? "<h1>Full Nairobi map is not staged</h1><p>Build the pinned upload models. No substitute city loaded.</p><a href='/drive'>Simulator</a>" :
+            "{\"error\":\"Full Nairobi map asset unavailable\"}") : "{\"error\":\"Invalid map asset path\"}";
+        if (safe && name == "index.html") {
+            const auto head = payload.find("<head>");
+            if (head != std::string::npos) payload.insert(head + 6, "<base href=\"/nairobi-map/\">");
+            const auto header = payload.find("<header>");
+            if (header != std::string::npos) payload.insert(header + 8,
+                "<nav style='margin-bottom:10px'><a href='/drive'>Simulator &amp; menus</a> · <a href='/south-corridor'>Sameer / Thika studies</a> · <a href='/nairobi'>CBD detail view</a></nav>");
+        }
     } else if (route == "/cities" || route == "/cities/") {
         payload = readFileOr("tools/city_network.html", "City viewer missing");
         type = "text/html; charset=utf-8";

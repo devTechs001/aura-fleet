@@ -1160,3 +1160,23 @@ three views and independent layers; no moved points or inferred wires/lights.
 The partial source contains0 drain/ditch ways, not evidence that none exist.
 Existing paths, roadwork, Nairobi/Sameer and the blocked city links are unchanged.
 See [batch37 sources, exclusions and validation](docs/research/mapped_utilities_37.md).
+
+### Natural city presentation
+
+The Nairobi source-city view is the approved visual baseline for other cities:
+shared warm daylight, varied illustrative building finishes and retained source
+heights. Nakuru/Kisumu/Eldoret/Kakamega's tiled viewer now uses that shared
+appearance; existing generated bundles need asset restaging to adopt it. Full
+source coverage, distinct road-surface materials and provenance are preserved.
+Nairobi/Mombasa scenes include explicit links to the simulator and Sameer/Thika
+studies. See [scope, availability and tests](docs/NATURAL_CITY_PRESENTATION.md).
+
+### Full uploaded Nairobi map
+
+Open **`/nairobi-map/`** for the new full-upload source view: 698 demand-loaded
+geometry tiles, 615,961 building models, original-node road surfaces and 11,000
+mapped detail records. Explore by source place or coverage tile. This is a
+natural-appearance **source viewer**, not a fully drivable/terrain-complete world.
+`AURA_START_VIEW=nairobi-full` opens it by default; simulator and approved
+Sameer/Thika studies remain linked. See [counts, deferrals and reproducible build
+instructions](docs/NAIROBI_FULL_MAP_VIEW.md).

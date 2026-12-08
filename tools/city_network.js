@@ -9,6 +9,7 @@ const sceneURL=new URL(location.href),scenePath=sceneURL.pathname.replace(/\/$/,
 const sceneRequested=['/mombasa','/nairobi'].includes(scenePath)||sceneURL.searchParams.get('view')==='city'||['mombasa','nairobi'].includes(document.body?.dataset?.startScene),immersive=sceneRequested&&typeof AuraMombasaScene!=='undefined',detailed=typeof AuraCityAppearance!=='undefined';
 if(immersive)document.body.classList.add('cityScene');
 let publicRealm=null,iconic=null,presentation=null,grid=null,sunLight=null,shadowCenter=null;
+const natural=detailed?AuraCityAppearance.natural:null;
 const pointers=new Map();let pinch=null,midpoint=null;
 function message(text){$('message').textContent=text;}
 async function json(url){const r=await fetch(url);if(!r.ok)throw Error(`Cannot load ${url}`);if(Number(r.headers.get('Content-Length'))>32*1024*1024)throw Error('Source response over 32 MiB');const d=await r.json();if(d.error)throw Error(d.error);return d;}
@@ -70,7 +71,7 @@ async function load(id){
   iconic?.dispose();iconic=null;audit.iconic=null;audit.iconicWarning=null;
   presentation?.dispose();presentation=null;shadowCenter=null;audit.scene=null;audit.appearance=null;
   // Shared appearance uses sRGB output; absent optional helpers keep the earlier renderer.
-  renderer.outputEncoding=id==='nairobi'||immersive||detailed?THREE.sRGBEncoding:THREE.LinearEncoding;renderer.toneMapping=id==='nairobi'||immersive||detailed?THREE.ACESFilmicToneMapping:THREE.NoToneMapping;renderer.toneMappingExposure=1;
+  renderer.outputEncoding=id==='nairobi'||immersive||detailed?THREE.sRGBEncoding:THREE.LinearEncoding;renderer.toneMapping=id==='nairobi'||immersive||detailed?THREE.ACESFilmicToneMapping:THREE.NoToneMapping;renderer.toneMappingExposure=natural?.exposure||1;
   const requestedUtilities=new URL(location.href).searchParams.get('utilities');
   utilities?.dispose();utilities=null;$('mombasaUtilities').hidden=true;$('utilitiesWarning').hidden=true;for(const id of ['utilitiesView','utilitiesFeature']){$(id).replaceChildren();const o=document.createElement('option');o.value='';o.textContent=id==='utilitiesView'?'Choose a mapped cluster…':'Inspect a source utility node…';$(id).append(o);}Object.assign(audit,{utilities:null,utilitiesFocus:null,utilitiesLayers:null,utilitiesWarning:null});
   const requestedFinish=new URL(location.href).searchParams.get('finish');
@@ -303,7 +304,7 @@ for(const id of ['loopsPavement','loopsReferences','loopsSeams'])$(id).onchange=
 function corridors(){for(const c of index.corridors){const div=document.createElement('div');div.className='corridor';const name=document.createElement('strong');name.textContent=c.name;const status=document.createElement('small');status.textContent='UNBUILT CONNECTION / Continuous source geometry missing';const p=document.createElement('p');p.className='muted';p.textContent='Review areas: '+c.reviewAreas.join(' → ')+'. '+c.referencePolicy;const review=document.createElement('a');review.href='/city-links#corridor='+encodeURIComponent(c.id);review.textContent='Inspect source parts, boundaries & city approaches ↗';review.className='muted';div.append(name,status,p,review);$('corridors').append(div);}}
 function init(){
   renderer=new THREE.WebGLRenderer({canvas,antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.75));renderer.setClearColor(0x0b161e);
-  scene=new THREE.Scene();camera=new THREE.PerspectiveCamera(50,1,.5,100000);scene.add(new THREE.HemisphereLight(detailed?0xe4edf0:0xcce5ed,detailed?0x8a7e6c:0x27353e,detailed?.8:1.5));const sun=new THREE.DirectionalLight(detailed?0xfff0d7:0xffe6bf,detailed?2:1.5);sun.position.set(-100,300,100);scene.add(sun);sunLight=sun;
+  scene=new THREE.Scene();camera=new THREE.PerspectiveCamera(50,1,.5,100000);scene.add(new THREE.HemisphereLight(detailed?natural.hemisphere:0xcce5ed,detailed?natural.earthLight:0x27353e,detailed?natural.ambientIntensity:1.5));const sun=new THREE.DirectionalLight(detailed?natural.sun:0xffe6bf,detailed?natural.sunIntensity:1.5);sun.position.set(-100,300,100);scene.add(sun);sunLight=sun;
   if(immersive&&detailed){renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-150,right:150,top:150,bottom:-150,near:1,far:650});sun.shadow.camera.updateProjectionMatrix();sun.shadow.bias=-.00015;sun.shadow.normalBias=.06;scene.add(sun.target);}
   grid=new THREE.GridHelper(30000,60,0x38535f,0x1b303c);grid.position.y=-1;grid.visible=!immersive;scene.add(grid);
   if(immersive){renderer.setClearColor(0xc8dcdf);scene.background=new THREE.Color(0xc8dcdf);scene.fog=new THREE.Fog(0xc8dcdf,350,3500);camera.fov=62;camera.near=.08;camera.far=18000;camera.updateProjectionMatrix();}

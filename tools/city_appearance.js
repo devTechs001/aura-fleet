@@ -7,13 +7,16 @@
   mombasa:{walls:[0xe0d3b9,0xd3c4a6,0xd7b5a0,0xd9d4c2,0xb4c8bc,0xe3d9c5,0xc5bba8,0xc6d0c8],roofs:[0x938b7a,0xb39c82,0x978b79,0xa29283]},
   nairobi:{walls:[0xd4c5a3,0xbb9c79,0xb27860,0xc4aa70,0x9eaa8c,0xc7b8a5,0xae9990,0xd5d0bf,0x938778,0xb7b99e,0xc5aa9b,0xa7a69b],roofs:[0x82867f,0x998d7e,0x797e7c,0xa19786]}
  };
+ // Shared inland visual direction; city identity and all source heights stay separate.
+ for(const id of ['nakuru','kisumu','eldoret','kakamega'])palettes[id]=palettes.nairobi;
+ const natural={sky:0xc8dcdf,hemisphere:0xe4edf0,earthLight:0x8a7e6c,ambientIntensity:.8,sun:0xfff0d7,sunIntensity:2,exposure:1,ground:0x514b3d};
  function hash(id){let h=2166136261;for(const c of String(id))h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;return h;}
  function style(city,building){
   if(!palettes[city]||typeof building?.sourceId!=='string'||!Number.isFinite(building.heightM)||building.heightM<.5||building.heightM>1000)throw Error('Invalid city appearance input');
-  const n=hash(building.sourceId),height=building.heightM,tags=building.tags||building.source?.tags||{},tagged=city==='nairobi'?(tags['building:colour']||tags['building:color']):null,glass=tags['building:material']==='glass';
+  const n=hash(building.sourceId),height=building.heightM,tags=building.tags||building.source?.tags||{},tagged=city!=='mombasa'?(tags['building:colour']||tags['building:color']):null,glass=tags['building:material']==='glass';
   // Aesthetic families, NOT inferred uses, observed storeys or named landmarks.
-  const baseFamily=city==='nairobi'&&glass?3:height>=45?(city==='nairobi'?[1,2,3][(n>>>5)%3]:4):(n>>>5)%3,family=city==='mombasa'&&height<=16&&baseFamily===0?5:baseFamily,bay=[2.7,3.3,1.8,1.55,3.3,2.7][family]+((n>>>10)%4)*.12,sourceLevels=building.heightStatus==='inferred-3.2m-per-source-level'&&Number.isInteger(building.floors)&&building.floors>0&&building.floors<=300,storeys=sourceLevels?building.floors:Math.max(1,Math.round(height/(family===1?3.8:3.3)));
-  return {family,bayM:bay,storeyM:height/storeys,seed:(n%997)/997,wall:tagged||(city==='nairobi'?glass?0x799395:palettes[city].walls[n%palettes[city].walls.length]:height>=45?0xdacdb5:palettes[city].walls[n%8]),roof:palettes[city].roofs[(n>>>12)%4],sourceLevelsUsed:sourceLevels,colorStatus:tagged?'source-tag-unverified':'artistic-palette',status:'generic-illustrative-not-surveyed'};
+  const baseFamily=city!=='mombasa'&&glass?3:height>=45?(city!=='mombasa'?[1,2,3][(n>>>5)%3]:4):(n>>>5)%3,family=city==='mombasa'&&height<=16&&baseFamily===0?5:baseFamily,bay=[2.7,3.3,1.8,1.55,3.3,2.7][family]+((n>>>10)%4)*.12,sourceLevels=building.heightStatus==='inferred-3.2m-per-source-level'&&Number.isInteger(building.floors)&&building.floors>0&&building.floors<=300,storeys=sourceLevels?building.floors:Math.max(1,Math.round(height/(family===1?3.8:3.3)));
+  return {family,bayM:bay,storeyM:height/storeys,seed:(n%997)/997,wall:tagged||(city!=='mombasa'?glass?0x799395:palettes[city].walls[n%palettes[city].walls.length]:height>=45?0xdacdb5:palettes[city].walls[n%8]),roof:palettes[city].roofs[(n>>>12)%4],sourceLevelsUsed:sourceLevels,colorStatus:tagged?'source-tag-unverified':'artistic-palette',status:'generic-illustrative-not-surveyed'};
  }
  function color(T,value){return new T.Color(value).convertSRGBToLinear();}
  const noise=`
@@ -22,7 +25,7 @@
  float auraBox(vec2 p,vec2 lo,vec2 hi,vec2 aa){vec2 v=smoothstep(lo-aa,lo+aa,p)*(1.0-smoothstep(hi-aa,hi+aa,p));return v.x*v.y;}
  `;
  function facadeMaterial(T,{city}={}){
-  const capital=city==='nairobi';
+  const capital=city!=='mombasa';
   const m=new T.MeshStandardMaterial({vertexColors:true,roughness:.89,metalness:0});m.extensions={derivatives:true};
   m.userData={appearance:'illustrative-architecture-39',geometryModified:false,observedFacades:false};
   m.onBeforeCompile=shader=>{
@@ -117,5 +120,5 @@
    }
   });return {meshes,materials:seen.size,geometryModified:false};
  }
- const api={style,color,facadeMaterial,decodeRoots,finishRoads};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.AuraCityAppearance=api;
+ const api={natural,style,color,facadeMaterial,decodeRoots,finishRoads};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.AuraCityAppearance=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

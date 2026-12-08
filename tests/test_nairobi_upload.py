@@ -45,7 +45,7 @@ class NairobiUploadReceiptTests(unittest.TestCase):
                    'inputBytes': r['inputBytes'], 'counts': r['expectedCounts'],
                    'compression': 'gzip'}, r)
 
-    def test_full_extent_is_recorded_without_runtime_promotion(self):
+    def test_full_extent_is_recorded_without_driving_promotion(self):
         r = self.receipt
         self.assertIs(r['navigationReady'], False)
         self.assertIs(r['constructionReady'], False)
@@ -58,6 +58,18 @@ class NairobiUploadReceiptTests(unittest.TestCase):
         self.assertGreater(observed[3], declared[3])
         self.assertEqual(r['validation']['diskCatalog']['nodeOwnerCells'], 834)
         self.assertGreater(r['validation']['sourceStats']['nodesBeyond30km'], 0)
+
+    def test_full_upload_source_preview_is_not_a_driving_readiness_claim(self):
+        preview=self.receipt['sourcePreview']
+        self.assertEqual(preview['route'],'/nairobi-map/')
+        self.assertEqual(preview['buildingModels']+sum(preview['buildingOmissions'].values()),616311)
+        self.assertEqual(sum(preview['sourceDetails']['rendered'].values()),11000)
+        self.assertEqual(preview['tileCount'],698)
+        self.assertEqual(preview['renderedRoadEdges'],493418)
+        self.assertFalse(preview['navigationReady'])
+        self.assertFalse(preview['constructionReady'])
+        self.assertTrue(preview['allSerializedModelsChecked'])
+        self.assertRegex(preview['manifestFile']['sha256'],r'^[0-9a-f]{64}$')
 
     def test_new_public_realm_evidence_is_an_inventory_not_accepted_meshes(self):
         inv = self.receipt['publicRealmInventory']
