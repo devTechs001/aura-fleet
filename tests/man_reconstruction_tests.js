@@ -8,7 +8,7 @@ const Factory=require('../tools/man_manufacturing');
 const model=Coach.build(T,new T.Group(),Parts);
 const find=name=>{const o=model.group.getObjectByName(name);assert.ok(o,name);return o;};
 const bounds=name=>new T.Box3().setFromObject(find(name));
-assert.equal(model.getState().geometryRevision,'man-reconstruction-v6');
+assert.equal(model.getState().geometryRevision,'man-reconstruction-v7');
 const expected={
  'MAN continuous crowned roof skin':'roof',
  'HVAC faired housing — unmeasured option':'climate',
@@ -148,6 +148,29 @@ assert.ok(fs.readFileSync('tools/man_factory_ui.js','utf8').includes('totals.ins
   for(const [name,id] of Object.entries(detailParts)){
     const object=find(name);
     assert.equal(entries.find(e=>e.object===object).id,id,name+' kit owner');
+  }
+}
+// Smooth real-bus edges + tinted glazing (user: "edges smooth real (usually
+// big round/curved edges not framed/sharp), tinted windows/screen"): large
+// body-paint radii that read as flowing surface breaks — no bright frames —
+// and one deep smoke tint shared by windows and windscreen.
+{
+  for(const name of ['roof side soft transition','front corner soft radius','rear corner soft radius','shoulder soft swell','wheel arch soft swell','skirt soft lower edge'])find(name);
+  const softParts={
+    'roof side soft transition':'roof',
+    'front corner soft radius':'body_shell',
+    'rear corner soft radius':'body_shell',
+    'shoulder soft swell':'body_shell',
+    'wheel arch soft swell':'body_shell',
+    'skirt soft lower edge':'body_shell'
+  };
+  for(const [name,id] of Object.entries(softParts)){
+    const object=find(name);
+    assert.equal(entries.find(e=>e.object===object).id,id,name+' kit owner');
+  }
+  for(const n of ['rear window','continuous upper saloon glazing','single MAN-style windscreen — unmeasured curvature']){
+    const c=find(n).material.color;
+    assert.ok(c.r<.12&&c.g<.12&&c.b<.15,n+' carries the dark tint');
   }
 }
 model.dispose();model.dispose();assert.equal(model.setReconstructionView('roof'),false);
