@@ -6,6 +6,8 @@ Routes: **`/man`**, `/man-construction`, `/man-manufacturing`; independent desig
 
 > This is a **fictional visual production/training campus**, not a reconstruction of MAN’s Ankara factory, a real bill of materials, an engineering manufacturing plan or a certified bus. The local order represents visual batches and kit installation, not a purchase, real manufacturing, material test, safety approval or road release.
 
+Latest surface work: [reference-led chassis, fascia, roof, rear and driver deck](man_reconstruction_17.md). Current inventory is **21 batches**; older 20-batch descriptions below are historical.
+
 ## 1. Continued research and what it supports
 
 ### Current primary source: production-site identity
