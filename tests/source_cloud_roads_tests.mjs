@@ -15,5 +15,6 @@ for(const bad of [{...road,nodeIds:[-1,-2,-3]},{...road,endNodeIndex:999},{...ro
 const stale=structuredClone(index);stale.sourceReceipt.commit='wrong';assert.throws(()=>validateConstructionIndex(stale,receipt),/identity/);
 const graded=structuredClone(index);graded.records[0].renderStatus='eligible-source-fragment-review-only';graded.records[0].tags.bridge='yes';assert.throws(()=>validateConstructionIndex(graded,receipt),/grade/);
 const counts=structuredClone(index);counts.counts.sourceTaggedWays++;assert.throws(()=>validateConstructionIndex(counts,receipt),/counts/);
-const entries=[{summary:{id:'tile'},data:{roads:[road,road]}}];assert.equal(loadedRoadMatches(entries,'f').total,0);assert.equal(loadedRoadMatches(entries,'fixture',1).total,2);assert.equal(loadedRoadMatches(entries,'fixture',1).matches.length,1);
+const entries=[{summary:{id:'tile'},data:{roads:[road,road]}}];assert.equal(loadedRoadMatches(entries,'f').total,2);assert.equal(loadedRoadMatches(entries,'fixture',1).total,2);assert.equal(loadedRoadMatches(entries,'fixture',1).matches.length,1);
+assert.equal(loadedRoadMatches(entries).total,2);assert.equal(loadedRoadMatches(entries,'').matches.length,2);assert.equal(loadedRoadMatches(entries,'missing').total,0);
 console.log('PASS cloud ceiling/road construction: 1200 m minimum visual roof clearance; five pinned source-tagged ways, three eligible/two grade-deferred; no invented edges, source mutations, live status or lost historical notes.');

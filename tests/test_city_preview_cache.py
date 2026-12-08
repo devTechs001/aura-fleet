@@ -3,6 +3,7 @@ from functools import partial
 from http.server import ThreadingHTTPServer
 from pathlib import Path
 import sys
+import json
 import tempfile
 import threading
 import unittest
@@ -25,12 +26,13 @@ class CityPreviewCacheTests(unittest.TestCase):
             root = Path(tmp)
             tools, stage = root/'tools', root/'stage'
             tools.mkdir(); stage.mkdir()
+            (stage/'index.json').write_text(json.dumps({'tiles': [], 'sourceReceipt': {'id': 'fixture', 'commit': 'pin'}}))
             (root/'data/sources').mkdir(parents=True)
             (root/'data/sources/nairobi_authority_evidence.json').write_text('{}')
             (root/'data/sources/nairobi_road_construction_index.json').write_text('{}')
             for name in ('source_atmosphere', 'source_waterways', 'source_road_construction'):
                 (tools/(name+'.mjs')).write_text('export const version=1;')
-            extra = "\nimport './source_atmosphere.mjs';\nimport './source_waterways.mjs';\nimport './source_road_construction.mjs';\nfetch('./nairobi_road_construction_index.json');\nfetch('./nairobi_authority_evidence.json');"
+            extra = "\nimport './source_atmosphere.mjs';\nimport './source_waterways.mjs';\nimport './source_road_construction.mjs';\nfetch('./nairobi_road_construction_index.json');\nfetch('./nairobi_authority_evidence.json');\nfetch('./source_road_index.json');"
             (tools/'nakuru_models.html').write_text('<script type="module" src="./nakuru_models.js"></script>')
             (tools/'nakuru_models.js').write_text("import './city_appearance.js';\nimport './source_map_details.mjs';\nimport {x} from './source_city_materials.mjs';\nconsole.log(x);"+extra)
             appearance = tools/'city_appearance.js'
@@ -63,7 +65,7 @@ class CityPreviewCacheTests(unittest.TestCase):
                 final = models.stage_viewer_assets(stage)
                 self.assertNotEqual(changed['script'], final['script'])
                 self.assertEqual(changed['materials'], final['materials'])
-                for key in ('source_atmosphere', 'source_waterways', 'source_road_construction', 'constructionReview', 'authorityEvidence'):
+                for key in ('source_atmosphere', 'source_waterways', 'source_road_construction', 'constructionReview', 'authorityEvidence', 'roadIndex'):
                     self.assertIn(final[key], (stage/final['script']).read_text())
                 (tools/'source_atmosphere.mjs').write_text('export const version=2;')
                 sky_changed = models.stage_viewer_assets(stage)
@@ -79,6 +81,12 @@ class CityPreviewCacheTests(unittest.TestCase):
                 self.assertNotEqual(evidence_changed['constructionReview'], review_changed['constructionReview'])
                 self.assertNotEqual(evidence_changed['script'], review_changed['script'])
                 self.assertEqual(evidence_changed['source_atmosphere'], review_changed['source_atmosphere'])
+                (stage/'index.json').write_text(json.dumps({'tiles': [], 'sourceReceipt': {'id': 'fixture', 'commit': 'changed'}}))
+                road_changed = models.stage_viewer_assets(stage)
+                self.assertNotEqual(review_changed['roadIndex'], road_changed['roadIndex'])
+                self.assertNotEqual(review_changed['script'], road_changed['script'])
+                self.assertEqual(review_changed['materials'], road_changed['materials'])
+                self.assertNotIn("'./source_road_index.json'", (stage/road_changed['script']).read_text())
 
     def test_server_sends_no_store_and_never_reuses_modified_since(self):
         with tempfile.TemporaryDirectory() as tmp:

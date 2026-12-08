@@ -83,6 +83,11 @@ def stage_viewer_assets(stage):
     shutil.copyfile(construction, stage/construction_name)
     script = script.replace("'./nairobi_road_construction_index.json'", f"'./{construction_name}'")
     extras['constructionReview'] = construction_name
+    if (stage/'index.json').is_file():
+        from build_source_road_index import stage_index
+        road_index_name = stage_index(stage)
+        script = script.replace("'./source_road_index.json'", f"'./{road_index_name}'")
+        extras['roadIndex'] = road_index_name
     # Hash the final module bytes, including its dependency URL.
     script_name = f"source_city_models.{hashlib.sha256(script.encode('utf-8')).hexdigest()[:20]}.js"
     (stage/script_name).write_text(script, encoding='utf-8')
