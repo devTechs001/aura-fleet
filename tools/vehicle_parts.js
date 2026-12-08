@@ -3512,17 +3512,17 @@
     for(const child of door.children.slice()){door.remove(child);child.traverse(o=>{if(o.geometry)o.geometry.dispose();});}
     const w=0.9,h=2.65,r=0.105,shape=new THREE.Shape();
     shape.moveTo(-w+r,0);shape.lineTo(-r,0);shape.quadraticCurveTo(0,0,0,r);shape.lineTo(0,h-r);shape.quadraticCurveTo(0,h,-r,h);shape.lineTo(-w+r,h);shape.quadraticCurveTo(-w,h,-w,h-r);shape.lineTo(-w,r);shape.quadraticCurveTo(-w,0,-w+r,0);
-    const leaf=new THREE.Mesh(new THREE.ExtrudeGeometry(shape,{depth:0.035,bevelEnabled:false,curveSegments:12}),mats.dark);leaf.userData.type='bondedGlazedDoor';door.add(leaf);
+    const leaf=new THREE.Mesh(new THREE.ExtrudeGeometry(shape,{depth:0.035,bevelEnabled:false,curveSegments:12}),mats.dark);leaf.userData.type='bondedGlazedDoor';leaf.position.z=-0.040;door.add(leaf);
     const inner=new THREE.Path();inner.moveTo(-w+0.045,1.02);inner.lineTo(-w+0.045,h-0.09);inner.lineTo(-0.045,h-0.09);inner.lineTo(-0.045,1.02);inner.closePath();
     shape.holes.push(inner);leaf.geometry.dispose();leaf.geometry=new THREE.ExtrudeGeometry(shape,{depth:0.035,bevelEnabled:false,curveSegments:12});
     const glassShape=new THREE.Shape();glassShape.moveTo(-w+0.047,1.025);glassShape.lineTo(-0.047,1.025);glassShape.lineTo(-0.047,h-0.092);glassShape.lineTo(-w+0.047,h-0.092);glassShape.closePath();
-    const doorGlass=glass.clone();doorGlass.opacity=0.69;const dg=new THREE.Mesh(new THREE.ShapeGeometry(glassShape,16),doorGlass);dg.position.z=0.042;dg.userData.type='middleDoorUpperGlazing';door.add(dg);
-    const kick=new THREE.Mesh(roundedPart(THREE,0.80,0.91,0.047,0.022,5),mats.paint);kick.position.set(-w/2,0.51,0.035);kick.userData.type='solidMiddleDoorLowerPanel';door.add(kick);
-    for(const y of [0.11,0.97]){const edge=new THREE.Mesh(roundedPart(THREE,0.81,0.018,0.015,0.006,3),mats.warmTrim);edge.position.set(-w/2,y,0.063);door.add(edge);}
+    const doorGlass=glass.clone();doorGlass.opacity=0.69;const dg=new THREE.Mesh(new THREE.ShapeGeometry(glassShape,16),doorGlass);dg.position.z=0.000;dg.userData.type='middleDoorUpperGlazing';door.add(dg);
+    const kick=new THREE.Mesh(roundedPart(THREE,0.80,0.91,0.047,0.022,5),mats.paint);kick.position.set(-w/2,0.51,-0.028);kick.userData.type='solidMiddleDoorLowerPanel';door.add(kick);
+    for(const y of [0.11,0.97]){const edge=new THREE.Mesh(roundedPart(THREE,0.81,0.018,0.015,0.006,3),mats.warmTrim);edge.position.set(-w/2,y,0.000);door.add(edge);}
     studyLink(THREE,door,mats.chrome,'doorCurvedGrab',[-0.76,0.90,-0.055],[-0.76,1.56,-0.055],0.020);
-    studyLink(THREE,door,mats.chrome,'doorOuterHandle',[-0.12,1.10,0.085],[-0.12,1.48,0.085],0.014);
+    studyLink(THREE,door,mats.chrome,'doorOuterHandle',[-0.12,1.10,0.030],[-0.12,1.48,0.030],0.014);
     const entryTex=canvasTex(384,128,ctx=>{ctx.clearRect(0,0,384,128);ctx.fillStyle='#18221f';ctx.textAlign='center';ctx.font='bold 45px sans-serif';ctx.fillText('ENTRY',192,58);ctx.font='23px sans-serif';ctx.fillText('AURA CONNECT',192,100);});
-    if(entryTex){const label=new THREE.Mesh(new THREE.PlaneGeometry(0.48,0.16),new THREE.MeshBasicMaterial({map:entryTex,transparent:true}));label.position.set(-w/2,0.60,0.067);label.userData.type='middleEntryIdentification';door.add(label);}
+    if(entryTex){const label=new THREE.Mesh(new THREE.PlaneGeometry(0.48,0.16),new THREE.MeshBasicMaterial({map:entryTex,transparent:true}));label.position.set(-w/2,0.60,0.004);label.userData.type='middleEntryIdentification';door.add(label);}
 
     return {glazing,pane,panes,mark,headlamps,surface,noseSetback:0.24};
   }
@@ -4112,7 +4112,7 @@
     for(const x of [-w+0.02,-0.02])studyBox(THREE,door,mats,'entryLeafStile',[0.035,h,0.045],[x,h/2,0],'dark');
     for(const y of [0.04,0.88,h-0.02])studyBox(THREE,door,mats,'entryLeafRail',[w,0.035,0.045],[-w/2,y,0],'dark');
     studyBox(THREE,door,mats,'entryLeafHandle',[0.035,0.45,0.06],[-w+0.10,1.26,-0.05],'chrome');
-    for(const x of [-w/2-0.035,w/2+0.035])studyBox(THREE,entry,mats,'entryFixedJamb',[0.045,h+0.04,0.06],[x,h/2,0],'paint');
+    for(const x of [-w/2-0.035,w/2+0.035])studyBox(THREE,entry,mats,'entryFixedJamb',[0.045,h+0.04,0.06],[x,h/2,-0.015],'paint');
     for(let i=0;i<5;i++){
       studyBox(THREE,entry,mats,'experienceEntryStep',[w,0.07,0.24],[0,i*0.29625,-0.12-i*0.22],'rubber');
       studyBox(THREE,entry,mats,'experienceStepLight',[w*0.8,0.02,0.016],[0,0.035+i*0.29625,-0.005-i*0.22],'lampDRL');
