@@ -1226,3 +1226,5 @@ visible; no active sites, closures, machinery or missing bridge links are invent
 See [rendering fix, source evidence and tests](docs/SOURCE_CLOUD_ROOF_FIX_AND_ROAD_REVIEW.md).
 
 Cloud styles, cover/shading, independent drift/evolution controls and source-named landmark tags are available in the shared viewer: [controls, label selection and checks](docs/SOURCE_CLOUD_CONTROLS_AND_BUILDING_TAGS.md).
+
+The Roads menu now includes [full-map source-road search](docs/SOURCE_FULL_MAP_ROAD_SEARCH.md), automatic area loading, an immediately browsable nearby-road dropdown, and a synchronized section selector.

@@ -142,6 +142,8 @@ jobs:
           node tests/source_rivers_sky_tests.mjs
           node tests/source_cloud_roads_tests.mjs
           node tests/source_cloud_labels_tests.mjs
+          node tests/source_menu_dropdown_tests.mjs
+          node tests/source_full_road_search_tests.mjs
 
       - name: Headless scenario smoke tests
         run: |

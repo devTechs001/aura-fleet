@@ -15,7 +15,18 @@ export function makeConstructionReview(T,tile,index){
  if(points.length){const geometry=new T.BufferGeometry();geometry.setAttribute('position',new T.Float32BufferAttribute(points,3));const line=new T.LineSegments(geometry,new T.LineDashedMaterial({color:0xf4b56b,dashSize:6,gapSize:4,depthTest:true,transparent:true,opacity:.9}));line.computeLineDistances();group.add(line);}group.visible=false;return group;
 }
 export function disposeConstructionReview(group){group.children.forEach(o=>{o.geometry.dispose();o.material.dispose();});group.removeFromParent();}
-export function loadedRoadMatches(entries,query,limit=60){const q=query.trim().toLocaleLowerCase();if(q.length<2)return {matches:[],total:0};const matches=[];let total=0;
- for(const entry of entries)for(const road of entry.data.roads||[])if(((road.name||'')+' '+road.sourceId).toLocaleLowerCase().includes(q)){total++;if(matches.length<limit)matches.push({key:entry.summary.id+':'+road.sourceId+':'+road.startNodeIndex,tileId:entry.summary.id,road});}
- return {matches,total};
+// Browse loaded fragments immediately; optional text filters names and original IDs.
+export function loadedRoadMatches(entries,query='',limit=60){const q=query.trim().toLocaleLowerCase(),records=[];
+ for(const entry of entries)for(const road of entry.data.roads||[])if(((road.name||'')+' '+road.sourceId).toLocaleLowerCase().includes(q))records.push({key:entry.summary.id+':'+road.sourceId+':'+road.startNodeIndex,tileId:entry.summary.id,road});
+ records.sort((a,b)=>Number(!a.road.name)-Number(!b.road.name)||(a.road.name||'').localeCompare(b.road.name||'')||a.key.localeCompare(b.key));
+ return {matches:records.slice(0,Math.max(0,limit)),total:records.length};
 }
+
+export function validateRoadSearchIndex(data,manifest,manifestSha256){
+ if(data?.schemaVersion!==1||data.kind!=='rendered-source-road-search-index'||data.geometryAdded!==false||data.navigationReady!==false||data.constructionReady!==false||data.manifestSha256!==manifestSha256||!Array.isArray(data.records)||data.roadCount!==data.records.length)throw Error('road search index identity/schema mismatch');
+ for(const key of ['id','commit','compressedSha256','xmlSha256'])if(data.sourceReceipt?.[key]!==manifest.sourceReceipt?.[key])throw Error('road search source identity mismatch');
+ const tiles=new Set(manifest.tiles.map(t=>t.id)),ids=new Set();
+ for(const r of data.records){if(!/^way\/\d+$/.test(r.sourceId)||ids.has(r.sourceId)||typeof r.name!=='string'||typeof r.highway!=='string'||!tiles.has(r.tileId)||!Number.isInteger(r.startNodeIndex)||r.startNodeIndex<0||!Number.isSafeInteger(r.anchorNodeId)||!Number.isInteger(r.fragmentCount)||r.fragmentCount<1||!Array.isArray(r.latLon)||r.latLon.length!==2||!r.latLon.every(Number.isFinite)||Math.abs(r.latLon[0])>85||Math.abs(r.latLon[1])>180)throw Error('invalid road search record');ids.add(r.sourceId);}
+ return data;
+}
+export function roadSearchMatches(records,query='',limit=80){const q=query.trim().toLocaleLowerCase(),matches=[];let total=0;for(const r of records)if((r.name+' '+r.sourceId+' '+r.highway).toLocaleLowerCase().includes(q)){total++;if(matches.length<limit)matches.push(r);}return {matches,total};}

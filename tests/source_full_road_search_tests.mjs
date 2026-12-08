@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import {roadSearchMatches,validateRoadSearchIndex} from '../tools/source_road_construction.mjs';
+const record={sourceId:'way/1',name:'Exact Source Road',highway:'residential',tileId:'tile',startNodeIndex:0,anchorNodeId:11,fragmentCount:1,latLon:[-1.28,36.82]};
+const manifest={sourceReceipt:{id:'test',commit:'pin'},tiles:[{id:'tile'}]};
+const index={schemaVersion:1,kind:'rendered-source-road-search-index',manifestSha256:'digest',sourceReceipt:manifest.sourceReceipt,geometryAdded:false,navigationReady:false,constructionReady:false,records:[record],roadCount:1};
+assert.equal(validateRoadSearchIndex(index,manifest,'digest'),index);
+for(const update of [{manifestSha256:'stale'},{sourceReceipt:{id:'other'}},{geometryAdded:true},{roadCount:2}])assert.throws(()=>validateRoadSearchIndex({...index,...update},manifest,'digest'));
+for(const update of [{latLon:[NaN,3]},{latLon:[90,0]},{tileId:'not-present'},{anchorNodeId:null},{startNodeIndex:-1},{sourceId:'relation/1'}])assert.throws(()=>validateRoadSearchIndex({...index,records:[{...record,...update}]},manifest,'digest'));
+assert.throws(()=>validateRoadSearchIndex({...index,records:[record,record],roadCount:2},manifest,'digest'));
+const records=[record,{...record,sourceId:'way/2'}],before=JSON.stringify(records);
+assert.equal(roadSearchMatches(records).total,2);
+assert.equal(roadSearchMatches(records,'EXACT',1).matches.length,1);
+assert.equal(roadSearchMatches(records,'EXACT',1).total,2);
+assert.equal(roadSearchMatches(records,'way/2').matches[0].sourceId,'way/2');
+assert.equal(roadSearchMatches(records,'residential').total,2);
+assert.equal(roadSearchMatches(records,'absent').total,0);
+assert.equal(JSON.stringify(records),before);
+console.log('PASS full-map road search schema/source/manifest validation, distinct way IDs, name/type/ID filtering, result cap and nonmutation.');
