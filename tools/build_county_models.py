@@ -23,9 +23,12 @@ PROFILE = {'id':'kakamega','name':'Kakamega County',
                     {'label':'South view','latLon':[.2627,34.7519]}]}
 
 
-DETAIL_RECEIPTS = {'nairobi-upload-xml', 'nakuru-bbbike-xml'}
+DETAIL_RECEIPTS = {'nairobi-upload-xml', 'nakuru-bbbike-xml', 'eldoret-bbbike-xml'}
 
 PROFILES = {
+    'eldoret-bbbike-xml': {'id':'eldoret','name':'Eldoret · source extract',
+        'views':[{'label':'Eldoret centre','latLon':[.5143,35.2698]},
+                 {'label':'South Eldoret · camera view','latLon':[.4943,35.2698]}]},
     'nakuru-bbbike-xml': {'id':'nakuru','name':'Nakuru · source extract',
         'views':[{'label':'Nakuru CBD','latLon':[-.2831,36.0699]},
                  {'label':'South Nakuru · camera view','latLon':[-.3031,36.08]}]},

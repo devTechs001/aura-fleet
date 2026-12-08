@@ -3,7 +3,7 @@ import { surfaceMaterial } from './source_city_materials.mjs';
 export const DETAIL_COLORS={boundary:0x7a8067,waterway:0x527d7d,water:0x648681,green:0x64734e,tree:0x52613e,lamp:0xb3a984,utility:0x8e8a79,opening:0xc4b48d,place:0xd1b984};
 function metres(value,min,max,fallback){const match=/^\s*(\d+(?:\.\d+)?)\s*(?:m)?\s*$/.exec(value||''),n=match?Number(match[1]):NaN;return Number.isFinite(n)&&n>=min&&n<=max?{value:n,status:'source-tag-unverified'}:{value:fallback,status:'illustrative-dimension'};}
 export function pointForm(f){
- const tree=f.kind==='tree',height=metres(f.tags?.height,tree?1:2,tree?60:20,tree?6:6),crown=metres(f.tags?.diameter_crown??f.tags?.crown_diameter,1,30,3.8);
+ const tree=f.kind==='tree',height=metres(f.tags?.height,tree?1:.5,tree?60:20,tree?6:6),crown=metres(f.tags?.diameter_crown??f.tags?.crown_diameter,1,30,3.8);
  return {sourceId:f.sourceId,point:f.points[0].slice(),heightM:height.value,heightStatus:height.status,crownM:crown.value,crownStatus:crown.status};
 }
 export function coverColor(f){const t=f.tags||{};return f.kind==='water'?DETAIL_COLORS.water:t.landuse==='farmland'?0x887b50:t.natural==='wood'||t.landuse==='forest'?0x4d6041:t.natural==='scrub'?0x6b7050:DETAIL_COLORS.green;}
@@ -14,7 +14,7 @@ export function makeDetails(T,tile){
   if(['green','water'].includes(f.kind)){
    const shape=new T.Shape();f.points.forEach(([x,y],i)=>i?shape.lineTo(x,y):shape.moveTo(x,y));shape.closePath();
    const geometry=new T.ShapeGeometry(shape);geometry.rotateX(-Math.PI/2);
-   const mesh=new T.Mesh(geometry,material(f.kind,coverColor(f)));mesh.position.y=-.025;mesh.userData.sourceDetail=f;mesh.userData.detailKind=f.kind;group.add(mesh);
+   const mesh=new T.Mesh(geometry,material(f.kind==='green'&&(f.tags.landuse==='forest'||f.tags.natural==='wood')?'forest':f.kind,coverColor(f)));mesh.position.y=-.025;mesh.userData.sourceDetail=f;mesh.userData.detailKind=f.kind;group.add(mesh);
   }else if(f.points.length>1){
    const out=lineBuckets[f.kind]||(lineBuckets[f.kind]=[]);
    for(let i=1;i<f.points.length;i++)out.push(f.points[i-1][0],.14,-f.points[i-1][1],f.points[i][0],.14,-f.points[i][1]);
@@ -46,5 +46,5 @@ export function makeDetails(T,tile){
  }
  group.userData={sourceDetails:true,mappedTrees:trees.length,mappedLamps:lamps.length,newPointLights:0,dimensionPolicy:'source-height-if-usable-otherwise-labelled-estimate'};return group;
 }
-export function setDetailPresentation(group,{trees=true,lamps=true,water=true,dusk=false}={}){group.children.forEach(o=>{if(['water','waterway'].includes(o.userData.detailKind))o.visible=water;if(o.userData.detailKind==='tree')o.visible=trees;if(o.userData.detailKind==='lamp')o.visible=lamps;if(o.userData.glowPreview)o.material.emissiveIntensity=dusk?.65:0;});}
+export function setDetailPresentation(group,{trees=true,lamps=true,water=true,cover=true,forest=true,dusk=false}={}){group.children.forEach(o=>{if(['water','waterway'].includes(o.userData.detailKind))o.visible=water;if(o.userData.detailKind==='green'){const t=o.userData.sourceDetail.tags;o.visible=cover&&(!(t.landuse==='forest'||t.natural==='wood')||forest);}if(o.userData.detailKind==='tree')o.visible=trees;if(o.userData.detailKind==='lamp')o.visible=lamps;if(o.userData.glowPreview)o.material.emissiveIntensity=dusk?.65:0;});}
 export function disposeDetails(group){const geometries=new Set(),materials=new Set();group?.traverse(o=>{if(o.isInstancedMesh)o.dispose();if(o.geometry)geometries.add(o.geometry);if(o.material)materials.add(o.material);});geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());}

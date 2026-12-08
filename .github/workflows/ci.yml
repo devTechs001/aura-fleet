@@ -56,6 +56,7 @@ jobs:
           node tests/scania_human_assets_tests.js
           node tests/driver_life_tests.js
           node tests/man_coach_tests.js
+          node tests/man_reconstruction_tests.js
           node tests/man_cabin_tests.js
           node tests/man_manufacturing_tests.js
           node tests/man_bench_tests.js
@@ -146,6 +147,8 @@ jobs:
           node tests/source_full_road_search_tests.mjs
           node tests/nakuru_road_review_tests.mjs
           node tests/source_road_bends_tests.mjs
+          node tests/source_landscape_tests.mjs
+          node tests/source_city_views_tests.mjs
 
       - name: Headless scenario smoke tests
         run: |

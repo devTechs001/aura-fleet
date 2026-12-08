@@ -1,0 +1,69 @@
+'use strict';
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const T=require('../tools/web/three.min');
+const Parts=require('../tools/vehicle_parts');
+const Coach=require('../tools/man_coach');
+const Factory=require('../tools/man_manufacturing');
+const model=Coach.build(T,new T.Group(),Parts);
+const find=name=>{const o=model.group.getObjectByName(name);assert.ok(o,name);return o;};
+const bounds=name=>new T.Box3().setFromObject(find(name));
+assert.equal(model.getState().geometryRevision,'man-reconstruction-v4');
+const expected={
+ 'MAN continuous crowned roof skin':'roof',
+ 'HVAC faired housing — unmeasured option':'climate',
+ 'MAN swept silver grille wing':'fascia',
+ 'MAN rear gloss-black service apron':'rear_body',
+ 'rear window':'glazing',
+ 'MAN wraparound dashboard':'cockpit',
+ 'driver nonslip footwell':'deck',
+ 'independent front lower-arm proxy':'rolling_chassis',
+ 'front round low fog lens':'lighting'
+};
+const entries=Factory.partition(model);
+for(const [name,id]of Object.entries(expected)){
+ const object=find(name);assert.equal(entries.find(e=>e.object===object).id,id,name+' kit owner');
+}
+let reconstructed=0;
+model.group.traverse(o=>{
+ if(!o.userData.visualReconstruction)return;
+ reconstructed++;assert.equal(o.userData.dimensionsStatus,'unmeasured-project-surface');
+ for(const attr of ['position','normal'])for(const n of o.geometry.attributes[attr].array)assert.ok(Number.isFinite(n),o.name+' '+attr);
+});
+assert.ok(reconstructed>=15);
+// Dense projected surfaces must not interpolate across a curved cap using only polygon corners.
+for(const name of ['MAN rear gloss-black service apron','MAN swept silver grille wing'])assert.ok(find(name).geometry.attributes.position.count>1000);
+for(const name of ['MAN continuous crowned roof skin','HVAC faired housing — unmeasured option']){
+ const box=bounds(name);assert.ok(box.max.y<=3.87);assert.ok(box.min.x>=-12.101/2&&box.max.x<=12.101/2);assert.ok(box.min.z>=-1.275&&box.max.z<=1.275);
+}
+assert.equal(model.wheels.length,6);assert.equal(model.steerPivots.length,2);assert.ok(Math.abs(model.steerPivots[0].position.x-model.steerPivots[1].position.x)<1e-9);
+const xs=[...new Set(model.wheels.map(o=>o.position.x))];assert.ok(Math.abs(Math.abs(xs[0]-xs[1])-6.06)<1e-9);
+// Footwell is below the saloon landing; the separate right control stack must not be buried in it.
+assert.ok(bounds('driver nonslip footwell').max.y<bounds('front-entry upper landing').min.y);
+assert.ok(bounds('7-inch media reference').min.y>bounds('media console').max.y);
+assert.ok(bounds('centre-stack climate fascia').min.y>bounds('media console').max.y);
+assert.ok(bounds('SmartSelect thumb support').min.y>=bounds('media console').max.y);
+// Weather geometry was built in XY; the coach uses x-forward. Both pivots now belong at the front glass.
+model.update(.1);model.group.updateMatrixWorld(true);
+const pivots=[];model.windscreen.group.traverse(o=>{if(o.name==='wiper pivot')pivots.push(o.getWorldPosition(new T.Vector3()));});
+assert.equal(pivots.length,2);for(const v of pivots){assert.ok(v.x>5.8&&v.x<6.13);assert.ok(Math.abs(v.z)<1.2);}assert.ok(Math.abs(pivots[0].x-pivots[1].x)<1e-6);
+model.setWiper('lo');for(let i=0;i<12;i++)model.update(.1);assert.equal(model.windscreen.getMode(),'lo');assert.ok(Number.isFinite(model.windscreen.getAngleDeg()));
+const original=entries.map(e=>e.object.visible),transforms=entries.map(e=>e.object.position.clone());
+assert.equal(model.setReconstructionView('__proto__'),false);
+for(let pass=0;pass<3;pass++){
+ for(const mode of ['chassis','roof','deck','fascia','rear']){
+  assert.equal(model.setReconstructionView(mode),true);model.update(.1);
+  assert.ok(entries.some(e=>e.object.visible));
+  assert.ok(entries.some(e=>!e.object.visible));
+  assert.equal(model.getState().reconstructionView,mode);
+ }
+ model.setReconstructionView('assembled');
+ assert.deepEqual(entries.map(e=>e.object.visible),original,'exact visibility restoration');
+ assert.ok(entries.every((e,i)=>!e.object.userData.visualReconstruction||e.object.position.equals(transforms[i])),'inspection never moves geometry');
+}
+model.setCockpitView(true);model.update(.1);assert.equal(model.driver.group.visible,false,'driver cannot obscure inspection after animation pose');
+model.setCockpitView(false);model.update(.1);assert.equal(model.driver.group.visible,true);
+const html=fs.readFileSync('tools/man_coach.html','utf8');for(const mode of ['chassis','roof','deck'])assert.ok(html.includes('data-view="'+mode+'"'));
+assert.ok(fs.readFileSync('tools/man_factory_ui.js','utf8').includes('totals.installed/F.parts.length*100'));
+model.dispose();model.dispose();assert.equal(model.setReconstructionView('roof'),false);
+console.log('PASS: reference-labelled MAN cap/roof/dashboard surfaces, kit ownership, catalogue datums, raised control stack/low footwell, x-forward working wipers, reversible isolated inspections and driver visibility');

@@ -1,5 +1,7 @@
 # Eldoret: full-source audit and first 3D construction pass
 
+> **Current source-view follow-up:** the new [whole-extract Eldoret view](../ELDORET_SOURCE_CITY_VIEW.md) uses a verified disk catalog, 21,335 building models in 527 model tiles, mapped details and shared source-city camera/path/furnishing controls. The earlier cell-pack/model counts below are historical; their receipts are preserved, not overwritten. No routing readiness is implied.
+
 ## Scope
 
 Following Kisumu, the user requested the next city. Eldoret's already uploaded

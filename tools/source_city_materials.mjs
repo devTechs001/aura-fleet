@@ -32,13 +32,19 @@ export function surfaceMaterial(T,key,{color,grain,road=false,worldProjected=fal
    float broad=sin(metric.x*.13)*sin(metric.y*.17);
    float fade=1.0-smoothstep(.02,.3,max(fwidth(metric.x),fwidth(metric.y)));
    float grain=fract(sin(dot(floor(metric*${key==='gravel'?'15.0':'65.0'}),vec2(12.9898,78.233)))*43758.5453);
-   diffuseColor.rgb*=1.0+${(grain??profile.grain).toFixed(3)}*(grain-.5)*fade+.045*broad;
+   diffuseColor.rgb*=1.0+${(grain??profile.grain).toFixed(3)}*(grain-.5)*fade+${key==='forest'?'0.0':'.045'}*broad;
+   ${key==='forest'?`// Tonal canopy study only: no invented tree locations or displaced polygon vertices.
+   vec2 canopyUV=metric*.18,cell=floor(canopyUV),blend=fract(canopyUV);blend=blend*blend*(3.0-2.0*blend);
+   vec4 seed=vec4(dot(cell,vec2(127.1,311.7)),dot(cell+vec2(1,0),vec2(127.1,311.7)),dot(cell+vec2(0,1),vec2(127.1,311.7)),dot(cell+vec2(1,1),vec2(127.1,311.7)));
+   vec4 tone=fract(sin(seed)*43758.5453);
+   float canopy=mix(mix(tone.x,tone.y,blend.x),mix(tone.z,tone.w,blend.x),blend.y);
+   diffuseColor.rgb*=.90+.20*canopy;`:''}
    ${road?'float dust=smoothstep(.70,1.0,abs(vSourceEdge));diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.19,1.11,.95),dust*.45);':''}
    ${key==='pavers'?`vec2 cell=fract(metric/vec2(.42,.24)+vec2(mod(floor(metric.y/.24),2.0)*.5,0));vec2 aa=max(fwidth(metric/vec2(.42,.24)),vec2(.001));float joints=(1.0-smoothstep(.025,.025+aa.x,cell.x))+(1.0-smoothstep(.04,.04+aa.y,cell.y));diffuseColor.rgb*=1.0-min(1.0,joints)*.20*fade;`:''}
    ${key==='concrete'?`vec2 seam=abs(fract(metric/4.0)-.5);float line=smoothstep(.494,.499,max(seam.x,seam.y));diffuseColor.rgb*=1.0-.13*line*fade;`:''}
    ${['green','soil','ground'].includes(key)?'float fleck=step(.94,grain)*fade;diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.16,1.08,.86),fleck*.22);':''}`);
  };
- m.customProgramCacheKey=()=>`source-surface-natural-v3-${key}-${road}-${worldProjected}-${grain??profile.grain}`;return m;
+ m.customProgramCacheKey=()=>`source-surface-natural-v4-${key}-${road}-${worldProjected}-${grain??profile.grain}`;return m;
 }
 
 // Preserve every source segment and its compiled width. No joins, offsets,
