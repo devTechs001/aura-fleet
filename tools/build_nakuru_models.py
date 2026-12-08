@@ -50,8 +50,12 @@ def stage_viewer_assets(stage):
         raise ValueError('viewer appearance import must be versioned exactly once')
     script = script.replace("'./city_appearance.js'", f"'./{appearance_name}'")
     details = ROOT/'tools/source_map_details.mjs'
-    details_name = f"source_map_details.{file_digest(details)['sha256'][:20]}.mjs"
-    shutil.copyfile(details, stage/details_name)
+    detail_script = details.read_text(encoding='utf-8')
+    if detail_script.count("'./source_city_materials.mjs'") != 1:
+        raise ValueError('details material import must be versioned exactly once')
+    detail_script = detail_script.replace("'./source_city_materials.mjs'", f"'./{material_name}'")
+    details_name = f"source_map_details.{hashlib.sha256(detail_script.encode('utf-8')).hexdigest()[:20]}.mjs"
+    (stage/details_name).write_text(detail_script, encoding='utf-8')
     if script.count("'./source_map_details.mjs'") != 1:
         raise ValueError('viewer details import must be versioned exactly once')
     script = script.replace("'./source_map_details.mjs'", f"'./{details_name}'")

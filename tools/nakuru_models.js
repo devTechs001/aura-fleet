@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import './city_appearance.js';
-import { makeDetails, disposeDetails } from './source_map_details.mjs';
-import { materialKey, ROAD_MATERIALS } from './source_city_materials.mjs';
+import { makeDetails, disposeDetails, setDetailPresentation } from './source_map_details.mjs';
+import { ROAD_MATERIALS, surfaceMaterial, roadBuffers } from './source_city_materials.mjs';
 
 const appearance=globalThis.AuraCityAppearance,natural=appearance.natural;
 
@@ -17,15 +17,14 @@ renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFi
 const scene=new THREE.Scene();scene.background=new THREE.Color(natural.sky);scene.fog=new THREE.Fog(natural.sky,1800,6000);
 const camera=new THREE.PerspectiveCamera(48,innerWidth/innerHeight,1,18000);
 const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.dampingFactor=.075;controls.maxPolarAngle=Math.PI*.485;controls.minDistance=25;controls.maxDistance=6500;controls.maxTargetRadius=150000;
-scene.add(new THREE.HemisphereLight(natural.hemisphere,natural.earthLight,natural.ambientIntensity));
+const skyLight=new THREE.HemisphereLight(natural.hemisphere,natural.earthLight,natural.ambientIntensity);scene.add(skyLight);
 const sun=new THREE.DirectionalLight(natural.sun,natural.sunIntensity);sun.position.set(-1800,2600,900);scene.add(sun);
-const groundMaterial=noiseMaterial(natural.ground,.10);
-const ground=new THREE.Mesh(new THREE.PlaneGeometry(16000,16000),groundMaterial);ground.rotation.x=-Math.PI/2;ground.position.y=-.08;scene.add(ground);
-function noiseMaterial(color,amount){const m=new THREE.MeshStandardMaterial({color,roughness:.96,metalness:0,vertexColors:color===0xffffff});m.onBeforeCompile=s=>{s.vertexShader='varying vec3 vStudyPosition;\n'+s.vertexShader;s.vertexShader=s.vertexShader.replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nvStudyPosition=(modelMatrix*vec4(transformed,1.0)).xyz;');s.fragmentShader='varying vec3 vStudyPosition;\n'+s.fragmentShader;s.fragmentShader=s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>\nfloat grain=fract(sin(dot(floor(vStudyPosition.xz*9.0),vec2(12.9898,78.233)))*43758.5453);\nfloat broad=sin(vStudyPosition.x*.043)*sin(vStudyPosition.z*.037);\ndiffuseColor.rgb*=1.0+${amount.toFixed(3)}*(grain-.5)+.035*broad;`);};return m;}
+const groundMaterial=surfaceMaterial(THREE,'ground',{color:natural.ground,grain:.10});
+const groundGeometry=new THREE.PlaneGeometry(16000,16000);groundGeometry.rotateX(-Math.PI/2);const ground=new THREE.Mesh(groundGeometry,groundMaterial);ground.position.y=-.08;scene.add(ground);
 // Same illustrative metric facade families as the approved natural city view.
 const buildingMaterial=appearance.facadeMaterial(THREE,{city:'inland'});
-const roadMaterials=Object.fromEntries(Object.entries(ROAD_MATERIALS).map(([key,p])=>[key,noiseMaterial(p.color,p.grain)]));
-let detailsVisible=true,buildingFocus=null,selectionOutline=null,selectionOwner=null;
+const roadMaterials=Object.fromEntries(Object.keys(ROAD_MATERIALS).map(key=>[key,surfaceMaterial(THREE,key,{road:true})]));
+let detailsVisible=true,detailPresentation={trees:true,lamps:true,dusk:false},buildingFocus=null,selectionOutline=null,selectionOwner=null;
 let manifest,tiles=[],loaded=new Map(),inflight=new Set(),failed=new Set(),active=0,started=false;
 const earth=6371008.8;let refLat=0,refLon=0,cos=1,views=[],cellSize=1000;
 function project(lat,lon){return [earth*(lon-refLon)*Math.PI/180*cos,earth*(lat-refLat)*Math.PI/180];}
@@ -36,8 +35,9 @@ function buildingColor(model){if(document.querySelector('#heightColors').checked
 function makeBuildings(tile){const positions=[],normals=[],colors=[],facades=[],heights=[],styles=[],ranges=[];let face=0;
  for(const b of tile.buildings){const shape=new THREE.Shape();b.footprint.forEach(([x,y],i)=>i?shape.lineTo(x,y):shape.moveTo(x,y));shape.closePath();let g=new THREE.ExtrudeGeometry(shape,{depth:b.heightM,bevelEnabled:false,steps:1,curveSegments:1});g.rotateX(-Math.PI/2);if(g.index){const raw=g;g=g.toNonIndexed();raw.dispose();}const p=g.attributes.position,n=g.attributes.normal;const design=appearance.style(manifest.city.id,b),wall=new THREE.Color(buildingColor(b)),roof=new THREE.Color(design.roof);for(let i=0;i<p.count;i++){positions.push(p.getX(i),p.getY(i),p.getZ(i));normals.push(n.getX(i),n.getY(i),n.getZ(i));const c=n.getY(i)>.5?roof:wall;colors.push(c.r,c.g,c.b);facades.push(...appearance.wallUV(p.getX(i),p.getY(i),p.getZ(i),n.getX(i),n.getZ(i)));heights.push(b.heightM);styles.push(design.bayM,design.storeyM,design.family,design.seed);}ranges.push({start:face,end:face+p.count/3,model:b});face+=p.count/3;g.dispose();}
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(normals,3));g.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));g.setAttribute('facadeUV',new THREE.Float32BufferAttribute(facades,2));g.setAttribute('sourceHeight',new THREE.Float32BufferAttribute(heights,1));g.setAttribute('facadeStyle',new THREE.Float32BufferAttribute(styles,4));g.computeBoundingSphere();const mesh=new THREE.Mesh(g,buildingMaterial);mesh.userData.ranges=ranges;return mesh;}
-function makeRoads(tile){const buckets={};for(const road of tile.roads){const key=materialKey(road),p=buckets[key]||(buckets[key]=[]);for(let i=1;i<road.points.length;i++){const a=road.points[i-1],b=road.points[i],dx=b[0]-a[0],dy=b[1]-a[1],len=Math.hypot(dx,dy);if(len<1e-6)continue;const nx=-dy/len*road.widthM/2,ny=dx/len*road.widthM/2;const v=[[a[0]+nx,.03,-a[1]-ny],[a[0]-nx,.03,-a[1]+ny],[b[0]+nx,.03,-b[1]-ny],[b[0]-nx,.03,-b[1]+ny]];for(const j of [0,1,2,1,3,2])p.push(...v[j]);}}
- const group=new THREE.Group();for(const [key,p] of Object.entries(buckets)){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.computeVertexNormals();group.add(new THREE.Mesh(g,roadMaterials[key]));}return group;}
+function makeRoads(tile){
+ const group=new THREE.Group();for(const [key,b] of Object.entries(roadBuffers(tile))){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(b.positions,3));g.setAttribute('sourceEdge',new THREE.Float32BufferAttribute(b.edges,1));g.computeVertexNormals();group.add(new THREE.Mesh(g,roadMaterials[key]));}return group;
+}
 function dispose(entry){if(selectionOwner===entry.summary.id)clearBuildingFocus();scene.remove(entry.group);entry.details?.removeFromParent();disposeDetails(entry.details);entry.group.traverse(o=>{if(o.geometry)o.geometry.dispose();});}
 function tileDistance(t){return Math.max(Math.abs(t.grid[0]-Math.floor(controls.target.x/cellSize)),Math.abs(t.grid[1]-Math.floor(-controls.target.z/cellSize)));}
 
@@ -49,10 +49,10 @@ function drawCoverage(){
 }
 
 function updateStatus(){applyBuildingFocus();let b=0,r=0;for(const e of loaded.values()){b+=e.data.buildings.length;r+=e.data.roads.length;}document.querySelector('#status').textContent=`${b.toLocaleString()} building models · ${loaded.size} visible tiles${active?' · loading…':''}`;drawCoverage();document.querySelector('#stats').textContent=`${manifest.buildingModels.toLocaleString()} compiled models across full source · ${r.toLocaleString()} loaded road fragments · ${[...loaded.values()].reduce((n,e)=>n+(e.data.details?.length||0),0)} mapped detail records`;}
-async function loadTile(t){inflight.add(t.id);active++;try{const response=await fetch(`${t.file}?sha256=${t.sha256}`,{cache:'no-store'});if(!response.ok)throw Error(`Tile ${t.id}: HTTP ${response.status}`);const bytes=await response.arrayBuffer();const digest=await crypto.subtle.digest('SHA-256',bytes);const hash=[...new Uint8Array(digest)].map(v=>v.toString(16).padStart(2,'0')).join('');if(hash!==t.sha256||bytes.byteLength!==t.bytes)throw Error(`Tile ${t.id} checksum mismatch`);const data=JSON.parse(new TextDecoder().decode(bytes));if(tileDistance(t)>2)return;const group=new THREE.Group();group.userData.tileId=t.id;const details=makeDetails(THREE,data);details.visible=detailsVisible;group.add(details,makeBuildings(data),makeRoads(data));const [x,y]=project(...data.originLatLon);group.position.set(x,0,-y);group.scale.x=cos/Math.cos(data.originLatLon[0]*Math.PI/180);scene.add(group);loaded.set(t.id,{group,details,data,summary:t});}catch(e){failed.add(t.id);fail(e);}finally{inflight.delete(t.id);active--;updateStatus();updateTiles();}}
+async function loadTile(t){inflight.add(t.id);active++;try{const response=await fetch(`${t.file}?sha256=${t.sha256}`,{cache:'no-store'});if(!response.ok)throw Error(`Tile ${t.id}: HTTP ${response.status}`);const bytes=await response.arrayBuffer();const digest=await crypto.subtle.digest('SHA-256',bytes);const hash=[...new Uint8Array(digest)].map(v=>v.toString(16).padStart(2,'0')).join('');if(hash!==t.sha256||bytes.byteLength!==t.bytes)throw Error(`Tile ${t.id} checksum mismatch`);const data=JSON.parse(new TextDecoder().decode(bytes));if(tileDistance(t)>2)return;const group=new THREE.Group();group.userData.tileId=t.id;const details=makeDetails(THREE,data);details.visible=detailsVisible;setDetailPresentation(details,detailPresentation);group.add(details,makeBuildings(data),makeRoads(data));const [x,y]=project(...data.originLatLon);group.position.set(x,0,-y);group.scale.x=cos/Math.cos(data.originLatLon[0]*Math.PI/180);scene.add(group);loaded.set(t.id,{group,details,data,summary:t});}catch(e){failed.add(t.id);fail(e);}finally{inflight.delete(t.id);active--;updateStatus();updateTiles();}}
 function updateTiles(){if(!manifest)return;for(const [id,e] of loaded){if(tileDistance(e.summary)>2){dispose(e);loaded.delete(id);}}const wanted=tiles.filter(t=>tileDistance(t)<=1&&!loaded.has(t.id)&&!inflight.has(t.id)&&!failed.has(t.id)).sort((a,b)=>tileDistance(a)-tileDistance(b));while(active<2&&wanted.length)loadTile(wanted.shift());updateStatus();}
 let lastUpdate=0;
-renderer.setAnimationLoop(time=>{controls.update();if(time-lastUpdate>600){lastUpdate=time;if(manifest)updateTiles();ground.position.x=controls.target.x;ground.position.z=controls.target.z;}renderer.render(scene,camera);if(started){window.__sourceCity3d={ready:true,city:manifest.city.id,loadedTiles:loaded.size,buildingModels:[...loaded.values()].reduce((n,e)=>n+e.data.buildings.length,0),triangles:renderer.info.render.triangles,calls:renderer.info.render.calls,navigationReady:false,appearance:'natural-city',sourceHeightsUnchanged:true,sourceDetails:[...loaded.values()].reduce((n,e)=>n+(e.data.details?.length||0),0),totalTiles:tiles.length,loadedTileIds:[...loaded.keys()],failedTiles:failed.size,activeLoads:active,focusedBuilding:buildingFocus?.sourceId||null};if(manifest.city.id==='nakuru')window.__nakuru3d=window.__sourceCity3d;}});
+renderer.setAnimationLoop(time=>{controls.update();if(time-lastUpdate>600){lastUpdate=time;if(manifest)updateTiles();ground.position.x=controls.target.x;ground.position.z=controls.target.z;}renderer.render(scene,camera);if(started){window.__sourceCity3d={ready:true,city:manifest.city.id,loadedTiles:loaded.size,buildingModels:[...loaded.values()].reduce((n,e)=>n+e.data.buildings.length,0),triangles:renderer.info.render.triangles,calls:renderer.info.render.calls,navigationReady:false,appearance:'natural-city',sourceHeightsUnchanged:true,environment:{...detailPresentation,sourceLocationsUnchanged:true,pointLights:0,mappedTrees:[...loaded.values()].reduce((n,e)=>n+e.details.userData.mappedTrees,0),mappedLamps:[...loaded.values()].reduce((n,e)=>n+e.details.userData.mappedLamps,0)},sourceDetails:[...loaded.values()].reduce((n,e)=>n+(e.data.details?.length||0),0),totalTiles:tiles.length,loadedTileIds:[...loaded.keys()],failedTiles:failed.size,activeLoads:active,focusedBuilding:buildingFocus?.sourceId||null};if(manifest.city.id==='nakuru')window.__nakuru3d=window.__sourceCity3d;}});
 window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 document.querySelector('#cbd').onclick=()=>{if(views.length)goto(...views[0].latLon);};
 document.querySelector('#origin').onclick=()=>{if(views.length>1)goto(...views[1].latLon);};
@@ -117,3 +117,11 @@ try{
  document.querySelector('#coverageSummary').textContent=`Full source: ${tiles.length} retained tiles · ${manifest.sourceCounts?.node?.toLocaleString()||'—'} nodes. Click the coverage grid to load an area. Not a road map or administrative boundary.`;
  started=true;goto(...views[0].latLon);
 }catch(e){manifest=null;started=false;fail(e);}
+
+function updateEnvironment(){
+ detailPresentation={trees:document.querySelector('#mappedTrees').checked,lamps:document.querySelector('#mappedLamps').checked,dusk:document.querySelector('#duskPreview').checked};
+ const dusk=detailPresentation.dusk;skyLight.intensity=natural.ambientIntensity*(dusk?.45:1);sun.intensity=natural.sunIntensity*(dusk?.22:1);
+ scene.background.set(dusk?'#7c8b9b':natural.sky);scene.fog.color.copy(scene.background);
+ for(const e of loaded.values())setDetailPresentation(e.details,detailPresentation);
+}
+for(const id of ['mappedTrees','mappedLamps','duskPreview'])document.querySelector('#'+id).onchange=updateEnvironment;

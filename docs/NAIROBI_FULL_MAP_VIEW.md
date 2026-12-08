@@ -164,3 +164,14 @@ The canonical map now has **4,062 searchable retained building views**, source
 roof/material finish handling and metric facade coordinates on angled walls.
 The source geometry/compiled heights and all 698 geometry tiles are unchanged.
 See [building integration, examples and verification](SOURCE_BUILDING_INTEGRATION.md).
+
+
+## Environment presentation
+
+Mapped trees and lamps now have instanced illustrative forms, with independent
+layer switches and a labelled dusk lighting study. Source-tag surface families
+also provide metric road/path material finishes and mapped-cover variation.
+Original source positions, road ribbon vertices/widths and building heights are
+unchanged. There are no inferred roadside tree rows or new physical lights.
+Flyover/grade-separated geometry remains deferred: reviewed layer tags do not
+establish deck elevations or ramps. See the [environment scope and evidence review](SOURCE_ENVIRONMENT_REFINEMENT.md).

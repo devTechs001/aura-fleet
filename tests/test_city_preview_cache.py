@@ -30,7 +30,7 @@ class CityPreviewCacheTests(unittest.TestCase):
             appearance = tools/'city_appearance.js'
             appearance.write_text('globalThis.AuraCityAppearance={};')
             details = tools/'source_map_details.mjs'
-            details.write_text('export const details=1;')
+            details.write_text("import {x} from './source_city_materials.mjs';\nexport const details=x;")
             material = tools/'source_city_materials.mjs'
             material.write_text('export const x=1;')
             with patch.object(models, 'ROOT', root):
@@ -49,6 +49,9 @@ class CityPreviewCacheTests(unittest.TestCase):
                 material.write_text('export const x=2;')
                 changed = models.stage_viewer_assets(stage)
                 self.assertNotEqual(first['materials'], changed['materials'])
+                self.assertNotEqual(first['details'], changed['details'])
+                self.assertIn(changed['materials'], (stage/changed['details']).read_text())
+                self.assertNotIn("'./source_city_materials.mjs'", (stage/changed['details']).read_text())
                 self.assertNotEqual(first['script'], changed['script'])
                 (tools/'nakuru_models.js').write_text("import './city_appearance.js';\nimport './source_map_details.mjs';\nimport {x} from './source_city_materials.mjs';\nconsole.log(x+1);")
                 final = models.stage_viewer_assets(stage)

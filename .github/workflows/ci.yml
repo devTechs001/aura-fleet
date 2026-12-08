@@ -117,6 +117,7 @@ jobs:
           node tests/environment_realism_tests.js
           node tests/road_finish_tests.js
           node tests/source_city_materials_tests.mjs
+          node tests/source_environment_tests.mjs
 
       - name: Headless scenario smoke tests
         run: |

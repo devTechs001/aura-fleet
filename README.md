@@ -1174,8 +1174,8 @@ shared warm daylight, varied illustrative building finishes and retained source
 heights. Nakuru/Kisumu/Eldoret/Kakamega's tiled viewer now uses that shared
 appearance; existing generated bundles need asset restaging to adopt it. Full
 source coverage, distinct road-surface materials and provenance are preserved.
-Nairobi/Mombasa scenes include explicit links to the simulator and Sameer/Thika
-studies. See [scope, availability and tests](docs/NATURAL_CITY_PRESENTATION.md).
+The canonical Nairobi entry now opens the full source map; old guessed/partial
+Nairobi and authored Sameer/Thika geography are retired. See [scope, availability and tests](docs/NATURAL_CITY_PRESENTATION.md).
 
 ### Full uploaded Nairobi map
 
@@ -1183,8 +1183,8 @@ Open **`/nairobi-map/`** for the new full-upload source view: 698 demand-loaded
 geometry tiles, 615,961 building models, original-node road surfaces and 11,000
 mapped detail records. Explore by source place or coverage tile. This is a
 natural-appearance **source viewer**, not a fully drivable/terrain-complete world.
-`AURA_START_VIEW=nairobi-full` opens it by default; simulator and approved
-Sameer/Thika studies remain linked. See [counts, deferrals and reproducible build
+`AURA_START_VIEW=nairobi-full` opens it by default; separate vehicle tools remain
+available, while guessed/partial Nairobi and authored Sameer/Thika scenes are retired. See [counts, deferrals and reproducible build
 instructions](docs/NAIROBI_FULL_MAP_VIEW.md).
 
 ### Source-building integration
@@ -1195,3 +1195,13 @@ retained building views, uses source roof/material tags where supported and
 keeps facade patterns metric on angled walls. Geometry/heights remain tied to
 the new upload; unsupported landmark relations are not replaced by old studies.
 See [scope and verification](docs/SOURCE_BUILDING_INTEGRATION.md).
+
+
+### Source-map environment refinement
+
+The canonical full-source map now includes source-surface road/path finishes,
+exact mapped green/water plans, instanced trees and lamps at mapped nodes, and
+independent tree/lamp plus labelled dusk-study controls. Form dimensions and
+surface patterns are visual estimates, not surveyed reconstruction. No road
+geometry or building heights change. Flyover engineering remains deferred where
+source elevations/profiles are absent. See [scope, evidence review and tests](docs/SOURCE_ENVIRONMENT_REFINEMENT.md).
