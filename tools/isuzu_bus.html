@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Isuzu Gala SHD · parts manufacturing & assembly · AuraFleet</title>
+<style>
+:root{--bg:#141b21;--panel:#1c262e;--ink:#e8eef2;--dim:#93a4b0;--accent:#d9a12b}
+*{box-sizing:border-box}body{margin:0;font:14px/1.5 system-ui,sans-serif;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;height:100vh}
+header{padding:14px 22px;background:var(--panel);display:flex;gap:16px;align-items:baseline;flex-wrap:wrap}
+header small{color:var(--dim);letter-spacing:.14em;text-transform:uppercase}
+h1{font-size:20px;margin:0}
+header a{color:var(--accent);text-decoration:none}
+main{flex:1;display:flex;min-height:0}
+#stage{flex:1;position:relative;min-width:0}
+#view{width:100%;height:100%;display:block}
+#caption{position:absolute;left:16px;bottom:14px;background:rgba(20,27,33,.82);border:1px solid #2c3a45;padding:8px 14px;border-radius:9px;font-weight:700;letter-spacing:.02em}
+aside{background:var(--panel);padding:18px 20px;overflow:auto;width:350px}
+table{width:100%;border-collapse:collapse;margin:10px 0}
+td{padding:5px 6px;border-bottom:1px solid #2c3a45;vertical-align:top}
+td:first-child{color:var(--dim);width:44%}
+label{display:block;margin:12px 0 4px;color:var(--dim)}
+input[type=range]{width:100%}
+button{background:var(--accent);border:0;color:#141b21;font-weight:700;padding:9px 14px;border-radius:8px;cursor:pointer;margin-top:10px}
+button[aria-pressed=true]{background:#8fb8d8}
+button.alt{background:#2c3a45;color:var(--ink)}
+#stationList{list-style:none;padding:0;margin:10px 0 0}
+#stationList li{padding:6px 8px;border-bottom:1px solid #2c3a45;color:var(--dim);display:flex;justify-content:space-between;gap:8px}
+#stationList li b{color:var(--ink);font-weight:600}
+#stationList li.active{background:#24323c;color:var(--ink)}
+#stationList li.active b{color:var(--accent)}
+#stationList li.done b{color:#8fce7d}
+.note{color:var(--dim);font-size:12.5px;margin-top:14px}
+</style>
+</head>
+<body>
+<header><small>AURAFLEET / BUS WORKS 01</small><h1>Isuzu Gala · parts manufacturing → assembly</h1><a href="/scania-coach">← Driver & Irizar studio</a> · <a href="/man-coach">MAN research studio</a> · <a href="/isuzu">Isuzu site works</a> · <a href="/isuzu-bus-research">Research & specs</a></header>
+<main>
+<div id="stage"><canvas id="view"></canvas><div id="caption">Parts manufacturing · kitted on the factory floor — press Assemble</div></div>
+<aside>
+<h2>Parts manufacturing</h2>
+<p style="color:var(--dim);margin:6px 0 0">Manufactured parts are kitted on the floor first, then assembled station by station in real bus-line order.</p>
+<ul id="stationList"></ul>
+<button id="assembleBtn">Assemble — station by station</button>
+<button id="resetBtn" class="alt">Reset to parts</button>
+<h2 style="margin-top:20px">Verified study data</h2>
+<table id="spec"></table>
+<label for="doorSlide">Entrance door — open amount (0–100%)</label>
+<input id="doorSlide" type="range" min="0" max="100" step="5" value="0">
+<button id="lightToggle" aria-pressed="false">Headlights</button>
+<p class="note">Visual-only largest-seater modern coach study from published
+Isuzu Gala (S'elega-twin) sheets: 12,000 × 2,490 × 3,740 mm Super High
+Decker, 60 seats (49 + 11 retractable), E13C 12.9 L 460 PS, front door
+only, RHD. Modern coach language: flowing curves, the accent pillar
+running from the grille into the side, three vertically aligned tail
+lamps, wrap-around tinted glazing. Assembly follows the real bus line:
+chassis & drivetrain, axles, skirt & floor, body shell, interior &
+dashboard, passenger door, glazing, then bumpers, lamps, trim & wheels.
+Not an Isuzu model and not OEM verified — shared real wheel/tyre study
+(315/80R22.5).</p>
+</aside>
+</main>
+<script src="/three.js"></script>
+<script src="/vehicle-parts.js"></script>
+<script src="/isuzu-bus.js"></script>
+<script>
+const canvas=document.getElementById('view');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true});
+renderer.setPixelRatio(Math.min(2,window.devicePixelRatio||1));
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x232c33);
+const camera=new THREE.PerspectiveCamera(38,1,0.1,300);
+const sun=new THREE.DirectionalLight(0xfff2dc,1.1);sun.position.set(8,14,9);scene.add(sun);
+scene.add(new THREE.HemisphereLight(0x9fb4c4,0x2c3740,0.85));
+const ground=new THREE.Mesh(new THREE.CircleGeometry(30,48),new THREE.MeshStandardMaterial({color:0x39424a,roughness:.95}));
+ground.rotation.x=-Math.PI/2;scene.add(ground);
+const bus=AuraIsuzuBus.build(THREE,AuraVehicleParts,{});
+scene.add(bus.group);
+
+// ---- station list (parts manufacturing inventory) ----
+const stationList=document.getElementById('stationList');
+const stationRows=[];
+bus.stages.forEach((s,i)=>{
+  const li=document.createElement('li');
+  li.innerHTML='<b>'+(i+1)+'. '+s.label+'</b><span>'+s.parts.length+' parts</span>';
+  stationList.appendChild(li);stationRows.push(li);
+});
+
+// ---- spec table ----
+const specTable=document.getElementById('spec');
+for(const [k,v] of Object.entries(AuraIsuzuBus.specification)){
+  if(typeof v==='object')continue;
+  const row=document.createElement('tr');
+  row.innerHTML='<td>'+k.replace(/([A-Z])/g,' $1').replace(/^./,c=>c.toUpperCase())+'</td><td>'+v+'</td>';
+  specTable.appendChild(row);
+}
+
+// ---- parts manufacturing → assembly animation ----
+const caption=document.getElementById('caption');
+function placeAtSlots(){
+  for(const s of bus.stages)for(const p of s.parts){
+    const sl=p.userData.slot;
+    p.position.set(sl[0],sl[1],sl[2]);
+  }
+}
+const asm={phase:'parts',stageK:0,stageT:0};
+placeAtSlots();
+function smoothstep(t){return t*t*(3-2*t);}
+function assembleFrame(dt){
+  const s=bus.stages[asm.stageK];
+  asm.stageT+=dt;
+  let allDone=true;
+  s.parts.forEach((p,i)=>{
+    const a=p.userData.assembled,sl=p.userData.slot;
+    const t=Math.max(0,Math.min(1,(asm.stageT-i*0.05)/1.15));
+    const e=smoothstep(t);
+    p.position.set(sl[0]+(a[0]-sl[0])*e,sl[1]+(a[1]-sl[1])*e,sl[2]+(a[2]-sl[2])*e);
+    if(t<1)allDone=false;
+  });
+  caption.textContent='Assembling '+(asm.stageK+1)+'/'+bus.stages.length+' · '+s.label;
+  stationRows.forEach((li,i)=>{
+    li.className=i<asm.stageK?'done':(i===asm.stageK?'active':'');
+  });
+  if(allDone){
+    asm.stageK++;asm.stageT=0;
+    if(asm.stageK>=bus.stages.length){
+      asm.phase='assembled';
+      caption.textContent='Assembly complete · Isuzu Gala modern coach · 12 m largest seater';
+      stationRows.forEach(li=>li.className='done');
+    }
+  }
+}
+document.getElementById('assembleBtn').onclick=()=>{
+  if(asm.phase==='assembling')return;
+  if(asm.phase==='assembled'){placeAtSlots();stationRows.forEach(li=>li.className='');}
+  asm.phase='assembling';asm.stageK=0;asm.stageT=0;
+};
+document.getElementById('resetBtn').onclick=()=>{
+  asm.phase='parts';asm.stageK=0;asm.stageT=0;
+  placeAtSlots();stationRows.forEach(li=>li.className='');
+  caption.textContent='Parts manufacturing · kitted on the factory floor — press Assemble';
+};
+
+// ---- door + lights (assembled coach) ----
+const doorSlide=document.getElementById('doorSlide');
+function applyDoor(){bus.setDoor(Number(doorSlide.value)/100);}
+doorSlide.addEventListener('input',applyDoor);applyDoor();
+const lightToggle=document.getElementById('lightToggle');
+lightToggle.onclick=()=>{
+  const on=!bus.headlights;
+  bus.setHeadlights(on);
+  lightToggle.setAttribute('aria-pressed',String(on));
+  lightToggle.textContent=on?'Headlights on':'Headlights';
+};
+
+// simple orbit — wide over the parts floor, closer once assembled
+let yaw=0.72,pitch=0.30,distance=13.5,target=new THREE.Vector3(0,1.8,0);
+function frame(){
+  camera.position.set(
+    target.x+distance*Math.cos(pitch)*Math.sin(yaw),
+    target.y+distance*Math.sin(pitch),
+    target.z+distance*Math.cos(pitch)*Math.cos(yaw));
+  camera.lookAt(target);
+}
+let drag=null;
+canvas.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId);});
+canvas.addEventListener('pointermove',e=>{
+  if(!drag)return;
+  yaw-=(e.clientX-drag.x)*0.0062;pitch=Math.max(0.06,Math.min(1.15,pitch+(e.clientY-drag.y)*0.005));
+  drag={x:e.clientX,y:e.clientY};frame();
+});
+addEventListener('pointerup',()=>{drag=null;});
+canvas.addEventListener('wheel',e=>{e.preventDefault();distance=Math.max(8,Math.min(46,distance*Math.exp(e.deltaY*0.0012)));frame();},{passive:false});
+function resize(){
+  const r=canvas.parentElement.getBoundingClientRect();
+  renderer.setSize(r.width,r.height,false);
+  camera.aspect=r.width/Math.max(1,r.height);camera.updateProjectionMatrix();
+}
+addEventListener('resize',resize);resize();
+// start on the parts floor: wide, looking over the kitted rows
+yaw=0.95;pitch=0.52;distance=30;target.set(0,0.6,0);frame();
+(function draw(){requestAnimationFrame(draw);
+  const now=performance.now();
+  const dt=Math.min(0.05,(now-(draw.last||now))/1000);draw.last=now;
+  if(asm.phase==='assembling'){
+    assembleFrame(dt);
+    if(asm.phase==='assembled'){distance=14;pitch=0.30;yaw=0.72;target.set(0,1.8,0);frame();}
+  }
+  renderer.render(scene,camera);
+})();
+</script>
+</body>
+</html>

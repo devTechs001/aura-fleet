@@ -87,7 +87,16 @@ function render(tris, camPos, camTarget, fovDeg, w, h, file, label) {
     P0.fromArray(t.a); P1.fromArray(t.b); P2.fromArray(t.c);
     E1.subVectors(P1, P0); E2.subVectors(P2, P0); N.crossVectors(E1, E2).normalize();
     const cx = (t.a[0] + t.b[0] + t.c[0]) / 3, cy = (t.a[1] + t.b[1] + t.c[1]) / 3, cz = (t.a[2] + t.b[2] + t.c[2]) / 3;
-    const depth = (cx - cam.position.x) ** 2 + (cy - cam.position.y) ** 2 + (cz - cam.position.z) ** 2;
+    // Farthest-vertex depth, not centroid: big shell cap triangles have centroids
+    // far from the pixels they cover, so centroid sort mis-layers small proud
+    // details (window bands, mouldings) behind the body they sit on — the cause
+    // of white "wedge"/streak artefacts. Max-vertex depth draws the larger,
+    // farther-reaching surface first, so proud details paint on top.
+    let depth = -Infinity;
+    for (const p of [t.a, t.b, t.c]) {
+      const dd = (p[0] - cam.position.x) ** 2 + (p[1] - cam.position.y) ** 2 + (p[2] - cam.position.z) ** 2;
+      if (dd > depth) depth = dd;
+    }
     list.push({ t, N: [N.x, N.y, N.z], depth, cx, cy, cz });
   }
   list.sort((p, q) => q.depth - p.depth);
@@ -289,3 +298,20 @@ console.log('traffic lineup done');
   render(rainTris, [8.6, 3.4, 4.2], [5.5, 2.0, -0.2], 34, W, H, path.join(outDir, 'rain_windscreen.png'), 'heavy rain on the windscreen · wipers sweeping · researched flakes');
 }
 console.log('rain done');
+
+console.log('building Isuzu Gala SHD bus…');
+const IsoBus = require('./isuzu_bus');
+const isobus = IsoBus.build(T, P, {});
+const busTris = collect(isobus.group);
+const FB = frame(busTris);
+render(busTris, [FB.cx + 16, FB.cy + 6.0, FB.cz + 12.5], [FB.cx, FB.cy + 1.5, FB.cz], 34, W, H, path.join(outDir, 'isuzu_bus_front34.png'), 'isuzu gala shd front 3/4');
+render(busTris, [FB.cx - 17, FB.cy + 5.4, FB.cz + 9.5], [FB.cx - 3.0, FB.cy + 1.5, FB.cz], 34, 960, 720, path.join(outDir, 'isuzu_bus_rear34.png'), 'isuzu gala shd rear 3/4: three vertical tail lamps');
+render(busTris, [11.2, 3.3, 5.0], [4.6, 1.9, 0], 42, 960, 720, path.join(outDir, 'isuzu_bus_face.png'), 'isuzu bus face: windscreen, pillars, bumper');
+render(busTris, [4.75, 1.35, 4.3], [3.0, .60, 1.02], 30, 960, 720, path.join(outDir, 'isuzu_bus_wheel_close.png'), 'isuzu bus wheel + arch trim close');
+// parts manufacturing view: every part kitted on the factory floor
+for (const stage of isobus.stages) for (const p of stage.parts) {
+  const sl = p.userData.slot; p.position.set(sl[0], sl[1], sl[2]);
+}
+const kitTris = collect(isobus.group);
+render(kitTris, [22, 17, 26], [0, 0.6, -0.6], 44, W, H, path.join(outDir, 'isuzu_bus_parts_kitted.png'), 'parts manufacturing: kit staged on the factory floor (8 stations)');
+console.log('bus done');

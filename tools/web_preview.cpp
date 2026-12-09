@@ -2109,6 +2109,15 @@ void handle(int fd, const std::string& req) {
     } else if (route == "/isuzu-research") {
         payload = readFileOr("docs/research/vertical_tread_start_dash_logos_isuzu.md", "Research unavailable");
         type = "text/plain; charset=utf-8";
+    } else if (route == "/isuzu-bus" || route == "/isuzu-bus/") {
+        payload = readFileOr("tools/isuzu_bus.html", "Isuzu bus study unavailable");
+        type = "text/html; charset=utf-8";
+    } else if (route == "/isuzu-bus.js") {
+        payload = readFileOr("tools/isuzu_bus.js", "");
+        type = "application/javascript";
+    } else if (route == "/isuzu-bus-research") {
+        payload = readFileOr("docs/research/isuzu_bus_study.md", "Research unavailable");
+        type = "text/plain; charset=utf-8";
     } else if (route == "/scania-profile.js") {
         payload = readFileOr("tools/scania_profile.js", "");
         type = "application/javascript";
