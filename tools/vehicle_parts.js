@@ -519,30 +519,50 @@
     const r = (dims&&dims.r)||0.522, g=new THREE.Group();
     g.userData={type:'commercialWheelStudy',visualOnly:true,nominalRadiusM:r,loadedRadiusValidated:false};
     const bead=r*0.56;
-    const profile=[[bead,-0.15],[r*0.89,-0.15],[r*0.975,-0.12],[r,-0.085],[r,0.085],[r*0.975,0.12],[r*0.89,0.15],[bead,0.15],[bead,-0.15]];
+    // Smooth heavy-tyre sidewall: swells to 0.145 half-width at mid radius and
+    // narrows into the tread band (real 295/80 R22.5 section; the tyrePressure
+    // bulge scale x1…1.165 renders it at 295–330 mm, never a balloon).
+    const profile=[[bead,-0.105],[r*0.72,-0.145],[r*0.87,-0.140],[r*0.955,-0.122],[r,-0.105],[r*0.999,0],[r,0.105],[r*0.955,0.122],[r*0.87,0.140],[r*0.72,0.145],[bead,0.105],[bead,-0.105]];
     const tyre=new THREE.Mesh(new THREE.LatheGeometry(profile.map(([a,b])=>new THREE.Vector2(a,b)),48),mats.tyre);
     tyre.rotation.z=Math.PI/2;tyre.userData.type='hollowTyreCasing';g.add(tyre);
+    // Polished mirror alloy — real Alcoa-style rim face (photo reference).
+    const polished=mats.chrome.clone();polished.roughness=0.14;polished.metalness=0.95;
+    // Concave 8-hole heavy alloy dish — outer radius r*0.585 is the Scania
+    // rim-fit contract factor; big round holes at r*0.44 like the MAN photo.
     const rimShape=new THREE.Shape();rimShape.absarc(0,0,r*0.585,0,Math.PI*2,false);
-    const bore=new THREE.Path();bore.absarc(0,0,r*0.14,0,Math.PI*2,true);rimShape.holes.push(bore);
+    const bore=new THREE.Path();bore.absarc(0,0,r*0.15,0,Math.PI*2,true);rimShape.holes.push(bore);
     for(let i=0;i<8;i++){
-      const a=i*Math.PI/4,hole=new THREE.Path();hole.absarc(Math.cos(a)*r*0.44,Math.sin(a)*r*0.44,r*0.082,0,Math.PI*2,true);rimShape.holes.push(hole);
+      const a=i*Math.PI/4,hole=new THREE.Path();hole.absarc(Math.cos(a)*r*0.44,Math.sin(a)*r*0.44,r*0.092,0,Math.PI*2,true);rimShape.holes.push(hole);
     }
-    const dish=new THREE.Mesh(new THREE.ExtrudeGeometry(rimShape,{depth:0.035,bevelEnabled:true,bevelSegments:1,steps:1,bevelSize:0.004,bevelThickness:0.004,curveSegments:32}),mats.alloy);
-    dish.rotation.y=Math.PI/2;dish.position.x=0.12;dish.userData={type:'ventilatedWheelDish',ventilationHoles:8,visualOnly:true};g.add(dish);
+    const dish=new THREE.Mesh(new THREE.ExtrudeGeometry(rimShape,{depth:0.035,bevelEnabled:false,steps:1,curveSegments:16}),polished);
+    dish.rotation.y=Math.PI/2;dish.position.x=0.105;dish.userData={type:'ventilatedWheelDish',ventilationHoles:8,visualOnly:true};g.add(dish);
+    // Bright rolled rim flanges right at the tyre bead (r*0.59 — the Scania
+    // fit-code factor; these replace the bogus floating flange ring).
     for(const side of [-1,1]){
-      const lip=new THREE.Mesh(new THREE.TorusGeometry(r*0.63,0.027,8,40),mats.chrome);lip.rotation.y=Math.PI/2;lip.position.x=side*0.14;lip.userData.type='wheelBeadLip';g.add(lip);
-      const line=new THREE.Mesh(new THREE.TorusGeometry(r*0.86,0.0075,4,40),mats.rubber);line.rotation.y=Math.PI/2;line.position.x=side*0.151;line.userData.type='tyreSidewallRib';g.add(line);
-      const line2=new THREE.Mesh(new THREE.TorusGeometry(r*0.78,0.006,4,40),mats.rubber);line2.rotation.y=Math.PI/2;line2.position.x=side*0.151;line2.userData.type='tyreSidewallRib';g.add(line2);
+      const lip=new THREE.Mesh(new THREE.TorusGeometry(r*0.59,0.016,8,40),polished);lip.rotation.y=Math.PI/2;lip.position.x=side*0.155;lip.userData.type='wheelBeadLip';g.add(lip);
+      const line=new THREE.Mesh(new THREE.TorusGeometry(r*0.86,0.0065,4,36),mats.rubber);line.rotation.y=Math.PI/2;line.position.x=side*0.1505;line.userData.type='tyreSidewallRib';g.add(line);
+      const line2=new THREE.Mesh(new THREE.TorusGeometry(r*0.76,0.0055,4,36),mats.rubber);line2.rotation.y=Math.PI/2;line2.position.x=side*0.1505;line2.userData.type='tyreSidewallRib';g.add(line2);
     }
-    // Circumferential groove inlays follow the nominal tread radius.
+    // Recessed circumferential grooves — tread definition is cut INTO the
+    // crown (photo reference: blocks sit flush, grooves are the dark read).
     for(const x of [-0.072,-0.024,0.024,0.072]){
-      const groove=new THREE.Mesh(new THREE.TorusGeometry(r-0.0045,0.004,4,48),mats.dark);groove.rotation.y=Math.PI/2;groove.position.x=x;groove.userData.type='tyreTreadGroove';g.add(groove);
+      const groove=new THREE.Mesh(new THREE.TorusGeometry(r-0.0055,0.005,4,44),mats.dark);groove.rotation.y=Math.PI/2;groove.position.x=x;groove.userData.type='tyreTreadGroove';g.add(groove);
     }
-    const hub=new THREE.Mesh(new THREE.CylinderGeometry(r*0.175,r*0.175,0.18,20),mats.chrome);hub.rotation.z=Math.PI/2;hub.position.x=0.10;hub.userData.type='wheelHubCap';g.add(hub);
+    // 20 shallow tread blocks — flush within 1 mm of the nominal radius (the
+    // ground-contact pin forbids growing r) so the silhouette stays a clean
+    // circle while the gaps between blocks read as sipes head-on.
+    for(let i=0;i<20;i++){const ang=i/20*Math.PI*2,tread=new THREE.Mesh(new THREE.BoxGeometry(0.215,0.005,0.132),mats.tyre);tread.name='tyre tread block — project pattern';tread.position.set(0,Math.cos(ang)*(r-0.0035),Math.sin(ang)*(r-0.0035));tread.rotation.x=ang;g.add(tread);}
+    // Polished dome hub cap (MAN badge-dome shape) + rounded chrome nut caps
+    // on the r*0.32 stud circle — the MAN Supreme wheel photo vocabulary.
+    // The cap wall starts just outside the dish face (x 0.140) to avoid seams.
+    const capProfile=[[0.001,0.246],[r*0.10,0.242],[r*0.155,0.230],[r*0.195,0.208],[r*0.212,0.180],[r*0.216,0.152],[r*0.216,0.142],[r*0.168,0.140],[r*0.168,0.10],[0.001,0.10]];
+    const hub=new THREE.Mesh(new THREE.LatheGeometry(capProfile.map(([a,b])=>new THREE.Vector2(a,b)),20),polished);
+    hub.rotation.z=-Math.PI/2;hub.name='wheel hub cap';hub.userData.type='wheelHubCap';g.add(hub);
     for(let i=0;i<10;i++){
-      const a=i*Math.PI/5,nut=new THREE.Mesh(new THREE.CylinderGeometry(0.028,0.028,0.035,6),mats.engineAlu);nut.rotation.z=Math.PI/2;nut.position.set(0.18,Math.cos(a)*r*0.25,Math.sin(a)*r*0.25);nut.userData.type='wheelNut';g.add(nut);
+      const a=i*Math.PI/5,nut=new THREE.Mesh(new THREE.CylinderGeometry(0.032,0.038,0.062,6),polished);
+      nut.rotation.z=Math.PI/2;nut.position.set(0.170,Math.cos(a)*r*0.32,Math.sin(a)*r*0.32);nut.name='wheel stud — project pattern';nut.userData.type='wheelNut';g.add(nut);
     }
-    studyLink(THREE,g,mats.rubber,'wheelValve',[0.15,r*0.50,0],[0.20,r*0.52,0],0.009);
+    studyLink(THREE,g,mats.rubber,'wheelValve',[0.15,r*0.47,0],[0.20,r*0.50,0],0.009);
     return {group:g,hub};
   }
 
@@ -3311,9 +3331,13 @@
         pipe(fixed,'protectedAirLine',[[-1.2,0.51,-0.58],[-0.1,0.51,-0.58],[0.7,0.50,-0.58]],0.009,mats.copper);
         pipe(fixed,'underfloorHarness',[[-4.0,0.46,0.54],[-1.0,0.46,0.54],[2.9,0.46,0.54]],0.014,mats.rubber);
         for(const [x,length]of[[-3.55,1.25],[-1.3,0.70],[1.5,1.65]]){
-          rounded(guards,'removableBellyGuard',[length,0.035,1.02],[x,0.275,0],mats.dark,0.012);
-          for(const dx of [-0.35,0.35])for(const z of [-0.44,0.44])rounded(guards,'bellyGuardFastener',[0.018,0.012,0.018],[x+dx*length,0.252,z],mats.alloy,0.003);
+          // Recessed behind the structure (y .525 — above the rails/tanks): from
+          // below the rails, crossmembers and tanks read as the structured bottom.
+          rounded(guards,'removableBellyGuard',[length,0.035,0.86],[x,0.525,0],mats.dark,0.012);
+          for(const dx of [-0.35,0.35])for(const z of [-0.34,0.34])rounded(guards,'bellyGuardFastener',[0.018,0.012,0.018],[x+dx*length,0.545,z],mats.alloy,0.003);
         }
+        for(const side of [-1,1])rounded(fixed,'bellyLongitudinalStringer',[9.6,0.05,0.05],[-0.25,0.30,side*0.34],mats.engineAlu);
+        const spare=new THREE.Mesh(new THREE.TorusGeometry(0.50,0.155,12,28),mats.rubber);spare.rotation.x=Math.PI/2;spare.position.set(-2.62,0.335,0.42);spare.userData.type='underslungSpareWheel';fixed.add(spare);
         batchStudyDetails(THREE,fixed,0);batchStudyDetails(THREE,guards,0);return {group,guards,update(state){guards.visible=!state.bellyOpen;}};
       },
       rear_lamps(){

@@ -48,12 +48,9 @@ function build(T,parent,Parts){const p=Profile.selected,a=p.assumptions,g=new T.
  for(const side of [-1,1]){box(chassis,'integral perimeter sill — project section',[10.9,.13,.09],[-.10,.48,side*1.13],m.dark);for(const x of [-4.5,-3.0,-1.5,0,1.5,3.0])link(chassis,'floor support outrigger',[x,.73,side*.73],[x,1.35,side*1.16],.045,.045,m.alloy,'rolling_chassis');}
  const wm=Parts.makeMaterials(T),steerPivots=[],wheels=[];materials.push(...Object.values(wm).filter(v=>v&&v.isMaterial));
  function wheel(x,z,steer){const pivot=new T.Group();pivot.userData.partId='wheel';pivot.position.set(x,a.tyreRadiusM,z);chassis.add(pivot);const w=Parts.buildWheel(T,wm,{r:a.tyreRadiusM}).group;w.rotation.y=z>0?-Math.PI/2:Math.PI/2;pivot.add(w);
- // MAN heavy-coach wheel dressing around the shared commercial wheel study:
- // project tread blocks on the casing + outboard hub cap and stud pattern.
- const treadR=a.tyreRadiusM-.004;
- for(let i=0;i<20;i++){const ang=i/20*Math.PI*2;const tread=new T.Mesh(new T.BoxGeometry(.28,.032,.105),wm.tyre);tread.name='tyre tread block — project pattern';tread.position.set(0,Math.cos(ang)*treadR,Math.sin(ang)*treadR);tread.rotation.x=ang;w.add(tread);}
- const out=Math.sign(z||1)*.19;const hub=new T.Mesh(new T.CylinderGeometry(a.tyreRadiusM*.155,a.tyreRadiusM*.155,.05,20),wm.chrome);hub.name='wheel hub cap';hub.rotation.x=Math.PI/2;hub.position.set(0,0,out);pivot.add(hub);
- for(let i=0;i<10;i++){const ang=i/10*Math.PI*2;const stud=new T.Mesh(new T.CylinderGeometry(.014,.014,.038,10),wm.chrome);stud.name='wheel stud — project pattern';stud.rotation.x=Math.PI/2;stud.position.set(Math.cos(ang)*a.tyreRadiusM*.30,Math.sin(ang)*a.tyreRadiusM*.30,Math.sign(z||1)*.165);pivot.add(stud);}
+ // Heavy-tyre dressing (project tread blocks, hub cap, stud pattern) now
+ // lives in the shared commercial wheel study (Parts.buildWheel) this pivot
+ // wraps — the MAN name pins resolve into those shared parts.
  wheels.push(pivot);if(steer)steerPivots.push(pivot);return pivot;}
  for(const sign of [-1,1]){wheel(frontAxle,sign*1.08,true);for(const z of [.77,1.09])wheel(rearAxle,sign*z,false);}
  // Smooth large-radius body transitions (research: the real-bus look is big
@@ -189,6 +186,10 @@ const exhaustShield=box(powertrain,'heavy exhaust heat shield',[.62,.22,.025],[-
 link(powertrain,'exhaust mounting bracket',[-3.28,.78,-.80],[-3.34,.58,-.88],.05,.035,m.dark,'powertrain');link(powertrain,'exhaust mounting bracket',[-3.82,.78,-.80],[-3.88,.55,-1.23],.05,.035,m.dark,'powertrain');
  // Project subassemblies for the manufacture-first study; no OEM frame sections or service dimensions implied.
  for(const x of [-5.2,-3.8,-2.5,-1.1,.3,1.7,3.1,4.6])box(chassis,'frame crossmember',[.10,.12,1.50],[x,.72,0],m.dark);
+ // Recessed belly pan sits above the frame flanges — from below the ladder
+ // frame reads first and the pan closes the noisy floor gap behind it.
+ box(chassis,'recessed belly pan',[10.4,.03,1.18],[0,.60,0],m.dark);
+ for(const x of [-4.6,-3.3,-2.0,-.7,.7,2.0,3.3])box(chassis,'belly pan rib',[.05,.045,1.16],[x,.575,0],m.dark);
  for(const x of [frontAxle,rearAxle])for(const side of [-1,1]){const spring=new T.Mesh(new T.CylinderGeometry(.115,.125,.23,16),m.dark);spring.name='air spring packaging';spring.position.set(x,.74,side*.70);chassis.add(spring);tube(chassis,'damper packaging',[[x-.16,.56,side*.78],[x-.24,1.04,side*.78]],.027,m.alloy);}
  for(const [cx,cz] of [[frontAxle,-.97],[frontAxle,.97],[rearAxle,-1.03],[rearAxle,1.03]]){const ch=new T.Mesh(new T.CylinderGeometry(.085,.085,.17,18),m.dark);ch.name='brake chamber';ch.rotation.x=Math.PI/2;ch.position.set(cx,.52,cz);chassis.add(ch);}
  const filler=new T.Mesh(new T.CylinderGeometry(.058,.058,.055,16),m.polish);filler.name='fuel filler cap';filler.position.set(-.35,.985,-.94);systems.add(filler);
