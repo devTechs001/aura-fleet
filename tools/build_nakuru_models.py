@@ -89,10 +89,12 @@ def stage_viewer_assets(stage):
         shutil.copyfile(construction, stage/source_name)
         script = script.replace(f"'./{source_name}'", f"'./{construction_name}'")
         extras['constructionReview' if city_id == 'nairobi' else f'{city_id}ConstructionReview'] = construction_name
-    for city_id in ('nakuru', 'eldoret', 'kisumu', 'kakamega'):
+    for city_id in ('nairobi', 'nakuru', 'eldoret', 'kisumu', 'kakamega'):
         grade_review = ROOT/f'data/sources/{city_id}_road_review.json'
         if grade_review.is_file():
             grade_name = f"{city_id}_road_review.{file_digest(grade_review)['sha256'][:20]}.json"
+            if script.count(f"'./{city_id}_road_review.json'") != 1:
+                raise ValueError(f'{city_id}_road_review.json URL must be versioned exactly once')
             shutil.copyfile(grade_review, stage/grade_name)
             shutil.copyfile(grade_review, stage/f'{city_id}_road_review.json')
             script = script.replace(f"'./{city_id}_road_review.json'", f"'./{grade_name}'")

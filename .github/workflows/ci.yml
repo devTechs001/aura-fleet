@@ -146,6 +146,7 @@ jobs:
           node tests/source_cloud_labels_tests.mjs
           node tests/source_menu_dropdown_tests.mjs
           node tests/source_full_road_search_tests.mjs
+          node tests/nairobi_road_review_tests.mjs
           node tests/nakuru_road_review_tests.mjs
           node tests/eldoret_road_review_tests.mjs
           node tests/kisumu_road_review_tests.mjs
