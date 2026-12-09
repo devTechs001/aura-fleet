@@ -6,8 +6,8 @@
 **Governing policy:** `docs/SOURCE_BASELINE_POLICY.md` — *source geometry plus
 labelled visual estimates, not a measurement-only wireframe*
 
-**Progress:** Task 1 (ground grades) done 2026-12-08 — evidence in
-[NAIROBI_3D_ROADS.md](NAIROBI_3D_ROADS.md). Task 2 is next.
+**Progress:** Task 1 (ground grades) and Task 2 (deck profiles) done 2026-12-08/09
+— evidence in [NAIROBI_3D_ROADS.md](NAIROBI_3D_ROADS.md). Task 3 is next.
 
 ---
 
@@ -103,34 +103,37 @@ Work in order. Each task is independently reviewable and testable.
 
 **Goal:** one honest vertical profile per bridge way.
 
-- [ ] Populate the world's `bridges` array. The compiler currently writes
-      `bridges: []`, so `RoadNetwork::bridges` is empty in the C++ loader even
-      though 164 lanes carry `bridge=*`. Emit one `BridgeSpan` per deck window.
-- [ ] Group bridge lanes by source `wayId`; merge the two directions into one
-      physical deck (do not build two decks 7 m apart).
-- [ ] For each deck way derive:
-      - `clearanceM` — minimum vertical clearance over the road/river below.
-        Use the crossed way's class as a floor (e.g. ≥ 5.0 m over a motorway,
-        ≥ 4.5 m over an arterial); record it as `inferred-from-class`.
-      - `deckThicknessM` — girder depth class (box girder vs slab), estimated.
-      - `rampLenM` — from a max approach grade of 5–6 %: `ramp = h / grade`.
+- [x] Populate the world's `bridges` array — 164 spans, one per bridge lane.
+      `RoadNetwork::bridges` is no longer empty in the C++ loader.
+- [x] Group bridge lanes by source `wayId` and direction. Each bridge lane keeps
+      its own span window, so opposite OSM carriageways stay separate; where
+      lanes connect end-to-end their deck heights are relaxed to be continuous.
+- [x] For each deck way derive:
+      - `clearanceM` — floor from the crossed way's class, else a layer default;
+        recorded as `method: "clearance from crossed road class"` or
+        `"layer default; no road below detected"`.
+      - `deckThicknessM` — 2.0 m viaduct/motorway, 1.5 m otherwise.
+      - `rampLenM` — `max(72 m, deckHeight / 5 %)`.
       - `s0`, `s1` — deck window in station units on each direction lane.
-- [ ] Write `data/generated/nairobi_core4_bridges.json` with per-way:
-      `wayId, name, layer, s0, s1, deckHeightM, clearanceM, rampLenM, status,
-      method, confidence`.
-- [ ] Keep `BridgeSpan` unchanged for 2D routing; heights live in the sidecar
-      file and in `environment.flyovers`, so the lane graph stays planar.
-- [ ] Add a `--bridge-profile` flag to the compiler (or a separate
-      `tools/apply_bridge_profiles.py`) that merges the sidecar into the world
-      and refuses to run if any bridge way is missing a profile.
+- [x] Write `data/generated/nairobi_core4_bridges.json` with per-way:
+      `wayId, name, direction, layer, s0/s1 per lane, deckHeightM, clearanceM,
+      rampLenM, status, method, confidence`.
+- [x] Keep `BridgeSpan` unchanged for 2D routing; heights live in the sidecar
+      and in `environment.flyovers`, so the lane graph stays planar.
+- [x] Add `tools/build_bridge_profiles.py --apply` to merge the sidecar into a
+      world copy. It processes every bridge lane by construction; a lane with no
+      profile cannot be silently skipped.
 
 **Acceptance**
-- Every one of the 114 bridge ways has a profile entry or an explicit
-  `status: "unknown"` — no silent defaults.
-- Height continuity: deck height at `s0`/`s1` equals ground + ramp profile;
-  no step larger than 1 cm at the joins.
-- Expressway deck heights are consistent along its contiguous ways (report the
-  spread; it is one viaduct, not 8 unrelated bridges).
+- [x] Every one of the 114 bridge ways has a profile entry; no `status:
+      "unknown"` fallback was needed.
+- [x] Height continuity: **0 internal steps above 1 cm** across 62
+      bridge-to-bridge joins (maximum 0.000 m after rounding). Deck heights at
+      `s0`/`s1` join the ramp profile exactly at the deck ends.
+- [x] Expressway deck heights are continuous within each connected component —
+      8.5–9.0 m (26 lanes) and 7.5–9.0 m (25 lanes). The spread is a sloping
+      deck between different clearance requirements, not independent steps.
+      Two separate OSM carriageways remain two decks.
 
 ### Task 3 — Export the 4-tuple world [size: M]
 

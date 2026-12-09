@@ -1,10 +1,11 @@
 # Nairobi 3D roads — ground grades
 
-Status: **Task 1 complete** (ground elevation). Deck profiles, export and meshes
-are still open; see [NAIROBI_3D_ROADS_TODO.md](NAIROBI_3D_ROADS_TODO.md).
+Status: **Tasks 1–2 complete** (ground elevation and estimated deck profiles).
+Export and meshes are still open; see
+[NAIROBI_3D_ROADS_TODO.md](NAIROBI_3D_ROADS_TODO.md).
 
-This page records what the ground heights are, where they came from, how they
-were processed, and what they must not be used for.
+This page records what the ground heights and deck profiles are, where they came
+from, how they were processed, and what they must not be used for.
 
 ## Source
 
@@ -74,10 +75,70 @@ JKIA's published elevation is about 1,624 m, closer to Copernicus than to the
 SRTM sample. The often-quoted "Nairobi 1,795 m" is not CBD ground; both DEMs
 put the CBD near 1,670 m.
 
+## Flyover deck profiles (Task 2)
+
+`tools/build_bridge_profiles.py` turns the 114 OSM bridge ways into estimated
+deck profiles. OSM records that a way is a bridge and its layer, but not its
+deck height, clearance or ramp length. Every derived value is labelled
+`status: "estimate"`.
+
+| Input | Method |
+|---|---|
+| Clearance | Highest requirement of the road classes the deck centreline crosses (`motorway/trunk` 7.0 m, `primary` 6.0 m, `secondary/tertiary` 5.5 m, `residential/unclassified` 4.8 m, `service/track` 4.5 m) |
+| Fallback clearance | Layer default (layer 0 → 5.0 m, 1 → 5.5 m, 2 → 6.5 m) when no road is detected below |
+| Deck thickness | 2.0 m for viaducts/motorways, 1.5 m otherwise |
+| Deck height | clearance + thickness, capped at 16 m |
+| Ramp | `max(72 m, deck height / 5 %)`, i.e. a 5 % approach grade |
+| Deck window | `s0 = 0`, `s1 = lane length` on each bridge lane |
+
+The clearance figures are engineering defaults for a game world, **not Kenyan
+legal clearances**. The crossing test uses segment intersections of source
+centrelines inside a padded bounding box; it is not a survey and does not see
+lanes, medians, signs or utilities.
+
+### Result on the core world
+
+| | |
+|---|---|
+| Bridge ways | 114 (164 bridge lanes) |
+| Profile groups (way + direction) | 141 |
+| Decks with a detected crossing | 123 |
+| Decks using the layer default | 18 |
+| Clearance range | 4.5 – 7.0 m |
+| Deck height range (way estimate) | 6.0 – 9.0 m |
+| Lane endpoint range (after relaxation) | 6.0 – 9.0 m |
+| Ramp length range | 120 – 180 m |
+| Internal joins without a ramp | 70 lane ends |
+
+Output: `data/generated/nairobi_core4_bridges.json` (sidecar) and
+`data/generated/nairobi_core4_world_3d.json` (world copy with the `bridges`
+array and `environment.flyovers` populated). Both are gitignored.
+
+### Continuity across lane and way splits
+
+One physical deck is often split across several OSM ways. A naive per-way
+height produced 12 internal steps of up to 0.5 m on the Expressway. The builder
+therefore gives every bridge lane a start and end height (`h0`, `h1`) and
+relaxes shared joins:
+
+1. Build an undirected graph of bridge lanes joined by `next`.
+2. Union the end node of lane A with the start node of lane B at each join.
+3. Give every node in a connected set the mean of that set's per-way estimates.
+4. Ramp only at the true outer ends of a deck run; internal ends stay flat.
+
+Result: **0 internal steps above 1 cm** across 62 bridge-to-bridge joins
+(maximum 0.000 m after rounding). The two large Expressway components (26 and
+25 lanes) relax to 8.5–9.0 m and 7.5–9.0 m respectively; the remaining spread is
+the deck sloping between different per-way clearance requirements, not a step.
+
+The C++ parser reads `h0`/`h1` (falling back to `h` when absent), and
+`roadElevationAt` linearly interpolates between them.
+
 ## What this does not provide
 
-- **No flyover decks, clearances or ramps.** Ground elevation is not a bridge
-  profile; Task 2 must author those separately and label them as estimates.
+- **No measured decks, clearances or ramps.** Every flyover value is a labelled
+  estimate derived from source tags and crossing classes, not a survey or an
+  as-built drawing.
 - **No bare-earth terrain.** Copernicus is a DSM. Under canopy or beside a tall
   building a sample can read high even after the low percentile.
 - **No survey accuracy.** 30 m cells and 80 m smoothing cannot resolve kerbs,
@@ -103,8 +164,16 @@ python3 tools/sample_dem.py data/generated/nairobi_core4_world.json \
 A remote COG works too: pass the HTTPS URL instead of a local path and GDAL
 reads it with range requests via `/vsicurl/`.
 
+```sh
+# 3. Build estimated deck profiles and apply them to a world copy.
+python3 tools/build_bridge_profiles.py \
+  data/generated/nairobi_core4_world.json \
+  --output data/generated/nairobi_core4_bridges.json \
+  --apply data/generated/nairobi_core4_world_3d.json
+```
+
 ## Next
 
-Task 2 in the TODO: derive per-bridge deck windows, estimated deck heights,
-clearances and ramp lengths from the 114 bridge ways, and emit the empty
-`bridges` array the C++ loader currently reports as zero.
+Task 3 in the TODO: export `[east, north, station, height]` lane vertices plus
+the `bridges`/`flyovers` arrays so the existing viewer can render decks and
+ramps. Task 2 produces data only; no flyover is visible yet.

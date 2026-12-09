@@ -426,22 +426,26 @@ double flyoverElevationAt(const EnvironmentWorld& env, int lane, double s,
     for (const Flyover& f : env.flyovers) {
         if (f.lane != lane) continue;
         const double ramp = flyoverRampLength(f);
-        const double r0 = f.s0 - ramp;
-        const double r1 = f.s1 + ramp;
+        const double r0 = f.rampIn ? f.s0 - ramp : f.s0;
+        const double r1 = f.rampOut ? f.s1 + ramp : f.s1;
         if (s < r0 || s > r1) continue;
+        const double hStart = flyoverStartHeight(f);
+        const double hEnd = flyoverEndHeight(f);
         double y = 0.0;
         double dhds = 0.0;
         if (s < f.s0) {
             const double u = std::clamp((s - r0) / ramp, 0.0, 1.0);
-            y = f.h * 0.5 * (1.0 - std::cos(kPi * u));
-            dhds = (f.h * 0.5 * kPi / ramp) * std::sin(kPi * u);
+            y = hStart * 0.5 * (1.0 - std::cos(kPi * u));
+            dhds = (hStart * 0.5 * kPi / ramp) * std::sin(kPi * u);
         } else if (s <= f.s1) {
-            y = f.h;
-            dhds = 0.0;
+            const double span = std::max(1e-9, f.s1 - f.s0);
+            const double u = (s - f.s0) / span;
+            y = hStart + (hEnd - hStart) * u;
+            dhds = (hEnd - hStart) / span;
         } else {
             const double u = std::clamp((s - f.s1) / ramp, 0.0, 1.0);
-            y = f.h * 0.5 * (1.0 + std::cos(kPi * u));
-            dhds = -(f.h * 0.5 * kPi / ramp) * std::sin(kPi * u);
+            y = hEnd * 0.5 * (1.0 + std::cos(kPi * u));
+            dhds = -(hEnd * 0.5 * kPi / ramp) * std::sin(kPi * u);
         }
         if (std::fabs(s - f.s0) < 0.85 || std::fabs(s - f.s1) < 0.85) {
             joint = true;
@@ -854,6 +858,10 @@ bool loadEnvironment(const std::filesystem::path& path,
                     f.s0 = fj.value("s0", 0.0);
                     f.s1 = fj.value("s1", 0.0);
                     f.h = fj.value("h", 6.5);
+                    f.h0 = fj.value("h0", f.h);
+                    f.h1 = fj.value("h1", f.h);
+                    f.rampIn = fj.value("rampIn", true);
+                    f.rampOut = fj.value("rampOut", true);
                     f.name = fj.value("name", std::string("flyover"));
                     if (f.lane >= 0 &&
                         f.lane < static_cast<int>(net.lanes.size()) &&

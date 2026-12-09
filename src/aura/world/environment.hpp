@@ -146,7 +146,14 @@ struct Toll {
 struct Flyover {
     int lane{-1};
     double s0{0.0}, s1{0.0}; // elevated deck window on the lane
-    double h{6.5};           // deck height above grade
+    double h{6.5};           // nominal deck height above grade
+    // Optional start/end deck heights. When unset (-1) both fall back to h.
+    // A deck split across several source lanes uses these to stay continuous
+    // across joins while still sloping where the estimate changes.
+    double h0{-1.0}, h1{-1.0};
+    // A deck split across several source lanes continues flat at internal
+    // lane boundaries; only the outer ends get approach/exit ramps.
+    bool rampIn{true}, rampOut{true};
     std::string name;
 };
 
@@ -292,9 +299,18 @@ void stepTreeSway(EnvironmentWorld& env, double wind01, double dt);
 double treeSwayAngle(const EnvironmentWorld& env, int i, double wind01,
                      double t);
 
+// Effective deck height at the start/end of a flyover's deck window.
+inline double flyoverStartHeight(const Flyover& f) {
+    return f.h0 >= 0.0 ? f.h0 : f.h;
+}
+inline double flyoverEndHeight(const Flyover& f) {
+    return f.h1 >= 0.0 ? f.h1 : f.h;
+}
+
 // Civil-engineering approach/exit ramp length for a flyover [m].
 inline double flyoverRampLength(const Flyover& f) {
-    return std::max(72.0, f.h * 13.0);
+    return std::max(72.0, std::max(flyoverStartHeight(f),
+                                   flyoverEndHeight(f)) * 13.0);
 }
 
 // Smooth C^1 vertical profile (height [m] above datum) and longitudinal grade
