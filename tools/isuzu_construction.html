@@ -31,7 +31,7 @@ button[aria-pressed=true]{background:#8c6a1c}
 <div id="stage"><canvas id="view"></canvas></div>
 <aside>
 <h2>Verified study data</h2>
-<nav id="machineTabs"><button id="showTipper" aria-pressed="true">Giga 6×4 tipper</button> <button id="showMixer" aria-pressed="false">Giga 8×4 mixer</button></nav>
+<nav id="machineTabs"><button id="showTipper" aria-pressed="true">Giga 6×4 tipper</button> <button id="showMixer" aria-pressed="false">Giga 8×4 mixer</button> <button id="showHauler" aria-pressed="false">Giga 6×4 site hauler</button></nav>
 <div id="panelTipper">
 <table id="spec"></table>
 <label for="tipperRaise">Tipper body angle</label>
@@ -55,6 +55,15 @@ VC61-class product sheets). 15 m³ geometric drum at 12° incline with spiral
 weld bead, rear feed hopper and swivel discharge chute. Not an Isuzu model
 and not OEM verified.</p>
 </div>
+<div id="panelHauler" hidden>
+<table id="specHauler"></table>
+<label for="haulerTip">Trailer tip angle — degrees (0–55)</label>
+<input id="haulerTip" type="range" min="0" max="55" step="1" value="0">
+<p class="note">Visual-only site haulage study: Giga VC61 6×4 tractor head
+(6WG1 460 PS, 90# fifth wheel) coupled to a 24 cbm 3-axle U-body tipper
+semi-trailer (HYVA front hoist, JOST landing gear). Not an Isuzu model
+and not OEM verified.</p>
+</div>
 </aside>
 </main>
 <script src="/three.js"></script>
@@ -74,6 +83,8 @@ const truck=AuraIsuzuConstruction.build(THREE,AuraVehicleParts,{});
 scene.add(truck.group);
 const mixer=AuraIsuzuConstruction.buildMixer(THREE,AuraVehicleParts,{});
 mixer.group.visible=false;scene.add(mixer.group);
+const hauler=AuraIsuzuConstruction.buildHauler(THREE,AuraVehicleParts,{});
+hauler.group.visible=false;scene.add(hauler.group);
 const specTable=document.getElementById('spec');
 for(const [k,v] of Object.entries(AuraIsuzuConstruction.specification)){
   if(typeof v==='object')continue;
@@ -106,14 +117,25 @@ function applyMixer(){
 for(const el of [drumSpin,chuteSwing,chuteFold])el.addEventListener('input',applyMixer);
 applyMixer();
 function showMachine(which){
-  const tip=which==='tipper';
-  truck.group.visible=tip;mixer.group.visible=!tip;
-  document.getElementById('panelTipper').hidden=!tip;document.getElementById('panelMixer').hidden=tip;
-  const a=document.getElementById('showTipper'),b=document.getElementById('showMixer');
-  a.setAttribute('aria-pressed',String(tip));b.setAttribute('aria-pressed',String(!tip));
+  const tip=which==='tipper',mix=which==='mixer';
+  truck.group.visible=tip;mixer.group.visible=mix;hauler.group.visible=!tip&&!mix;
+  document.getElementById('panelTipper').hidden=!tip;document.getElementById('panelMixer').hidden=!mix;document.getElementById('panelHauler').hidden=tip||mix;
+  const a=document.getElementById('showTipper'),b=document.getElementById('showMixer'),c=document.getElementById('showHauler');
+  a.setAttribute('aria-pressed',String(tip));b.setAttribute('aria-pressed',String(mix));c.setAttribute('aria-pressed',String(!tip&&!mix));
 }
 document.getElementById('showTipper').onclick=()=>showMachine('tipper');
 document.getElementById('showMixer').onclick=()=>showMachine('mixer');
+document.getElementById('showHauler').onclick=()=>showMachine('hauler');
+const specTableHauler=document.getElementById('specHauler');
+for(const [k,v] of Object.entries(AuraIsuzuConstruction.specificationHauler)){
+  if(typeof v==='object')continue;
+  const row=document.createElement('tr');
+  row.innerHTML='<td>'+k.replace(/([A-Z])/g,' $1').replace(/^./,c=>c.toUpperCase())+'</td><td>'+v+'</td>';
+  specTableHauler.appendChild(row);
+}
+const haulerTip=document.getElementById('haulerTip');
+function applyHauler(){hauler.setTrailerTip(Number(haulerTip.value));}
+haulerTip.addEventListener('input',applyHauler);applyHauler();
 // simple orbit
 let yaw=0.72,pitch=0.30,distance=12.6,target=new THREE.Vector3(0,1.6,0);
 function frame(){

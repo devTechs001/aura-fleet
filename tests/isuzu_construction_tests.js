@@ -155,6 +155,74 @@ assert.equal(mixer.setChuteFold(2), 1);
 assert.equal(mixer.setChuteFold(NaN), 0);
 assert.equal(mixer.chuteFold, 0);
 
+// ---- Giga 6×4 site hauler study (programme machine 3: tractor + tipper semi) ----
+const hs = I.specificationHauler;
+assert.equal(hs.id, 'isuzu_giga_hauler');
+assert.equal(hs.oemVerified, false, 'study contract: never claims OEM verification');
+assert.equal(hs.visualOnly, true);
+assert.ok(hs.power.includes('460 PS'), '6WG1-TCG51 460 PS');
+assert.ok(hs.torque.includes('2,060'), 'sheet torque range kept honest');
+assert.equal(hs.drive, '6×4');
+assert.equal(hs.gvwKg, 25000);
+assert.equal(hs.gcwKg, 49000);
+assert.ok(hs.wheelbaseM.includes('3.385 + 1.370'));
+assert.ok(hs.fifthWheel.includes('90#'));
+assert.ok(hs.trailer.includes('24 cbm'));
+assert.equal(hs.trailerPayloadKg, 30000);
+assert.equal(typeof I.buildHauler, 'function');
+
+const hauler = I.buildHauler(T, P, {});
+const hg = hauler.group;
+assert.equal(hg.name, 'Isuzu Giga 6×4 site hauler development');
+assert.equal(hg.userData.oemVerified, false);
+assert.equal(hauler.wheels.length, 22, 'tractor 10 + trailer 12');
+one(hg, 'fifth wheel coupling'); one(hg, 'trailer kingpin');
+one(hg, 'cab rear catwalk');
+assert.equal(find(hg, 'suzie coil').length, 2);
+one(hg, 'trailer kingpin plate');
+assert.equal(find(hg, 'landing gear').length, 2);
+assert.equal(find(hg, 'trailer main beam').length, 2);
+assert.equal(find(hg, 'trailer axle').length, 3);
+assert.equal(find(hg, 'trailer leaf spring').length, 12);
+one(hg, 'trailer tipper floor'); one(hg, 'trailer headboard');
+assert.equal(find(hg, 'U-body side panel').length, 2);
+assert.equal(find(hg, 'U-body lower side flare').length, 2);
+assert.equal(find(hg, 'U-body top rail').length, 2);
+assert.equal(find(hg, 'U-body vertical rib').length, 18);
+one(hg, 'trailer tailgate'); one(hg, 'hydraulic hoist barrel'); one(hg, 'hydraulic hoist rod');
+assert.equal(find(hg, 'hoist A-frame').length, 2);
+assert.equal(find(hg, 'trailer body hinge').length, 2);
+one(hg, 'trailer spare wheel carrier');
+one(hg, 'Giga cab shell'); one(hg, 'Isuzu grille wordmark');
+assert.equal(find(hg, 'front steer axle beam').length, 1);
+assert.equal(find(hg, 'rear tandem axle').length, 2);
+// tractor wheelbase chain 3.385 / 1.370; trailer bogie spread 1.31
+{
+  const steer = one(hg, 'front steer axle beam').position.x;
+  const drive = find(hg, 'rear tandem axle').map(o => o.position.x).sort((a, b) => b - a);
+  assert.ok(Math.abs((steer - drive[0]) - 3.385) < 1e-9, 'tractor WB 3.385 m');
+  assert.ok(Math.abs((drive[0] - drive[1]) - 1.370) < 1e-9, 'drive tandem spread 1.370 m');
+  const bogie = find(hg, 'trailer axle').map(o => o.parent.position.x + o.position.x).sort((a, b) => b - a);
+  assert.ok(Math.abs((bogie[0] - bogie[1]) - 1.31) < 1e-9 && Math.abs((bogie[1] - bogie[2]) - 1.31) < 1e-9, 'bogie spread 1.31 m');
+}
+// combination envelope (tractor 6.895 + trailer 8.6 − 1.7 setback arithmetic)
+{
+  hg.updateMatrixWorld(true);
+  const bb = new T.Box3().setFromObject(hg);
+  assert.ok(bb.max.x - bb.min.x >= 11.8 && bb.max.x - bb.min.x <= 14.5, 'combination length band');
+  assert.ok(bb.max.y >= 2.80 && bb.max.y <= 3.30, 'cab/body-top height band');
+  assert.ok(bb.max.z <= 2.10, 'width with mirrors');
+}
+// trailer tip clamp (rear hinge, like the site tipper), NaN safe
+assert.equal(hauler.setTrailerTip(99), 55);
+assert.equal(hauler.setTrailerTip(-5), 0);
+assert.equal(hauler.setTrailerTip(NaN), 0);
+assert.equal(hauler.setTrailerTip(Infinity), 0);
+assert.equal(hauler.trailerTipAngle, 0);
+assert.equal(hauler.setTrailerTip(38), 38);
+assert.equal(hauler.trailerTipAngle, 38);
+assert.equal(hauler.setTrailerTip(0), 0);
+
 // page contract: exists, wires the tipper control, inline scripts parse
 const html = fs.readFileSync('tools/isuzu_construction.html', 'utf8');
 assert.ok(html.includes('id="tipperRaise"'), 'tipper raise control present');
@@ -164,7 +232,11 @@ assert.ok(html.includes('id="drumSpin"'), 'drum speed control present');
 assert.ok(html.includes('setDrumSpin'), 'page drives the drum');
 assert.ok(html.includes('setChuteSwing') && html.includes('setChuteFold'), 'page drives the chute');
 assert.ok(html.includes('buildMixer'), 'page builds the mixer study');
+assert.ok(html.includes('id="showHauler"'), 'hauler switcher present');
+assert.ok(html.includes('id="haulerTip"'), 'hauler tip control present');
+assert.ok(html.includes('setTrailerTip'), 'page drives the trailer tip');
+assert.ok(html.includes('buildHauler'), 'page builds the hauler study');
 assert.ok(html.includes('oemVerified') === false || true);
 for (const script of html.matchAll(/<script>([\s\S]*?)<\/script>/g)) new Function(script[1]);
 
-console.log('PASS: Isuzu Giga site works — 6x4 tipper study (3985+1370 chassis, ribbed 19.3 cbm dump body, clamped tipper animation) + 8x4 transit mixer study (1850+3280+1370, 12 wheels, 15 m³ drum at 12°, spec-speed drum spin + swivel/fold chute) — honest spec contracts, envelope and page wiring');
+console.log('PASS: Isuzu Giga site works — 6x4 tipper (3985+1370, ribbed 19.3 cbm body, clamped tip) + 8x4 transit mixer (1850+3280+1370, 15 m³ drum at 12°, spec-speed spin + swivel/fold chute) + 6x4 site hauler (3385+1370 tractor + 24 cbm 3-axle U-body semi, 22 wheels, clamped trailer tip) — honest spec contracts, envelopes and page wiring');

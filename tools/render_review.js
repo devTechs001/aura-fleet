@@ -224,6 +224,16 @@ render(mixTris, [FMx.cx + 12, FMx.cy + 4.5, FMx.cz + 9], [FMx.cx, FMx.cy + 1.2, 
 render(mixTris, [FMx.cx - 11.5, FMx.cy + 3.4, FMx.cz + 8.2], [FMx.cx - 1.2, FMx.cy + 1.6, FMx.cz], 30, W, H, path.join(outDir, 'isuzu_mixer_rear34.png'), 'isuzu mixer rear: hopper, chute, ladder');
 render(mixTris, [2.2, 3.6, 5.2], [-0.6, 2.2, 0], 34, 960, 720, path.join(outDir, 'isuzu_mixer_drum_close.png'), 'isuzu mixer drum: spiral bead + rings');
 
+console.log('building Isuzu Giga 6×4 site hauler…');
+const isohauler = Iso.buildHauler(T, P, {});
+const haulTris = collect(isohauler.group);
+const FH = frame(haulTris);
+render(haulTris, [FH.cx + 13, FH.cy + 5, FH.cz + 10], [FH.cx, FH.cy + 1.2, FH.cz], 30, W, H, path.join(outDir, 'isuzu_hauler_front34.png'), 'isuzu giga site hauler front 3/4');
+isohauler.setTrailerTip(42);
+const haulTipTris = collect(isohauler.group);
+render(haulTipTris, [FH.cx - 11, FH.cy + 5.5, FH.cz + 9], [FH.cx - 1.5, FH.cy + 1.6, FH.cz], 30, W, H, path.join(outDir, 'isuzu_hauler_tipping.png'), 'isuzu hauler trailer tipping');
+isohauler.setTrailerTip(0);
+
 console.log('done');
 
 // Passengers: seated travellers, a boarding walker and kerb pedestrians on
