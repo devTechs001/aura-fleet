@@ -96,8 +96,18 @@ class LegacyWorldRemovalTests(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stderr)
             result = run('tyres', '--quiet')
             self.assertEqual(result.returncode, 1)
-            self.assertIn('cannot load current Nairobi world', result.stderr)
+            self.assertIn('cannot load current vehicle bench', result.stderr)
+            self.assertNotIn('nairobi_cbd_source_draft', result.stderr)
             self.assertNotIn('four_biome', result.stderr)
+
+            vehicles_only = Path(tmp) / 'vehicles_only'
+            (vehicles_only / 'vehicles').mkdir(parents=True)
+            (vehicles_only / 'vehicles/mercedes_tourismo.json').write_bytes(
+                (ROOT / 'data/vehicles/mercedes_tourismo.json').read_bytes())
+            bench_env = {**os.environ, 'AURA_DATA_DIR': str(vehicles_only)}
+            bench = subprocess.run([str(cli), 'tyres', '--quiet'], cwd=tmp,
+                                   env=bench_env, capture_output=True, text=True, timeout=30)
+            self.assertEqual(bench.returncode, 0, bench.stderr)
 
 
 if __name__ == '__main__':

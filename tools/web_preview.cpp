@@ -295,6 +295,7 @@ struct GameServer {
     SimLoopBridge bridge;
     Autopilot ap;
     WorldCache wc;
+    bool vehicleInitialized{false};
     std::string sourceWorldJson;
     bool sourceDraft{false};
     std::string sourceAttribution;
@@ -456,15 +457,14 @@ struct GameServer {
         if (!currentVehicle(name)) return;
         std::string err;
         const char* selectedWorld = std::getenv("AURA_WORLD");
-        std::string worldPath = "generated/nairobi_cbd_source_draft.json";
-        if (selectedWorld && *selectedWorld && std::string(selectedWorld) != "nairobi") {
-            std::fprintf(stderr,"Retired world selection: use Nairobi or AURA_WORLD_FILE with a current source-city build.\n");
+        if (selectedWorld && *selectedWorld &&
+            std::string(selectedWorld) != "nairobi" &&
+            std::string(selectedWorld) != "none") {
+            std::fprintf(stderr,"Retired world selection: omit AURA_WORLD for map-independent vehicle tools or use AURA_WORLD_FILE with a georeferenced source-city build.\n");
             std::exit(EXIT_FAILURE);
         }
         const char* file = std::getenv("AURA_WORLD_FILE");
         const bool sourceFileSelected = file && *file;
-        if (sourceFileSelected) worldPath = file;
-        const bool nairobi = worldPath == "generated/nairobi_cbd_source_draft.json";
         // Old agents use unrelated car/truck physics and footprints. Do not
         // reintroduce them through an environment override or stale config.
         const int trafficCount = 0;
@@ -474,30 +474,45 @@ struct GameServer {
                 std::exit(EXIT_FAILURE);
             }
         }
-        const auto currentSource=nlohmann::json::parse(readFileOr(rt::paths::resolveData(worldPath).string(),"{}"),nullptr,false);
-        if (!currentSource.is_object() || !currentSource.contains("geo") || !currentSource["geo"].is_object() ||
-            !currentSource["geo"].contains("source") || !currentSource["geo"]["source"].is_object()) {
-            std::fprintf(stderr,"Current city requires a georeferenced source-city build, not a legacy environment.\n");
-            std::exit(EXIT_FAILURE);
+        if (sourceFileSelected) {
+            const std::string worldPath = file;
+            const auto currentSource=nlohmann::json::parse(readFileOr(rt::paths::resolveData(worldPath).string(),"{}"),nullptr,false);
+            if (!currentSource.is_object() || !currentSource.contains("geo") || !currentSource["geo"].is_object() ||
+                !currentSource["geo"].contains("source") || !currentSource["geo"]["source"].is_object()) {
+                std::fprintf(stderr,"Current city requires a georeferenced source-city build, not a legacy environment.\n");
+                std::exit(EXIT_FAILURE);
+            }
+            if (!bridge.loadWorld(
+                    rt::paths::resolveData(worldPath),
+                    rt::paths::resolveData(defPath(name)), trafficCount, true, err)) {
+                vehicleInitialized = false;
+                std::fprintf(stderr, "loadWorld(%s) failed: %s\n", name.c_str(),
+                             err.c_str());
+                return;
+            }
+            sourceWorldJson = readFileOr(rt::paths::resolveData(worldPath).string(), "{}");
+            sourceDraft = true;
+            sourceAttribution = "Unreviewed local draft; inspect data provenance";
+            const auto source=nlohmann::json::parse(sourceWorldJson,nullptr,false);
+            if (source.is_object() && source.contains("geo") && source["geo"].is_object() &&
+                source["geo"].contains("source") && source["geo"]["source"].is_object()) {
+                const auto& metadata=source["geo"]["source"];
+                if (metadata.contains("attribution") && metadata["attribution"].is_string())
+                    sourceAttribution=metadata["attribution"].get<std::string>();
+            }
+        } else {
+            if (!bridge.loadVehicleBench(rt::paths::resolveData(defPath(name)), err)) {
+                vehicleInitialized = false;
+                std::fprintf(stderr, "loadVehicleBench(%s) failed: %s\n",
+                             name.c_str(), err.c_str());
+                return;
+            }
+            sourceWorldJson.clear();
+            sourceDraft = false;
+            sourceAttribution.clear();
         }
-        if (!bridge.loadWorld(
-                rt::paths::resolveData(worldPath),
-                rt::paths::resolveData(defPath(name)), trafficCount, true, err)) {
-            std::fprintf(stderr, "loadWorld(%s) failed: %s\nFor Nairobi run: python3 tools/acquire_nairobi_draft.py --fetch\n", name.c_str(),
-                         err.c_str());
-            return;
-        }
-        sourceWorldJson = readFileOr(rt::paths::resolveData(worldPath).string(), "{}");
-        sourceDraft=sourceFileSelected || nairobi;
-        sourceAttribution="Unreviewed local draft; inspect data provenance";
-        const auto source=nlohmann::json::parse(sourceWorldJson,nullptr,false);
-        if (source.is_object() && source.contains("geo") && source["geo"].is_object() &&
-            source["geo"].contains("source") && source["geo"]["source"].is_object()) {
-            const auto& metadata=source["geo"]["source"];
-            if (metadata.contains("attribution") && metadata["attribution"].is_string())
-                sourceAttribution=metadata["attribution"].get<std::string>();
-        }
-        if (sourceDraft) autopilotEnabled=false;
+        autopilotEnabled = false;
+        vehicleInitialized = true;
         vehicleName = name;
         {
             // Cache the sound identity from the vehicle definition.
@@ -715,6 +730,8 @@ struct GameServer {
             // Brake is always brake. Reverse is an explicit selector action;
             // holding S at a stop must never turn braking into reverse throttle.
             if (brk > 0.08) th = 0.0;
+        } else if (bridge.laneCount() == 0) {
+            autopilotEnabled = false;
         } else {
             if (engineState == 0) {
                 engineState = 1;
@@ -742,7 +759,11 @@ struct GameServer {
         std::lock_guard<std::mutex> lock(mtx);
         std::ostringstream o;
         o.precision(12);
-        const auto rawWorld=nlohmann::json::parse(sourceWorldJson);
+        const auto parsedWorld = sourceWorldJson.empty()
+            ? nlohmann::json::object()
+            : nlohmann::json::parse(sourceWorldJson, nullptr, false);
+        const nlohmann::json rawWorld =
+            parsedWorld.is_object() ? parsedWorld : nlohmann::json::object();
         o << "{\"sourceDraft\":" << (sourceDraft ? "true" : "false")
           << ",\"scenario\":" << rawWorld.value("scenario", nlohmann::json::object()).dump()
           << ",\"presentation\":" << rawWorld.value("presentation", nlohmann::json::object()).dump()
@@ -2545,14 +2566,19 @@ void handle(int fd, const std::string& req) {
             if (name == "hold")
                 br.setHoldTarget(0, (br.holdOpen(0) > 0.5) ? 0.0 : 1.0);
             if (name == "autopilot") {
-                g.autopilotEnabled = !g.autopilotEnabled;
-                if (g.autopilotEnabled) {
-                        br.setGearMode(1);
-                    if (br.cockpit().handbrake)
-                        br.setCockpitTargets(-1, -1, -1, -1, -1, false, false,
-                                             true);
+                if (br.laneCount() == 0) {
+                    g.autopilotEnabled = false;
+                    payload = "{\"ok\":false,\"err\":\"Autopilot requires an explicit georeferenced route; vehicle bench is map-independent\"}";
                 } else {
-                    g.manualTh = g.manualBr = g.manualSt = 0.0;
+                    g.autopilotEnabled = !g.autopilotEnabled;
+                    if (g.autopilotEnabled) {
+                            br.setGearMode(1);
+                        if (br.cockpit().handbrake)
+                            br.setCockpitTargets(-1, -1, -1, -1, -1, false, false,
+                                                 true);
+                    } else {
+                        g.manualTh = g.manualBr = g.manualSt = 0.0;
+                    }
                 }
             }
             if ((name == "gear_r" && br.playerSpeed() > 0.10) ||
@@ -2696,8 +2722,8 @@ int main() {
     if (g.threeJs.empty())
         std::fprintf(stderr, "WARNING: tools/web/three.min.js missing\n");
     g.load();
-    if(g.sourceWorldJson.empty()) {
-        std::fprintf(stderr,"World initialization failed; server was not started\n");
+    if (!g.vehicleInitialized) {
+        std::fprintf(stderr,"Vehicle host initialization failed; server was not started\n");
         return 1;
     }
     // Fixed-timestep sim thread: the game runs at real time regardless of

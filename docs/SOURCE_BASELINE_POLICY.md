@@ -40,15 +40,15 @@ retired geography. Old product browser suites are no longer acceptance tests for
 those URLs; current checks are `source_baseline_browser_smoke.cjs` and
 `nairobi_full_map_browser_smoke.cjs`.
 
-The native vehicle-tool backend still uses its existing small georeferenced
-source-world adapter internally. This milestone does **not** replace that adapter
-with the 698-tile dataset. Its map API and driving presentation are retired;
-shared vehicle telemetry/tools remain available. The launcher may still compile
-that pinned adapter dependency in `prepare()`, but no longer calls the separate
-`prepare_cities()` chain that rebuilt the old CBD/corridor/guessed ecosystem
-presentations. That function survives only for historical offline regression.
-Removing the adapter safely is a separate map-independent vehicle-backend task,
-not an excuse to label the old driving world as the new Nairobi map.
+The native vehicle-tool backend (`SimLoopBridge::loadVehicleBench`) is now
+map-independent by default: `aura_web_preview` and `aura_sim_cli tyres` load
+real vehicle definitions (`vehicles/mercedes_tourismo.json`, etc.) onto a flat
+asphalt bench at the origin with zero road network, zero source buildings, zero
+AI agents, and zero synthetic loop geometry. Neither `run_preview.prepare()` nor
+default `aura_web_preview` startup invokes `acquire_nairobi_draft.py` or reads
+`data/generated/nairobi_cbd_source_draft.json`. Explicit `AURA_WORLD_FILE`
+overrides remain fail-closed (requiring georeferenced `geo.source` metadata),
+and `prepare_cities()` survives only for historical offline regression suites.
 
 ## Estimates the user chose to retain
 

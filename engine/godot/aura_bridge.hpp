@@ -57,6 +57,11 @@ public:
         return loadWorld(worldJsonPath, vehicleDefPath, agentCount, false,
                          error);
     }
+    // Map-independent vehicle bench: loads a real VehicleDef onto flat asphalt
+    // at the origin with zero road network, buildings, terminals, or AI agents,
+    // decoupling workshop/catalogue/inspection/telemetry from any city world.
+    bool loadVehicleBench(const std::string& vehicleDefPath,
+                          std::string& error);
 
     // Advance one presentation frame (fixed 1 kHz inside 60 Hz frames).
     void stepFrame(double frameDt);

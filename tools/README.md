@@ -11,12 +11,18 @@ audio mix), a horn, a minimap and a vehicle switcher (truck / coach /
 midibus / tractor — **coach is the default**). The sim runs on a fixed
 60 Hz thread, so the game is real-time regardless of network jitter.
 
-    AURA_WEB_PORT=8080 ./build/aura_web_preview   # fictional left-hand training loop
-    AURA_WORLD=legacy ./build/aura_web_preview     # original right-hand loop
+    AURA_WEB_PORT=8080 ./build/aura_web_preview   # canonical Nairobi source-map + map-independent vehicle bench
+    AURA_WORLD_FILE=/path/to/compiled.json ./build/aura_web_preview  # explicit georeferenced source draft
 
-The left-hand training loop is fictional, not a surveyed Kenyan location. It
-changes lane targets and boarding side, not the entire traffic-rule or vehicle
-cockpit model. See `docs/research/kenya_environment_plan.md` for limitations.
+By default (`AURA_WORLD_FILE` unset), `aura_web_preview` initializes the native
+vehicle host via `SimLoopBridge::loadVehicleBench` — real drivetrain, cockpit,
+doors, body rig, pneumatic tyre deflection, audio DSP, and manufacturing
+evidence with zero road network and no dependency on the retired small Nairobi
+CBD draft (`data/generated/nairobi_cbd_source_draft.json`). Canonical source-city
+map views (`/nairobi-map/`, `/nakuru-map/`, `/eldoret-map/`, `/kisumu-map/`,
+`/kakamega-map/`) serve verified whole-extract model packs directly, while
+retired driving/map endpoints (`/drive`, `/nairobi`, `/2d`, `/world`,
+`/survey-world`) remain retired per `docs/SOURCE_BASELINE_POLICY.md`.
 
 In the 3D menu, choose **No Rain**, **Rain Showers** or **Heavy Storm** to
 manually hold precipitation. Wet roads dry gradually. Select **Scenario Rain**
