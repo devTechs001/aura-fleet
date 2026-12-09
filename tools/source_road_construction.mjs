@@ -32,7 +32,7 @@ export function validateRoadSearchIndex(data,manifest,manifestSha256){
 export function roadSearchMatches(records,query='',limit=80){const q=query.trim().toLocaleLowerCase(),matches=[];let total=0;for(const r of records)if((r.name+' '+r.sourceId+' '+r.highway).toLocaleLowerCase().includes(q)){total++;if(matches.length<limit)matches.push(r);}return {matches,total};}
 
 export function validateSourceRoadReview(data,manifest){
- const city=manifest.city?.id;if(!['nakuru','eldoret','kisumu'].includes(city))throw Error('unsupported road-review city');
+ const city=manifest.city?.id;if(!['nakuru','eldoret','kisumu','kakamega'].includes(city))throw Error('unsupported road-review city');
  if(data?.schemaVersion!==1||data.kind!==city+'-source-road-grade-review'||manifest.sourceReceipt?.id!==city+'-bbbike-xml'||data.geometryAdded!==false||data.navigationReady!==false||data.constructionReady!==false||!Array.isArray(data.records))throw Error('invalid source road-grade review identity/schema');
  for(const key of ['id','commit','compressedSha256','xmlSha256'])if(!manifest.sourceReceipt[key]||data.sourceReceipt?.[key]!==manifest.sourceReceipt[key])throw Error('source road review source identity mismatch');
  if(data.counts?.deferredRoadWays!==data.records.length||data.counts.deferredRoadWays!==(manifest.roadRendering?.['grade-separated-ways-not-rendered']||0)||!Number.isInteger(data.counts.constructionTaggedRoadWays)||data.counts.constructionTaggedRoadWays<0)throw Error('source road review counts mismatch');

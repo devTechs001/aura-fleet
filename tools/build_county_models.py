@@ -23,7 +23,7 @@ PROFILE = {'id':'kakamega','name':'Kakamega County',
                     {'label':'South view','latLon':[.2627,34.7519]}]}
 
 
-DETAIL_RECEIPTS = {'nairobi-upload-xml', 'nakuru-bbbike-xml', 'eldoret-bbbike-xml', 'kisumu-bbbike-xml'}
+DETAIL_RECEIPTS = {'nairobi-upload-xml', 'nakuru-bbbike-xml', 'eldoret-bbbike-xml', 'kisumu-bbbike-xml', 'kakamega-bbbike-xml'}
 
 PROFILES = {
     'kisumu-bbbike-xml': {'id':'kisumu','name':'Kisumu · source extract',

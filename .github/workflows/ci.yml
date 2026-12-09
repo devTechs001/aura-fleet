@@ -149,6 +149,7 @@ jobs:
           node tests/nakuru_road_review_tests.mjs
           node tests/eldoret_road_review_tests.mjs
           node tests/kisumu_road_review_tests.mjs
+          node tests/kakamega_road_review_tests.mjs
           node tests/source_road_bends_tests.mjs
           node tests/source_landscape_tests.mjs
           node tests/source_city_views_tests.mjs

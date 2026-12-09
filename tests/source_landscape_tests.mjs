@@ -32,4 +32,6 @@ for(const type of ['hump','table']){const r=structuredClone(base);r.type=type;r.
 const all={...data,records,counts:{calming:1,raisedCalming:1,cover:1,forest:1,lamp:1}};validateLandscape(all,manifest,'digest');
 const kisumuReceipt={...receipt,id:'kisumu-bbbike-xml'};
 validateLandscape({...all,kind:'source-city-landscape-index',sourceReceipt:kisumuReceipt},{city:{id:'kisumu'},sourceReceipt:kisumuReceipt,tiles:[{id:'x0_y0'}]},'digest');
+const kakamegaReceipt={...receipt,id:'kakamega-bbbike-xml'};
+validateLandscape({...all,kind:'source-city-landscape-index',sourceReceipt:kakamegaReceipt},{city:{id:'kakamega'},sourceReceipt:kakamegaReceipt,tiles:[{id:'x0_y0'}]},'digest');
 for(const field of ['cameraSpanM','cameraLatLon','cameraBoundsLatLon']){const broken=structuredClone(all);delete broken.records[1][field];assert.throws(()=>validateLandscape(broken,manifest,'digest'));}

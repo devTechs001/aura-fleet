@@ -30,7 +30,7 @@ def graded(tags):
 
 
 def build_index(catalog, receipt, directory):
-    city = {'nakuru-bbbike-xml':'nakuru','eldoret-bbbike-xml':'eldoret','kisumu-bbbike-xml':'kisumu'}.get(receipt.get('id'))
+    city = {'nakuru-bbbike-xml':'nakuru','eldoret-bbbike-xml':'eldoret','kisumu-bbbike-xml':'kisumu','kakamega-bbbike-xml':'kakamega'}.get(receipt.get('id'))
     if city is None: raise ValueError('Supported landscape source identity required')
     source_check(catalog, receipt)
     directory = Path(directory)
