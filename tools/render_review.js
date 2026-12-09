@@ -204,6 +204,18 @@ const driverTris = collect(man.group);
 render(driverTris, [dh.x + 2.9, dh.y + 0.5, dh.z - 1.15], [dh.x - 0.02, dh.y - 0.18, dh.z + 0.02], 38, W, H, path.join(outDir, 'man_driver.png'), 'man driver at the wheel');
 for (const o of hidden) o.visible = true;
 
+console.log('building Isuzu Giga site tipper…');
+const Iso = require('./isuzu_construction');
+const isuzu = Iso.build(T, P, {});
+const isoTris = collect(isuzu.group);
+const FI = frame(isoTris);
+render(isoTris, [FI.cx + 12, FI.cy + 4.5, FI.cz + 9], [FI.cx, FI.cy + 1.1, FI.cz], 30, W, H, path.join(outDir, 'isuzu_front34.png'), 'isuzu giga tipper front 3/4');
+isuzu.setTipper(38);
+const isoRaised = collect(isuzu.group);
+render(isoRaised, [FI.cx - 11, FI.cy + 5, FI.cz + 8.5], [FI.cx, FI.cy + 1.4, FI.cz], 30, W, H, path.join(outDir, 'isuzu_tipper_raised.png'), 'isuzu tipper raised');
+isuzu.setTipper(0);
+render(isoTris, [2.86, 1.05, 3.1], [2.30, 0.54, 1.05], 28, 960, 720, path.join(outDir, 'isuzu_wheel_close.png'), 'isuzu wheel close (vertical lug tread)');
+
 console.log('done');
 
 // Passengers: seated travellers, a boarding walker and kerb pedestrians on

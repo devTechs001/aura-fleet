@@ -543,15 +543,31 @@
       const line=new THREE.Mesh(new THREE.TorusGeometry(r*0.86,0.0065,4,36),mats.rubber);line.rotation.y=Math.PI/2;line.position.x=side*0.1505;line.userData.type='tyreSidewallRib';g.add(line);
       const line2=new THREE.Mesh(new THREE.TorusGeometry(r*0.76,0.0055,4,36),mats.rubber);line2.rotation.y=Math.PI/2;line2.position.x=side*0.1505;line2.userData.type='tyreSidewallRib';g.add(line2);
     }
-    // Recessed circumferential grooves — tread definition is cut INTO the
-    // crown (photo reference: blocks sit flush, grooves are the dark read).
-    for(const x of [-0.072,-0.024,0.024,0.072]){
-      const groove=new THREE.Mesh(new THREE.TorusGeometry(r-0.0055,0.005,4,44),mats.dark);groove.rotation.y=Math.PI/2;groove.position.x=x;groove.userData.type='tyreTreadGroove';g.add(groove);
+    // Vertical lateral lug cuts (2026-12-09 user pass: "tread details vertical,
+    // not horizontal"). Drive-axle traction tyres read as lug blocks split by
+    // deep transverse grooves — not horizontal circumferential rings. The four
+    // tyreTreadGroove meshes keep their contract but now each carries five
+    // vertical cut bars seated in the block gaps (20 lateral cuts total).
+    for(let k=0;k<4;k++){
+      const verts=[];
+      for(let j=0;j<5;j++){
+        const ang=(k*5+j+0.5)/20*Math.PI*2,ca=Math.cos(ang),sa=Math.sin(ang),R=r-0.0062;
+        const hx=0.1075,hy=0.0021,hz=0.016;
+        const corners=[[-hx,-hy,-hz],[-hx,-hy,hz],[-hx,hy,-hz],[-hx,hy,hz],[hx,-hy,-hz],[hx,-hy,hz],[hx,hy,-hz],[hx,hy,hz]];
+        const faces=[[0,1,3,2],[4,6,7,5],[0,4,5,1],[2,3,7,6],[0,2,6,4],[1,5,7,3]];
+        for(const f of faces)for(const t of [[f[0],f[1],f[2]],[f[0],f[2],f[3]]])for(const ci of t){const [x,y,z]=corners[ci];verts.push(x,y*ca-z*sa+ca*R,y*sa+z*ca+sa*R);}
+      }
+      const geo=new THREE.BufferGeometry();
+      geo.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));
+      geo.setAttribute('uv',new THREE.Float32BufferAttribute(new Float32Array((verts.length/3)*2),2));
+      geo.computeVertexNormals();
+      const groove=new THREE.Mesh(geo,mats.dark);groove.userData.type='tyreTreadGroove';g.add(groove);
     }
-    // 20 shallow tread blocks — flush within 1 mm of the nominal radius (the
+    // 20 shallow lug blocks — flush within 1 mm of the nominal radius (the
     // ground-contact pin forbids growing r) so the silhouette stays a clean
-    // circle while the gaps between blocks read as sipes head-on.
-    for(let i=0;i<20;i++){const ang=i/20*Math.PI*2,tread=new THREE.Mesh(new THREE.BoxGeometry(0.215,0.005,0.132),mats.tyre);tread.name='tyre tread block — project pattern';tread.position.set(0,Math.cos(ang)*(r-0.0035),Math.sin(ang)*(r-0.0035));tread.rotation.x=ang;g.add(tread);}
+    // circle while the widened vertical gaps between blocks read as lateral
+    // lug grooves head-on.
+    for(let i=0;i<20;i++){const ang=i/20*Math.PI*2,tread=new THREE.Mesh(new THREE.BoxGeometry(0.215,0.005,0.108),mats.tyre);tread.name='tyre tread block — project pattern';tread.position.set(0,Math.cos(ang)*(r-0.0035),Math.sin(ang)*(r-0.0035));tread.rotation.x=ang;g.add(tread);}
     // Polished dome hub cap (MAN badge-dome shape) + rounded chrome nut caps
     // on the r*0.32 stud circle — the MAN Supreme wheel photo vocabulary.
     // The cap wall starts just outside the dish face (x 0.140) to avoid seams.

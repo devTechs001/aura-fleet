@@ -2070,6 +2070,15 @@ void handle(int fd, const std::string& req) {
     } else if (route == "/scania-coach") {
         payload = readFileOr("tools/scania_irizar.html", "Scania workshop unavailable");
         type = "text/html; charset=utf-8";
+    } else if (route == "/isuzu" || route == "/isuzu/" || route == "/isuzu-construction") {
+        payload = readFileOr("tools/isuzu_construction.html", "Isuzu construction study unavailable");
+        type = "text/html; charset=utf-8";
+    } else if (route == "/isuzu-construction.js") {
+        payload = readFileOr("tools/isuzu_construction.js", "");
+        type = "application/javascript";
+    } else if (route == "/isuzu-research") {
+        payload = readFileOr("docs/research/vertical_tread_start_dash_logos_isuzu.md", "Research unavailable");
+        type = "text/plain; charset=utf-8";
     } else if (route == "/scania-profile.js") {
         payload = readFileOr("tools/scania_profile.js", "");
         type = "application/javascript";
