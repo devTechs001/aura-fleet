@@ -7,6 +7,14 @@ from pathlib import Path
 
 
 class CityPreviewHandler(SimpleHTTPRequestHandler):
+    def translate_path(self, path):
+        # Same four repository-owned CC0 maps as the native preview endpoint.
+        # Exact allowlist: never resolve user-supplied paths outside the city pack.
+        if path in {'/environment/road01_c.jpg', '/environment/road01_n.jpg',
+                    '/environment/grass01_c.jpg', '/environment/grass01_n.jpg'}:
+            return str(Path(__file__).resolve().parents[1] / 'assets' / path.lstrip('/'))
+        return super().translate_path(path)
+
     def send_head(self):
         # Different city builds may occupy the same preview URL. Never return a
         # 304 based on a timestamp inherited from a previous directory/build.

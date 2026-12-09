@@ -10,12 +10,12 @@ export function pointForm(f){
 export function coverColor(f){const t=f.tags||{};return f.kind==='water'?DETAIL_COLORS.water:t.landuse==='farmland'?0x887b50:t.natural==='wood'||t.landuse==='forest'?0x4d6041:t.natural==='scrub'?0x6b7050:DETAIL_COLORS.green;}
 export function makeDetails(T,tile){
  const group=new T.Group(),lineBuckets={},pointBuckets={},trees=[],lamps=[],cache=new Map();
- function material(kind,color){const key=kind+':'+color;if(!cache.has(key))cache.set(key,surfaceMaterial(T,kind,{color}));return cache.get(key);}
+ function material(kind,color,allowPhoto=false){const key=kind+':'+color+':'+allowPhoto;if(!cache.has(key))cache.set(key,surfaceMaterial(T,kind,{color,allowPhoto}));return cache.get(key);}
  for(const f of tile.details||[]){
   if(['green','water'].includes(f.kind)){
    const shape=new T.Shape();f.points.forEach(([x,y],i)=>i?shape.lineTo(x,y):shape.moveTo(x,y));shape.closePath();
    const geometry=new T.ShapeGeometry(shape);geometry.rotateX(-Math.PI/2);
-   const mesh=new T.Mesh(geometry,material(f.kind==='green'&&(f.tags.landuse==='forest'||f.tags.natural==='wood')?'forest':f.kind,coverColor(f)));mesh.position.y=-.025;mesh.userData.sourceDetail=f;mesh.userData.detailKind=f.kind;group.add(mesh);
+   const mesh=new T.Mesh(geometry,material(f.kind==='green'&&(f.tags.landuse==='forest'||f.tags.natural==='wood')?'forest':f.kind,coverColor(f),f.tags.landuse==='grass'||f.tags.landcover==='grass'||f.tags.natural==='grassland'));mesh.position.y=-.025;mesh.userData.sourceDetail=f;mesh.userData.detailKind=f.kind;group.add(mesh);
   }else if(f.points.length>1){
    const out=lineBuckets[f.kind]||(lineBuckets[f.kind]=[]);
    for(let i=1;i<f.points.length;i++)out.push(f.points[i-1][0],.14,-f.points[i-1][1],f.points[i][0],.14,-f.points[i][1]);
@@ -47,8 +47,17 @@ export function makeDetails(T,tile){
   instances(lamps,new T.BoxGeometry(.20,.14,.20),new T.MeshStandardMaterial({color:0x696f67,roughness:1}),'lamp',(o,r)=>{o.position.set(r.point[0],.07,-r.point[1]);o.scale.set(1,1,1);});
   const head=new T.MeshStandardMaterial({color:0xcac4a7,emissive:0xffcf89,emissiveIntensity:0,roughness:.6});
   const heads=instances(lamps,new T.BoxGeometry(.60,.12,.28),head,'lamp',(o,r)=>{o.position.set(r.point[0]+Math.cos(r.angle)*r.reachM,r.heightM,-r.point[1]-Math.sin(r.angle)*r.reachM);o.rotation.y=r.angle;o.scale.set(1,1,1);});heads.userData.glowPreview=true;
+  const poolMaterial=new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,
+   uniforms:{uDusk:{value:0}},vertexShader:'varying vec2 vPool;void main(){vPool=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);}',
+   fragmentShader:'uniform float uDusk;varying vec2 vPool;void main(){float r=length(vPool);float a=pow(max(0.,1.-r),2.)*.22*uDusk;gl_FragColor=vec4(.94,.69,.35,a);#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}'});
+  // Avoid preprocessor tokens in the middle of GLSL lines.
+  poolMaterial.fragmentShader=poolMaterial.fragmentShader.replace(';#include',';\n#include');
+  const poolGeometry=new T.PlaneGeometry(1,1);poolGeometry.rotateX(-Math.PI/2);
+  const pools=instances(lamps,poolGeometry,poolMaterial,'lamp',(o,r)=>{o.position.set(r.point[0]+Math.cos(r.angle)*r.reachM,.10,-r.point[1]-Math.sin(r.angle)*r.reachM);o.rotation.set(0,0,0);o.scale.set(r.heightM*1.25,1,r.heightM*.85);});
+  pools.userData.lightPoolPreview=true;
+
  }
- group.userData={sourceDetails:true,mappedTrees:trees.length,mappedLamps:lamps.length,mappedLampArms:lamps.filter(r=>r.reachM>0).length,newPointLights:0,dimensionPolicy:'source-height-if-usable-otherwise-labelled-estimate'};return group;
+ group.userData={sourceDetails:true,mappedTrees:trees.length,mappedLamps:lamps.length,mappedLampPools:lamps.length,mappedLampArms:lamps.filter(r=>r.reachM>0).length,newPointLights:0,dimensionPolicy:'source-height-if-usable-otherwise-labelled-estimate'};return group;
 }
-export function setDetailPresentation(group,{trees=true,lamps=true,water=true,cover=true,forest=true,dusk=false}={}){group.children.forEach(o=>{if(['water','waterway'].includes(o.userData.detailKind))o.visible=water;if(o.userData.detailKind==='green'){const t=o.userData.sourceDetail.tags;o.visible=cover&&(!(t.landuse==='forest'||t.natural==='wood')||forest);}if(o.userData.detailKind==='tree')o.visible=trees;if(o.userData.detailKind==='lamp')o.visible=lamps;if(o.userData.glowPreview)o.material.emissiveIntensity=dusk?.65:0;});}
+export function setDetailPresentation(group,{trees=true,lamps=true,water=true,cover=true,forest=true,dusk=false}={}){group.children.forEach(o=>{if(['water','waterway'].includes(o.userData.detailKind))o.visible=water;if(o.userData.detailKind==='green'){const t=o.userData.sourceDetail.tags;o.visible=cover&&(!(t.landuse==='forest'||t.natural==='wood')||forest);}if(o.userData.detailKind==='tree')o.visible=trees;if(o.userData.detailKind==='lamp')o.visible=lamps;if(o.userData.glowPreview)o.material.emissiveIntensity=dusk?.65:0;if(o.userData.lightPoolPreview)o.material.uniforms.uDusk.value=dusk?1:0;});}
 export function disposeDetails(group){const geometries=new Set(),materials=new Set();group?.traverse(o=>{if(o.isInstancedMesh)o.dispose();if(o.geometry)geometries.add(o.geometry);if(o.material)materials.add(o.material);});geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());}

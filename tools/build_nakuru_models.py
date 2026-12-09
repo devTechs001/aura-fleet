@@ -54,6 +54,7 @@ def stage_viewer_assets(stage):
     if furniture_asset.is_file() and "'./source_road_furniture.mjs'" in script:
         furniture_module = f"source_road_furniture.{file_digest(furniture_asset)['sha256'][:20]}.mjs"
         shutil.copyfile(furniture_asset, stage/furniture_module)
+        shutil.copyfile(furniture_asset, stage/furniture_asset.name)
         script = script.replace("'./source_road_furniture.mjs'", f"'./{furniture_module}'")
     details = ROOT/'tools/source_map_details.mjs'
     detail_script = details.read_text(encoding='utf-8')
@@ -70,12 +71,29 @@ def stage_viewer_assets(stage):
     extras = {}
     if furniture_module:
         extras['source_road_furniture'] = furniture_module
-    for name, suffix in [('source_atmosphere', '.mjs'), ('source_waterways', '.mjs'), ('source_road_construction', '.mjs'), ('source_landscape', '.mjs'), ('source_city_views', '.mjs')]:
+    # The polish module owns a small independent CBD renderer. Version the
+    # rewritten dependency bytes too, not just its entry import in the viewer.
+    polish_dependencies = {}
+    for dep in ('source_cbd_landmarks', 'source_corridor_landmarks', 'source_thika_landmarks', 'source_city_surface'):
+        asset = ROOT/'tools'/(dep+'.mjs')
+        versioned = f"{dep}.{file_digest(asset)['sha256'][:20]}.mjs"
+        shutil.copyfile(asset, stage/versioned)
+        shutil.copyfile(asset, stage/asset.name)
+        extras[dep] = versioned
+        polish_dependencies[dep] = versioned
+    for name, suffix in [('source_city_polish', '.mjs'), ('source_atmosphere', '.mjs'), ('source_waterways', '.mjs'), ('source_road_construction', '.mjs'), ('source_landscape', '.mjs'), ('source_city_views', '.mjs')]:
         asset = ROOT/'tools'/(name+suffix)
         versioned = f"{name}.{file_digest(asset)['sha256'][:20]}{suffix}"
         if script.count(f"'./{name}{suffix}'") != 1:
             raise ValueError(f'{name} import must be versioned exactly once')
-        shutil.copyfile(asset, stage/versioned)
+        if name == 'source_city_polish':
+            module = asset.read_text(encoding='utf-8')
+            for dep, url in polish_dependencies.items():
+                module = module.replace(f"'./{dep}.mjs'", f"'./{url}'")
+            versioned = f"{name}.{hashlib.sha256(module.encode('utf-8')).hexdigest()[:20]}{suffix}"
+            (stage/versioned).write_text(module, encoding='utf-8')
+        else:
+            shutil.copyfile(asset, stage/versioned)
         shutil.copyfile(asset, stage/(name+suffix))
         script = script.replace(f"'./{name}{suffix}'", f"'./{versioned}'")
         extras[name] = versioned
@@ -150,6 +168,12 @@ def stage_viewer_assets(stage):
         shutil.copyfile(road_furniture, stage/name)
         script = script.replace("'./source_road_furniture.json'", f"'./{name}'")
         extras['roadFurniture'] = name
+    polish = stage/'source_city_polish.json'
+    if polish.is_file():
+        name = f"source_city_polish.{file_digest(polish)['sha256'][:20]}.json"
+        shutil.copyfile(polish, stage/name)
+        script = script.replace("'./source_city_polish.json'", f"'./{name}'")
+        extras['cityPolish'] = name
     # Hash the final module bytes, including its dependency URL.
     script_name = f"source_city_models.{hashlib.sha256(script.encode('utf-8')).hexdigest()[:20]}.js"
     (stage/script_name).write_text(script, encoding='utf-8')
