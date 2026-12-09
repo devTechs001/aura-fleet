@@ -289,3 +289,13 @@ console.log('traffic lineup done');
   render(rainTris, [8.6, 3.4, 4.2], [5.5, 2.0, -0.2], 34, W, H, path.join(outDir, 'rain_windscreen.png'), 'heavy rain on the windscreen · wipers sweeping · researched flakes');
 }
 console.log('rain done');
+
+console.log('building Isuzu Gala SHD bus…');
+const IsoBus = require('./isuzu_bus');
+const isobus = IsoBus.build(T, P, {});
+const busTris = collect(isobus.group);
+const FB = frame(busTris);
+render(busTris, [FB.cx + 13, FB.cy + 4.6, FB.cz + 9.5], [FB.cx, FB.cy + 1.4, FB.cz], 30, W, H, path.join(outDir, 'isuzu_bus_front34.png'), 'isuzu gala shd front 3/4');
+render(busTris, [11.6, 3.0, 5.2], [5.3, 2.1, 0], 30, 960, 720, path.join(outDir, 'isuzu_bus_face.png'), 'isuzu bus face: windscreen, pillars, bumper');
+render(busTris, [4.75, 1.35, 4.3], [3.0, .60, 1.02], 30, 960, 720, path.join(outDir, 'isuzu_bus_wheel_close.png'), 'isuzu bus wheel + arch flare close');
+console.log('bus done');
