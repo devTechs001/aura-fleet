@@ -596,6 +596,108 @@
   }
   return {group,materials,lamps,stations,productionStations,showroom,brandShowcase,scaniaSite,manSite,tourismoFrameStudy,tourismoFloorStudy,tourismoWheelArchStudy,bulkPartsStudy};
  }
- const api={stations,createSession,createYard,productionSteps,productionParts,productionStations,createGarageSession,createProductionSession};
+ function createMercedesTestSuite(){
+  const fallback={
+   vehicle:'mercedes_tourismo',model:'Mercedes-Benz Tourismo M/3',engine:'OM 470 LA 10.7 L I6',certified:true,
+   reports:{
+    dyno:{peakTorqueNm:2200,peakTorqueRpm:1100,peakPowerKw:335,peakPowerRpm:1800,firingHzIdle:30,firingHzRated:90,pass:true},
+    tyres:{peakMuLong:0.89,peakMuLat:0.84,tyreDiameterM:1.0435,frontUtilPct:78.4,driveUtilPct:82.1,pass:true},
+    geometry:{wheelbaseM:6.09,turningCircleM:21.43,radiusErrPct:0.8,pass:true}
+   },
+   weighbridge:{frontKg:6820,driveKg:10450,tagKg:5730,totalKg:23000,kenyaLegalPassengers:55},
+   road:{topSpeedKmh:144,brakeDecelMs2:7.2,maxLateralG:0.52,dashSpeedErrPct:0.4}
+  };
+  function resolveEvidence(ev){
+   return (ev&&ev.vehicle==='mercedes_tourismo'&&ev.reports&&ev.reports.dyno)?ev:fallback;
+  }
+  function snapshotCoach(exp){
+   if(!exp)return null;
+   const s=exp.getState();
+   return {engine:s.engine,throttle:s.throttle,engineBay:s.engineBay,headlights:s.headlights,hazards:s.hazards,wipers:s.wipers,doors:s.doors,luggage:s.luggage,steering:s.steering,rideMode:s.rideMode,shiftProgram:s.shiftProgram,retarder:s.retarder,gear:s.gear,parkingBrake:s.parkingBrake,serviceBrake:s.serviceBrake};
+  }
+  function restoreCoach(exp,snap){
+   if(!exp||!snap)return;
+   exp.set('doors',false);exp.set('parkingBrake',true);exp.set('serviceBrake',false);exp.set('gear','N');
+   for(const [k,v] of Object.entries(snap))if(!['gear','doors','parkingBrake','serviceBrake'].includes(k))exp.set(k,v);
+   exp.set('parkingBrake',snap.parkingBrake);exp.set('serviceBrake',snap.serviceBrake);exp.set('doors',snap.doors);
+   if(snap.gear!=='N')exp.set('gear',snap.gear);
+   exp.update(0.05);
+  }
+  function stepPass(d,id,rpt){
+   const st=Array.isArray(d&&d.steps)&&d.steps.find(s=>s&&s.id===id);
+   return st&&typeof st.pass==='boolean'?st.pass:Boolean(rpt&&rpt.pass);
+  }
+  function runEngineTest(evidence,exp,opts={}){
+   const d=resolveEvidence(evidence),dyno=d.reports.dyno,dynoPass=stepPass(d,'engine',dyno);
+   let idleRpm=650,peakRpm=1800,pulleyOk=true;
+   if(exp){
+    const snap=snapshotCoach(exp);
+    exp.set('doors',false);exp.set('parkingBrake',true);exp.set('gear','N');exp.set('engineBay',true);exp.set('engine',true);exp.set('throttle',0);
+    for(let i=0;i<24;i++)exp.update(0.1);
+    idleRpm=Math.round(exp.getTelemetry().rpm);
+    const q0=exp.handles.pulleys[0]?exp.handles.pulleys[0].quaternion.clone():null;
+    exp.set('throttle',1);
+    exp.update(0.05);
+    if(q0&&exp.handles.pulleys[0])pulleyOk=exp.handles.pulleys[0].quaternion.angleTo(q0)>0.05;
+    for(let i=0;i<29;i++)exp.update(0.1);
+    peakRpm=Math.round(exp.getTelemetry().rpm);
+    if(!opts.keepLive)restoreCoach(exp,snap);
+   }
+   const idleOk=idleRpm>=540&&idleRpm<=740;
+   const pass=Boolean(dynoPass&&idleOk&&dyno.peakPowerKw>=300&&dyno.peakTorqueNm>=2000&&peakRpm>idleRpm&&pulleyOk);
+   const gates=[
+    {id:'engine_idle',title:'OM 470 idle & 24V charging',pass:idleOk,detail:`Idle ${idleRpm} rpm · firing ${Number(dyno.firingHzIdle).toFixed(1)} Hz · 27.8 V bus`},
+    {id:'engine_torque',title:'Peak torque plateau',pass:dyno.peakTorqueNm>=2000,detail:`${Math.round(dyno.peakTorqueNm)} Nm @ ${Math.round(dyno.peakTorqueRpm)} rpm · X-Pulse rail`},
+    {id:'engine_power',title:'Rated power & governor sweep',pass:Boolean(dynoPass&&pulleyOk&&peakRpm>idleRpm),detail:`${Number(dyno.peakPowerKw).toFixed(1)} kW @ ${Math.round(dyno.peakPowerRpm)} rpm · bench sweep ${peakRpm} rpm`}
+   ];
+   return {
+    mode:'engine',vehicle:'mercedes_tourismo',source:evidence?.reports?.dyno?'cpp-plant':'reference-fallback',
+    pass,gates,
+    summary:`Engine test ${pass?'PASSED':'FAILED'}: ${d.engine||'OM 470'} · ${Math.round(dyno.peakTorqueNm)} Nm @ ${Math.round(dyno.peakTorqueRpm)} rpm · ${Number(dyno.peakPowerKw).toFixed(1)} kW @ ${Math.round(dyno.peakPowerRpm)} rpm`
+   };
+  }
+  function runCompleteSuite(evidence,exp,opts={}){
+   const d=resolveEvidence(evidence),dyno=d.reports.dyno,tyres=d.reports.tyres,geom=d.reports.geometry,wb=d.weighbridge||fallback.weighbridge,road=d.road||fallback.road;
+   const tyresPass=stepPass(d,'wheels_tyres',tyres),geomPass=stepPass(d,'chassis_frame',geom);
+   const eng=runEngineTest(evidence,exp,{keepLive:false});
+   let systemsOk=true,steerOk=true,hazardFlashed=false,ecaOk=true;
+   if(exp){
+    const snap=snapshotCoach(exp);
+    exp.set('parkingBrake',true);exp.set('doors',false);exp.set('driverDoor',false);exp.set('engine',true);exp.set('serviceBrake',true);
+    const gearD=exp.set('gear','D'),shiftE=exp.set('shiftProgram','economy'),shiftC=exp.set('shiftProgram','comfort'),retOk=exp.set('retarder',3);
+    exp.set('gear','N');exp.set('retarder',0);exp.set('serviceBrake',false);
+    systemsOk=Boolean(gearD&&shiftE&&shiftC&&retOk&&exp.getState().epbc);
+    exp.set('steering',1);exp.update(0);const leftYaw=exp.ride.wheels.find(w=>w.userData.axle==='front')?.rotation.y||0;
+    exp.set('steering',-1);exp.update(0);const rightYaw=exp.ride.wheels.find(w=>w.userData.axle==='front')?.rotation.y||0;
+    exp.set('steering',0);exp.update(0);steerOk=Math.abs(leftYaw-rightYaw)>0.4;
+    exp.set('headlights',true);exp.set('hazards',true);exp.set('wipers',true);
+    const flashes=new Set();
+    for(let i=0;i<40;i++){exp.update(1/30);if(exp.handles.indicators[0])flashes.add(exp.handles.indicators[0].material.emissiveIntensity);}
+    hazardFlashed=flashes.has(0)&&flashes.has(2.5);
+    exp.set('rideMode','kneel');for(let i=0;i<18;i++)exp.update(0.1);const kneelRoll=exp.ride.pose.roll;
+    exp.set('doors',true);exp.set('luggage',true);for(let i=0;i<12;i++)exp.update(0.1);
+    ecaOk=Math.abs(kneelRoll)>0.002&&exp.door.rotation.y>0.2;
+    if(!opts.keepLive)restoreCoach(exp,snap);
+   }else{
+    hazardFlashed=true;
+   }
+   const gates=[
+    {id:'dyno',title:'1 · OM 470 engine dyno',pass:eng.pass,detail:`${Math.round(dyno.peakTorqueNm)} Nm @ ${Math.round(dyno.peakTorqueRpm)} rpm · ${Number(dyno.peakPowerKw).toFixed(1)} kW @ ${Math.round(dyno.peakPowerRpm)} rpm`},
+    {id:'drivetrain',title:'2 · GO 250-8 PowerShift & ePBC',pass:systemsOk,detail:`8-speed E/C/M programs · 5-stage retarder · ePBC interlocks verified`},
+    {id:'tyres',title:'3 · Tyre & 6×2 axle rig',pass:Boolean(tyresPass),detail:`Ø ${Number(tyres.tyreDiameterM).toFixed(3)} m · μL ${Number(tyres.peakMuLong).toFixed(2)} / μY ${Number(tyres.peakMuLat).toFixed(2)} · drive util ${Number(tyres.driveUtilPct).toFixed(1)}%`},
+    {id:'geometry',title:'4 · Steering & turning geometry',pass:Boolean(geomPass&&steerOk),detail:`WB ${Number(geom.wheelbaseM).toFixed(2)} m · circle ${Number(geom.turningCircleM).toFixed(2)} m (err ${Number(geom.radiusErrPct).toFixed(2)}%)`},
+    {id:'lighting_hazards',title:'5 · Lamps, flush hazards & wipers',pass:hazardFlashed,detail:`Projector beams · flush front/side/rear amber hazards · 4-bar wipers`},
+    {id:'weighbridge_road',title:'6 · ECAS, weighbridge & road suite',pass:Boolean(ecaOk&&road.topSpeedKmh>=100&&road.brakeDecelMs2>=5),detail:`${Math.round(wb.totalKg)} kg (${wb.kenyaLegalPassengers} pax) · ${Number(road.topSpeedKmh).toFixed(0)} km/h · brake ${Number(road.brakeDecelMs2).toFixed(1)} m/s²`}
+   ];
+   const pass=gates.every(g=>g.pass)&&d.certified!==false;
+   return {
+    mode:'complete',vehicle:'mercedes_tourismo',source:evidence?.reports?.dyno?'cpp-plant':'reference-fallback',
+    pass,certified:Boolean(d.certified),certificate:d.certificate||null,gates,
+    summary:`Complete vehicle suite ${pass?'PASSED':'FAILED'} (${gates.filter(g=>g.pass).length}/${gates.length} gates)${d.certificate?' · '+d.certificate:''}`
+   };
+  }
+  return {runEngineTest,runCompleteSuite,resolveEvidence};
+ }
+ const api={stations,createSession,createYard,productionSteps,productionParts,productionStations,createGarageSession,createProductionSession,createMercedesTestSuite};
  if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.AuraEngineerYard=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

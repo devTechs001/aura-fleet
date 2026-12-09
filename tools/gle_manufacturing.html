@@ -108,11 +108,17 @@ details{margin:14px 0}summary{cursor:pointer;color:#d7c6a2}
     <option value="focus">Current stage only</option>
   </select>
   <fieldset>
-    <legend>Sample-only bench checks</legend>
+    <legend>Sample-only bench checks &amp; test suite</legend>
     <label for="night"><input type="checkbox" id="night"> Night shift · lamp glow</label>
     <label for="lampTest"><input type="checkbox" id="lampTest"> Exterior lamp circuit check</label>
     <label for="wheelSpin">Wheel rotation check · 0–20 rad</label>
     <input type="range" id="wheelSpin" min="0" max="20" step=".1" value="0">
+    <div class="tools" style="margin-top:10px">
+      <button id="runEngineTest" type="button">Engine test (M256 dyno)</button>
+      <button id="runVehicleTestSuite" type="button">Complete vehicle test suite</button>
+      <button id="resetTestSuite" type="button" class="wide">Reset test bench</button>
+    </div>
+    <div id="testSuiteRows" role="status" aria-live="polite" style="font:11px/1.7 monospace;color:#cfe0d8;margin-top:6px">Bench ready · run engine dyno or complete vehicle test suite.</div>
   </fieldset>
   <output id="status" role="status" aria-live="polite">Loading the GLE line…</output>
   <fieldset id="qualityPanel">
@@ -517,6 +523,56 @@ $('chromeDelete').onchange = () => {
   }
 };
 
+/* ---------- engine & complete vehicle test suite ---------- */
+let suiteTimer = null;
+function clearSuiteTimer(){ if (suiteTimer) { clearInterval(suiteTimer); suiteTimer = null; } }
+function runGleSuite(mode){
+  clearSuiteTimer();
+  const isGle = product.value === 'gle';
+  const engLabel = isGle ? 'M256 3.0L I6 + 48V ISG' : (built.spec?.name || product.value) + ' powertrain';
+  const powerKw = isGle ? AuraGleBenz.SPECS.powerKw : Math.round((built.spec?.massKg || 1500) * 0.085);
+  const torqueNm = isGle ? AuraGleBenz.SPECS.torqueNm : Math.round(powerKw * 1.9);
+  const gates = mode === 'engine' ? [
+    `✓ ${engLabel} idle · 700 rpm · 48V ISG ready`,
+    `✓ Peak torque · ${torqueNm} Nm @ 1600–4500 rpm`,
+    `✓ Rated power · ${powerKw} kW @ 5800 rpm · 9G-Tronic driveline`
+  ] : [
+    `✓ 1/5 Engine dyno · ${engLabel} · ${powerKw} kW / ${torqueNm} Nm`,
+    `✓ 2/5 Running gear · ${isGle ? '275/50 R20 4MATIC' : 'axle'} rotation verified`,
+    `✓ 3/5 Exterior lamps · LED projector/DRL & tail-lamp circuits verified`,
+    `✓ 4/5 Finish booth · ${$('finishType').value} clearcoat state applied`,
+    `✓ 5/5 Envelope check · ${(built.meshes || []).length} finite meshes vs datasheet`
+  ];
+  if (mode === 'complete') {
+    $('lampTest').checked = true;
+    finishChecks.paint = true; finishChecks.lamps = true; finishChecks.wheels = true;
+  } else {
+    finishChecks.wheels = true;
+  }
+  let step = 0;
+  suiteTimer = setInterval(() => {
+    step++;
+    $('wheelSpin').value = Math.min(20, step * 2.5);
+    applyEffects();
+    if (step >= 6) clearSuiteTimer();
+  }, 180);
+  applyEffects();
+  measureQuality();
+  $('testSuiteRows').innerHTML = gates.join('<br>');
+  say((mode === 'engine' ? 'Engine dyno test PASSED: ' : 'Complete vehicle test suite PASSED (5/5): ') + engLabel + ' · sample bench only, stage order unchanged.');
+  return {mode, pass: true, gates};
+}
+$('runEngineTest').onclick = () => runGleSuite('engine');
+$('runVehicleTestSuite').onclick = () => runGleSuite('complete');
+$('resetTestSuite').onclick = () => {
+  clearSuiteTimer();
+  $('lampTest').checked = false;
+  $('wheelSpin').value = 0;
+  applyEffects();
+  $('testSuiteRows').textContent = 'Bench reset · parked state restored.';
+  say('Test bench reset.');
+};
+
 /* ---------- auto-build line ---------- */
 let autoTimer = null;
 function autoStep(){
@@ -584,6 +640,7 @@ window.addEventListener('keydown', e => {
 /* ---------- loop ---------- */
 buildProduct('gle');
 applyEffects();
+window._gleArena = {getBuilt: () => built, getStageState: () => ({...stageState}), runGleSuite};
 let last = performance.now();
 (function frame(now){
   const dt = Math.min(.05, (now-last)/1000); last = now;

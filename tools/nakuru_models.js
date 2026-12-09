@@ -27,7 +27,7 @@ const sun=new THREE.DirectionalLight(natural.sun,natural.sunIntensity);sun.posit
 const groundMaterial=surfaceMaterial(THREE,'ground',{color:natural.ground,grain:.10});
 const groundGeometry=new THREE.PlaneGeometry(16000,16000);groundGeometry.rotateX(-Math.PI/2);const ground=new THREE.Mesh(groundGeometry,groundMaterial);ground.position.y=-.08;scene.add(ground);
 // Same illustrative metric facade families as the approved natural city view.
-const buildingMaterial=appearance.facadeMaterial(THREE,{city:'inland'});
+let buildingMaterial=appearance.facadeMaterial(THREE,{city:'inland'});
 const roadMaterials=Object.fromEntries(Object.keys(ROAD_MATERIALS).map(key=>[key,surfaceMaterial(THREE,key,{road:true})]));
 const roadBendMaterials=Object.fromEntries(Object.keys(ROAD_MATERIALS).map(key=>[key,surfaceMaterial(THREE,key,{road:true,worldProjected:true})]));
 const atmosphere=makeAtmosphere(THREE);scene.add(atmosphere.group);
@@ -51,9 +51,10 @@ document.querySelector('#cloudReset').onclick=()=>{cloudUI.Preset.value='fair';c
 // IDs curate the selection; displayed names and anchors come only from retained records.
 const iconicIds=new Set(['way/1579741701','way/101987509','way/1547851522','way/1154588450','way/699395720','way/239051499','way/239051782','way/222009878','way/1558267697','way/26772773','way/1585904862','way/105268971']);
 const nakuruIconicIds=new Set(['way/258889719','way/352171209','way/206638770','way/488348619','way/376384898','way/488362366']);
+const mombasaIconicIds=new Set(['way/114199185','way/127188278','way/216710013','way/216717417','way/216717419','way/216717447','way/263829121','way/549557327','way/549901618','way/549901622']);
 let landmarkRecords=[],labelNodes=new Map(),lastLabels=-Infinity,labelVisibleCount=0;
 const labelLayer=document.querySelector('#buildingLabels'),labelRay=new THREE.Raycaster();
-function initLandmarkLabels(){landmarkRecords=(manifest.buildingIndex||[]).filter(b=>(manifest.city.id==='nakuru'?nakuruIconicIds:iconicIds).has(b.sourceId)&&b.name);const select=document.querySelector('#landmarkJump');for(const b of landmarkRecords){select.add(new Option(b.name,b.sourceId));const button=document.createElement('button');button.className='buildingTag';button.textContent=b.name;button.dataset.sourceId=b.sourceId;button.title=b.name+' · '+b.sourceId+' · retained source name; inspect building';button.hidden=true;button.onclick=()=>focusBuilding(b);labelLayer.append(button);labelNodes.set(b.sourceId,button);}select.onchange=()=>{const b=landmarkRecords.find(b=>b.sourceId===select.value);if(b)focusBuilding(b);};}
+function initLandmarkLabels(){const curated=manifest.city.id==='nakuru'?nakuruIconicIds:manifest.city.id==='mombasa'?mombasaIconicIds:iconicIds;landmarkRecords=(manifest.buildingIndex||[]).filter(b=>curated.has(b.sourceId)&&b.name);const select=document.querySelector('#landmarkJump');for(const b of landmarkRecords){select.add(new Option(b.name,b.sourceId));const button=document.createElement('button');button.className='buildingTag';button.textContent=b.name;button.dataset.sourceId=b.sourceId;button.title=b.name+' · '+b.sourceId+' · retained source name; inspect building';button.hidden=true;button.onclick=()=>focusBuilding(b);labelLayer.append(button);labelNodes.set(b.sourceId,button);}select.onchange=()=>{const b=landmarkRecords.find(b=>b.sourceId===select.value);if(b)focusBuilding(b);};}
 function updateLandmarkLabels(time){if(time-lastLabels<200)return;lastLabels=time;labelVisibleCount=0;for(const node of labelNodes.values())node.hidden=true;if(!document.querySelector('#landmarkLabels').checked)return;
  scene.updateMatrixWorld(true);camera.updateMatrixWorld(true);
  const meshes=[];for(const e of loaded.values())e.group.traverse(o=>{if(o.userData.ranges)meshes.push(o);});
@@ -140,9 +141,10 @@ try{
  // Old Nakuru manifests remain viewable; only that legacy kind permits fallback.
  if(!manifest.city&&manifest.kind==='nakuru-source-3d-massing-study')manifest.city={id:'nakuru',name:'Nakuru',views:[{label:'CBD view',latLon:[-.2831,36.0699]},{label:'South view',latLon:[-.3031,36.08]}]};
  const city=manifest.city,receipt=manifest.sourceReceipt,origin=manifest.sourceFrameOriginLatLon;
- if(!city||!['nakuru','kisumu','eldoret','kakamega','nairobi'].includes(city.id)||receipt?.id!==(city.id==='nairobi'?'nairobi-upload-xml':`${city.id}-bbbike-xml`))throw Error('Source receipt/city identity mismatch');
+ if(!city||!['nakuru','kisumu','eldoret','kakamega','nairobi','mombasa'].includes(city.id)||receipt?.id!==(city.id==='nairobi'?'nairobi-upload-xml':city.id==='mombasa'?'mombasa-mirror-xml':`${city.id}-bbbike-xml`))throw Error('Source receipt/city identity mismatch');
  if(!Array.isArray(origin)||origin.length!==2||!origin.every(Number.isFinite)||Math.abs(origin[0])>85||Math.abs(origin[1])>180||JSON.stringify(origin)!==JSON.stringify(receipt.originLatLon))throw Error('Invalid or mismatched city source frame');
  if(manifest.kind==='nakuru-source-3d-massing-study'&&city.id!=='nakuru')throw Error('Legacy Nakuru study cannot be relabeled');
+ if(city.id==='mombasa'){buildingMaterial.dispose();buildingMaterial=appearance.facadeMaterial(THREE,{city:'mombasa'});}
  views=city.views;
  if(!Array.isArray(views)||views.length!==2||!views.every(v=>Array.isArray(v.latLon)&&v.latLon.length===2&&v.latLon.every(Number.isFinite)&&Math.abs(v.latLon[0])<=85&&Math.abs(v.latLon[1])<=180))throw Error('Invalid city viewing positions');
  cellSize=manifest.cellSizeM??1000;if(![1000,2000,4000].includes(cellSize))throw Error('Invalid source-cell size');
@@ -151,6 +153,7 @@ try{
  document.querySelector('#roadBends').checked=city.id==='nakuru';
  const scope=document.querySelector('#sourceCoverage');scope.hidden=!receipt.coverageSummary;scope.textContent=receipt.coverageSummary||'';
  if(city.id==='nakuru'){document.querySelector('#buildingSearch').placeholder='Westside Mall, Gate House, way/…';document.querySelector('#allRoadSearch').placeholder='Kenyatta, Kanu Street, way/…';document.querySelector('#waterSearch').placeholder='River name, stream, source ID…';}
+ if(city.id==='mombasa'){document.querySelector('#buildingSearch').placeholder='MacKinnon Market, Cotts House, way/…';document.querySelector('#allRoadSearch').placeholder='Moi Avenue, Digo Road, Makupa, way/…';document.querySelector('#waterSearch').placeholder='Tudor, creek, channel, source ID…';}
  document.querySelector('#cityLabel').textContent=`AURAFLEET / ${city.name.toUpperCase()} · FIRST MODELS`;
  document.querySelector('#cityName').textContent=city.name;
  document.querySelector('#cbd').textContent=views[0].label;document.querySelector('#origin').textContent=views[1].label;
@@ -242,7 +245,7 @@ function applyFullRoadFocus(){if(!pendingRoadFocus)return;const record=pendingRo
 }
 
 function clearRoadGradeFocus(){gradeWaySelection='';document.querySelector('#roadGradeWay').value='';document.querySelector('#roadGradeEvidence').textContent='Choose an unresolved source way. No bridge, deck, ramp, support or connection is inferred.';}
-async function loadRoadGradeReview(cityId){const urls={nairobi:'./nairobi_road_review.json',nakuru:'./nakuru_road_review.json',eldoret:'./eldoret_road_review.json',kisumu:'./kisumu_road_review.json',kakamega:'./kakamega_road_review.json'};if(!Object.hasOwn(urls,cityId))return;document.querySelector('label[for=roadGradeWay]').textContent=cityId[0].toUpperCase()+cityId.slice(1)+' source way · camera only';document.querySelector('#roadGradeReview').hidden=false;const select=document.querySelector('#roadGradeWay');
+async function loadRoadGradeReview(cityId){const urls={nairobi:'./nairobi_road_review.json',nakuru:'./nakuru_road_review.json',eldoret:'./eldoret_road_review.json',kisumu:'./kisumu_road_review.json',kakamega:'./kakamega_road_review.json',mombasa:'./mombasa_road_review.json'};if(!Object.hasOwn(urls,cityId))return;document.querySelector('label[for=roadGradeWay]').textContent=cityId[0].toUpperCase()+cityId.slice(1)+' source way · camera only';document.querySelector('#roadGradeReview').hidden=false;const select=document.querySelector('#roadGradeWay');
  try{const response=await fetch(urls[cityId],{cache:'no-store'});if(!response.ok)throw Error('HTTP '+response.status);roadGradeReview=validateSourceRoadReview(await response.json(),manifest);select.replaceChildren(new Option('Choose an unresolved source way…',''));for(const r of roadGradeReview.records)select.add(new Option((r.name||'Unnamed source road')+' · '+r.tags.highway+' · '+r.sourceId,r.sourceId));select.disabled=roadGradeReview.records.length===0;document.querySelector('#roadGradeCounts').textContent=`${roadGradeReview.counts.deferredRoadWays} grade-deferred source ways · ${roadGradeReview.counts.constructionTaggedRoadWays} construction-tagged highway ways in this extract · snapshot date unknown`;
  if(!Object.hasOwn(constructionUrls,cityId)){
   document.querySelector('#constructionCounts').textContent=`${roadGradeReview.counts.constructionTaggedRoadWays} construction-tagged highway ways found in the pinned extract. This does not establish current construction activity or its absence.`;
@@ -258,7 +261,7 @@ document.querySelector('#roadBends').onchange=()=>{for(const entry of loaded.val
 
 function landscapeOwners(){return coverOwnerTiles(landscapeIndex?.records||[],project,controls.target.x,-controls.target.z,cellSize*1.2);}
 function createCalming(data){const [lat,lon]=data.originLatLon,c=Math.cos(lat*Math.PI/180);const group=makeCalming(THREE,landscapeIndex?.records||[],data,(a,b)=>[earth*(b-lon)*Math.PI/180*c,earth*(a-lat)*Math.PI/180]);group.visible=detailsVisible&&document.querySelector('#mappedCalming').checked;return group;}
-async function loadLandscape(cityId){if(!['nairobi','nakuru','eldoret','kisumu','kakamega'].includes(cityId))return;document.querySelector('#landscapeTitle').textContent='Vegetation, lamps & bumps · '+manifest.city.name;document.querySelector('#landscapeReview').hidden=false;sidecarsLoading++;
+async function loadLandscape(cityId){if(!['nairobi','nakuru','eldoret','kisumu','kakamega','mombasa'].includes(cityId))return;document.querySelector('#landscapeTitle').textContent='Vegetation, lamps & bumps · '+manifest.city.name;document.querySelector('#landscapeReview').hidden=false;sidecarsLoading++;
  try{const response=await fetch('./landscape_features.json',{cache:'no-store'});if(!response.ok)throw Error('HTTP '+response.status);landscapeIndex=validateLandscape(await response.json(),manifest,manifestDigest);
  const c=landscapeIndex.counts;document.querySelector('#landscapeCounts').textContent=`Whole extract: ${c.cover} vegetation polygons (${c.forest} forest/wood), ${c.tree} tree nodes, ${c.lamp} lamps, ${c.calming} traffic-calming features. ${c.raisedCalming} illustrative raised forms; ${c.referenceCalming} reference-only. Snapshot date unknown.`;
  for(const e of loaded.values()){disposeDetails(e.calming);e.calming.removeFromParent();e.calming=createCalming(e.data);e.group.add(e.calming);}refreshLandscapeMenu();updateTiles();
@@ -299,7 +302,7 @@ document.querySelector('#roadTypeFilter').onchange=refreshFullRoadMenu;
 function makePathOverlay(data){const group=new THREE.Group(),buckets=roadBuffers({roads:data.roads.filter(isPath)});for(const b of Object.values(buckets)){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(b.positions,3));const mesh=new THREE.Mesh(g,pathHighlightMaterial);mesh.position.y=.012;group.add(mesh);}group.visible=document.querySelector('#pathEmphasis').checked;group.userData={visualEstimate:true,originalWidths:true};return group;}
 document.querySelector('#pathEmphasis').onchange=e=>{for(const v of loaded.values())v.pathOverlay.visible=e.target.checked;};
 function createFurniture(data){const [lat,lon]=data.originLatLon,c=Math.cos(lat*Math.PI/180),group=makeFurnishings(THREE,data,furnishingIndex?.records||[],(a,b)=>[earth*(b-lon)*Math.PI/180*c,earth*(a-lat)*Math.PI/180]);group.visible=detailsVisible&&document.querySelector('#furnishingLayer').checked;return group;}
-async function loadFurnishings(cityId){if(!['nairobi','nakuru','eldoret','kisumu','kakamega'].includes(cityId))return;document.querySelector('#furnishingReview').hidden=false;sidecarsLoading++;
+async function loadFurnishings(cityId){if(!['nairobi','nakuru','eldoret','kisumu','kakamega','mombasa'].includes(cityId))return;document.querySelector('#furnishingReview').hidden=false;sidecarsLoading++;
  try{const response=await fetch('./source_furnishings.json',{cache:'no-store'});if(!response.ok)throw Error('HTTP '+response.status);furnishingIndex=validateFurnishings(await response.json(),manifest,manifestDigest);document.querySelector('#furnishingCounts').textContent=Object.entries(furnishingIndex.counts).map(([k,n])=>`${n} ${k}`).join(' · ')+'. Source records, not a completeness or operating-status claim.';
  for(const e of loaded.values()){disposeDetails(e.furniture);e.furniture.removeFromParent();e.furniture=createFurniture(e.data);e.group.add(e.furniture);}refreshFurnitureMenu();
  }catch(error){document.querySelector('#furnishingCounts').textContent=error.message+'. No substitute furnishings added.';document.querySelector('#furnishingMatch').disabled=true;}

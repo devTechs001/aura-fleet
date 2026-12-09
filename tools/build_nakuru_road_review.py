@@ -11,9 +11,17 @@ from osm_disk_catalog import connect_readonly
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def expected_receipt_id(city):
+    if city == 'nairobi':
+        return 'nairobi-upload-xml'
+    if city == 'mombasa':
+        return 'mombasa-mirror-xml'
+    return city+'-bbbike-xml'
+
+
 def build_review(catalog, receipt, *, city='nakuru'):
-    expected_id = 'nairobi-upload-xml' if city == 'nairobi' else city+'-bbbike-xml'
-    if city not in {'nakuru', 'eldoret', 'kisumu', 'kakamega', 'nairobi'} or receipt.get('id') != expected_id:
+    expected_id = expected_receipt_id(city)
+    if city not in {'nakuru', 'eldoret', 'kisumu', 'kakamega', 'nairobi', 'mombasa'} or receipt.get('id') != expected_id:
         raise ValueError(city.title()+' source identity required; no cross-city relabeling')
     source_check(catalog, receipt)
     conn = connect_readonly(catalog)

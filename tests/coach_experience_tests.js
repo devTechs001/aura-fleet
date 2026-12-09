@@ -15,12 +15,29 @@ assert.ok(e.clusterFace.userData.engineRpm>630&&e.clusterFace.userData.engineRpm
 assert.equal(e.parts.roof.visible,false);assert.equal(e.parts.band.visible,false);assert.ok(e.handles.shells.every(o=>!o.visible));
 assert.ok(e.beams.every(o=>o.intensity>0));assert.ok(e.parts.nose.wipers.some(o=>o.rotation.x>0));
 const phase=e.parts.nose.wipers[0].rotation.x;simulate(e,0.3);assert.notEqual(e.parts.nose.wipers[0].rotation.x,phase);
-const flashes=new Set();for(let i=0;i<80;i++){e.update(1/60);flashes.add(e.handles.indicators[0].material.emissiveIntensity);}assert.ok(flashes.has(0)&&flashes.has(2.5));
+const flashes=new Set(),sideFlashes=new Set();for(let i=0;i<80;i++){e.update(1/60);flashes.add(e.handles.indicators[0].material.emissiveIntensity);sideFlashes.add(e.handles.sideMarkers[0].material.emissiveIntensity);}assert.ok(flashes.has(0)&&flashes.has(2.5));assert.ok(sideFlashes.has(0.45)&&sideFlashes.has(2.2));assert.equal(e.parts.markers.visible,false,'side markers hide cleanly in cutaway');
 e.set('steering',2);e.update(0);assert.equal(e.getState().steering,1);assert.equal(e.cockpit.spin.rotation.z,Math.PI);const steerWheels=types.displayAxleWheel.filter(o=>o.userData.axle==='front');assert.ok(steerWheels.every(o=>o.rotation.y-o.userData.parkedYaw>0.29));assert.ok(steerWheels[1].rotation.y-steerWheels[1].userData.parkedYaw>steerWheels[0].rotation.y-steerWheels[0].userData.parkedYaw,'inside/outside Ackermann angles');
 e.set('screens',false);e.set('cabinLights',false);simulate(e,2);assert.equal(e.cabinLight.intensity,0);assert.ok(e.handles.cabinEmitters.every(o=>o.material.emissiveIntensity===0));assert.ok(e.handles.screenHinges.every(o=>Math.abs(o.rotation.x+Math.PI/2)<0.001));
 // Rotation keeps each monitor at its original longitudinal station, not across the body.
 assert.deepEqual(e.handles.screenHinges.map(o=>o.position.z),[0,0,0]);assert.ok(e.handles.screenHinges.every(o=>o.rotation.y===Math.PI/2));
 for(const name of ['doors','luggage','wipers','headlights','hazards','engine','cutaway'])e.set(name,false);simulate(e,3);
+assert.equal(e.parts.markers.visible,true,'side markers visible when cutaway off');
+{
+ e.group.updateWorldMatrix(true,true);
+ const v=new T.Vector3(),box=new T.Box3(),c=new T.Vector3();
+ for(const ind of e.handles.indicators){
+  assert.ok(e.parts.nose.group.getObjectById(ind.id)&&e.ride.payload.getObjectById(ind.id),'front hazard indicator anchored to sprung nose');
+  const pos=ind.geometry.attributes.position;
+  for(let i=0;i<pos.count;i++){v.fromBufferAttribute(pos,i).applyMatrix4(ind.matrixWorld);const off=v.x-e.frontFinish.surface.faceX(v.y,v.z);assert.ok(off>=0.045&&off<=0.072,'front hazard indicator flush inside headlamp housing');}
+ }
+ const panels=[];e.group.traverse(o=>{if(o.isMesh&&['fixedCockpitQuarter','displayLowerSideShell','fixedRearQuarter'].includes(o.userData.type))panels.push(o);});
+ for(const m of e.handles.sideMarkers){
+  box.setFromObject(m);box.getCenter(c);const side=Math.sign(c.z);
+  const hits=new T.Raycaster(new T.Vector3(c.x,c.y,c.z+side*0.05),new T.Vector3(0,0,-side),0,0.12).intersectObjects(panels,false);
+  assert.ok(hits.length>0,'side marker anchored to solid body panel, never in arch/doorway');
+  assert.ok(Math.min(Math.abs(box.min.z),Math.abs(box.max.z))<=Math.abs(hits[0].point.z)+0.001,'zero floating gap on side marker');
+ }
+}
 assert.ok(e.door.rotation.y<1e-5);assert.ok(e.handles.hatches.every(o=>Math.abs(o.rotation.x)<1e-5));assert.ok(e.parts.nose.wipers.every(o=>Math.abs(o.rotation.x)<1e-5));assert.equal(e.parts.roof.visible,true);assert.ok(e.beams.every(o=>o.intensity===0));assert.equal(e.engine.position.y,0.34);
 const before=e.door.rotation.y;for(const dt of [NaN,Infinity,-1])e.update(dt);assert.equal(e.door.rotation.y,before);
 // Requested custom layout: eight actual tyre casings and one clear middle entrance.
