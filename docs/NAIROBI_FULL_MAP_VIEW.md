@@ -212,3 +212,59 @@ digests unchanged:
   `navigationReady: false`, `constructionReady: false`, `pointLights: 0`), verified
   end-to-end by `tests/nairobi_landscape_furnishing_browser_smoke.cjs`.
 
+
+## Reference-informed visual finish
+
+The source-map viewer has optional photographic asphalt/grass materials, mapped
+lamp dusk pools, conservative source-loop roundabout insets and source-bound
+KICC, Times Tower, National Archives, Parliament, Afya Centre, Teleposta Towers,
+Nyayo House, Jamia Mosque and McMillan Library studies. Find switches and
+landmark close-up views under **Sky & layers**. These are labelled artistic
+estimates, not photogrammetry, collision geometry or driving connections.
+
+See [research, source identities, limitations and validation](research/nairobi_source_visual_polish.md).
+The optional `source_city_polish.json` is staged from the verified catalog;
+canonical manifests, tiles and receipts remain unchanged. OTC has an approximate
+area camera reference, but its building footprint and Parliament's unresolved
+clock-tower geometry remain deferred. See the [CBD extension notes](research/nairobi_cbd_meeting_points.md).
+
+The **Mombasa Road corridor** extends the studies to Parkside/Airtel's mapped
+podium and tower, five separate Sameer campus buildings, Panari, NexGen Mall,
+and distinct lower Ole-Sereni / Emara components. **Sky → Landmark studies**
+has direct camera choices; Explore search includes common aliases. Sameer's
+parcel is camera-only, and Panari retains its source's inferred **9.6 m** height
+rather than adopting conflicting floor counts. See the
+[corridor evidence, source IDs and validation](research/nairobi_mombasa_road_landmarks.md).
+
+**Main-menu landmark shortcuts:** the always-available **Landmarks · jump to
+view** dropdown (above building search) groups **KICC & neighbours** (KICC,
+its amphitheatre, Times Tower and Parliament), the other CBD studies, the
+Mombasa Road corridor and camera-only area references. It uses readable common
+names, lists only available source destinations, and stays synchronized with
+the existing Sky landmark selector. This adds navigation only, not new geometry.
+
+The **Thika Road · A2 corridor** menu group includes Garden City, TRM, Mountain
+Mall, Kasarani Stadium / Moi International Sports Centre and Safari Park.
+TRM and the POI-associated Mountain Mall building retain their default inferred
+9.6 m canonical envelopes. Kasarani uses its source building multipolygon with
+the inner opening kept clear and an explicitly inferred 9.6 m canopy study.
+Garden City (a named mall area without a building tag) and Safari Park (a hotel
+POI) are labelled **camera references only**, not invented building complexes.
+See the [Thika Road source identities and limitations](research/nairobi_thika_road_landmarks.md).
+
+## City ground surface
+
+Nairobi's generic dark-brown ground and periodic checker/mottle have been
+replaced with a neutral unclassified base and world-stable, subdued grain.
+**1,474 exact source ground/context polygons** are rendered in 12 batches:
+land-use tints remain context only, while parking/pedestrian material families
+require source surface tags. Existing mapped vegetation, water, roads and
+building geometry remain separate and unchanged. Toggle the added underlay at
+**Sky → Mapped land-use context & parking surfaces**. This is still flat ground,
+not satellite imagery or surveyed terrain. See the
+[research, diagnosis, safeguards and checks](research/nairobi_city_surface_fix.md).
+
+The user-selected ground finish is **mostly neutral grey**, with subtle square
+joints only on the three accepted pedestrian polygons explicitly tagged as
+paved/paving stones. Tile scale and layout are illustrative; untagged pedestrian
+areas and unknown parking stay plain, and no building aprons are invented.

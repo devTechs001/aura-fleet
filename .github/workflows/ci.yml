@@ -143,6 +143,11 @@ jobs:
           node tests/environment_realism_tests.js
           node tests/road_finish_tests.js
           node tests/world_geometry_tests.js
+          node tests/source_city_surface_tests.mjs
+          node tests/source_thika_landmarks_tests.mjs
+          node tests/source_corridor_landmarks_tests.mjs
+          node tests/source_cbd_landmarks_tests.mjs
+          node tests/source_city_polish_tests.mjs
           node tests/source_city_materials_tests.mjs
           node tests/source_environment_tests.mjs
           node tests/source_rivers_sky_tests.mjs
