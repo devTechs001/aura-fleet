@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Derive mapped furniture locations without editing pinned source model packs."""
 from collections import Counter
+import argparse
 import hashlib
 import json
 from pathlib import Path
@@ -9,13 +10,15 @@ from build_county_models import source_check
 from osm_disk_catalog import connect_readonly
 
 KINDS={'bench','waste_basket','drinking_water'}
+ROOT=Path(__file__).resolve().parents[1]
 
 
 def build_index(catalog,receipt,directory):
     source_check(catalog,receipt)
     directory=Path(directory);raw=(directory/'index.json').read_bytes();manifest=json.loads(raw)
     digest={'sha256':hashlib.sha256(raw).hexdigest(),'bytes':len(raw)}
-    pinned=receipt.get('sourcePreview',{}).get('index.json')
+    preview=receipt.get('sourcePreview',{})
+    pinned=preview.get('index.json') or preview.get('manifestFile')
     if pinned is not None and digest!=pinned:raise ValueError('furnishings pinned manifest mismatch')
     for k in ('id','commit','compressedSha256','xmlSha256'):
         if receipt.get(k)!=manifest['sourceReceipt'].get(k):raise ValueError('furnishings source identity mismatch')
@@ -42,3 +45,15 @@ def stage_furnishings(catalog,receipt,directory):
     data=build_index(catalog,receipt,directory)
     path=Path(directory)/'source_furnishings.json';path.write_text(json.dumps(data,ensure_ascii=False,separators=(',',':'))+'\n')
     return data['counts']
+
+
+def main():
+    parser=argparse.ArgumentParser(description='Build source-bound street furnishings and crossing/bus-stop reference index.')
+    parser.add_argument('--catalog',type=Path,default=ROOT/'data/generated/nakuru_source.sqlite')
+    parser.add_argument('--receipt',type=Path,default=ROOT/'data/sources/nakuru_source_view.json')
+    parser.add_argument('--directory',type=Path,default=ROOT/'data/generated/nakuru_source_models_v1')
+    args=parser.parse_args();print(json.dumps(stage_furnishings(args.catalog,json.loads(args.receipt.read_text()),args.directory)))
+
+
+if __name__=='__main__':main()
+

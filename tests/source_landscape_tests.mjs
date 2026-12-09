@@ -34,4 +34,8 @@ const kisumuReceipt={...receipt,id:'kisumu-bbbike-xml'};
 validateLandscape({...all,kind:'source-city-landscape-index',sourceReceipt:kisumuReceipt},{city:{id:'kisumu'},sourceReceipt:kisumuReceipt,tiles:[{id:'x0_y0'}]},'digest');
 const kakamegaReceipt={...receipt,id:'kakamega-bbbike-xml'};
 validateLandscape({...all,kind:'source-city-landscape-index',sourceReceipt:kakamegaReceipt},{city:{id:'kakamega'},sourceReceipt:kakamegaReceipt,tiles:[{id:'x0_y0'}]},'digest');
+const nairobiReceipt={...receipt,id:'nairobi-upload-xml'};
+validateLandscape({...all,kind:'source-city-landscape-index',sourceReceipt:nairobiReceipt},{city:{id:'nairobi'},sourceReceipt:nairobiReceipt,tiles:[{id:'x0_y0'}]},'digest');
+assert.throws(()=>validateLandscape({...all,kind:'nakuru-source-landscape-index',sourceReceipt:nairobiReceipt},{city:{id:'nairobi'},sourceReceipt:nairobiReceipt,tiles:[{id:'x0_y0'}]},'digest'));
+assert.throws(()=>validateLandscape({...all,kind:'source-city-landscape-index',sourceReceipt:kakamegaReceipt},{city:{id:'nairobi'},sourceReceipt:nairobiReceipt,tiles:[{id:'x0_y0'}]},'digest'));
 for(const field of ['cameraSpanM','cameraLatLon','cameraBoundsLatLon']){const broken=structuredClone(all);delete broken.records[1][field];assert.throws(()=>validateLandscape(broken,manifest,'digest'));}
