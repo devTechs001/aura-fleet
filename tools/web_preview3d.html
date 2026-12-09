@@ -1234,13 +1234,33 @@ function buildWorld(w) {
     }catch(e){sceneWarning('Mapped roadside context unavailable',e);}
   }
   const pavedSegments=new Set();
+  const site=AuraWorldGeometry.createSite(w,AuraTerrainNature);
+  const concrete = AuraNairobiDetail.streetMaterial(THREE,'concrete');
+  const retainingMat=new THREE.MeshStandardMaterial({
+    map:environmentTexture('stone01_c.jpg',true,2,1),color:0x858074,roughness:0.94,side:THREE.DoubleSide});
+  const pierSpecs=[],capSpecs=[],abutmentSpecs=[];
+  const flyoverDeckLanes=new Set(),flyoverPavementKeys=new Set();
+  const elevatedAudit={
+    estimatedFlyovers:0,authoredFlyovers:0,piers:0,abutments:0,rampSkirts:0,
+    tunnels:(w.tunnels||[]).length,statusCounts:{},
+    disclaimer:'Deck heights, 5% ramps, and 55 m piers are labelled class-clearance estimates — never surveyed or legal clearances.'
+  };
+  function sampleWindowPts(ln,elevated,lo,hi){
+    const sub=elevated.filter(p=>p[2]>=lo&&p[2]<=hi);
+    const out=[];
+    const pLo=AuraWorldGeometry.lanePoint(ln,lo),pHi=AuraWorldGeometry.lanePoint(ln,hi);
+    if(pLo&&(!sub.length||sub[0][2]-lo>0.25))out.push(pLo);
+    for(const p of sub)out.push(p);
+    if(pHi&&(!out.length||hi-out[out.length-1][2]>0.25))out.push(pHi);
+    return out;
+  }
   w.lanes.forEach((ln, li) => {
     // Both directed graph lanes share one physical source carriageway.
     if(sourceDraft && ln.pavementKey) {
       if(pavedSegments.has(ln.pavementKey)) return;
       pavedSegments.add(ln.pavementKey);
     }
-    const fly = (w.flyovers || []).find(f => f[0] === li);
+    const laneFlyovers = (w.flyovers || []).filter(f => f[0] === li);
     const profileKey = AuraRoadSurface.keyForLane(ln, sourceDraft);
     const profile = AuraRoadSurface.profiles[profileKey];
     const mat = AuraRoadSurface.createMaterial(THREE, profileKey,
@@ -1269,14 +1289,24 @@ function buildWorld(w) {
       }
 
     }
-    if (fly) {
-      const deck = elevated.filter(p => p[2] >= fly[5] - fly[7] && p[2] <= fly[6] + fly[7]);
+    for (const fly of laneFlyovers) {
+      const s0=fly[5],s1=fly[6],ramp=fly[7];
+      const status=fly[9]||(sourceDraft?'unresolved':'authored');
+      const rampIn=fly.length>12?Boolean(fly[12]):true;
+      const rampOut=fly.length>13?Boolean(fly[13]):true;
+      elevatedAudit.statusCounts[status]=(elevatedAudit.statusCounts[status]||0)+1;
+      if(status==='estimate')elevatedAudit.estimatedFlyovers++;
+      else elevatedAudit.authoredFlyovers++;
+      flyoverDeckLanes.add(li);
+      if(ln.pavementKey)flyoverPavementKeys.add(ln.pavementKey);
+      const lo=rampIn?Math.max(0,s0-ramp):s0;
+      const hi=rampOut?Math.min(elevated.at(-1)?.[2]||s1,s1+ramp):s1;
+      const deck=sampleWindowPts(ln,elevated,lo,hi);
       if (deck.length >= 2) {
-        const concrete = AuraNairobiDetail.streetMaterial(THREE,'concrete');
         // Underside follows the deck; side barriers are continuous raised walls.
         for(let i=1;i<deck.length;i++){
           const slab=AuraWorldGeometry.beam(THREE,deck[i-1],deck[i],ln.w+0.8,0.65,concrete,-0.335);
-          slab.userData.type='flyoverSlab';scene.add(slab);
+          slab.userData={type:'flyoverSlab',lane:li,heightStatus:status};scene.add(slab);
         }
         for (const side of [-1, 1]) {
           const edge = offsetPts(deck, side * (ln.w / 2 + 0.45));
@@ -1284,13 +1314,111 @@ function buildWorld(w) {
           for (let i = 1; i < edge.length; i++) {
             const a = edge[i - 1], b = edge[i];
             const wall=AuraWorldGeometry.beam(THREE,a,b,0.36,0.8,concrete,0.4);
-            wall.userData.type='flyoverBarrier';scene.add(wall);
+            wall.userData={type:'flyoverBarrier',lane:li,heightStatus:status};scene.add(wall);
           }
         }
-        // No inferred source piers: positions and clearance remain unresolved.
+        // Only build estimated piers, abutments, and retaining ramp skirts when
+        // profile provenance is explicit ('estimate' or verified 'measured').
+        if (status === 'estimate' || status === 'measured') {
+          for (const [rLo, rHi, enabled] of [[lo, s0, rampIn], [s1, hi, rampOut]]) {
+            if (!enabled || rHi - rLo < 2) continue;
+            const rampPts = sampleWindowPts(ln, elevated, rLo, rHi);
+            const skirtGeom = AuraWorldGeometry.skirtGeometry(
+              THREE, rampPts, s => AuraWorldGeometry.groundAt(ln, s), ln.w + 0.8, 0.65);
+            if (skirtGeom) {
+              const skirt = new THREE.Mesh(skirtGeom, retainingMat);
+              skirt.userData = {type:'flyoverSkirt',lane:li,heightStatus:status};
+              scene.add(skirt);
+              elevatedAudit.rampSkirts++;
+            }
+          }
+          const yawAt = st => {
+            const a = AuraWorldGeometry.lanePoint(ln, Math.max(0, st - 1.5)) || deck[0];
+            const b = AuraWorldGeometry.lanePoint(ln, st + 1.5) || deck.at(-1);
+            return Math.atan2(b[1] - a[1], b[0] - a[0]);
+          };
+          for (const [st, enabled] of [[s0, rampIn], [s1, rampOut]]) {
+            if (!enabled) continue;
+            const pt = AuraWorldGeometry.lanePoint(ln, st);
+            if (!pt) continue;
+            const groundZ = AuraWorldGeometry.groundAt(ln, st);
+            const clearH = (pt[3] || 0) - 0.65 - groundZ;
+            if (clearH >= 1.2 && site.pierAllowed(pt[0], pt[1], li)) {
+              abutmentSpecs.push({x:pt[0], y:groundZ + clearH * 0.5, z:-pt[1],
+                yaw:yawAt(st), w:ln.w + 0.8, h:clearH});
+            }
+          }
+          const span = s1 - s0;
+          if (span >= 24) {
+            const nSpans = Math.max(2, Math.round(span / 55));
+            const step = span / nSpans;
+            for (let k = 1; k < nSpans; k++) {
+              const st = s0 + k * step;
+              const pt = AuraWorldGeometry.lanePoint(ln, st);
+              if (!pt) continue;
+              const groundZ = AuraWorldGeometry.groundAt(ln, st);
+              const soffitY = (pt[3] || 0) - 0.65;
+              const clearH = soffitY - groundZ;
+              if (clearH >= 2.2 && site.pierAllowed(pt[0], pt[1], li)) {
+                const colH = Math.max(0.5, clearH - 0.52);
+                const yaw = yawAt(st);
+                pierSpecs.push({x:pt[0], y:groundZ + colH * 0.5, z:-pt[1], yaw, h:colH});
+                capSpecs.push({x:pt[0], y:soffitY - 0.26, z:-pt[1], yaw, w:ln.w + 0.35, h:0.52});
+              }
+            }
+          }
+        }
       }
     }
   });
+  {
+    const dummy = new THREE.Object3D();
+    if (pierSpecs.length) {
+      const pierGeo = new THREE.CylinderGeometry(0.62, 0.72, 1, 12);
+      const piers = new THREE.InstancedMesh(pierGeo, concrete, pierSpecs.length);
+      piers.userData = {type:'flyoverPier', heightStatus:'estimate'};
+      pierSpecs.forEach((p, idx) => {
+        dummy.position.set(p.x, p.y, p.z);
+        dummy.rotation.set(0, p.yaw, 0);
+        dummy.scale.set(1, p.h, 1);
+        dummy.updateMatrix();
+        piers.setMatrixAt(idx, dummy.matrix);
+      });
+      piers.instanceMatrix.needsUpdate = true;
+      scene.add(piers);
+      elevatedAudit.piers = pierSpecs.length;
+    }
+    if (capSpecs.length) {
+      const capGeo = new THREE.BoxGeometry(1.5, 1, 1);
+      const caps = new THREE.InstancedMesh(capGeo, concrete, capSpecs.length);
+      caps.userData = {type:'flyoverPierCap', heightStatus:'estimate'};
+      capSpecs.forEach((c, idx) => {
+        dummy.position.set(c.x, c.y, c.z);
+        dummy.rotation.set(0, c.yaw, 0);
+        dummy.scale.set(1, c.h, c.w);
+        dummy.updateMatrix();
+        caps.setMatrixAt(idx, dummy.matrix);
+      });
+      caps.instanceMatrix.needsUpdate = true;
+      scene.add(caps);
+    }
+    if (abutmentSpecs.length) {
+      const abGeo = new THREE.BoxGeometry(1.8, 1, 1);
+      const abutments = new THREE.InstancedMesh(abGeo, concrete, abutmentSpecs.length);
+      abutments.userData = {type:'flyoverAbutment', heightStatus:'estimate'};
+      abutmentSpecs.forEach((a, idx) => {
+        dummy.position.set(a.x, a.y, a.z);
+        dummy.rotation.set(0, a.yaw, 0);
+        dummy.scale.set(1, a.h, a.w);
+        dummy.updateMatrix();
+        abutments.setMatrixAt(idx, dummy.matrix);
+      });
+      abutments.instanceMatrix.needsUpdate = true;
+      scene.add(abutments);
+      elevatedAudit.abutments = abutmentSpecs.length;
+    }
+  }
+  window._elevatedRoadAudit = elevatedAudit;
 
   // Sample a lane polyline ([x,y,station] pts) at an arc-length station s.
   function lanePointAt(ln,s){return AuraWorldGeometry.lanePoint(ln,s);}
@@ -1399,27 +1527,47 @@ function buildWorld(w) {
 
   // Bridges use the same sampled vertical/plan alignment as road contact.
   const archSteelM = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.72, roughness: 0.28 });
+  const bridgeConcrete = new THREE.MeshStandardMaterial({color:0x96988e,roughness:0.95});
+  const bridgeRailPosts = [], seenBridgeKeys = new Set();
   for (const b of w.bridges) {
+    const bLane = w.lanes[b.lane];
+    if (flyoverDeckLanes.has(b.lane)) continue;
+    if (sourceDraft && bLane?.pavementKey) {
+      if (flyoverPavementKeys.has(bLane.pavementKey) || seenBridgeKeys.has(bLane.pavementKey)) continue;
+      seenBridgeKeys.add(bLane.pavementKey);
+    }
     const deck = [], rl = [], rr = [];
-    const bridgeHeight = i => (lanePointAt(w.lanes[b.lane],Math.min(b.s1,b.s0+i*8))||[])[3]||0;
+    const bridgeHeight = i => (lanePointAt(bLane,Math.min(b.s1,b.s0+i*8))||[])[3]||0;
     for (let i = 0; i + 1 < b.deck.length; i += 2) deck.push([b.deck[i], b.deck[i+1], b.s0+i/2*8, bridgeHeight(i/2)]);
     for (let i = 0; i + 1 < b.railL.length; i += 2) rl.push([b.railL[i], b.railL[i+1], b.s0+i/2*8, bridgeHeight(i/2)]);
     for (let i = 0; i + 1 < b.railR.length; i += 2) rr.push([b.railR[i], b.railR[i+1], b.s0+i/2*8, bridgeHeight(i/2)]);
     // Road surface already exists: do not overlay a second, differently graded deck.
-    const laneWidth=w.lanes[b.lane]?.w||7.6;
+    const laneWidth=bLane?.w||7.6;
     const deckWidth=Math.max(laneWidth,rl.length&&rr.length?Math.hypot(rl[0][0]-rr[0][0],rl[0][1]-rr[0][1])+0.3:0);
-    const concrete=new THREE.MeshStandardMaterial({color:0x96988e,roughness:0.95});
     // Solid, sampled deck fascia follows curved alignment; no unrelated
     // straight decorative arch floating above a differently sampled deck.
     for(let i=1;i<deck.length;i++){
-      const slab=AuraWorldGeometry.beam(THREE,deck[i-1],deck[i],deckWidth,0.24,concrete,-0.13);
+      const slab=AuraWorldGeometry.beam(THREE,deck[i-1],deck[i],deckWidth,0.24,bridgeConcrete,-0.13);
       slab.userData.type='bridgeSlab';scene.add(slab);
     }
     for(const rail of [rl,rr])for(let i=0;i<rail.length;i++){
       if(i)scene.add(AuraWorldGeometry.beam(THREE,rail[i-1],rail[i],0.12,0.12,archSteelM,0.78));
-      const p=rail[i],post=new THREE.Mesh(new THREE.BoxGeometry(0.12,0.78,0.12),archSteelM);
-      post.position.set(p[0],p[3]+0.39,-p[1]);scene.add(post);
+      const p=rail[i];
+      bridgeRailPosts.push([p[0],p[3]+0.39,-p[1]]);
     }
+  }
+  if (bridgeRailPosts.length) {
+    const postGeo = new THREE.BoxGeometry(0.12, 0.78, 0.12);
+    const postInst = new THREE.InstancedMesh(postGeo, archSteelM, bridgeRailPosts.length);
+    postInst.userData.type = 'bridgeRailPost';
+    const dummy = new THREE.Object3D();
+    bridgeRailPosts.forEach((p, idx) => {
+      dummy.position.set(p[0], p[1], p[2]);
+      dummy.updateMatrix();
+      postInst.setMatrixAt(idx, dummy.matrix);
+    });
+    postInst.instanceMatrix.needsUpdate = true;
+    scene.add(postInst);
   }
 
   // Zones: subtle ground apron pads + rings
@@ -4413,6 +4561,15 @@ async function startCityScene(){
   }
   buildWorld(w);
   enableWorldShadows();
+  if(window._elevatedRoadAudit && (window._elevatedRoadAudit.estimatedFlyovers>0 || window._elevatedRoadAudit.tunnels>0)) {
+    const a=window._elevatedRoadAudit;
+    const tag=document.createElement('span');
+    tag.id='elevatedEstimateBadge';
+    tag.style.cssText='display:inline-block;margin-left:6px;padding:1px 6px;border-radius:4px;background:#3a2d12;color:#fde68a;border:1px solid #a16207;font-size:11px;';
+    tag.title=a.disclaimer;
+    tag.textContent='heights: estimate ('+a.estimatedFlyovers+' decks'+(a.tunnels?', '+a.tunnels+' topology-only tunnels':'')+')';
+    $('sceneIntro')?.appendChild(tag);
+  }
   if(w.scenario?.routes) {
     $('sceneIntro').firstChild.textContent=w.scenario.title+' — historical source draft. ';
     $('routeStudy').style.display='block';

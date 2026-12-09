@@ -74,6 +74,7 @@ jobs:
           node tests/preview_input_tests.js
           node tests/isuzu_construction_tests.js
           node tests/isuzu_bus_tests.js
+          node tests/fleet_test_suites_tests.js
 
       - name: Configure
         run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
@@ -141,6 +142,7 @@ jobs:
           node tests/coastal_landmarks_tests.js
           node tests/environment_realism_tests.js
           node tests/road_finish_tests.js
+          node tests/world_geometry_tests.js
           node tests/source_city_materials_tests.mjs
           node tests/source_environment_tests.mjs
           node tests/source_rivers_sky_tests.mjs

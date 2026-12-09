@@ -44,9 +44,9 @@ int main(int argc, char** argv) {
         std::fprintf(stderr, "environment load failed: %s\n", error.c_str());
         return 1;
     }
-    std::printf("flyovers=%zu sites=%zu trees=%zu rivers=%zu\n",
+    std::printf("flyovers=%zu sites=%zu trees=%zu rivers=%zu groundLanes=%zu tunnels=%zu\n",
                 env.flyovers.size(), env.sites.size(), env.trees.size(),
-                env.rivers.size());
+                env.rivers.size(), env.laneGround.size(), env.tunnels.size());
     if (!env.flyovers.empty()) {
         const aura::world::Flyover& f = env.flyovers.front();
         const double ramp = aura::world::flyoverRampLength(f);

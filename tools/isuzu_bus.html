@@ -30,6 +30,16 @@ button.alt{background:#2c3a45;color:var(--ink)}
 #stationList li.active{background:#24323c;color:var(--ink)}
 #stationList li.active b{color:var(--accent)}
 #stationList li.done b{color:#8fce7d}
+.mfg-test-suite{margin-top:16px;padding:12px;border:1px solid #2c3a45;border-radius:9px;background:#172027}
+.mfg-test-suite h3{margin:0 0 6px;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+.mfg-test-actions{display:grid;gap:6px}
+.mfg-test-actions button{margin-top:0;width:100%;text-align:left}
+.mfg-test-gates{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:5px}
+.mfg-test-gates li{background:#121920;border:1px solid #2c3a45;border-radius:6px;padding:6px 8px;font-size:12px;overflow-wrap:anywhere}
+.mfg-test-gates li.pass{border-color:#3d6b52;color:#a8e0bc}
+.mfg-test-gates li.fail{border-color:#8f483d;color:#f7baa8}
+.mfg-test-gates small{display:block;color:var(--dim);font-size:11px;margin-top:2px}
+@media(max-width:750px){main{flex-direction:column}#stage{min-height:42vh}aside{width:100%;max-height:58vh}#caption{right:16px;font-size:12px}}
 .note{color:var(--dim);font-size:12.5px;margin-top:14px}
 </style>
 </head>
@@ -48,6 +58,16 @@ button.alt{background:#2c3a45;color:var(--ink)}
 <label for="doorSlide">Entrance door — open amount (0–100%)</label>
 <input id="doorSlide" type="range" min="0" max="100" step="5" value="0">
 <button id="lightToggle" aria-pressed="false">Headlights</button>
+<section id="mfgTestSuite" class="mfg-test-suite" aria-label="Isuzu Gala manufacture test suite">
+<h3>Manufacture test bench · E13C / 8TD1</h3>
+<div class="mfg-test-actions">
+<button id="runEngineTest" type="button">Engine test (E13C / 8TD1 dyno)</button>
+<button id="runVehicleTestSuite" type="button">Complete vehicle test suite</button>
+<button id="resetTestSuite" type="button" class="alt">Reset test bench</button>
+</div>
+<p id="mfgTestSummary" role="status" aria-live="polite" style="font-size:12px;margin:8px 0 0;color:#b8d7ea">Bench ready — run E13C / 8TD1 dyno or complete 6-gate coach test suite. Kitting &amp; assembly state stays untouched.</p>
+<ul id="mfgTestGates" class="mfg-test-gates" aria-label="Isuzu Gala test suite gate results"></ul>
+</section>
 <p class="note">Visual-only largest-seater modern coach study from published
 Isuzu Gala (S'elega-twin) sheets: 12,000 × 2,490 × 3,740 mm Super High
 Decker, 60 seats (49 + 11 retractable), E13C 12.9 L 460 PS, front door
@@ -152,6 +172,24 @@ lightToggle.onclick=()=>{
   lightToggle.textContent=on?'Headlights on':'Headlights';
 };
 
+// ---- engine dyno & complete vehicle test suite (non-mutating) ----
+let suiteSpinActive=false,suiteSpinAngle=0;
+function renderBusSuite(res){
+  document.getElementById('mfgTestGates').innerHTML=res.gates.map(g=>'<li class="'+(g.pass?'pass':'fail')+'">'+(g.pass?'✓ ':'✗ ')+g.label+'<small>'+g.detail+'</small></li>').join('');
+  document.getElementById('mfgTestSummary').textContent=(res.mode==='engine'?'E13C / 8TD1 engine dyno ':'Complete 6-gate Gala coach test suite ')+(res.pass?'PASSED':'FAILED')+' · floor/assembly state untouched.';
+  suiteSpinActive=res.pass;
+  return res;
+}
+function runBusSuite(mode){return renderBusSuite(bus.runTestSuite(mode));}
+function resetBusSuite(){
+  suiteSpinActive=false;suiteSpinAngle=0;bus.resetTestSuite();
+  document.getElementById('mfgTestGates').innerHTML='';
+  document.getElementById('mfgTestSummary').textContent='Bench reset — run E13C / 8TD1 dyno or complete 6-gate coach test suite. Kitting & assembly state stays untouched.';
+}
+document.getElementById('runEngineTest').onclick=()=>runBusSuite('engine');
+document.getElementById('runVehicleTestSuite').onclick=()=>runBusSuite('complete');
+document.getElementById('resetTestSuite').onclick=()=>resetBusSuite();
+
 // simple orbit — wide over the parts floor, closer once assembled
 let yaw=0.72,pitch=0.30,distance=13.5,target=new THREE.Vector3(0,1.8,0);
 function frame(){
@@ -185,8 +223,10 @@ yaw=0.95;pitch=0.52;distance=30;target.set(0,0.6,0);frame();
     assembleFrame(dt);
     if(asm.phase==='assembled'){distance=14;pitch=0.30;yaw=0.72;target.set(0,1.8,0);frame();}
   }
+  if(suiteSpinActive){suiteSpinAngle+=dt*7.5;bus.spinWheels(suiteSpinAngle);}
   renderer.render(scene,camera);
 })();
+window.isuzuBusWorks={bus,asm,runTestSuite:runBusSuite,resetTestSuite:resetBusSuite,camera,renderer};
 </script>
 </body>
 </html>

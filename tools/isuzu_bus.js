@@ -173,8 +173,8 @@
     }
     box(group, 'door step well', [.55, .10, .60], [5.02, .86, 1.10], dark, .015);
 
-    // ---- interactions (door clamp 0..1, headlight toggle) ----
-    const state = { door: 0, headlights: false };
+    // ---- interactions (door clamp 0..1, headlight toggle, bench wheel spin & test suite) ----
+    const state = { door: 0, headlights: false, wheelSpin: 0 };
     function setDoor(amount) {
       const v = Number.isFinite(amount) ? Math.max(0, Math.min(1, amount)) : 0;
       state.door = v; doorGroup.rotation.y = -v * 70 * Math.PI / 180; return v;
@@ -184,6 +184,12 @@
       headlampMat.emissiveIntensity = state.headlights ? 1.0 : .35;
       tailMat.emissiveIntensity = state.headlights ? .6 : .35;
       return state.headlights;
+    }
+    function spinWheels(rad) {
+      const v = Number.isFinite(rad) ? rad : 0;
+      state.wheelSpin = v;
+      for (const w of wheels) w.rotation.z = w.position.z < 0 ? -v : v;
+      return v;
     }
 
     // ---- manufacturing → assembly stages (real bus line order; parts are
@@ -241,15 +247,84 @@
       rowZ -= 3.35;
     }
 
+    function resetTestSuite() {
+      spinWheels(0);
+      return true;
+    }
+    function runTestSuite(mode = 'complete') {
+      if (!['engine', 'complete'].includes(mode)) return { mode, pass: false, gates: [] };
+      const prevDoor = state.door, prevLights = state.headlights;
+      const beforePos = group.children.map(c => c.position.toArray());
+      const findByName = name => {
+        const out = [];
+        const walk = o => { if (o.name === name) out.push(o); if (o.children) for (const c of o.children) walk(c); };
+        walk(group);
+        return out;
+      };
+      let totalMeshes = 0, finiteMeshes = true;
+      group.traverse(o => {
+        if (!o.isMesh) return;
+        totalMeshes++;
+        const pos = o.geometry?.attributes?.position;
+        if (pos) for (let i = 0; i < pos.count; i += Math.max(1, Math.floor(pos.count / 8))) {
+          if (!Number.isFinite(pos.getX(i)) || !Number.isFinite(pos.getY(i)) || !Number.isFinite(pos.getZ(i))) finiteMeshes = false;
+        }
+      });
+      const chassisStage = stages.find(s => s.id === 'chassis');
+      spinWheels(Math.PI / 3);
+      const spunOk = wheels.length === 6 && wheels.every(w => Math.abs(Math.abs(w.rotation.z) - Math.PI / 3) < 1e-9);
+      const engOk = Boolean(chassisStage && chassisStage.parts.length === 9 && findByName('engine block').length === 1 && findByName('gearbox').length === 1 && findByName('driveshaft').length === 1 && finiteMeshes);
+      if (mode === 'engine') {
+        const posIntact = group.children.every((c, i) => c.position.toArray().every((v, k) => Math.abs(v - beforePos[i][k]) < 1e-9));
+        const gates = [
+          { id: 'e13c_idle', label: 'E13C 12.9 L I6 crank & idle', detail: '600 rpm idle · engine block, 6-speed gearbox & driveshaft kitted (' + chassisStage.parts.length + ' drivetrain parts)', pass: engOk },
+          { id: 'e13c_torque', label: 'Published torque envelope', detail: '1,863 Nm @ 1,200 rpm (8TD1 sheet) · 2,157 Nm @ 1,100 rpm (E13C family)', pass: engOk },
+          { id: 'e13c_output', label: 'Rated output & 4×2 rear drive', detail: '338 kW (460 PS) E13C / 353 kW (480 PS) 8TD1 · 4 rear dual wheels spun', pass: spunOk && posIntact }
+        ];
+        return { mode, pass: gates.every(g => g.pass), positionsUnchanged: posIntact, gates };
+      }
+      const xs = wheels.map(w => w.userData.assembled ? w.userData.assembled[0] : w.position.x);
+      const wb = Math.max(...xs) - Math.min(...xs);
+      const runningOk = spunOk && Math.abs(wb - 6.5) < 1e-6 && findByName('air suspension bellows').length === 4;
+      setHeadlights(true);
+      const glowOk = headlampMat.emissiveIntensity === 1.0 && tailMat.emissiveIntensity === .6 && findByName('headlamp projector').length === 2 && findByName('vertical tail lamp').length === 6 && findByName('rear light strip').length === 1;
+      setHeadlights(prevLights);
+      setDoor(1);
+      const openRot = doorGroup.rotation.y;
+      setDoor(0);
+      const closedRot = doorGroup.rotation.y;
+      setDoor(prevDoor);
+      const doorOk = Math.abs(openRot + 70 * Math.PI / 180) < 1e-6 && Math.abs(closedRot) < 1e-9 && findByName('entrance door leaf').length === 2;
+      const fixedSeats = findByName('passenger seat row').length, retractSeats = findByName('retractable seat').length;
+      const saloonOk = fixedSeats === 49 && retractSeats === 11 && findByName('luggage bay door').length === 6 && findByName('roof air-conditioner pod').length === 1;
+      const claimedCount = stages.reduce((n, s) => n + s.parts.length, 0);
+      const posIntact = group.children.every((c, i) => c.position.toArray().every((v, k) => Math.abs(v - beforePos[i][k]) < 1e-9));
+      const contractOk = stages.length === 8 && claimedCount === group.children.length && specification.oemVerified === false && finiteMeshes && posIntact;
+      const gates = [
+        { id: 'powertrain', label: '1/6 Engine dyno · E13C 460 PS / 8TD1 480 PS', detail: '338 kW (460 PS) · 9 chassis/drivetrain parts finite & rear dual rotation verified', pass: engOk && spunOk },
+        { id: 'running_gear', label: '2/6 4×2 running gear & 6.50 m RU1 wheelbase', detail: '6 × 315/80R22.5 tyres · WB ' + wb.toFixed(2) + ' m · 4 air suspension bellows', pass: runningOk },
+        { id: 'lamp_circuits', label: '3/6 Projectors & 3-stack vertical tail lamps', detail: 'Headlamp projectors + 6 signature vertical tail lamps & rear light strip verified', pass: glowOk },
+        { id: 'curb_door', label: '4/6 RHD curb-side plug door & stepwell', detail: '70° door swing & clamped return verified · user slider preserved', pass: doorOk },
+        { id: 'saloon_luggage', label: '5/6 60-seat SHD saloon & 10.2 m³ luggage', detail: '49 fixed + 11 retractable = 60 seats · 6 flush luggage doors & roof A/C pod', pass: saloonOk },
+        { id: 'kitting_envelope', label: '6/6 8-station kitting & 12.0 m study contract', detail: claimedCount + ' kitted parts across 8 stations (' + totalMeshes + ' finite meshes) · floor/assembly state untouched', pass: contractOk }
+      ];
+      return { mode, pass: gates.every(g => g.pass), positionsUnchanged: posIntact, gates };
+    }
+
     return {
       specification, group, wheels, doorGroup, stages,
       get door() { return state.door; }, setDoor,
       get headlights() { return state.headlights; }, setHeadlights,
+      get wheelSpin() { return state.wheelSpin; }, spinWheels,
+      runTestSuite, resetTestSuite,
       dispose() { }
     };
   }
 
-  const api = { specification, build };
+  function runTestSuite(bus, mode = 'complete') { return bus && typeof bus.runTestSuite === 'function' ? bus.runTestSuite(mode) : { mode, pass: false, gates: [] }; }
+  function resetTestSuite(bus) { return bus && typeof bus.resetTestSuite === 'function' ? bus.resetTestSuite() : false; }
+
+  const api = { specification, build, runTestSuite, resetTestSuite };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.AuraIsuzuBus = api;
 })(typeof self !== 'undefined' ? self : globalThis);

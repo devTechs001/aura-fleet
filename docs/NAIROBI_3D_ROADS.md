@@ -165,15 +165,36 @@ A remote COG works too: pass the HTTPS URL instead of a local path and GDAL
 reads it with range requests via `/vsicurl/`.
 
 ```sh
-# 3. Build estimated deck profiles and apply them to a world copy.
+# 3. Build estimated deck profiles, merge DEM ground, and export 3D/preview worlds.
 python3 tools/build_bridge_profiles.py \
   data/generated/nairobi_core4_world.json \
+  --ground data/generated/nairobi_core4_ground.json \
   --output data/generated/nairobi_core4_bridges.json \
-  --apply data/generated/nairobi_core4_world_3d.json
+  --apply data/generated/nairobi_core4_world_3d.json \
+  --export-preview data/generated/nairobi_core4_preview.json
 ```
 
-## Next
+## Runtime Vertical Query, 3D Meshes & Provenance Guards (Tasks 3–6)
 
-Task 3 in the TODO: export `[east, north, station, height]` lane vertices plus
-the `bridges`/`flyovers` arrays so the existing viewer can render decks and
-ramps. Task 2 produces data only; no flyover is visible yet.
+- **Shared C++/Python vertical query (`< 1 mm` parity):**
+  `aura::world::roadElevationAt` (`src/aura/world/environment.cpp`) and
+  `tools/build_bridge_profiles.py:road_elevation_at` both evaluate
+  `groundElevationAt(lane, s) + deckElevationAt(lane, s)` with exact combined
+  longitudinal slope `atan(tan(groundSlope) + tan(deckSlope))` and optional
+  per-flyover `rampLen` (`max(72 m, deckHeight / 5 %)`). Player tyres, AI
+  grade separation, expansion joints, and `SimLoopBridge::laneGeometry`
+  `[east, north, station, height]` all read from this single C++ authority.
+- **3D viewer elevated structures (`tools/world_geometry.js`, `tools/web_preview3d.html`):**
+  When a flyover carries `status: "estimate"` (or verified `"measured"`), the
+  viewer builds continuous box-girder deck slabs, raised parapets, DEM-anchored
+  retaining embankment skirts (`skirtGeometry`), outer abutments at `s0`/`s1`,
+  and ~55 m instanced piers + crossheads (`flyoverPier`, `flyoverPierCap`,
+  `flyoverAbutment`). `AuraWorldGeometry.createSite(...).pierAllowed` uses an
+  O(1) 64 m spatial hash to skip any pier landing on crossing carriageways,
+  rivers, or building pads while allowing twin carriageways sharing `pavementKey`.
+- **Tunnels & provenance guards:**
+  OSM `tunnel=*` ways are indexed in `tunnels` with `status: "topology-only"`
+  (no fabricated cut-and-cover portals). Both `validate_sidecar` (Python) and
+  `loadEnvironment` (C++) reject any flyover claiming `status: "measured"`
+  without a 64-hex `surveySourceSha256`, and the 3D HUD surfaces an explicit
+  `#elevatedEstimateBadge` (`heights: estimate`) plus `window._elevatedRoadAudit`.

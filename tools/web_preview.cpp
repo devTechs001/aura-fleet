@@ -807,7 +807,16 @@ struct GameServer {
                 o << "[" << poly[i] << "," << poly[i + 1] << ","
                   << poly[i + 2] << "," << poly[i + 3] << "]";
             }
-            o << "]}";
+            o << "]";
+            if (bridge.hasLaneGround()) {
+                o << ",\"ground\":[";
+                for (std::size_t i = 0; i + 3 < poly.size(); i += 4) {
+                    if (i) o << ",";
+                    o << bridge.groundElevation(l, poly[i + 2]);
+                }
+                o << "]";
+            }
+            o << "}";
         }
         o << "],\"zones\":[";
         for (int z = 0; z < bridge.zoneCount(); ++z) {
@@ -942,10 +951,21 @@ struct GameServer {
             bridge.flyoverWindow(i, fl, fs0, fs1, fh);
             double fx = 0.0, fy = 0.0;
             bridge.flyoverCenter(i, fx, fy);
+            const char* fstatus = bridge.flyoverStatus(i);
+            bool rampIn = true, rampOut = true;
+            bridge.flyoverRampFlags(i, rampIn, rampOut);
             if (i) o << ",";
             o << "[" << fl << "," << fx << "," << fy << "," << (fs1 - fs0)
               << "," << fh << "," << fs0 << "," << fs1 << ","
-              << bridge.flyoverRamp(i) << ",\"" << jsonEscape(bridge.flyoverName(i)) << "\"]";
+              << bridge.flyoverRamp(i) << ",\"" << jsonEscape(bridge.flyoverName(i)) << "\"";
+            if (fstatus && fstatus[0] != '\0') {
+                o << ",\"" << jsonEscape(fstatus) << "\",\""
+                  << jsonEscape(bridge.flyoverMethod(i)) << "\",\""
+                  << jsonEscape(bridge.flyoverConfidence(i)) << "\","
+                  << (rampIn ? "true" : "false") << ","
+                  << (rampOut ? "true" : "false");
+            }
+            o << "]";
         }
         o << "],\"terrainPatches\":[";
         for (int i = 0; i < bridge.terrainPatchCount(); ++i) {
@@ -1035,7 +1055,29 @@ struct GameServer {
               << ",\"r\":" << crad << ",\"b\":" << cbank
               << ",\"v\":" << csev << "}";
         }
-        o << "]}";
+        o << "]";
+        if (bridge.hasLaneGround()) {
+            o << ",\"groundDatumM\":" << bridge.groundDatumM();
+        }
+        if (bridge.tunnelCount() > 0) {
+            o << ",\"tunnels\":[";
+            for (int i = 0; i < bridge.tunnelCount(); ++i) {
+                const auto* tn = bridge.tunnel(i);
+                if (!tn) continue;
+                if (i) o << ",";
+                o << "{\"wayId\":" << tn->wayId
+                  << ",\"name\":\"" << jsonEscape(tn->name)
+                  << "\",\"status\":\"" << jsonEscape(tn->status)
+                  << "\",\"lanes\":[";
+                for (std::size_t k = 0; k < tn->lanes.size(); ++k) {
+                    if (k) o << ",";
+                    o << tn->lanes[k];
+                }
+                o << "]}";
+            }
+            o << "]";
+        }
+        o << "}";
         return o.str();
     }
 

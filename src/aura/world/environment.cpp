@@ -464,8 +464,39 @@ double flyoverElevationAt(const EnvironmentWorld& env, int lane, double s,
     return bestY;
 }
 
+double groundElevationAt(const EnvironmentWorld& env, int lane, double station,
+                         double* outSlopeRad) {
+    if (outSlopeRad) *outSlopeRad = 0.0;
+    if (lane < 0 || static_cast<std::size_t>(lane) >= env.laneGround.size()) {
+        return 0.0;
+    }
+    const LaneGroundProfile& g = env.laneGround[static_cast<std::size_t>(lane)];
+    if (g.s.empty() || g.s.size() != g.z.size()) return 0.0;
+    if (g.s.size() == 1 || station <= g.s.front()) {
+        return g.z.front() - env.groundDatumM;
+    }
+    if (station >= g.s.back()) {
+        return g.z.back() - env.groundDatumM;
+    }
+    const auto it = std::upper_bound(g.s.begin(), g.s.end(), station);
+    std::size_t idx = static_cast<std::size_t>(std::distance(g.s.begin(), it));
+    if (idx == 0) idx = 1;
+    if (idx >= g.s.size()) idx = g.s.size() - 1;
+    const double s0 = g.s[idx - 1], s1 = g.s[idx];
+    const double z0 = g.z[idx - 1], z1 = g.z[idx];
+    const double span = s1 - s0;
+    if (span <= 1e-9) {
+        return z1 - env.groundDatumM;
+    }
+    const double u = std::clamp((station - s0) / span, 0.0, 1.0);
+    if (outSlopeRad) *outSlopeRad = std::atan((z1 - z0) / span);
+    return (z0 + (z1 - z0) * u) - env.groundDatumM;
+}
+
 double roadElevationAt(const EnvironmentWorld& env, const RoadNetwork& net,
                        int lane, double station, double* slopeRad, bool* expansionJoint) {
+    double gSlope = 0.0;
+    const double ground = groundElevationAt(env, lane, station, &gSlope);
     double slope=0.0; bool joint=false;
     double height=flyoverElevationAt(env,lane,station,&slope,&joint);
     constexpr double pi=3.14159265358979323846;
@@ -477,9 +508,11 @@ double roadElevationAt(const EnvironmentWorld& env, const RoadNetwork& net,
         if (h>height) {height=h; slope=std::atan(0.55*pi/length*std::sin(2*pi*u));}
         joint |= std::fabs(station-bridge.s0)<0.8 || std::fabs(station-bridge.s1)<0.8;
     }
-    if (slopeRad) *slopeRad=slope;
+    if (slopeRad) {
+        *slopeRad = (gSlope == 0.0) ? slope : std::atan(std::tan(gSlope) + std::tan(slope));
+    }
     if (expansionJoint) *expansionJoint=joint;
-    return height;
+    return ground + height;
 }
 
 PolygonContact buildingContact(const Building& b, double x, double y, double radius) {
@@ -718,6 +751,9 @@ bool loadEnvironment(const std::filesystem::path& path,
     out.tolls.clear();
     out.flyovers.clear();
     out.sites.clear();
+    out.laneGround.clear();
+    out.groundDatumM = 0.0;
+    out.tunnels.clear();
     // Streetlights: deterministic 45 m grid on paved city lanes (sett),
     // alternating sides — placed regardless of the optional section.
     // NOTE: sampleLane indexes the lane VECTOR; JSON ids may skip (10, 11),
@@ -860,14 +896,83 @@ bool loadEnvironment(const std::filesystem::path& path,
                     f.h = fj.value("h", 6.5);
                     f.h0 = fj.value("h0", f.h);
                     f.h1 = fj.value("h1", f.h);
+                    f.rampLen = fj.value("rampLen", -1.0);
                     f.rampIn = fj.value("rampIn", true);
                     f.rampOut = fj.value("rampOut", true);
                     f.name = fj.value("name", std::string("flyover"));
+                    f.status = fj.value("status", std::string(""));
+                    f.method = fj.value("method", std::string(""));
+                    f.confidence = fj.value("confidence", std::string(""));
+                    if (f.status == "measured") {
+                        const std::string sha = fj.value("surveySourceSha256", std::string(""));
+                        bool hex64 = sha.size() == 64;
+                        for (char ch : sha) {
+                            if (!((ch >= '0' && ch <= '9') || (ch >= 'a' && ch <= 'f') || (ch >= 'A' && ch <= 'F'))) {
+                                hex64 = false;
+                            }
+                        }
+                        if (!hex64) {
+                            error = "flyover height labelled 'measured' requires 64-hex surveySourceSha256";
+                            return false;
+                        }
+                    }
                     if (f.lane >= 0 &&
                         f.lane < static_cast<int>(net.lanes.size()) &&
                         f.s1 > f.s0) {
                         out.flyovers.push_back(f);
                     }
+                }
+            }
+            if (env.contains("groundDatumM")) {
+                const double dm = env.at("groundDatumM").get<double>();
+                if (!std::isfinite(dm)) {
+                    error = "groundDatumM must be finite";
+                    return false;
+                }
+                out.groundDatumM = dm;
+            }
+            if (env.contains("laneGround") && env.at("laneGround").is_array()) {
+                const json& lg = env.at("laneGround");
+                out.laneGround.resize(lg.size());
+                for (std::size_t li = 0; li < lg.size(); ++li) {
+                    if (!lg[li].is_array()) continue;
+                    LaneGroundProfile prof;
+                    prof.s.reserve(lg[li].size());
+                    prof.z.reserve(lg[li].size());
+                    double prevS = -1e30;
+                    for (const json& pt : lg[li]) {
+                        if (!pt.is_array() || pt.size() < 2) {
+                            error = "laneGround sample must be [station, groundM]";
+                            return false;
+                        }
+                        const double sVal = pt[0].get<double>();
+                        const double zVal = pt[1].get<double>();
+                        if (!std::isfinite(sVal) || !std::isfinite(zVal) || sVal + 1e-9 < prevS) {
+                            error = "laneGround stations must be finite and non-decreasing";
+                            return false;
+                        }
+                        prevS = std::max(prevS, sVal);
+                        prof.s.push_back(sVal);
+                        prof.z.push_back(zVal);
+                    }
+                    out.laneGround[li] = std::move(prof);
+                }
+            }
+            if (env.contains("tunnels") && env.at("tunnels").is_array()) {
+                for (const json& tj : env.at("tunnels")) {
+                    TunnelInfo t;
+                    t.wayId = tj.value("wayId", -1);
+                    t.name = tj.value("name", std::string("tunnel"));
+                    t.status = tj.value("status", std::string(""));
+                    t.method = tj.value("method", std::string(""));
+                    if (t.status != "topology-only") {
+                        error = "tunnel entries must have status 'topology-only'";
+                        return false;
+                    }
+                    if (tj.contains("lanes") && tj.at("lanes").is_array()) {
+                        for (const json& lj : tj.at("lanes")) t.lanes.push_back(lj.get<int>());
+                    }
+                    out.tunnels.push_back(std::move(t));
                 }
             }
         } catch (const std::exception& e) {

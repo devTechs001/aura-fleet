@@ -48,19 +48,33 @@
   const miter=Math.min(2,1/Math.max(0.05,nx*(-ay)+ny*ax));
   return {x:nx*miter,y:ny*miter,p};
  }
+ function groundAt(lane,station){
+  const pts=lane?.pts,g=lane?.ground;
+  if(!pts?.length||!g?.length||g.length!==pts.length)return 0;
+  if(station<=pts[0][2])return Number.isFinite(g[0])?g[0]:0;
+  for(let i=1;i<pts.length;i++)if(station<=pts[i][2]){
+   const s0=pts[i-1][2],s1=pts[i][2],u=clamp((station-s0)/Math.max(1e-9,s1-s0),0,1);
+   const g0=Number.isFinite(g[i-1])?g[i-1]:0,g1=Number.isFinite(g[i])?g[i]:0;
+   return g0+(g1-g0)*u;
+  }
+  const last=g[g.length-1];return Number.isFinite(last)?last:0;
+ }
  function createSite(world,N){
-  const bins=new Map(),size=64;let refs=0;
-  function add(a,b,half,kind){
-   const radius=half+170;
+  const bins=new Map(),size=64,halo=world.sourceDraft?6:170;let refs=0;
+  function add(a,b,half,kind,laneIndex=-1,pavementKey=null){
+   const radius=half+halo;
    if(![...a.slice(0,2),...b.slice(0,2),radius].every(Number.isFinite)||radius<0)throw Error('Invalid site geometry');
    for(let x=Math.floor((Math.min(a[0],b[0])-radius)/size);x<=Math.floor((Math.max(a[0],b[0])+radius)/size);x++)
     for(let y=Math.floor((Math.min(a[1],b[1])-radius)/size);y<=Math.floor((Math.max(a[1],b[1])+radius)/size);y++){
-     if(++refs>1000000)throw Error('Site spatial budget exceeded');
-     const k=x+','+y;if(!bins.has(k))bins.set(k,[]);bins.get(k).push({a,b,half,kind});
+     if(++refs>2500000)throw Error('Site spatial budget exceeded');
+     const k=x+','+y;if(!bins.has(k))bins.set(k,[]);bins.get(k).push({a,b,half,kind,laneIndex,pavementKey});
     }
   }
   // Do not raise ground to an elevated deck: keep an underpass below it.
-  for(const l of world.lanes||[])for(let i=1;i<l.pts.length;i++)add(l.pts[i-1],l.pts[i],l.w/2,'road');
+  for(let li=0;li<(world.lanes||[]).length;li++){
+   const l=world.lanes[li],pk=l.pavementKey||null;
+   for(let i=1;i<l.pts.length;i++)add(l.pts[i-1],l.pts[i],l.w/2,'road',li,pk);
+  }
   for(const [ri,r]of (world.rivers||[]).entries())for(let i=2;i<r.length;i+=2)add(r.slice(i-2,i),r.slice(i,i+2),(world.riverWidths?.[ri]||8)/2,'river');
   for(const b of world.buildings||[])add([b[0]-b[2]/2,b[1]],[b[0]+b[2]/2,b[1]],b[3]/2+2,'pad');
   for(const g of world.gasStations||[])add([g.x-g.w/2,g.y],[g.x+g.w/2,g.y],g.d/2+4,'pad');
@@ -97,15 +111,50 @@
    return {c,r,cell,x0:t.x0,y0:t.y0,h};
   }
   function pierAllowed(x,y,laneIndex){
-   for(let i=0;i<(world.lanes||[]).length;i++){
-    if(i===laneIndex)continue;
-    const l=world.lanes[i];
-    for(let k=1;k<l.pts.length;k++)if(project(x,y,l.pts[k-1],l.pts[k]).distance<l.w/2+2)return false;
+   const ownKey=world.lanes?.[laneIndex]?.pavementKey||null;
+   for(const s of candidates(x,y)){
+    if(s.kind==='road'){
+     if(s.laneIndex===laneIndex||(ownKey&&s.pavementKey===ownKey))continue;
+     if(project(x,y,s.a,s.b).distance<s.half+2)return false;
+    }else if(s.kind==='river'){
+     if(project(x,y,s.a,s.b).distance<s.half+2)return false;
+    }else if(s.kind==='pad'){
+     if(project(x,y,s.a,s.b).distance<s.half)return false;
+    }
    }
-   for(const s of candidates(x,y))if(s.kind==='river'&&project(x,y,s.a,s.b).distance<s.half+2)return false;
    return true;
   }
   return {grade,pierAllowed};
+ }
+ function skirtGeometry(THREE,pts,groundFn,width,deckDrop=0.65){
+  if(!pts||pts.length<2)return null;
+  const pos=[],uv=[],idx=[];let dist=0;
+  for(let i=0;i<pts.length;i++){
+   const p=pts[i],f=frame(pts,i);
+   if(i)dist+=Math.hypot(p[0]-pts[i-1][0],p[1]-pts[i-1][1]);
+   const g=Number(groundFn?groundFn(p[2]):0)||0;
+   const top=Math.max(g,(p[3]||0)-deckDrop*0.85);
+   const halfTop=width*0.5,halfBot=width*0.5+Math.max(0,(top-g)*0.35);
+   // 4 vertices per station: left-bottom, left-top, right-top, right-bottom
+   pos.push(
+    p[0]+f.x*halfBot,g,-(p[1]+f.y*halfBot),
+    p[0]+f.x*halfTop,top,-(p[1]+f.y*halfTop),
+    p[0]-f.x*halfTop,top,-(p[1]-f.y*halfTop),
+    p[0]-f.x*halfBot,g,-(p[1]-f.y*halfBot)
+   );
+   uv.push(0,dist*0.12, 1,dist*0.12, 0,dist*0.12, 1,dist*0.12);
+   if(i){
+    const a=(i-1)*4,b=i*4;
+    // Left battered embankment face + right battered embankment face
+    idx.push(a,b,a+1, a+1,b,b+1, a+2,b+2,a+3, a+3,b+2,b+3);
+   }
+  }
+  const geom=new THREE.BufferGeometry();
+  geom.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+  geom.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+  geom.setIndex(idx);
+  geom.computeVertexNormals();
+  return geom;
  }
  function beam(THREE,a,b,width,height,material,lift=0){
   const d=new THREE.Vector3(b[0]-a[0],(b[3]||0)-(a[3]||0),-(b[1]-a[1]));
@@ -128,6 +177,6 @@
   }
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();return g;
  }
- const api={project,lanePoint,resample,frame,createSite,beam,channelGeometry};
+ const api={project,lanePoint,groundAt,resample,frame,createSite,beam,skirtGeometry,channelGeometry};
  if(typeof module!=='undefined'&&module.exports)module.exports=api;root.AuraWorldGeometry=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

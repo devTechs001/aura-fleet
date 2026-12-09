@@ -119,6 +119,14 @@ target_link_libraries(aura_web_preview PRIVATE aura_sim aura_rt aura_jolt)
 target_compile_options(aura_web_preview PRIVATE
     $<$<NOT:$<CXX_COMPILER_ID:MSVC>>:-Wall -Wextra>)
 
+# Nairobi core world continuity & load smoke harness.
+add_executable(nairobi_core_world_smoke
+    tools/nairobi_core_world_smoke.cpp
+)
+target_link_libraries(nairobi_core_world_smoke PRIVATE aura_world aura_sim aura_core)
+target_compile_options(nairobi_core_world_smoke PRIVATE
+    $<$<NOT:$<CXX_COMPILER_ID:MSVC>>:-Wall -Wextra -Wpedantic>)
+
 # Unit tests (dependency-free mini test framework in aura/core/test.hpp).
 add_executable(aura_tests
     tests/main.cpp

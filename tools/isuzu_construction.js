@@ -159,14 +159,28 @@
     box(group, 'rear underrun bar', [.12, .14, 2.16], [-4.36, .52, 0], metal, .025);
     box(group, 'exhaust silencer', [.62, .30, .28], [-.15, .92, -1.02], metal, .06);
 
-    const tipperAngle = { value: 0 };
+    const tipperAngle = { value: 0 }, wheelSpinState = { value: 0 };
     function setTipper(degrees) {
       const deg = Number.isFinite(degrees) ? Math.max(0, Math.min(55, degrees)) : 0;
       tipperAngle.value = deg;
       tipper.rotation.z = deg * Math.PI / 180;
       return deg;
     }
-    return { specification, group, chassis, cab, tipper, wheels, get tipperAngle() { return tipperAngle.value; }, setTipper, dispose() { } };
+    function spinWheels(rad) {
+      const v = Number.isFinite(rad) ? rad : 0;
+      wheelSpinState.value = v;
+      for (const w of wheels) w.rotation.z = w.position.z < 0 ? -v : v;
+      return v;
+    }
+    const instance = {
+      specification, group, chassis, cab, tipper, wheels,
+      get tipperAngle() { return tipperAngle.value; }, setTipper,
+      get wheelSpin() { return wheelSpinState.value; }, spinWheels,
+      runTestSuite(mode = 'complete') { return runMachineSuite(instance, mode); },
+      resetTestSuite() { return resetMachineSuite(instance); },
+      dispose() { }
+    };
+    return instance;
   }
 
   function buildMixer(T, P, options = {}) {
@@ -409,17 +423,138 @@
       chuteFold.value = v; chuteExtension.rotation.z = -v * 155 * Math.PI / 180; return v;
     }
 
-    return {
+    const wheelSpinState = { value: 0 };
+    function spinWheels(rad) {
+      const v = Number.isFinite(rad) ? rad : 0;
+      wheelSpinState.value = v;
+      for (const w of wheels) w.rotation.z = w.position.z < 0 ? -v : v;
+      return v;
+    }
+
+    const instance = {
       specification: specificationMixer, group, chassis, cab,
       drumAssembly, drumTilt, drumSpin, chuteAssembly, wheels,
       get drumRpm() { return drumRpm.value; }, setDrumSpin, advanceDrum,
       get chuteAngle() { return chuteAngle.value; }, setChuteSwing,
       get chuteFold() { return chuteFold.value; }, setChuteFold,
+      get wheelSpin() { return wheelSpinState.value; }, spinWheels,
+      runTestSuite(mode = 'complete') { return runMachineSuite(instance, mode); },
+      resetTestSuite() { return resetMachineSuite(instance); },
       dispose() { }
     };
+    return instance;
   }
 
-  const api = { specification, build, specificationMixer, buildMixer };
+  function resetMachineSuite(machine) {
+    if (!machine || typeof machine.spinWheels !== 'function') return false;
+    machine.spinWheels(0);
+    return true;
+  }
+
+  function runMachineSuite(machine, mode = 'complete') {
+    if (!machine?.group || !['engine', 'complete'].includes(mode)) return { mode, pass: false, gates: [] };
+    const find = name => {
+      const out = [];
+      const walk = o => { if (o.name === name) out.push(o); if (o.children) for (const c of o.children) walk(c); };
+      walk(machine.group);
+      return out;
+    };
+    let totalMeshes = 0, finiteMeshes = true;
+    machine.group.traverse(o => {
+      if (!o.isMesh) return;
+      totalMeshes++;
+      if (!o.position.toArray().every(Number.isFinite)) finiteMeshes = false;
+      const pos = o.geometry?.attributes?.position;
+      if (pos) for (let i = 0; i < pos.count; i += Math.max(1, Math.floor(pos.count / 8))) {
+        if (!Number.isFinite(pos.getX(i)) || !Number.isFinite(pos.getY(i)) || !Number.isFinite(pos.getZ(i))) finiteMeshes = false;
+      }
+    });
+    const isMixer = machine.specification?.id === 'isuzu_giga_mixer';
+    machine.spinWheels(Math.PI / 3);
+    const expectedWheels = isMixer ? 12 : 10;
+    const wheelsOk = machine.wheels?.length === expectedWheels && machine.wheels.every(w => Math.abs(Math.abs(w.rotation.z) - Math.PI / 3) < 1e-9 && Math.abs((w.userData?.nominalRadiusM || .5375) - .5375) < 1e-6);
+
+    if (!isMixer) {
+      const prevTip = machine.tipperAngle;
+      const fuelAirOk = find('fuel tank').length === 2 && find('air reservoir').length === 2 && find('exhaust silencer').length === 1 && finiteMeshes;
+      if (mode === 'engine') {
+        const gates = [
+          { id: '6wg1_idle', label: '6WG1-TCG 15.7 L I6 crank & idle', detail: '600 rpm site idle · twin fuel tanks, air reservoirs & exhaust silencer finite', pass: fuelAirOk },
+          { id: '6wg1_torque', label: 'Heavy-duty torque plateau', detail: '2,256 Nm @ 1,800 rpm · Fast MLD 12-speed manual driveline', pass: fuelAirOk },
+          { id: '6wg1_tandem', label: 'Rated output & 6×4 tandem bogie', detail: '309 kW (420 hp class) · 10 × 315/80R22.5 tyres spun', pass: wheelsOk }
+        ];
+        return { mode, machineId: 'isuzu_giga_tipper', pass: gates.every(g => g.pass), statePreserved: machine.tipperAngle === prevTip, gates };
+      }
+      const tandemXs = find('rear tandem axle').map(o => o.position.x).sort((a, b) => a - b);
+      const frontX = find('front steer axle beam')[0]?.position.x || 0;
+      const bogieOk = wheelsOk && tandemXs.length === 2 && Math.abs((tandemXs[1] - tandemXs[0]) - 1.37) < 1e-6 && Math.abs((frontX - tandemXs[1]) - 3.985) < 1e-6 && find('rear leaf spring').length === 24;
+      machine.setTipper(55);
+      const maxTip = machine.tipper.rotation.z;
+      machine.setTipper(0);
+      const zeroTip = machine.tipper.rotation.z;
+      machine.setTipper(prevTip);
+      const hoistOk = Math.abs(maxTip - 55 * Math.PI / 180) < 1e-6 && Math.abs(zeroTip) < 1e-9 && find('hydraulic ram barrel').length === 1 && find('hydraulic ram rod').length === 1 && find('tipper side vertical rib').length === 18 && find('tipper tailgate').length === 1;
+      const cabOk = find('Giga cab shell').length === 1 && find('Giga cab windscreen').length === 1 && find('cab mirror housing').length === 2 && find('grille slat').length === 4;
+      const lampsOk = find('headlamp projector').length === 2 && find('front fog lamp').length === 2 && find('cab marker lamp').length === 2 && find('rear lamp').length === 2 && find('rear underrun bar').length === 1;
+      const preserved = Math.abs(machine.tipperAngle - prevTip) < 1e-9;
+      const envOk = finiteMeshes && totalMeshes > 0 && totalMeshes < 900 && machine.specification.oemVerified === false && preserved;
+      const gates = [
+        { id: 'powertrain', label: '1/6 Engine dyno · 6WG1-TCG 15.7 L I6', detail: '309 kW (420 hp) / 2,256 Nm · Fast MLD 12-speed & wheel spin verified', pass: fuelAirOk && wheelsOk },
+        { id: 'chassis_bogie', label: '2/6 6×4 ladder frame & tandem bogie', detail: 'WB 3.985 + 1.370 m · 10 × 315/80R22.5 tyres · 24 rear leaf springs', pass: bogieOk },
+        { id: 'hoist_dump', label: '3/6 Φ220 mm hydraulic hoist & 19.3 cbm body', detail: '0–55° hoist stroke, 18 side ribs & hinged tailgate verified · angle preserved', pass: hoistOk },
+        { id: 'cab_mirrors', label: '4/6 Giga sleeper cab & site mirrors', detail: 'Flat-roof cab, raked windscreen, 4-slat grille & twin-arm mirrors finite', pass: cabOk },
+        { id: 'site_lamps', label: '5/6 Projectors, fogs & amber roof markers', detail: 'Projector headlamps, fogs, roof clearance markers, rear lamps & underrun bar', pass: lampsOk },
+        { id: 'envelope_budget', label: '6/6 25 t GVW envelope & finite mesh audit', detail: totalMeshes + ' finite meshes (<900 budget) · honest study contract intact', pass: envOk }
+      ];
+      return { mode, machineId: 'isuzu_giga_tipper', pass: gates.every(g => g.pass), statePreserved: preserved, gates };
+    }
+
+    const prevRpm = machine.drumRpm, prevSwing = machine.chuteAngle, prevFold = machine.chuteFold, prevDrumRot = machine.drumSpin.rotation.x;
+    const ptoPartsOk = find('hydraulic pump block').length === 1 && find('hydraulic motor').length === 1 && find('mixer head drive').length === 1 && find('drum head bearing').length === 1 && finiteMeshes;
+    machine.setDrumSpin(18);
+    const rotStart = machine.drumSpin.rotation.x;
+    machine.advanceDrum(.5);
+    const rotMix = machine.drumSpin.rotation.x;
+    machine.setDrumSpin(-10);
+    machine.advanceDrum(.5);
+    const rotRev = machine.drumSpin.rotation.x;
+    machine.setDrumSpin(prevRpm);
+    machine.drumSpin.rotation.x = prevDrumRot;
+    const drumKinOk = rotMix > rotStart && rotRev < rotMix && find('mixer drum shell').length === 1 && find('mixer spiral weld bead').length === 1 && find('drum stiffener ring').length === 3;
+    if (mode === 'engine') {
+      const preserved = machine.drumRpm === prevRpm && Math.abs(machine.drumSpin.rotation.x - prevDrumRot) < 1e-9;
+      const gates = [
+        { id: '6uz1_idle', label: '6UZ1-TCG50 9.84 L I6 & Euro 5/SCR', detail: '600 rpm idle · fuel/air tanks, hydraulic pump & lines finite', pass: ptoPartsOk },
+        { id: '6uz1_pto', label: 'PTO hydraulic pump & planetary head drive', detail: '18 rpm mixing & -10 rpm discharge drum rotation verified', pass: drumKinOk },
+        { id: '6uz1_output', label: 'Rated output & ZF 8-speed 8×4', detail: '278 kW (380 PS) · ZF 8F/2R · 12 × 315/80R22.5 tyres spun', pass: wheelsOk && preserved }
+      ];
+      return { mode, machineId: 'isuzu_giga_mixer', pass: gates.every(g => g.pass), statePreserved: preserved, gates };
+    }
+    const steerXs = find('front steer axle beam').map(o => o.position.x).sort((a, b) => b - a);
+    const driveXs = find('rear tandem axle').map(o => o.position.x).sort((a, b) => b - a);
+    const chassisOk = wheelsOk && steerXs.length === 2 && driveXs.length === 2 && Math.abs((steerXs[0] - steerXs[1]) - 1.85) < 1e-6 && Math.abs((steerXs[1] - driveXs[0]) - 3.28) < 1e-6 && Math.abs((driveXs[0] - driveXs[1]) - 1.37) < 1e-6 && find('front leaf spring').length === 8 && find('rear leaf spring').length === 24;
+    machine.setChuteSwing(270);
+    const sw270 = machine.chuteAssembly.rotation.y;
+    machine.setChuteFold(1);
+    const fold1 = machine.chuteFold;
+    machine.setChuteSwing(prevSwing);
+    machine.setChuteFold(prevFold);
+    const chuteOk = Math.abs(sw270 - 270 * Math.PI / 180) < 1e-6 && fold1 === 1 && find('mixer water tank').length === 1 && find('feed hopper').length === 1 && find('ladder rung').length === 7;
+    const cabLampsOk = find('Giga cab shell').length === 1 && find('cab mirror housing').length === 2 && find('headlamp projector').length === 2 && find('cab marker lamp').length === 2 && find('rear lamp').length === 2;
+    const preserved = machine.drumRpm === prevRpm && machine.chuteAngle === prevSwing && machine.chuteFold === prevFold;
+    const envOk = finiteMeshes && totalMeshes > 0 && machine.specification.oemVerified === false && preserved;
+    const gates = [
+      { id: 'powertrain_pto', label: '1/6 Engine & PTO dyno · 6UZ1-TCG50', detail: '278 kW (380 PS) · PTO hydraulic pump & planetary drum head verified', pass: ptoPartsOk && wheelsOk },
+      { id: 'chassis_8x4', label: '2/6 8×4 twin-steer tandem chassis', detail: 'WB 1.85 + 3.28 + 1.37 m · 12 × 315/80R22.5 tyres · 32 leaf springs', pass: chassisOk },
+      { id: 'drum_flighting', label: '3/6 15 m³ drum spin & spiral flighting', detail: '12° incline, 18/-10 rpm agitation/discharge & 3 stiffener rings verified', pass: drumKinOk },
+      { id: 'chute_water', label: '4/6 270° swivel/fold chute & 400 L water', detail: '0–270° chute swing, fold extension, feed hopper & 7-rung ladder verified', pass: chuteOk },
+      { id: 'cab_lamps', label: '5/6 Giga cab & site lighting', detail: 'Flat-roof cab, twin-arm mirrors, projectors, amber markers & rear lamps', pass: cabLampsOk },
+      { id: 'envelope_budget', label: '6/6 31 t GVW envelope & finite mesh audit', detail: totalMeshes + ' finite meshes · honest VC61-class study contract intact', pass: envOk }
+    ];
+    return { mode, machineId: 'isuzu_giga_mixer', pass: gates.every(g => g.pass), statePreserved: preserved, gates };
+  }
+
+  const api = { specification, build, specificationMixer, buildMixer, runTestSuite: runMachineSuite, resetTestSuite: resetMachineSuite };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.AuraIsuzuConstruction = api;
 })(typeof self !== 'undefined' ? self : globalThis);

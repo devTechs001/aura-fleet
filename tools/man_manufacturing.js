@@ -65,5 +65,31 @@ function buildSite(T,Parts,Model){const group=new T.Group();group.name='MAN cons
  box('MAN campus service link',[47,.045,6],[-21.5,.015,41],dark);box('MAN to Scania connector',[6,.045,8],[-44,.015,43],dark);for(let i=0;i<4;i++)box('MAN crossing',[5,.015,.45],[0,.05,38+i*1.5],safety);label('← SHARED CAMPUS / SEPARATE MAN ORDER',[-20,2.2,36],18);
  let disposed=false;return {group,environment,origin:campus.origin,kit,assembly,benches,pickTargets,dispose(){if(disposed)return;disposed=true;assembly.dispose();kit.dispose();const geometries=new Set(),materials=new Set(madeMaterials),textures=new Set();environment.traverse(o=>{if(o.geometry)geometries.add(o.geometry);if(o.material)materials.add(o.material);});for(const geo of geometries)geo.dispose();for(const material of materials){for(const value of Object.values(material))if(value?.isTexture)textures.add(value);material.dispose();}for(const tex of textures)tex.dispose();group.removeFromParent();}};
 }
-const api={STORAGE_KEY,REVISION,campus,parts,createOrder,partition,applyOrder,createArtifacts,buildSite};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.AuraManManufacturing=api;
+function resetTestSuite(site){if(!site?.kit?.donor)return false;const d=site.kit.donor;d.setGear(1);d.setBrake(0);d.setSteering(0);d.setDoor(false);d.setRain(0);d.setWiper('off');for(let i=0;i<10;i++)d.update(.1);return true;}
+function runTestSuite(site,order,mode='complete'){if(!site?.kit?.donor||!['engine','complete'].includes(mode))return{mode,pass:false,gates:[]};const d=site.kit.donor,a=site.kit.artifacts,beforeOrder=order?JSON.stringify(order.snapshot()):null,beforeAssembly=site.assembly?partition(site.assembly).map(e=>e.object.visible):null;
+ const g6=d.setGear(6),g1=d.setGear(1),b1=d.setBrake(1),b0=d.setBrake(0),ac=d.getAcoustics({engineDb:78,speedKmh:80});
+ const engOk=Boolean(a.powertrain?.report.finite&&a.powertrain.report.meshes>0&&Number.isFinite(ac?.cabinDb));
+ const sysOk=Boolean(a.systems?.report.finite&&a.systems.report.meshes>0&&a.climate?.report.finite&&a.climate.report.meshes>0);
+ const tipOk=g6===6&&g1===1&&b1===1&&b0===0;
+ if(mode==='engine'){const gates=[
+  {id:'d26_idle',label:'D2676 LOH 12.4 L I6 idle & acoustics',detail:'600 rpm idle · cabin '+ac.cabinDb.toFixed(1)+' dBA @ 80 km/h ref ('+a.powertrain.report.meshes+' powertrain meshes)',pass:engOk},
+  {id:'d26_torque',label:'Torque plateau & air/SCR systems',detail:'2,400–2,600 Nm @ 930–1,350 rpm · Euro 6e SCR & air routes ('+a.systems.report.meshes+' meshes)',pass:sysOk},
+  {id:'d26_tipmatic',label:'Rated output & TipMatic 12-speed',detail:'353 kW (480 hp) @ 1,800 rpm · TipMatic stalk & brake pedal verified',pass:tipOk}
+ ];const intact=!order||JSON.stringify(order.snapshot())===beforeOrder;return{mode,pass:gates.every(g=>g.pass)&&intact,orderUnchanged:intact,gates};}
+ d.setSteering(-1);const steerL=d.steerPivots.map(p=>p.rotation.y);d.setSteering(1);const steerR=d.steerPivots.map(p=>p.rotation.y);d.setSteering(0);const chassisOk=d.wheels.length===6&&steerL.length===2&&steerL[0]*steerR[0]<0&&Math.abs(steerL[0]-steerL[1])>1e-4&&Boolean(a.rolling_chassis?.report.finite&&a.wheel?.report.finite);
+ const prevLight=Boolean(d.getState().cabin?.lighting);d.setCabinLighting(true);const lightOn=Boolean(d.getState().cabin?.lighting);d.setCabinLighting(prevLight);const lampsOk=lightOn&&Boolean(a.lighting?.report.finite&&a.lighting.report.meshes>0&&a.fascia?.report.finite);
+ const wHi=d.setWiper('hi');d.update(.05);const wOff=d.setWiper('off');const cockpitOk=wHi==='hi'&&wOff==='off'&&Boolean(a.cockpit?.report.finite&&a.mirrors_wipers?.report.finite&&a.optiview?.report.finite&&a.optiview.report.meshes>=4);
+ d.setDoor(true);for(let i=0;i<8;i++)d.update(.1);const openedAngle=d.getState().doorAngle;d.setDoor(false);for(let i=0;i<10;i++)d.update(.1);const places=d.getState().passengerPlaces;const cabinOk=openedAngle>.5&&d.getState().doorAngle<.05&&places===41&&d.saloon.seatModules.length===19&&Boolean(a.seat_double?.report.finite&&a.seat_rear?.report.finite&&a.entry?.report.finite);
+ let totalMeshes=0,allFinite=true;for(const p of parts){const rep=a[p.id]?.report;if(!rep?.finite||rep.meshes<1)allFinite=false;else totalMeshes+=rep.meshes;}const intact=(!order||(JSON.stringify(order.snapshot())===beforeOrder&&order.totals().roadReleased===false))&&(!beforeAssembly||partition(site.assembly).every((e,i)=>e.object.visible===beforeAssembly[i]));const envOk=allFinite&&intact&&totalMeshes>0;
+ const gates=[
+  {id:'powertrain',label:'1/6 Powertrain dyno · D2676 + TipMatic',detail:'353 kW (480 hp) · 12.419 L I6, TipMatic stalk, air routes & cabin acoustics verified',pass:engOk&&sysOk&&tipOk},
+  {id:'running_gear',label:'2/6 4×2 chassis & Ackermann steering',detail:'6 × 315/80 R22.5 tyres · differential front Ackermann geometry verified',pass:chassisOk},
+  {id:'lamp_circuits',label:'3/6 Exterior & saloon lighting set',detail:a.lighting.report.meshes+' lighting meshes + warm cove/exterior lamp groups finite',pass:lampsOk},
+  {id:'cockpit_optiview',label:'4/6 Cockpit, SmartSelect & OptiView',detail:'12-in cluster, 7-in media, wipers & OptiView ('+a.optiview.report.meshes+' camera/display meshes)',pass:cockpitOk},
+  {id:'entry_saloon',label:'5/6 Entry doors & 41-place saloon',detail:'Door travel '+openedAngle.toFixed(2)+' rad · 18 doubles + 5-place rear = 41 places',pass:cabinOk},
+  {id:'envelope_isolation',label:'6/6 12.101 m envelope & order isolation',detail:parts.length+'/21 kit reports finite ('+totalMeshes+' meshes) · MAN order untouched',pass:envOk}
+ ];
+ return{mode,pass:gates.every(g=>g.pass),orderUnchanged:intact,gates};
+}
+const api={STORAGE_KEY,REVISION,campus,parts,createOrder,partition,applyOrder,createArtifacts,buildSite,runTestSuite,resetTestSuite};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.AuraManManufacturing=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

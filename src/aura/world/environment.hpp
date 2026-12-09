@@ -151,10 +151,27 @@ struct Flyover {
     // A deck split across several source lanes uses these to stay continuous
     // across joins while still sloping where the estimate changes.
     double h0{-1.0}, h1{-1.0};
+    double rampLen{-1.0};    // optional explicit ramp length [m] (>0 overrides default)
     // A deck split across several source lanes continues flat at internal
     // lane boundaries; only the outer ends get approach/exit ramps.
     bool rampIn{true}, rampOut{true};
     std::string name;
+    std::string status;      // provenance label ("estimate", etc.)
+    std::string method;      // derivation summary
+    std::string confidence;  // "low" | "medium" | "high"
+};
+
+struct LaneGroundProfile {
+    std::vector<double> s;   // monotonic station [m]
+    std::vector<double> z;   // ground height [m]
+};
+
+struct TunnelInfo {
+    int wayId{-1};
+    std::string name;
+    std::vector<int> lanes;
+    std::string status{"topology-only"};
+    std::string method;
 };
 
 struct Site {
@@ -215,6 +232,9 @@ struct EnvironmentWorld {
     std::vector<Crossing> crossings;       // pedestrian zebra crossings
     std::vector<GasStation> gasStations;   // fuel stations
     std::vector<CurveInfo> curves;         // corner/curve bank cache
+    std::vector<LaneGroundProfile> laneGround; // optional per-lane DEM ground [[s, z], ...]
+    double groundDatumM{0.0};              // datum offset subtracted from laneGround z
+    std::vector<TunnelInfo> tunnels;       // topology-only tunnel records
 
     // Tree wind-sway: per-tree phase offset and resonant sway amplitude.
     // Updated by stepTreeSway from the current wind field so the shell can
@@ -309,9 +329,15 @@ inline double flyoverEndHeight(const Flyover& f) {
 
 // Civil-engineering approach/exit ramp length for a flyover [m].
 inline double flyoverRampLength(const Flyover& f) {
+    if (f.rampLen > 0.0) return f.rampLen;
     return std::max(72.0, std::max(flyoverStartHeight(f),
                                    flyoverEndHeight(f)) * 13.0);
 }
+
+// Sampled DEM ground height [m] (minus env.groundDatumM) and longitudinal
+// ground grade angle [rad] on a lane; returns 0 when no ground profile exists.
+double groundElevationAt(const EnvironmentWorld& env, int lane, double station,
+                         double* outSlopeRad = nullptr);
 
 // Smooth C^1 vertical profile (height [m] above datum) and longitudinal grade
 // angle [rad] (>0 climbing, <0 descending) across flyover approach ramps and

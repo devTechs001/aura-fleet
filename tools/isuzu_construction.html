@@ -22,6 +22,17 @@ label{display:block;margin:14px 0 4px;color:var(--dim)}
 input[type=range]{width:100%}
 button{background:var(--accent);border:0;color:#1b1405;font-weight:700;padding:9px 14px;border-radius:8px;cursor:pointer;margin-top:8px}
 button[aria-pressed=true]{background:#8c6a1c}
+button.alt{background:#2b343d;color:var(--ink)}
+.mfg-test-suite{margin-top:16px;padding:12px;border:1px solid #2b343d;border-radius:9px;background:#161c22}
+.mfg-test-suite h3{margin:0 0 6px;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+.mfg-test-actions{display:grid;gap:6px}
+.mfg-test-actions button{margin-top:0;width:100%;text-align:left}
+.mfg-test-gates{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:5px}
+.mfg-test-gates li{background:#12171c;border:1px solid #2b343d;border-radius:6px;padding:6px 8px;font-size:12px;overflow-wrap:anywhere}
+.mfg-test-gates li.pass{border-color:#3d6b52;color:#a8e0bc}
+.mfg-test-gates li.fail{border-color:#8f483d;color:#f7baa8}
+.mfg-test-gates small{display:block;color:var(--dim);font-size:11px;margin-top:2px}
+@media(max-width:750px){main{grid-template-columns:1fr;grid-template-rows:44vh 1fr;height:calc(100vh - 62px)}}
 .note{color:var(--dim);font-size:12px;margin-top:16px}
 </style>
 </head>
@@ -55,6 +66,16 @@ VC61-class product sheets). 15 m³ geometric drum at 12° incline with spiral
 weld bead, rear feed hopper and swivel discharge chute. Not an Isuzu model
 and not OEM verified.</p>
 </div>
+<section id="mfgTestSuite" class="mfg-test-suite" aria-label="Isuzu Giga site machine test suite">
+<h3 id="mfgTestHeading">Manufacture test bench · Giga 6×4 tipper</h3>
+<div class="mfg-test-actions">
+<button id="runEngineTest" type="button">Engine test (6WG1 dyno)</button>
+<button id="runVehicleTestSuite" type="button">Complete vehicle test suite</button>
+<button id="resetTestSuite" type="button" class="alt">Reset test bench</button>
+</div>
+<p id="mfgTestSummary" role="status" aria-live="polite" style="font-size:12px;margin:8px 0 0;color:#c5d8e6">Bench ready — run 6WG1 dyno or complete 6-gate site machine test suite. Slider positions stay untouched.</p>
+<ul id="mfgTestGates" class="mfg-test-gates" aria-label="Isuzu Giga test suite gate results"></ul>
+</section>
 </aside>
 </main>
 <script src="/three.js"></script>
@@ -105,12 +126,38 @@ function applyMixer(){
 }
 for(const el of [drumSpin,chuteSwing,chuteFold])el.addEventListener('input',applyMixer);
 applyMixer();
+let activeMachine='tipper',suiteSpinActive=false,suiteSpinAngle=0;
+function currentMachine(){return activeMachine==='mixer'?mixer:truck;}
+function syncSuiteLabels(){
+  const isMix=activeMachine==='mixer';
+  document.getElementById('mfgTestHeading').textContent=isMix?'Manufacture test bench · Giga 8×4 mixer':'Manufacture test bench · Giga 6×4 tipper';
+  document.getElementById('runEngineTest').textContent=isMix?'Engine test (6UZ1 + PTO dyno)':'Engine test (6WG1 dyno)';
+}
+function renderSiteSuite(res){
+  const isMix=activeMachine==='mixer';
+  document.getElementById('mfgTestGates').innerHTML=res.gates.map(g=>'<li class="'+(g.pass?'pass':'fail')+'">'+(g.pass?'✓ ':'✗ ')+g.label+'<small>'+g.detail+'</small></li>').join('');
+  document.getElementById('mfgTestSummary').textContent=(res.mode==='engine'?(isMix?'6UZ1 + PTO dyno ':'6WG1 engine dyno '):(isMix?'Complete 6-gate 8×4 mixer test suite ':'Complete 6-gate 6×4 tipper test suite '))+(res.pass?'PASSED':'FAILED')+' · machine controls preserved.';
+  suiteSpinActive=res.pass;
+  return res;
+}
+function runSiteSuite(mode){return renderSiteSuite(currentMachine().runTestSuite(mode));}
+function resetSiteSuite(){
+  suiteSpinActive=false;suiteSpinAngle=0;truck.resetTestSuite();mixer.resetTestSuite();
+  const isMix=activeMachine==='mixer';
+  document.getElementById('mfgTestGates').innerHTML='';
+  document.getElementById('mfgTestSummary').textContent='Bench reset — run '+(isMix?'6UZ1 + PTO dyno':'6WG1 dyno')+' or complete 6-gate site machine test suite. Slider positions stay untouched.';
+}
+document.getElementById('runEngineTest').onclick=()=>runSiteSuite('engine');
+document.getElementById('runVehicleTestSuite').onclick=()=>runSiteSuite('complete');
+document.getElementById('resetTestSuite').onclick=()=>resetSiteSuite();
 function showMachine(which){
   const tip=which==='tipper';
+  activeMachine=tip?'tipper':'mixer';
   truck.group.visible=tip;mixer.group.visible=!tip;
   document.getElementById('panelTipper').hidden=!tip;document.getElementById('panelMixer').hidden=tip;
   const a=document.getElementById('showTipper'),b=document.getElementById('showMixer');
   a.setAttribute('aria-pressed',String(tip));b.setAttribute('aria-pressed',String(!tip));
+  syncSuiteLabels();resetSiteSuite();
 }
 document.getElementById('showTipper').onclick=()=>showMachine('tipper');
 document.getElementById('showMixer').onclick=()=>showMachine('mixer');
@@ -138,7 +185,8 @@ function resize(){
   camera.aspect=r.width/Math.max(1,r.height);camera.updateProjectionMatrix();
 }
 addEventListener('resize',resize);resize();frame();
-(function draw(t){requestAnimationFrame(draw);mixer.advanceDrum(1/60);renderer.render(scene,camera);})(0);
+(function draw(t){requestAnimationFrame(draw);mixer.advanceDrum(1/60);if(suiteSpinActive){suiteSpinAngle+=0.12;currentMachine().spinWheels(suiteSpinAngle);}renderer.render(scene,camera);})(0);
+window.isuzuSiteWorks={truck,mixer,getActiveMachine:()=>activeMachine,showMachine,runTestSuite:runSiteSuite,resetTestSuite:resetSiteSuite,camera,renderer};
 </script>
 </body>
 </html>
