@@ -2850,7 +2850,7 @@
     const screens = buildPassengerScreens(THREE, mats, { L: sideLen });
     screens.group.position.set(sideCx, H - 0.78, 0);
     g.add(screens.group);
-    return { group: g, pack, parts:{roof:roof.group,nose,rear:rear.group,band,lights:lights.group,screens:screens.group,underbody:under.group} };
+    return { group: g, pack, parts:{roof:roof.group,nose,rear:rear.group,band,markers:markers.group,lights:lights.group,screens:screens.group,underbody:under.group} };
   }
 
   // Shared front-glazing datum: all three panes, seals and roof use this edge.
@@ -3510,11 +3510,14 @@
     rounded('windscreenCowl',[0.21,0.105,2.39],[6.16,1.46,0],mats.dashTop,0.045);
     const badgeBack=new THREE.Mesh(new THREE.CylinderGeometry(0.177,0.177,0.028,64),mats.dark);badgeBack.rotation.z=Math.PI/2;badgeBack.position.set(surface.faceX(1.13,0)+0.057,1.13,0);fixed.add(badgeBack);
     const mark=buildCoachRaisedBadge(THREE,mats.chrome,0.155);mark.rotation.y=Math.PI/2;mark.position.set(surface.faceX(1.13,0)+0.075,1.13,0);group.add(mark);
-    const headlamps=[];
+    const headlamps=[],indicators=[];
     for(const side of [-1,1]){
       // Teardrop/boomerang outlines: curved outer shoulder, tapered inner corner.
       const shape=new THREE.Shape();shape.moveTo(side*0.77,1.24);shape.quadraticCurveTo(side*0.93,1.33,side*1.16,1.29);shape.quadraticCurveTo(side*1.255,1.24,side*1.23,1.12);shape.quadraticCurveTo(side*1.20,0.99,side*1.08,0.99);shape.quadraticCurveTo(side*0.90,1.03,side*0.77,1.24);shape.closePath();
       const lamp=curvedShape('modernTeardropHeadlamp',shape,mats.dark,0.030);headlamps.push(lamp);
+      const indShape=new THREE.Shape();indShape.moveTo(side*0.90,1.072);indShape.quadraticCurveTo(side*1.02,1.038,side*1.14,1.038);indShape.lineTo(side*1.14,1.070);indShape.quadraticCurveTo(side*1.02,1.070,side*0.90,1.104);indShape.closePath();
+      const indMat=mats.amber.clone();indMat.emissiveIntensity=0;
+      indicators.push(curvedShape('frontHazardIndicator',indShape,indMat,0.052,0.010));
       const cover=mats.lensClear.clone();cover.color.setHex(0x9faeae);cover.opacity=0.30;curvedShape('sculptedLampCover',shape,cover,0.080,0.003);
       for(const [z,y,r]of[[side*0.98,1.175,0.044],[side*1.115,1.16,0.051]]){
         const lens=new THREE.Mesh(new THREE.SphereGeometry(1,20,12),mats.lampH);lens.scale.set(0.018,r,r);lens.position.set(surface.faceX(y,z)+0.070,y,z);lens.userData.type='modernProjectorLens';fixed.add(lens);
@@ -3546,8 +3549,8 @@
     }
     ribbon(0,0.032,-1,1);ribbon(0.94,1,-1,1);ribbon(0,1,-1,-0.97);ribbon(0,1,0.97,1);
     for(const u of [-1,1]){const points=[];for(let i=0;i<=16;i++)points.push(new THREE.Vector3(...point(i/16,u,0.014)));glazing.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points),24,0.032,8,false),mats.dark));}
-    for(const mesh of [surface.mesh,...headlamps])fixed.remove(mesh);
-    batchStudyDetails(THREE,fixed,0);group.add(surface.mesh,...headlamps);
+    for(const mesh of [surface.mesh,...headlamps,...indicators])fixed.remove(mesh);
+    batchStudyDetails(THREE,fixed,0);group.add(surface.mesh,...headlamps,...indicators);
     // Full-height rounded glazed door, with a bonded frame and smooth lower kick panel.
     for(const child of door.children.slice()){door.remove(child);child.traverse(o=>{if(o.geometry)o.geometry.dispose();});}
     const w=0.9,h=2.65,r=0.105,shape=new THREE.Shape();
@@ -3564,7 +3567,7 @@
     const entryTex=canvasTex(384,128,ctx=>{ctx.clearRect(0,0,384,128);ctx.fillStyle='#18221f';ctx.textAlign='center';ctx.font='bold 45px sans-serif';ctx.fillText('ENTRY',192,58);ctx.font='23px sans-serif';ctx.fillText('AURA CONNECT',192,100);});
     if(entryTex){const label=new THREE.Mesh(new THREE.PlaneGeometry(0.48,0.16),new THREE.MeshBasicMaterial({map:entryTex,transparent:true}));label.position.set(-w/2,0.60,0.004);label.userData.type='middleEntryIdentification';door.add(label);}
 
-    return {glazing,pane,panes,mark,headlamps,surface,noseSetback:0.24};
+    return {glazing,pane,panes,mark,headlamps,indicators,surface,noseSetback:0.24};
   }
 
   function buildCoachCabinLuxury(THREE,mats,interior,seatPositions,driverSeat) {
@@ -4203,7 +4206,20 @@
     const connected=buildCoachConnectedFinish(THREE,mats,dims,axle);group.add(connected.group);
     const finalFit=buildCoachFinalFit(THREE,mats,dims,frontFinish);group.add(finalFit.group);
     for(const old of retired)old.removeFromParent();retired.clear();
-    const handles={readingEmitters:[],hatches:[],screenHinges:[],pulleys:[],indicators:[],shells:[],cabinEmitters:[]};
+    const handles={readingEmitters:[],hatches:[],screenHinges:[],pulleys:[],indicators:[...frontFinish.indicators],sideMarkers:[],shells:[],cabinEmitters:[]};
+    // Seat side-marker / hazard-repeater lenses and gaskets flush onto solid
+    // painted body panels, clearing wheel arches, middle entry, driver door & exhaust.
+    const markerBays=[[5.42,0.56,1.2115,0.0445],[2.84,0.56,1.275,0],[1.65,0.48,1.275,0],[-0.82,0.56,1.275,0],[-1.52,0.56,1.275,0],[-4.72,0.56,1.275,0],[-5.55,0.60,1.290,0]];
+    const markerKids=parts.markers.children;
+    for(let si=0;si<2;si++){
+      const s=si===0?-1:1;
+      for(let bi=0;bi<markerBays.length;bi++){
+        const [mx,my,wallZ,yaw]=markerBays[bi],pairIdx=(si*markerBays.length+bi)*2;
+        const lamp=markerKids[pairIdx],gasket=markerKids[pairIdx+1];
+        if(lamp){lamp.position.set(mx,my,s*(wallZ+0.006));lamp.rotation.y=s*yaw;}
+        if(gasket){gasket.position.set(mx,my,s*(wallZ-0.004));gasket.rotation.y=s*yaw;}
+      }
+    }
     group.traverse(o=>{
       const t=o.userData.type;
       if(t==='luggageHatch')handles.hatches.push(o);
@@ -4212,12 +4228,8 @@
       if(t==='displayLowerSideShell')handles.shells.push(o);
       if(t==='displayAxleWheel'&&o.userData.axle==='front')o.userData.parkedYaw=o.rotation.y;
       if(o.isMesh&&o.geometry?.parameters?.width===0.07&&o.geometry?.parameters?.height===0.018&&o.geometry?.parameters?.depth===0.05&&parts.lights.getObjectById(o.id)){o.material=o.material.clone();handles.readingEmitters.push(o);}
-      if(t==='amberSideMarker'){o.material=o.material.clone();o.material.emissiveIntensity=0.45;}
+      if(t==='amberSideMarker'){o.material=o.material.clone();o.material.emissiveIntensity=0.45;handles.sideMarkers.push(o);}
     });
-    for(const side of [-1,1]){
-      const material=mats.amber.clone();material.emissiveIntensity=0;
-      const lamp=new THREE.Mesh(roundedPart(THREE,0.035,0.045,0.15,0.008),material);lamp.position.set(dims.L/2-0.20,0.86,side*1.06);group.add(lamp);handles.indicators.push(lamp);
-    }
     // Isolate cabin emission from exterior DRLs and dashboard materials.
     for(const root of [parts.lights,trim,custom.art,luxury.ribbons,luxury.floorRibbons])root.traverse(o=>{
       if(o.material?.emissive&&o.material.emissive.getHex()!==0){o.material=o.material.clone();o.userData.onEmission=o.material.emissiveIntensity;handles.cabinEmitters.push(o);}
@@ -4305,13 +4317,15 @@
       custom.update(state,time);roofCrown.update(state,time);roofCrown.group.visible=!state.cutaway;frontQuarters.visible=!state.cutaway;
       custom.serviceHatch.rotation.z=-motion.engineBay*1.25;
       gearbox.userData.selectedGear=state.gear;gearbox.userData.stationary=true;
-      for(const indicator of handles.indicators)indicator.material.emissiveIntensity=state.hazards&&Math.sin(time*Math.PI*3)>0?2.5:0;
+      const hazardFlash=state.hazards&&Math.sin(time*Math.PI*3)>0;
+      for(const indicator of handles.indicators)indicator.material.emissiveIntensity=hazardFlash?2.5:0;
+      for(const marker of handles.sideMarkers)marker.material.emissiveIntensity=hazardFlash?2.2:0.45;
       mats.lampH.color.setHex(0xc5cbc8);mats.lampH.emissive.setHex(state.headlights?0xfff3df:0x000000);mats.lampH.emissiveIntensity=state.headlights?1.25:0;
       for(const beam of beams)beam.intensity=state.headlights?2.4:0;
       for(const emitter of handles.cabinEmitters)emitter.material.emissiveIntensity=state.cabinLights?emitter.userData.onEmission:0;
       cabinLight.intensity=state.cabinLights?(state.ambientMode==='night'?0.18:state.ambientMode==='soft'?0.45:0.8):0;
       for(const m of handles.readingEmitters||[])m.material.emissiveIntensity=state.cabinLights&&state.readingLights?0.75:0;
-      parts.roof.visible=!state.cutaway;parts.band.visible=!state.cutaway;windowFrames.visible=!state.cutaway;trim.children[0].visible=!state.cutaway;
+      parts.roof.visible=!state.cutaway;parts.band.visible=!state.cutaway;parts.markers.visible=!state.cutaway;windowFrames.visible=!state.cutaway;trim.children[0].visible=!state.cutaway;
       for(const shell of handles.shells)shell.visible=!state.cutaway;
       engine.position.y=0.34+(state.engine?Math.sin(time*37)*0.002:0);
       if(state.engine)for(const pulley of handles.pulleys)pulley.rotateY(dt*12);
