@@ -1,3 +1,4 @@
+import { lampArmPose } from './source_road_furniture.mjs';
 import { surfaceMaterial } from './source_city_materials.mjs';
 // Exact mapped XY; tree/lamp dimensions and shapes are labelled visual estimates.
 export const DETAIL_COLORS={boundary:0x7a8067,waterway:0x527d7d,water:0x648681,green:0x64734e,tree:0x52613e,lamp:0xb3a984,utility:0x8e8a79,opening:0xc4b48d,place:0xd1b984};
@@ -19,7 +20,7 @@ export function makeDetails(T,tile){
    const out=lineBuckets[f.kind]||(lineBuckets[f.kind]=[]);
    for(let i=1;i<f.points.length;i++)out.push(f.points[i-1][0],.14,-f.points[i-1][1],f.points[i][0],.14,-f.points[i][1]);
   }else if(f.kind==='tree')trees.push(pointForm(f));
-  else if(f.kind==='lamp')lamps.push(pointForm(f));
+  else if(f.kind==='lamp')lamps.push({...pointForm(f),...lampArmPose(tile,f)});
   else{const out=pointBuckets[f.kind]||(pointBuckets[f.kind]=[]);out.push(f.points[0][0],1,-f.points[0][1]);}
  }
  for(const [kind,points]of Object.entries(lineBuckets)){
@@ -41,10 +42,13 @@ export function makeDetails(T,tile){
  }
  if(lamps.length){
   instances(lamps,new T.CylinderGeometry(.055,.085,1,5),new T.MeshStandardMaterial({color:0x777b70,roughness:.8}),'lamp',(o,r)=>{o.position.set(r.point[0],r.heightM*.5,-r.point[1]);o.scale.set(1,r.heightM,1);});
+  const armed=lamps.filter(r=>r.reachM>0);
+  if(armed.length)instances(armed,new T.BoxGeometry(1,.10,.12),new T.MeshStandardMaterial({color:0x777b70,roughness:.8}),'lamp',(o,r)=>{o.position.set(r.point[0]+Math.cos(r.angle)*r.reachM*.5,r.heightM-.08,-r.point[1]-Math.sin(r.angle)*r.reachM*.5);o.rotation.y=r.angle;o.scale.set(r.reachM,1,1);});
+  instances(lamps,new T.BoxGeometry(.20,.14,.20),new T.MeshStandardMaterial({color:0x696f67,roughness:1}),'lamp',(o,r)=>{o.position.set(r.point[0],.07,-r.point[1]);o.scale.set(1,1,1);});
   const head=new T.MeshStandardMaterial({color:0xcac4a7,emissive:0xffcf89,emissiveIntensity:0,roughness:.6});
-  const heads=instances(lamps,new T.BoxGeometry(.45,.16,.45),head,'lamp',(o,r)=>{o.position.set(r.point[0],r.heightM,-r.point[1]);o.scale.set(1,1,1);});heads.userData.glowPreview=true;
+  const heads=instances(lamps,new T.BoxGeometry(.60,.12,.28),head,'lamp',(o,r)=>{o.position.set(r.point[0]+Math.cos(r.angle)*r.reachM,r.heightM,-r.point[1]-Math.sin(r.angle)*r.reachM);o.rotation.y=r.angle;o.scale.set(1,1,1);});heads.userData.glowPreview=true;
  }
- group.userData={sourceDetails:true,mappedTrees:trees.length,mappedLamps:lamps.length,newPointLights:0,dimensionPolicy:'source-height-if-usable-otherwise-labelled-estimate'};return group;
+ group.userData={sourceDetails:true,mappedTrees:trees.length,mappedLamps:lamps.length,mappedLampArms:lamps.filter(r=>r.reachM>0).length,newPointLights:0,dimensionPolicy:'source-height-if-usable-otherwise-labelled-estimate'};return group;
 }
 export function setDetailPresentation(group,{trees=true,lamps=true,water=true,cover=true,forest=true,dusk=false}={}){group.children.forEach(o=>{if(['water','waterway'].includes(o.userData.detailKind))o.visible=water;if(o.userData.detailKind==='green'){const t=o.userData.sourceDetail.tags;o.visible=cover&&(!(t.landuse==='forest'||t.natural==='wood')||forest);}if(o.userData.detailKind==='tree')o.visible=trees;if(o.userData.detailKind==='lamp')o.visible=lamps;if(o.userData.glowPreview)o.material.emissiveIntensity=dusk?.65:0;});}
 export function disposeDetails(group){const geometries=new Set(),materials=new Set();group?.traverse(o=>{if(o.isInstancedMesh)o.dispose();if(o.geometry)geometries.add(o.geometry);if(o.material)materials.add(o.material);});geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());}
