@@ -63,18 +63,30 @@ equipment or diversions. A fragment must match the full source way's node-ID
 interval; modified/unrelated fragments are rejected. The two graded ways cannot
 receive an overlay. Their camera selections turn the review overlay off.
 
+In addition, `/nairobi-map/` exposes all **1,011 grade-deferred highway ways**
+across the whole upload in `data/sources/nairobi_road_review.json` (`#roadGradeReview`
+in the **Roads** tab, matching Nakuru, Eldoret, Kisumu, and Kakamega): 718
+bridge-tagged, 77 tunnel-tagged, and 216 layer-only ways (`geometryAdded: false`),
+each using its retained middle source node as a camera-only anchor with no
+invented bridge deck, ramp, support, tunnel portal, or connection.
+
 ## Reproduce / verify
 
 With the unchanged pinned source catalog available:
 
 ```sh
 python3 tools/build_source_road_construction.py --check
-# Rebuild only the compact review index, if intentionally required:
+python3 tools/build_nairobi_road_review.py --check
+# Rebuild only the compact review indexes, if intentionally required:
 python3 tools/build_source_road_construction.py
+python3 tools/build_nairobi_road_review.py
 node tests/source_cloud_roads_tests.mjs
+node tests/nairobi_road_review_tests.mjs
 python3 -m unittest discover -s tests -p 'test_source_road_construction.py' -v
+python3 -m unittest discover -s tests -p 'test_nairobi_road_review.py' -v
 # Running real source viewer + configured Playwright/Chromium:
 node tests/source_cloud_roads_browser_smoke.cjs
+node tests/nairobi_road_review_browser_smoke.cjs
 ```
 
 The index builder checks the original catalog digest and source identity before

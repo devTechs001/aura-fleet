@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Inspect exact source road grades (Nakuru CLI, Eldoret/Kisumu/Kakamega opt-in); never build bridges."""
+"""Inspect exact source road grades (Nakuru CLI, Nairobi/Eldoret/Kisumu/Kakamega opt-in); never build bridges."""
 import argparse
 import json
 from pathlib import Path
@@ -12,7 +12,8 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def build_review(catalog, receipt, *, city='nakuru'):
-    if city not in {'nakuru', 'eldoret', 'kisumu', 'kakamega'} or receipt.get('id') != city+'-bbbike-xml':
+    expected_id = 'nairobi-upload-xml' if city == 'nairobi' else city+'-bbbike-xml'
+    if city not in {'nakuru', 'eldoret', 'kisumu', 'kakamega', 'nairobi'} or receipt.get('id') != expected_id:
         raise ValueError(city.title()+' source identity required; no cross-city relabeling')
     source_check(catalog, receipt)
     conn = connect_readonly(catalog)

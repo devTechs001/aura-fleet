@@ -74,7 +74,13 @@ members needing polygon assembly and 20 open/invalid/elevated rings. In addition
 900 multipolygon and 38 building relations are logged for future assembly rather
 than guessed into standalone outer polygons.
 
-1,011 bridge/tunnel/layer-tagged road ways are withheld from flat road rendering.
+1,011 bridge/tunnel/layer-tagged road ways are withheld from flat road rendering
+and indexed as camera-only review anchors in `data/sources/nairobi_road_review.json`
+(718 bridge-tagged, 77 tunnel-tagged, and 216 layer-only ways; 405 named ways,
+including Nairobi Expressway viaducts, Mugi Road / 87 Junction Underpass, and the
+two grade-deferred construction-tagged ways `way/56052355` Balozi Drive and
+`way/881142923` Kangawa Road). Validate or regenerate with
+`python3 tools/build_nairobi_road_review.py --check`.
 There are 562 detail deferrals: 255 relation-polygon members, 306 unresolved-grade
 ways and one non-simple/nonclosed polygon. The earlier full-source audit's 5,572
 unresolved relation members remain a source limitation. Source damage/wear,
