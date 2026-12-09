@@ -2385,6 +2385,32 @@ const char* SimLoopBridge::flyoverName(int i) const {
     return env_.flyovers[static_cast<std::size_t>(i)].name.c_str();
 }
 
+const char* SimLoopBridge::flyoverStatus(int i) const {
+    if (i < 0 || i >= static_cast<int>(env_.flyovers.size())) return "";
+    return env_.flyovers[static_cast<std::size_t>(i)].status.c_str();
+}
+
+const char* SimLoopBridge::flyoverMethod(int i) const {
+    if (i < 0 || i >= static_cast<int>(env_.flyovers.size())) return "";
+    return env_.flyovers[static_cast<std::size_t>(i)].method.c_str();
+}
+
+const char* SimLoopBridge::flyoverConfidence(int i) const {
+    if (i < 0 || i >= static_cast<int>(env_.flyovers.size())) return "";
+    return env_.flyovers[static_cast<std::size_t>(i)].confidence.c_str();
+}
+
+void SimLoopBridge::flyoverRampFlags(int i, bool& rampIn, bool& rampOut) const {
+    if (i < 0 || i >= static_cast<int>(env_.flyovers.size())) {
+        rampIn = true;
+        rampOut = true;
+        return;
+    }
+    const auto& f = env_.flyovers[static_cast<std::size_t>(i)];
+    rampIn = f.rampIn;
+    rampOut = f.rampOut;
+}
+
 double SimLoopBridge::playerTireDeflectionM(int wheel) const {
     if (wheel < 0 || wheel >= 4) return 0.0;
     return tireDeflectM_[static_cast<std::size_t>(wheel)];

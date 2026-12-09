@@ -709,6 +709,10 @@ public:
                        double& h) const;
     double flyoverRamp(int i) const;
     const char* flyoverName(int i) const;
+    const char* flyoverStatus(int i) const;
+    const char* flyoverMethod(int i) const;
+    const char* flyoverConfidence(int i) const;
+    void flyoverRampFlags(int i, bool& rampIn, bool& rampOut) const;
     void flyoverCenter(int i, double& x, double& y) const;
     double terminalYaw(int i) const;
     void terminalRoad(int i, double& x, double& y) const;
@@ -752,6 +756,16 @@ public:
     double roadElevation(int lane, double station) const {
         return world::roadElevationAt(env_, net_, lane, station);
     } // LaneTone: 0 std, 1 dark, 2 rural
+    double groundElevation(int lane, double station) const {
+        return world::groundElevationAt(env_, lane, station);
+    }
+    bool hasLaneGround() const { return !env_.laneGround.empty(); }
+    double groundDatumM() const { return env_.groundDatumM; }
+    int tunnelCount() const { return static_cast<int>(env_.tunnels.size()); }
+    const world::TunnelInfo* tunnel(int i) const {
+        if (i < 0 || i >= static_cast<int>(env_.tunnels.size())) return nullptr;
+        return &env_.tunnels[static_cast<std::size_t>(i)];
+    }
 
     // Pedestrians + terminals (Phase 9 prep).
     int pedCount() const {

@@ -137,8 +137,20 @@ past the end. `auto` puts the spawn on the longest lane at up to 50 m along it
    whole county as 125 k nodes / 288 k directed edges in 9.5 MB with a C++
    mmap loader. That is the better backend for county-scale traffic; the lane
    JSON stays the authoring/debug format.
-3. **3D roads and flyovers.** Grades, deck heights and mesh work are planned in
-   [NAIROBI_3D_ROADS_TODO.md](NAIROBI_3D_ROADS_TODO.md). Until that lands this
-   world renders flat, with bridge topology but no deck height.
+3. **3D roads and flyovers (implemented — labelled estimates).**
+   See [NAIROBI_3D_ROADS.md](NAIROBI_3D_ROADS.md) for the complete 3D status:
+   - **Source:** horizontal road centrelines, lane counts, `bridge=*`,
+     `tunnel=*`, and `layer=*` tags come from the pinned OSM extract.
+   - **Sampled DEM ground (`status: "dem-dsm-not-bare-earth"`):** Copernicus
+     GLO-30 (EGM2008) sampled at 10 m stations with ±40 m smoothing via
+     `tools/sample_dem.py` and consumed by `aura::world::groundElevationAt`.
+   - **Estimated flyover decks (`status: "estimate"`):** class-clearance +
+     deck-thickness profiles, relaxed internal joins (`0` steps > 1 cm), 5 %
+     approach/exit ramps, DEM retaining skirts, and ~55 m clearance-checked
+     piers via `tools/build_bridge_profiles.py`. Never surveyed or legal
+     clearances; `measured` labels are blocked unless backed by a 64-hex
+     `surveySourceSha256`.
+   - **Tunnels (`status: "topology-only"`):** retained in routing topology with
+     no fabricated cut-and-cover depth.
 4. **Transit overlay.** Project Digital Matatus stops and routes onto the lane
    graph so AI buses follow real lines.
