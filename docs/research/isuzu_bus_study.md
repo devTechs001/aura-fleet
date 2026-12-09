@@ -50,6 +50,34 @@ is the Hino S'elega twin), truck/chassis sheets below.
 - Standing realism rules still apply: smooth large-radius paint transitions,
   dark tinted glazing band, no bright framed trim, real wheel/tyre study.
 
+## Correction pass (2026-12-09): "not that bus — a coach, modern coach"
+
+User rejected the utilitarian SHD look of the first pass (destination box,
+flat face, louvred engine cover, bolt-on flares): *"not that bus,, a coach
+modern coch iuzu bus"*. The study is restyled to the **modern Gala coach
+language** — the 2nd-gen Gala is the rebadged **Hino S'elega** (2005–2025,
+Good Design Award; 3rd gen 2026 keeps the identity with "functional beauty"
+aerodynamics):
+
+- **Flowing curves** — smooth rounded surfaces, no framed/sharp utilitarian
+  trim (matches the standing smooth-edge bus-look research).
+- **Accent pillar extending from the front grille to the side** — the
+  signature styling element (elegant-car-export design summary): a dark
+  accent sweeping from the grille corner up the A-pillar and continuing as
+  a side strip along the flank.
+- **Three vertically aligned taillights** — the European-inspired rear
+  signature (three stacked lamp elements per corner).
+- Modern coach details: wrap-around tinted glazing on darkened pillars,
+  sculpted smooth bumper + slim intake, LED lamp eyebrows, flush luggage
+  doors with slim handles, smooth wheel-arch trim lines (no bolt-on
+  flares), roof-mounted AC condenser (S'elega sheet), aero roof trailing
+  edge. The strength brief stays as muscular stance + heavy mirror arms,
+  not boxy utility.
+- Modern powertrain pin: **E13C 12.9 L inline-six, 460 PS (338 kW)**
+  (RU1E 12 m sheet) · 6-speed AMT · WB **6.5 m** (RU1 sheet, corrected
+  from the first-pass 6.0). The 8TD1 V8 480 PS remains the recorded
+  1st-gen option.
+
 ## Study deliverable (this pass)
 
 `tools/isuzu_bus.js` — `build(T,P,options)` (visualOnly, oemVerified:false)
@@ -62,3 +90,33 @@ links ("Isuzu bus works") across the works/studio menus. Contract suite
 names/counts, 6 wheels, WB 6.0, envelope bands, door clamp, page wiring.
 Review renders: front34, side, face close, wheel close. No drivetrain
 physics or interior claimed.
+
+---
+
+## Assembly flow pass (2026-12-09) — parts manufacturing first, then assembly
+
+User direction: "start with parts manufacturing then assemble" — the coach
+experience must run in real factory order: manufactured parts kitted on the
+floor first, then assembled station by station.
+
+Real bus assembly line order (LinkedIn "Bus Assembly Production Process";
+CKD/SKD bus assembly line process sheet):
+
+1. **Chassis assemblies** — engine, clutch, transmission, front/rear axle,
+   suspension mounted to the chassis/body (chassis line, parts from below).
+2. **Skirt & floor** — skirt, wood floor, cable laying, floor laying.
+3. **Interior trim** — roof/side-wall interior trim panels, instrument panel.
+4. **Driver window then passenger door** — doors on their own door line.
+5. **Glazing** — front/rear windshield glass, then side window glass.
+6. **Front/rear bumper then headlamps**.
+7. **Seats** — passenger seats, driver seat (some plants fit seats on the
+   trim line; sequence varies by plant).
+8. **Power-on inspection, commissioning, rain test, delivery.**
+
+Study stage contract (8 stations, mirrors the line): chassis & drivetrain →
+axles & suspension → skirt/floor & luggage bays → body shell & caps →
+interior trim & dashboard (+ seats, per trim-line practice) → passenger door
+→ glazing → bumpers, lamps, trim & wheels. Interior parts (frame rails,
+engine, gearbox, driveshaft, axles, floor, dash, seats) are modelled as
+manufactured parts visible in the kitted view; they sit inside the body in
+the assembled coach.
