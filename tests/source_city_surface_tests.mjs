@@ -15,3 +15,15 @@ disposeCitySurface(group);assert.equal(geometries,2);assert.equal(materials,2);a
 for(const bad of [{...data,surfaceAreas:Array(2001).fill(records[0])},{...data,surfaceFrameOriginLatLon:[0,0]},{...data,surfaceAreas:[records[0],records[0]]},{...data,surfaceAreas:[{...records[0],surfaceKind:'asphalt'}]},{...data,surfaceAreas:[{...records[0],boundaryStatus:'inferred-block'}]},{...data,surfaceAreas:[{...records[0],points:[[0,0],[1,2],[Infinity,0]]}]}])assert.throws(()=>validateCitySurface(bad,manifest));
 for(const key of ['ground','concrete','asphalt','green','commercial']){const m=surfaceMaterial(T,key),s={uniforms:{},vertexShader:'#include <begin_vertex>',fragmentShader:'#include <color_fragment>'};m.onBeforeCompile(s);assert(s.vertexShader.includes('(modelMatrix*vec4(position,1.0)).xyz'));assert(s.fragmentShader.includes('citySurfaceNoise(metric/37.)'));assert(!s.fragmentShader.includes('sin(metric.x*.13)*sin(metric.y*.17)'));assert(s.fragmentShader.includes('fwidth(metric.x)'));m.dispose();}
 console.log('PASS city surfaces: strict tag semantics, neutral unknown, no parking/paving assumptions, source-bound batches, deterministic depth layering, immutable input, disposal, malformed/budget bindings and world-stable aperiodic shader grain.');
+
+const {citySurfaceFinish}=await import('../tools/source_city_surface.mjs');
+for(const surface of ['paved','paving_stones','concrete:plates']){
+ const tags={highway:'pedestrian',area:'yes',surface};assert.equal(citySurfaceFinish({tags,surfaceKind:citySurfaceKind(tags)}),'pedestrian-tiles');
+}
+for(const tags of [{highway:'pedestrian',area:'yes'},{amenity:'parking',surface:'paved'},{landuse:'commercial',surface:'paved'},{highway:'pedestrian',area:'yes',surface:'asphalt'},{highway:'pedestrian',area:'yes',surface:'dirt'}])assert.notEqual(citySurfaceFinish({tags,surfaceKind:citySurfaceKind(tags)}),'pedestrian-tiles');
+const mixedRecords=[{...records[0],sourceId:'way/3',surfaceKind:'pedestrian-unknown',tags:{highway:'pedestrian',area:'yes',surface:'paved'}},{...records[0],sourceId:'way/4',surfaceKind:'pedestrian-unknown',tags:{highway:'pedestrian',area:'yes'}}];
+const mixed=makeCitySurface(T,mixedRecords,surfaceMaterial);assert.equal(mixed.children.length,2);assert.equal(mixed.userData.tiledAreas,1);assert.equal(mixed.userData.finish,'mostly-grey-selective-pedestrian-tiles');
+for(const mesh of mixed.children){const shader={uniforms:{},vertexShader:'#include <begin_vertex>',fragmentShader:'#include <color_fragment>'};mesh.material.onBeforeCompile(shader);assert.equal(shader.fragmentShader.includes('vec2 tileUV=metric/.60'),mesh.userData.surfaceKind==='pedestrian-tiles');}
+disposeCitySurface(mixed);
+const grey=new T.Color(CITY_GROUND_COLOR);assert(Math.max(grey.r,grey.g,grey.b)-Math.min(grey.r,grey.g,grey.b)<.06);assert(grey.b>=grey.r,'Prefer neutral/cool grey over beige');
+console.log('PASS mixed finish: quiet grey base/context, tile pattern confined to explicitly paved pedestrian areas, unknown/parking/asphalt/dirt stay unpatterned, source material unchanged and fine joints fade at distance.');

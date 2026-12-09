@@ -79,10 +79,17 @@ varying vec3 vSurfacePoint;\n`+(road?'varying float vSourceEdge;\n':'')+s.fragme
    diffuseColor.rgb*=.90+.20*canopy;`:''}
    ${road?'float dust=smoothstep(.70,1.0,abs(vSourceEdge));diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.19,1.11,.95),dust*.45);':''}
    ${key==='pavers'?`vec2 cell=fract(metric/vec2(.42,.24)+vec2(mod(floor(metric.y/.24),2.0)*.5,0));vec2 aa=max(fwidth(metric/vec2(.42,.24)),vec2(.001));float joints=(1.0-smoothstep(.025,.025+aa.x,cell.x))+(1.0-smoothstep(.04,.04+aa.y,cell.y));diffuseColor.rgb*=1.0-min(1.0,joints)*.20*fade;`:''}
+   ${key==='pedestrian-tiles'?`// Illustrative 600 mm paving rhythm, not a surveyed tile layout.
+   vec2 tileUV=metric/.60,tileAA=max(fwidth(tileUV),vec2(.0005));
+   vec2 tileEdge=.5-abs(fract(tileUV)-.5);
+   float tileJoint=1.-smoothstep(.004,.004+max(tileAA.x,tileAA.y),min(tileEdge.x,tileEdge.y));
+   float tileFade=1.-smoothstep(.10,.65,max(tileAA.x,tileAA.y));
+   float tileTone=(citySurfaceHash(floor(tileUV))-.5)*.025;
+   diffuseColor.rgb*=1.+tileFade*(tileTone-.12*tileJoint);`:''}
    ${key==='concrete'?`vec2 seam=abs(fract(metric/4.0)-.5);float line=smoothstep(.494,.499,max(seam.x,seam.y));diffuseColor.rgb*=1.0-.13*line*fade;`:''}
    ${['green','soil','ground'].includes(key)?'float fleck=step(.94,grain)*fade;diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.16,1.08,.86),fleck*.22);':''}`);
  };
- m.customProgramCacheKey=()=>`source-surface-natural-v6-${!!photographic}-${key}-${road}-${worldProjected}-${grain??profile.grain}`;return m;
+ m.customProgramCacheKey=()=>`source-surface-natural-v7-${!!photographic}-${key}-${road}-${worldProjected}-${grain??profile.grain}`;return m;
 }
 
 // Preserve every source segment and its compiled width. No joins, offsets,

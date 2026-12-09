@@ -256,10 +256,15 @@ See the [Thika Road source identities and limitations](research/nairobi_thika_ro
 
 Nairobi's generic dark-brown ground and periodic checker/mottle have been
 replaced with a neutral unclassified base and world-stable, subdued grain.
-**1,474 exact source ground/context polygons** are rendered in 11 batches:
+**1,474 exact source ground/context polygons** are rendered in 12 batches:
 land-use tints remain context only, while parking/pedestrian material families
 require source surface tags. Existing mapped vegetation, water, roads and
 building geometry remain separate and unchanged. Toggle the added underlay at
 **Sky → Mapped land-use context & parking surfaces**. This is still flat ground,
 not satellite imagery or surveyed terrain. See the
 [research, diagnosis, safeguards and checks](research/nairobi_city_surface_fix.md).
+
+The user-selected ground finish is **mostly neutral grey**, with subtle square
+joints only on the three accepted pedestrian polygons explicitly tagged as
+paved/paving stones. Tile scale and layout are illustrative; untagged pedestrian
+areas and unknown parking stay plain, and no building aprons are invented.

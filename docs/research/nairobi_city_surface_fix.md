@@ -93,3 +93,19 @@ The initial actual-pack browser audit passed: **1,474 polygons / 11 batches**, e
 - Existing main-menu browser regression also passed (KICC, amphitheatre, neighbours, corridor, inspector loading and source-reference behaviour).
 - Canonical source-map `--check` succeeded. Independently recomputed SHA256/byte counts match the pinned manifest, verification report, source catalog and **all 698 tiles**.
 - `git diff --check` is clean. Research/generated audit artifacts remain within existing ignored storage conventions.
+
+## Follow-up: user-selected mostly grey / selective tiles
+
+The user selected **Mostly grey, some tiles** for the ground beneath and around buildings. The Nairobi unclassified base is now cool-neutral **0x969c9f**, with similarly restrained grey urban-context, unknown-parking and pedestrian palettes. Source-tagged dirt/gravel, asphalt, mapped grass and water keep their distinct families. No tiled apron, parcel or sidewalk is fabricated around individual buildings.
+
+Only mapped `highway=pedestrian` + `area=yes` polygons with `surface=paving_stones`, `surface=concrete:plates` or generic `surface=paved` receive the new quiet square-joint treatment. This is **three existing accepted source ways**: /95505359, /1171087467 and /1171087468. The 17 pedestrian areas without a surface tag do not receive invented tile layouts. The explicit paving-stone parking family retains its previous source-family treatment; unknown parking and urban land-use context do not receive the new pedestrian tile pattern.
+
+Additional research:
+- [OSM surface=paved](https://wiki.openstreetmap.org/wiki/Tag:surface%3Dpaved), fetched: this tag can mean paving stones, concrete, bitumen or asphalt and does not identify a precise material. The generic-paved polygon's square joints are therefore **user-requested visual styling**, not a correction of source material or evidence of real tiles.
+- [Bradstone textured concrete paving](https://www.bradstone.com/homeowner/product/textured-concrete-paving), fetched, and its indexed technical description: grey textured finishes, including 450/600 mm modules and narrow joints. Used as generic finish-scale reference, **not** as a Nairobi supplier, installed product, specification or compliance claim. No product images or prices are redistributed.
+
+The authored 0.60 m square rhythm and fine joints use world coordinates, tiny per-tile tonal variation and derivative-based distance fading. No tile meshes, raised seams, shadows, physical joints or additional textures are added. The underlying surface classifications/tags remain unchanged, including `pedestrian-unknown` for generic `paved` where the exact material is unknown.
+
+The same 1,474 source polygons now occupy **12 material batches**; three pedestrian polygons share a separate finish batch. Source footprints and all original triangle positions remain unchanged. Regression checks cover the mixed-finish gates, unpatterned unknown/parking/asphalt/dirt areas, neutral/cool-grey palette, shader path, fine-joint fade and resource disposal. The actual-pack browser check also renders an actual paved pedestrian polygon in a separate temporary close-up to exercise its shader, in addition to the regular city overview, layer toggles, day/dusk and mobile checks.
+
+Follow-up validation: surface/mixed-finish, surface-family, environment, polish, CBD, Mombasa Road and Thika JavaScript regressions passed; the 9 sidecar/compiler and 3 preview-cache Python tests passed. Actual-pack browser passed with 1,474 source polygons / 12 batches / 3 selectively tiled areas, source containment, a close-up of the tile shader, stable layer toggles, day/dusk/mobile and no page/console/GLSL errors. Pinned manifest, verification, catalog and all 698 tile SHA256/byte counts were independently rechecked and remain unchanged.
