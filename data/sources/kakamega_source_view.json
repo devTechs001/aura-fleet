@@ -1,0 +1,72 @@
+{
+  "schemaVersion": 1,
+  "id": "kakamega-bbbike-xml",
+  "format": "osm-xml-gzip",
+  "repository": "devTechs001/maps-data",
+  "commit": "444e68aa8627565690007692e74b0a88c2c2ef29",
+  "path": "kakamega.osm.gz",
+  "url": "https://github.com/devTechs001/maps-data/blob/444e68aa8627565690007692e74b0a88c2c2ef29/kakamega.osm.gz",
+  "gitBlobSha1": "8c6837eda6b008c5b96922f34380ca9c160bb099",
+  "compressedSha256": "ded3d2171ecdfd3c22ba623ef7c02705783b5eec83e952ae69e777b63a36790b",
+  "xmlSha256": "4419c75994c34fca1f05ce21058f15f222ea5b0b1e839600f55ce1df31f45c97",
+  "inputBytes": 90099810,
+  "uncompressedBytes": 1169029770,
+  "expectedCounts": {
+    "node": 5321144,
+    "way": 869809,
+    "relation": 885
+  },
+  "originLatLon": [
+    0.2827,
+    34.7519
+  ],
+  "requestedBboxWsen": [
+    34.344,
+    0.095,
+    35.151,
+    0.899
+  ],
+  "observedNodeBboxWsen": [
+    34.1178756,
+    0.0410647,
+    35.3418194,
+    1.4016991
+  ],
+  "snapshotDate": null,
+  "snapshotDateStatus": "unknown; no timestamp inferred",
+  "dataLicense": "ODbL-1.0",
+  "attribution": "© OpenStreetMap contributors",
+  "licenseUrl": "https://www.openstreetmap.org/copyright",
+  "coverageSummary": "Whole supplied Kakamega bounding-box extract, not a surveyed county administrative boundary. Outlying source references retained; source snapshot date unknown.",
+  "navigationReady": false,
+  "constructionReady": false,
+  "status": "pinned-source-extract-3d-study-not-routing",
+  "sourceDerivation": {
+    "upstreamReceipt": "data/sources/kakamega_bbbike.json",
+    "method": "Whole original pinned gzip/XML into verified disk catalog and tiled source models. No clipping or invented geography."
+  },
+  "limitations": [
+    "Whole supplied Kakamega bounding-box extract, not a surveyed county administrative boundary. Outlying source references retained; source snapshot date unknown.",
+    "Source bounds are a rectangular extract, not a surveyed county boundary or completeness guarantee.",
+    "Unresolved relation polygons (including incomplete multipolygons) and road grades remain deferred. No inferred bridges or network connections.",
+    "Flat ground, untagged dimensions and architectural/furnishing forms are labelled visual estimates. No terrain, collision, turn validation or routing readiness."
+  ],
+  "validation": {
+    "diskCatalog": {
+      "catalogFile": {
+        "sha256": "7df9c8d7843fd356c1f5d19b3ac4fe8f13e24bee8934f4a0e0bd250509377787",
+        "bytes": 391561216
+      }
+    }
+  },
+  "sourcePreview": {
+    "index.json": {
+      "sha256": "dfdf553567724563bef3d6b2595a18dcb30c137004327aad7ee01d95a6884769",
+      "bytes": 1090977
+    },
+    "verification.json": {
+      "sha256": "512daa0a2ca3c166dff79c699c3f770322327a7a99dd10ff0e2a0616b37a42e9",
+      "bytes": 426
+    }
+  }
+}

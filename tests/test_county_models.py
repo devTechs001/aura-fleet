@@ -81,6 +81,17 @@ class CountyModelTests(unittest.TestCase):
         self.assertIn('buildingIndex',manifest)
         self.assertTrue(verified['mappedPlaceIndexChecked'])
 
+    def test_kakamega_source_profile_has_full_detail_and_tag_conservation(self):
+        self.receipt['id']='kakamega-bbbike-xml'
+        self.receipt['coverageSummary']='Whole supplied Kakamega bounding-box extract, not a surveyed county administrative boundary'
+        manifest,verified=self.build()
+        self.assertEqual(manifest['city']['id'],'kakamega')
+        self.assertEqual(manifest['city']['name'],'Kakamega County')
+        self.assertEqual(manifest['sourceReceipt']['id'],'kakamega-bbbike-xml')
+        self.assertIn('sourceDetails',manifest)
+        self.assertIn('buildingIndex',manifest)
+        self.assertTrue(verified['mappedPlaceIndexChecked'])
+
     def test_rehashed_building_camera_index_cannot_shift_source_building(self):
         self.receipt['id']='nairobi-upload-xml'
         manifest,_=self.build()
