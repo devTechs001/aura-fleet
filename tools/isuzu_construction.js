@@ -30,6 +30,23 @@
     overallM: '≈9.41 × 2.54 × 3.6 chassis (VC61 sheet) · ≈11.1 m with parked chute (14 cbm sheet)'
   });
 
+  const specificationHauler = Object.freeze({
+    id: 'isuzu_giga_hauler', label: 'Isuzu Giga 6×4 site hauler · tractor + tipper semi-trailer study',
+    revision: 'giga-hauler-study-v1', stage: 'construction-study',
+    oemVerified: false, visualOnly: true,
+    tractor: 'Giga VC61 6×4 tractor head',
+    engine: 'Isuzu 6WG1-TCG51 15.681 L inline-six diesel',
+    power: '460 PS (338 kW)', torque: '2,060–2,250 N·m @ 900–1,300 rpm (sheets)',
+    transmission: 'ZF16S2230TO 16-speed manual', drive: '6×4',
+    gvwKg: 25000, gcwKg: 49000, curbKg: 8850,
+    wheelbaseM: '3.385 + 1.370', tyres: '315/80R22.5 (10)',
+    fifthWheel: '90# (3.5 in) · saddle to ground 1,357 mm',
+    trailer: '3-axle U-body tipper semi-trailer · 24 cbm · HYVA front hoist · JOST kingpin + landing gear',
+    trailerBody: '≈7.4 × 2.48 × 1.45 m U-body · side 4 mm / floor 8 mm high-tensile',
+    trailerGvwKg: 45000, trailerTareKg: 9200, trailerPayloadKg: 30000,
+    overallM: '≈12.5 × 2.55 × 3.0 (tractor 6.895 m + trailer 8.6 m − 1.7 m kingpin setback; flat-roof cab study)'
+  });
+
   function build(T, P, options = {}) {
     const group = new T.Group();
     group.name = 'Isuzu Giga site tipper development';
@@ -419,7 +436,186 @@
     };
   }
 
-  const api = { specification, build, specificationMixer, buildMixer };
+  function buildHauler(T, P, options = {}) {
+    const group = new T.Group();
+    group.name = 'Isuzu Giga 6×4 site hauler development';
+    group.userData = { ...specificationHauler, partId: 'isuzu_hauler' };
+    const mats = P.makeMaterials(T, options);
+    const paint = mats.paint, dark = mats.dark, chrome = mats.chrome, rubber = mats.rubber, metal = mats.metal || mats.chrome;
+    const yellow = new T.MeshStandardMaterial({ color: 0xd9a12b, roughness: .5, metalness: .12 });
+    const glass = new T.MeshPhysicalMaterial({ color: 0x0b1c2b, metalness: .25, roughness: .12, clearcoat: .6, side: T.DoubleSide });
+
+    function box(parent, name, size, pos, mat, r = .03) {
+      const [w, h, d] = size;
+      const rr = Math.min(r, w * .45, h * .45);
+      let geo;
+      if (rr > .004) {
+        const bevel = Math.min(.012, d * .3, rr * .4);
+        const shape = new T.Shape();
+        shape.moveTo(-w / 2 + rr, -h / 2); shape.lineTo(w / 2 - rr, -h / 2);
+        shape.quadraticCurveTo(w / 2, -h / 2, w / 2, -h / 2 + rr); shape.lineTo(w / 2, h / 2 - rr);
+        shape.quadraticCurveTo(w / 2, h / 2, w / 2 - rr, h / 2); shape.lineTo(-w / 2 + rr, h / 2);
+        shape.quadraticCurveTo(-w / 2, h / 2, -w / 2, h / 2 - rr); shape.lineTo(-w / 2, -h / 2 + rr);
+        shape.quadraticCurveTo(-w / 2, -h / 2, -w / 2 + rr, -h / 2);
+        geo = new T.ExtrudeGeometry(shape, { depth: Math.max(.002, d - 2 * bevel), bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 2, curveSegments: 8 });
+        geo.translate(0, 0, -d / 2);
+      } else geo = new T.BoxGeometry(w, h, d);
+      const mesh = new T.Mesh(geo, mat); mesh.name = name; mesh.position.set(...pos); parent.add(mesh); return mesh;
+    }
+    function cyl(parent, name, radius, len, pos, mat, axis = 'x') {
+      const mesh = new T.Mesh(new T.CylinderGeometry(radius, radius, len, 18), mat);
+      mesh.name = name; mesh.position.set(...pos);
+      if (axis === 'x') mesh.rotation.z = Math.PI / 2;
+      if (axis === 'z') mesh.rotation.x = Math.PI / 2;
+      parent.add(mesh); return mesh;
+    }
+    function tube(parent, name, points, r, mat) {
+      const curve = new T.CatmullRomCurve3(points.map(p => new T.Vector3(...p)));
+      const mesh = new T.Mesh(new T.TubeGeometry(curve, Math.max(16, points.length * 6), r, 8, false), mat);
+      mesh.name = name; parent.add(mesh); return mesh;
+    }
+
+    // ================= tractor (VC61 6x4 head, WB 3385 + 1370) =================
+    const tractor = new T.Group(); tractor.name = 'Giga 6x4 tractor head'; tractor.userData = { partId: 'tractor' }; group.add(tractor);
+    for (const side of [-1, 1]) {
+      box(tractor, 'chassis main rail', [6.20, .18, .14], [0, .72, side * .46], dark, .02);
+      box(tractor, 'chassis outer flange', [6.20, .075, .045], [0, .845, side * .46], metal, .012);
+    }
+    for (let i = 0; i < 6; i++) box(tractor, 'chassis crossmember', [.09, .11, 1.04], [-2.90 + i * 1.15, .72, 0], dark, .018);
+    cyl(tractor, 'front steer axle beam', .085, 2.06, [2.05, .54, 0], dark, 'z');
+    for (const x of [-1.335, -2.705]) cyl(tractor, 'rear tandem axle', .105, 2.24, [x, .54, 0], dark, 'z');
+    for (const side of [-1, 1]) {
+      for (let leaf = 0; leaf < 2; leaf++) box(tractor, 'front leaf spring', [.86, .022, .075], [2.05, .70 + leaf * .035, side * .52], metal, .008);
+      for (const x of [-1.335, -2.705]) for (const s2 of [-1, 1]) for (let leaf = 0; leaf < 3; leaf++)
+        box(tractor, 'rear leaf spring', [.92, .022, .075], [x, .70 + leaf * .035, side * (.52 + s2 * .36)], metal, .008);
+      box(tractor, 'fuel tank', [1.85, .62, .52], [.60, .95, side * .93], metal, .10);
+      box(tractor, 'air reservoir', [.72, .30, .28], [-.35, .80, side * .92], dark, .07);
+    }
+    // fifth wheel + coupling furniture
+    box(tractor, 'fifth wheel pedestal', [.90, .22, .90], [-2.02, 1.06, 0], dark, .03);
+    box(tractor, 'fifth wheel coupling', [1.14, .09, 1.00], [-2.02, 1.22, 0], metal, .03);
+    for (const side of [-1, 1]) box(tractor, 'fifth wheel jaw', [.30, .12, .22], [-1.62, 1.30, side * .26], metal, .02).rotation.z = .55;
+    cyl(tractor, 'trailer kingpin', .075, .12, [-2.02, 1.33, 0], chrome, 'y');
+    box(tractor, 'cab rear catwalk', [.62, .05, 1.10], [.85, 1.12, 0], metal, .015);
+    tube(tractor, 'suzie coil', [[1.12, 2.10, -.10], [.80, 2.45, -.12], [.35, 2.35, -.14], [-.05, 2.05, -.16]], .028, dark);
+    tube(tractor, 'suzie coil', [[1.12, 2.10, .10], [.80, 2.45, .12], [.35, 2.35, .14], [-.05, 2.05, .16]], .022, dark);
+    box(tractor, 'exhaust silencer', [.62, .30, .28], [-.15, .92, -1.18], metal, .06);
+
+    // wheels: 10 (steer single + drive tandem duals)
+    const wheels = [];
+    const wheelPos = [];
+    for (const side of [-1, 1]) {
+      wheelPos.push([2.05, .5375, side * 1.05]);
+      for (const x of [-1.335, -2.705]) for (const z of [.72, 1.08]) wheelPos.push([x, .5375, side * z]);
+    }
+    for (const [x, y, z] of wheelPos) {
+      const w = P.buildWheel(T, mats, { r: .5375 });
+      w.group.position.set(x, y, z); w.group.rotation.y = z < 0 ? Math.PI : 0;
+      w.group.userData.partId = 'wheel'; wheels.push(w.group); tractor.add(w.group);
+    }
+
+    // Giga cab (shared flat-roof study cab, shifted to the short head)
+    const cab = new T.Group(); cab.name = 'Giga hauler cab'; cab.userData = { partId: 'cab' }; tractor.add(cab);
+    box(cab, 'Giga cab shell', [2.10, 1.62, 2.42], [2.22, 1.92, 0], paint, .10);
+    box(cab, 'Giga flat roof cap', [2.16, .16, 2.48], [2.20, 2.78, 0], paint, .07);
+    box(cab, 'cab lower apron', [2.02, .42, 2.44], [2.20, 1.02, 0], paint, .06);
+    const screen = box(cab, 'Giga cab windscreen', [.06, .96, 2.14], [3.23, 2.12, 0], glass, .04); screen.rotation.z = -.10;
+    for (const side of [-1, 1]) {
+      box(cab, 'cab side window', [.84, .62, .045], [2.20, 2.16, side * 1.225], glass, .03);
+      box(cab, 'cab door skin', [1.02, 1.16, .05], [2.18, 1.52, side * 1.232], paint, .03);
+      box(cab, 'cab door handle', [.16, .045, .035], [2.52, 1.62, side * 1.262], dark, .012);
+      box(cab, 'cab step', [.62, .05, .30], [2.20, .82, side * 1.32], dark, .015);
+      tube(cab, 'cab mirror upper arm', [[2.92, 2.62, side * 1.20], [3.02, 2.78, side * 1.62], [3.06, 2.72, side * 1.86]], .024, dark);
+      tube(cab, 'cab mirror lower arm', [[2.92, 2.10, side * 1.20], [3.04, 2.16, side * 1.60], [3.06, 2.22, side * 1.84]], .020, dark);
+      box(cab, 'cab mirror housing', [.16, .56, .20], [3.07, 2.48, side * 1.94], dark, .05);
+      box(cab, 'cab mirror glass', [.025, .46, .15], [2.975, 2.48, side * 1.94], chrome, .012);
+      box(cab, 'headlamp cluster', [.10, .26, .52], [3.34, 1.10, side * .88], dark, .03);
+      cyl(cab, 'headlamp projector', .075, .05, [3.40, 1.10, side * .88], new T.MeshStandardMaterial({ color: 0xecf8ff, emissive: 0xb7e9ff, emissiveIntensity: .9 }), 'x');
+      box(cab, 'front fog lamp', [.08, .12, .18], [3.36, .74, side * 1.02], dark, .02);
+      box(cab, 'cab marker lamp', [.07, .06, .10], [3.20, 2.86, side * .98], yellow, .015);
+    }
+    box(cab, 'cab sun visor', [.22, .075, 2.30], [3.26, 2.70, 0], paint, .03).rotation.z = -.22;
+    box(cab, 'Giga grille block', [.09, .72, 1.62], [3.295, 1.66, 0], dark, .03);
+    for (let i = 0; i < 4; i++) box(cab, 'grille slat', [.045, .055, 1.50], [3.35, 1.42 + i * .16, 0], metal, .012);
+    box(cab, 'front bumper', [.30, .34, 2.46], [3.24, .82, 0], paint, .06);
+    box(cab, 'bumper lower valance', [.22, .16, 2.30], [3.26, .60, 0], dark, .04);
+    box(cab, 'Isuzu grille wordmark', [.035, .16, .84], [3.362, 2.02, 0], chrome, .012);
+    box(cab, 'Isuzu cab side badge', [.03, .12, .40], [1.92, 1.92, 1.245], chrome, .01);
+    for (const side of [-1, 1]) {
+      box(tractor, 'front fender', [2.30, .09, .34], [2.05, 1.12, side * 1.14], dark, .05);
+      box(tractor, 'tandem mudguard', [2.95, .10, .34], [-2.02, 1.30, side * 1.16], dark, .05);
+      box(tractor, 'rear mudflap', [.05, .52, .42], [-3.32, .62, side * 1.12], rubber, .01);
+    }
+    box(tractor, 'rear light bar', [.12, .22, 1.90], [-3.42, .92, 0], dark, .025);
+    for (const side of [-1, 1]) cyl(tractor, 'rear lamp', .075, .05, [-3.49, .92, side * .72], new T.MeshStandardMaterial({ color: 0xd51d36, emissive: 0xd51d36, emissiveIntensity: .4 }), 'x');
+
+    // ================= tipper semi-trailer (24 cbm U-body, 3 axles) =================
+    const trailer = new T.Group(); trailer.name = '24 cbm U-body tipper semi-trailer';
+    trailer.userData = { partId: 'tipper_semi', volumeCbm: 24, kingpin: 'JOST 2 in / 90#' };
+    trailer.position.set(-2.02, 0, 0); group.add(trailer);
+    box(trailer, 'trailer kingpin plate', [2.60, .10, 1.14], [.35, 1.16, 0], dark, .02);
+    for (const side of [-1, 1]) box(trailer, 'trailer main beam', [8.50, .22, .12], [-2.65, 1.05, side * .52], dark, .02);
+    for (const side of [-1, 1]) {
+      box(trailer, 'landing gear', [.16, 1.05, .16], [-1.55, .62, side * .72], dark, .02);
+      box(trailer, 'landing gear foot', [.34, .10, .34], [-1.55, .10, side * .72], metal, .015);
+    }
+    for (const x of [-3.38, -4.69, -6.00]) {
+      cyl(trailer, 'trailer axle', .095, 2.30, [x, .54, 0], dark, 'z');
+      for (const side of [-1, 1]) for (let leaf = 0; leaf < 2; leaf++)
+        box(trailer, 'trailer leaf spring', [.86, .022, .075], [x, .70 + leaf * .035, side * .52], metal, .008);
+      for (const side of [-1, 1]) for (const z of [.72, 1.08]) {
+        const w = P.buildWheel(T, mats, { r: .5375 });
+        w.group.position.set(x, .5375, side * z); w.group.rotation.y = side * z < 0 ? Math.PI : 0;
+        w.group.userData.partId = 'wheel'; wheels.push(w.group); trailer.add(w.group);
+      }
+    }
+    for (const side of [-1, 1]) box(trailer, 'trailer mudguard', [2.20, .10, .34], [-4.69, 1.24, side * 1.16], dark, .05);
+    for (const side of [-1, 1]) cyl(trailer, 'trailer body hinge', .085, .30, [-6.90, 1.22, side * .80], metal, 'z');
+    box(trailer, 'trailer spare wheel carrier', [.10, .62, .72], [-6.55, .88, 0], dark, .02);
+
+    // U-body tipping on the rear hinge
+    const trailerBody = new T.Group(); trailerBody.name = 'U-body tipper body';
+    trailerBody.userData = { partId: 'u_body', volumeCbm: 24, plateMm: { side: 4, floor: 8 } };
+    trailerBody.position.set(-6.90, 1.22, 0); trailer.add(trailerBody);
+    box(trailerBody, 'trailer tipper floor', [7.40, .10, 2.24], [3.70, .06, 0], yellow, .02);
+    box(trailerBody, 'trailer headboard', [.12, 1.52, 2.30], [7.34, .82, 0], yellow, .03);
+    for (const side of [-1, 1]) {
+      box(trailerBody, 'U-body side panel', [7.40, 1.42, .07], [3.70, .80, side * 1.155], yellow, .02);
+      const flare = box(trailerBody, 'U-body lower side flare', [7.40, .34, .10], [3.70, .12, side * 1.22], yellow, .02);
+      flare.rotation.x = -side * .55;
+      for (let i = 0; i < 9; i++) box(trailerBody, 'U-body vertical rib', [.075, 1.34, .11], [.65 + i * .82, .80, side * 1.21], yellow, .012);
+      box(trailerBody, 'U-body top rail', [7.46, .09, .13], [3.70, 1.54, side * 1.18], yellow, .018);
+      box(trailerBody, 'tailgate chain link bar', [.045, .72, .045], [.10, .58, side * .74], metal, .01);
+    }
+    const tailgate = box(trailerBody, 'trailer tailgate', [.10, 1.42, 2.28], [.02, .80, 0], yellow, .02);
+    tailgate.userData.hinged = true;
+    // HYVA front hoist + A-frame (under the body floor, pushing the front up)
+    for (const side of [-1, 1]) box(trailerBody, 'hoist A-frame', [.14, 1.50, .12], [6.55, .62, side * .42], dark, .02).rotation.z = -.38;
+    const barrel = cyl(trailerBody, 'hydraulic hoist barrel', .135, 1.10, [5.85, .42, 0], dark, 'y'); barrel.rotation.z = -.38;
+    const rod = cyl(trailerBody, 'hydraulic hoist rod', .085, .70, [6.05, 1.18, 0], chrome, 'y'); rod.rotation.z = -.38;
+
+    // trailer rear furniture
+    box(trailer, 'trailer light bar', [.12, .22, 2.10], [-7.02, .92, 0], dark, .025);
+    for (const side of [-1, 1]) {
+      cyl(trailer, 'trailer rear lamp', .075, .05, [-7.09, .92, side * .78], new T.MeshStandardMaterial({ color: 0xd51d36, emissive: 0xd51d36, emissiveIntensity: .4 }), 'x');
+      for (const x of [1.2, -1.8, -4.8]) box(trailer, 'trailer side marker', [.10, .06, .05], [x, 1.02, side * 1.31], yellow, .012);
+    }
+
+    const tipAngle = { value: 0 };
+    function setTrailerTip(degrees) {
+      const deg = Number.isFinite(degrees) ? Math.max(0, Math.min(55, degrees)) : 0;
+      tipAngle.value = deg;
+      trailerBody.rotation.z = deg * Math.PI / 180;
+      return deg;
+    }
+
+    return {
+      specification: specificationHauler, group, tractor, trailer, trailerBody, wheels,
+      get trailerTipAngle() { return tipAngle.value; }, setTrailerTip, dispose() { }
+    };
+  }
+
+  const api = { specification, build, specificationMixer, buildMixer, specificationHauler, buildHauler };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.AuraIsuzuConstruction = api;
 })(typeof self !== 'undefined' ? self : globalThis);
