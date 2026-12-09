@@ -8,6 +8,8 @@ import {
   createRoadWorksMaterials,
   makeTileRoadWorks,
   buildElevatedBridgeGroup,
+  bridgeSurfaceFrames,
+  buildBridgeSurfaceFrames,
   elevatedBridgeMatches,
   disposeRoadWorksGroup,
 } from '../tools/source_road_works.mjs';
@@ -291,6 +293,79 @@ assert.ok(bridgeGroup.children.some(c => c.userData.bulkLayer === 'bridgeSkirt')
 assert.equal(elevatedBridgeMatches([bridgeSample], 'uhuru').total, 1);
 assert.equal(elevatedBridgeMatches([bridgeSample], 'way/200').total, 1);
 assert.equal(elevatedBridgeMatches([bridgeSample], 'nonexistent').total, 0);
+
+// 6. Continuous deck cross-sections, including curved/sloping ramps and chains.
+const curved = { ...bridgeSample, localPoints: [[0, 0, .03], [30, 0, 3], [55, 20, 6], [80, 45, .03]] };
+const originalCurve = JSON.stringify(curved);
+const curvedGroup = buildElevatedBridgeGroup(MockTHREE, curved, null, roadMaterialsByKey, worksMaterials);
+const deck = curvedGroup.children.find(c => c.userData.bulkLayer === 'bridgeDeck').geometry.position.array;
+assertUpwardNormals(deck, 'Curved continuous bridge deck');
+const vertex = (buffer, i) => Array.from(buffer).slice(i * 3, i * 3 + 3);
+for (let seg = 0; seg < curved.localPoints.length - 2; seg++) {
+  assert.deepEqual(vertex(deck, seg * 6 + 1), vertex(deck, (seg + 1) * 6), 'Negative deck edges meet exactly');
+  assert.deepEqual(vertex(deck, seg * 6 + 2), vertex(deck, (seg + 1) * 6 + 5), 'Positive deck edges meet exactly');
+}
+const concrete = curvedGroup.children.find(c => c.userData.bulkLayer === 'bridgeStructure').geometry.position.array;
+for (let seg = 0; seg < curved.localPoints.length - 2; seg++) {
+  for (let part = 0; part < 3; part++) {
+    const a = seg * 72 + part * 24, b = (seg + 1) * 72 + part * 24;
+    assert.deepEqual(vertex(concrete, a + 1), vertex(concrete, b), 'Slab/parapet negative edges share the deck joint plane');
+    assert.deepEqual(vertex(concrete, a + 2), vertex(concrete, b + 5), 'Slab/parapet positive edges share the deck joint plane');
+  }
+}
+assert.equal(JSON.stringify(curved), originalCurve);
+const shortPoints = [[0, 0, .03], [.1, 0, .04], [.2, .2, .05], [1, .5, .1]];
+const shortGroup = buildElevatedBridgeGroup(MockTHREE, { ...curved, localPoints: shortPoints }, null, roadMaterialsByKey, worksMaterials);
+assertUpwardNormals(shortGroup.children.find(c => c.userData.bulkLayer === 'bridgeDeck').geometry.position.array, 'Short sharp corner fallback');
+for (const points of [shortPoints, [[0, 0, 0], [0, 0, 1], [20, 0, 3]], [[0, 0, 0], [10, 0, 1], [0, 0, 2]]]) {
+  for (const f of bridgeSurfaceFrames(points, 10)) {
+    assert.ok(Number.isFinite(f.nx) && Number.isFinite(f.ny));
+    assert.ok(Math.hypot(f.nx, f.ny) <= 2.00001, 'No unbounded miter spikes');
+  }
+}
+const reversal = buildElevatedBridgeGroup(MockTHREE, { ...curved, localPoints: [[0, 0, 1], [10, 0, 2], [0, 0, 3]] }, null, roadMaterialsByKey, worksMaterials);
+assertUpwardNormals(reversal.children.find(c => c.userData.bulkLayer === 'bridgeDeck').geometry.position.array, 'Reversal keeps valid independent source-edge faces');
+assert.equal(reversal.userData.deferredSurfaceJoins, 1);
+disposeRoadWorksGroup(reversal);
+const paintGroup = buildElevatedBridgeGroup(MockTHREE, { ...curved, lanes: 2, oneway: true, localPoints: [[0, 0, .03], [4, 0, 2], [4, 10, 4]] }, null, roadMaterialsByKey, worksMaterials);
+const paint = paintGroup.children.find(c => c.material === worksMaterials.laneWhite).geometry.position.array;
+assert.ok(Array.from({ length: paint.length / 3 }, (_, i) => vertex(paint, i)).some(v => Math.abs(v[1] - 2.015) < 1e-8), 'A dash crossing a profile station is split at the deck height, not shortcut through the ramp');
+disposeRoadWorksGroup(paintGroup);
+const first = { ...curved, sourceId: 'way/501', widthM: 8, anchorXY: [100, 200], nodeIds: [1, 2], rampIn: true, rampOut: false, localPoints: [[-40, 0, .03], [0, 0, 6]] };
+const second = { ...first, sourceId: 'way/502', anchorXY: [90, 195], nodeIds: [2, 3], rampIn: false, rampOut: true, localPoints: [[10, 5, 6], [50, 25, .03]] };
+const chainBefore = JSON.stringify([first, second]);
+const chain = buildBridgeSurfaceFrames([first, second]);
+const af = chain.get(first.sourceId).at(-1), bf = chain.get(second.sourceId)[0];
+assert.deepEqual(af, bf, 'Source-node-linked deck ends share the miter plane');
+assert.ok(af.nx < 0 && af.ny > 0, 'Chain frame must preserve traversal direction');
+for (const side of [-1, 1]) {
+  const worldEdge = (b, p, f) => [b.anchorXY[0] + p[0] + side * f.nx * b.widthM / 2, p[2], b.anchorXY[1] + p[1] + side * f.ny * b.widthM / 2];
+  assert.deepEqual(worldEdge(first, first.localPoints.at(-1), af), worldEdge(second, second.localPoints[0], bf));
+}
+const reversed = { ...second, nodeIds: [3, 2], localPoints: [...second.localPoints].reverse(), rampIn: true, rampOut: false };
+const reverseFrames = buildBridgeSurfaceFrames([reversed, first]);
+assert.ok(Math.abs(reverseFrames.get(reversed.sourceId).at(-1).nx + af.nx) < 1e-9);
+assert.ok(Math.abs(reverseFrames.get(reversed.sourceId).at(-1).ny + af.ny) < 1e-9);
+for (const other of [
+  { ...second, nodeIds: [99, 3] }, // coordinate proximity alone never joins
+  { ...second, widthM: 12 },
+  { ...second, layer: 9 },
+  { ...second, isPath: !second.isPath },
+  { ...second, anchorXY: [90.1, 195] },
+  { ...second, localPoints: [[10, 5, 6.1], [50, 25, .03]] },
+  { ...second, rampIn: true },
+]) {
+  const unchanged = buildBridgeSurfaceFrames([first, other]);
+  assert.deepEqual(unchanged.get(first.sourceId), bridgeSurfaceFrames(first.localPoints, first.widthM), 'Ambiguous or incompatible chain must not snap');
+}
+const fork = { ...second, sourceId: 'way/503' };
+assert.deepEqual(buildBridgeSurfaceFrames([first, second, fork]).get(first.sourceId), bridgeSurfaceFrames(first.localPoints, first.widthM));
+assert.equal(JSON.stringify([first, second]), chainBefore, 'Chain frame generation never rewrites source geometry');
+assert.equal(tileWorks.children.find(c => c.userData.bulkLayer === 'junctionFill').material.polygonOffset, true);
+assert.equal(roadMaterialsByKey.asphalt.polygonOffset, undefined, 'Original ribbon material is not changed');
+for (const group of [curvedGroup, shortGroup]) disposeRoadWorksGroup(group);
+// Only include the original tile/bridge groups in the pre-existing disposal assertion.
+disposedGeometries = 0;
 
 const meshesBeforeDispose = tileWorks.children.length + bridgeGroup.children.length;
 disposeRoadWorksGroup(tileWorks);

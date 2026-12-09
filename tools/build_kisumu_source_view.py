@@ -10,6 +10,7 @@ from build_nakuru_models import stage_viewer_assets
 from build_nakuru_landscape import stage_features
 from build_source_furnishings import stage_furnishings
 from build_source_road_works import stage_road_works
+from build_source_road_furniture import stage_road_furniture
 from osm_disk_catalog import build_catalog
 from partition_osm_cells import file_digest
 
@@ -57,6 +58,7 @@ def run(source,output,catalog,receipt_path,three_dir,*,check=False):
         stage_features(catalog,stored,output)
         stage_furnishings(catalog,stored,output)
         stage_road_works(catalog,stored,output)
+        stage_road_furniture(catalog,stored,output)
         stage_viewer_assets(output)
         return verified
     if output.exists() or catalog.exists():raise ValueError('output/catalog exists; use --check, never overwrite source builds')
@@ -71,6 +73,7 @@ def run(source,output,catalog,receipt_path,three_dir,*,check=False):
     stage_features(catalog,expected,output)
     stage_furnishings(catalog,expected,output)
     stage_road_works(catalog,expected,output)
+    stage_road_furniture(catalog,expected,output)
     stage_viewer_assets(output)
     return {'buildingModels':manifest['buildingModels'],'tiles':len(manifest['tiles']),'heightStatuses':manifest['heightStatuses'],'roadRendering':manifest['roadRendering'],'verification':verified}
 

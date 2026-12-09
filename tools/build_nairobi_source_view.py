@@ -11,6 +11,7 @@ from build_nakuru_road_review import build_review
 from build_source_furnishings import stage_furnishings
 from build_source_road_construction import build_index as build_construction_index
 from build_source_road_works import stage_road_works
+from build_source_road_furniture import stage_road_furniture
 from osm_disk_catalog import build_catalog
 from partition_osm_cells import file_digest
 
@@ -45,6 +46,7 @@ def run(source, output, catalog, receipt_path, three_dir, *, check=False):
         landscape = stage_features(catalog, receipt, output)
         furnishings = stage_furnishings(catalog, receipt, output)
         road_works = stage_road_works(catalog, receipt, output)
+        stage_road_furniture(catalog, receipt, output)
         stage_viewer_assets(output)
         return {**verified, 'landscape': landscape, 'furnishings': furnishings, 'roadWorks': road_works}
     if file_digest(source) != {'sha256': receipt['compressedSha256'], 'bytes': receipt['inputBytes']}:
@@ -64,6 +66,7 @@ def run(source, output, catalog, receipt_path, three_dir, *, check=False):
     landscape = stage_features(catalog, receipt, output)
     furnishings = stage_furnishings(catalog, receipt, output)
     road_works = stage_road_works(catalog, receipt, output)
+    stage_road_furniture(catalog, receipt, output)
     stage_viewer_assets(output)
     return {
         'buildingModels': manifest['buildingModels'],

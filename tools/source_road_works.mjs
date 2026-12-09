@@ -722,11 +722,21 @@ export function createRoadWorksMaterials(THREE) {
   const shoulder = surfaceMaterial(THREE, 'gravel', { color: '#8f846d', grain: 0.2, road: true, worldProjected: true });
   const bridgeConcrete = surfaceMaterial(THREE, 'concrete', { color: '#9fa49d', grain: 0.06, worldProjected: true });
   const retaining = surfaceMaterial(THREE, 'pavers', { color: '#847e72', grain: 0.12, worldProjected: true });
+  // A dedicated depth-biased family avoids coplanar flicker at the junction /
+  // original ribbon boundary without lifting the road or mutating shared materials.
+  const junction = Object.fromEntries(Object.keys(ROAD_MATERIALS).map(key => {
+    const material = surfaceMaterial(THREE, key, { road: true, worldProjected: true });
+    material.polygonOffset = true;
+    material.polygonOffsetFactor = -1;
+    material.polygonOffsetUnits = -1;
+    return [key, material];
+  }));
   const laneWhite = new THREE.MeshBasicMaterial({ color: 0xf1f3ee });
   const laneCenter = new THREE.MeshBasicMaterial({ color: 0xebd38f });
   laneWhite.userData = { visualEstimate: true };
   laneCenter.userData = { visualEstimate: true };
   return {
+    junction,
     kerb,
     shoulder,
     bridgeConcrete,
@@ -734,6 +744,7 @@ export function createRoadWorksMaterials(THREE) {
     laneWhite,
     laneCenter,
     dispose() {
+      Object.values(junction).forEach(material => material.dispose());
       kerb.dispose();
       shoulder.dispose();
       bridgeConcrete.dispose();
@@ -768,7 +779,7 @@ export function makeTileRoadWorks(THREE, tile, options, roadMaterialsByKey, work
       g.setAttribute('position', new THREE.Float32BufferAttribute(b.positions, 3));
       g.setAttribute('sourceEdge', new THREE.Float32BufferAttribute(b.edges, 1));
       g.computeVertexNormals();
-      const mesh = new THREE.Mesh(g, roadMaterialsByKey[key] || roadMaterialsByKey.unknown);
+      const mesh = new THREE.Mesh(g, worksMaterials.junction[key] || worksMaterials.junction.unknown);
       mesh.userData = { bulkLayer: 'junctionFill', visualEstimate: true };
       group.add(mesh);
     }
@@ -831,13 +842,103 @@ export function makeTileRoadWorks(THREE, tile, options, roadMaterialsByKey, work
   return group;
 }
 
+// Shared cross-sections replace independent per-edge rectangles. The same rings
+// drive the surface, slab, parapets and skirts, preventing cracks at curved ramps.
+export function bridgeSurfaceFrames(points, widthM = 0) {
+  const directions = [];
+  for (let i = 1; i < points.length; i++) {
+    const dx = points[i][0] - points[i - 1][0], dy = points[i][1] - points[i - 1][1];
+    const len = Math.hypot(dx, dy);
+    directions.push(len > 1e-6 ? { x: dx / len, y: dy / len, len } : null);
+  }
+  return points.map((p, i) => {
+    // Duplicate XY samples retain their original heights but share a frame.
+    let before = i - 1, after = i;
+    while (before >= 0 && !directions[before]) before--;
+    while (after < directions.length && !directions[after]) after++;
+    const a = directions[before], b = directions[after];
+    if (!a && !b) return { nx: 0, ny: 1 };
+    if (!a || !b) { const d = a || b; return { nx: -d.y, ny: d.x }; }
+    const x = a.x + b.x, y = a.y + b.y, len = Math.hypot(x, y);
+    // Reversals have no well-defined road cross-section; do not grow a spike.
+    if (len < 1e-5 || a.x * b.x + a.y * b.y < -0.5) return { nx: -b.y, ny: b.x, split: true };
+    const nx = -y / len, ny = x / len;
+    let scale = Math.min(2, 1 / Math.max(0.001, nx * -b.y + ny * b.x));
+    // Narrow only pathological short/sharp corners instead of letting an inner
+    // edge reverse station order. Normal roads keep their source width.
+    for (const d of [a, b]) {
+      const reach = Math.abs(nx * d.x + ny * d.y) * widthM * 0.5;
+      if (reach > 1e-8) scale = Math.min(scale, d.len * 0.45 / reach);
+    }
+    return { nx: nx * scale, ny: ny * scale };
+  });
+}
+
+// Only unambiguous, equal-width, source-node-connected bridge chains may share
+// an endpoint ring. Never snap nearby carriageways or bridge/ground crossings.
+export function buildBridgeSurfaceFrames(records) {
+  const frames = new Map(), nodes = new Map();
+  for (const b of records) {
+    frames.set(b.sourceId, bridgeSurfaceFrames(b.localPoints, b.widthM));
+    if (!Array.isArray(b.nodeIds) || b.nodeIds.length < 2) continue;
+    for (const end of [0, 1]) {
+      if (end ? b.rampOut : b.rampIn) continue;
+      const id = b.nodeIds[end ? b.nodeIds.length - 1 : 0];
+      if (!Number.isSafeInteger(id) || id <= 0) continue;
+      const i = end ? b.localPoints.length - 1 : 0, p = b.localPoints[i];
+      const entry = { b, end, i, p, x: b.anchorXY[0] + p[0], y: b.anchorXY[1] + p[1] };
+      if (!nodes.has(id)) nodes.set(id, []);
+      nodes.get(id).push(entry);
+    }
+  }
+  for (const ends of nodes.values()) {
+    if (ends.length !== 2) continue;
+    const [a, b] = ends;
+    if (a.b.sourceId === b.b.sourceId || a.b.isPath !== b.b.isPath || a.b.layer !== b.b.layer ||
+        Math.abs(a.b.widthM - b.b.widthM) > 0.001 || Math.abs(a.p[2] - b.p[2]) > 0.001 ||
+        Math.hypot(a.x - b.x, a.y - b.y) > 0.002) continue;
+    const fa = frames.get(a.b.sourceId)[a.i], fb = frames.get(b.b.sourceId)[b.i];
+    // Outward rays must form a through connection, not a fork or hairpin.
+    const sa = a.end ? 1 : -1, sb = b.end ? -1 : 1;
+    const na = { x: fa.nx * sa, y: fa.ny * sa }, nb = { x: fb.nx * sb, y: fb.ny * sb };
+    if (na.x * nb.x + na.y * nb.y < 0.5) continue;
+    const v = bridgeSurfaceFrames([[-na.y, na.x, 0], [0, 0, 0], [nb.y, -nb.x, 0]])[1];
+    const endpointLength = e => {
+      const pts = e.b.localPoints, p = e.p;
+      for (let j = e.end ? pts.length - 2 : 1; j >= 0 && j < pts.length; j += e.end ? -1 : 1) {
+        const length = Math.hypot(pts[j][0] - p[0], pts[j][1] - p[1]);
+        if (length > 1e-6) return length;
+      }
+      return 0;
+    };
+    const reach = Math.abs(v.nx * na.y - v.ny * na.x) * a.b.widthM * 0.5;
+    if (reach > 0.45 * Math.min(endpointLength(a), endpointLength(b))) continue;
+    frames.get(a.b.sourceId)[a.i] = { nx: v.nx * sa, ny: v.ny * sa };
+    frames.get(b.b.sourceId)[b.i] = { nx: v.nx * sb, ny: v.ny * sb };
+  }
+  return frames;
+}
+
+function pushSweptPrism(positions, normals, p0, p1, f0, f1, top, bottom, lo, hi) {
+  const at = (p, f, w, z) => [p[0] + f.nx * w, p[2] + z, -(p[1] + f.ny * w)];
+  const a = at(p0, f0, lo, top), b = at(p1, f1, lo, top);
+  const c = at(p1, f1, hi, top), d = at(p0, f0, hi, top);
+  const e = at(p0, f0, lo, bottom), f = at(p1, f1, lo, bottom);
+  const g = at(p1, f1, hi, bottom), h = at(p0, f0, hi, bottom);
+  pushQuad3D(positions, normals, a, b, c, d);
+  pushQuad3D(positions, normals, f, e, h, g);
+  pushQuad3D(positions, normals, h, g, c, d);
+  pushQuad3D(positions, normals, f, e, a, b);
+}
+
 // Layer 4: Construct 3D estimated bridge/flyover deck, box-girder slab, parapets, skirts & piers.
-export function buildElevatedBridgeGroup(THREE, bridge, obstacleGuard, roadMaterialsByKey, worksMaterials, { laneMarkings = true } = {}) {
+export function buildElevatedBridgeGroup(THREE, bridge, obstacleGuard, roadMaterialsByKey, worksMaterials, { laneMarkings = true, surfaceFrames = null } = {}) {
   const group = new THREE.Group();
   const [ax, ay] = bridge.anchorXY;
   group.position.set(ax, 0, -ay);
 
   const pts = bridge.localPoints;
+  const frames = surfaceFrames || bridgeSurfaceFrames(pts, bridge.widthM);
   const w = bridge.widthM;
   const half = w * 0.5;
   const slabThick = bridge.isPath ? 0.34 : 0.58;
@@ -858,36 +959,32 @@ export function buildElevatedBridgeGroup(THREE, bridge, obstacleGuard, roadMater
     if (len < 1e-4) continue;
     const ux = dx / len, uy = dy / len;
     const nx = -uy, ny = ux;
-    segs.push({ p0, p1, s0: totalLen, s1: totalLen + len, len, ux, uy, nx, ny });
+    // A hairpin/reversal is not a through cross-section. Retain independent
+    // source-edge ends there rather than introducing twisted/upside-down faces.
+    const f0 = frames[i - 1].split ? { nx, ny } : frames[i - 1];
+    const f1 = frames[i].split ? { nx, ny } : frames[i];
+    segs.push({ p0, p1, f0, f1, s0: totalLen, s1: totalLen + len, len, ux, uy, nx, ny });
     totalLen += len;
 
     // 1. Carriageway surface ribbon
-    const v0 = [p0[0] - nx * half, p0[2], -(p0[1] - ny * half)];
-    const v1 = [p1[0] - nx * half, p1[2], -(p1[1] - ny * half)];
-    const v2 = [p1[0] + nx * half, p1[2], -(p1[1] + ny * half)];
-    const v3 = [p0[0] + nx * half, p0[2], -(p0[1] + ny * half)];
+    const v0 = [p0[0] - f0.nx * half, p0[2], -(p0[1] - f0.ny * half)];
+    const v1 = [p1[0] - f1.nx * half, p1[2], -(p1[1] - f1.ny * half)];
+    const v2 = [p1[0] + f1.nx * half, p1[2], -(p1[1] + f1.ny * half)];
+    const v3 = [p0[0] + f0.nx * half, p0[2], -(p0[1] + f0.ny * half)];
     deckPositions.push(...v0, ...v1, ...v2, ...v0, ...v2, ...v3);
     deckEdges.push(-1, -1, 1, -1, 1, 1);
 
     // 2. Box-girder underside slab + side fascias
     const slabHalf = half + parapetW;
-    pushPrism3D(
-      concPositions, concNormals,
-      p0[0], p0[1], p0[2] - 0.015, p0[2] - slabThick,
-      p1[0], p1[1], p1[2] - 0.015, p1[2] - slabThick,
-      nx, ny, -slabHalf, slabHalf
-    );
+    pushSweptPrism(concPositions, concNormals, p0, p1, f0, f1,
+      -0.015, -slabThick, -slabHalf, slabHalf);
 
     // 3. Left & right continuous raised parapet walls
     for (const side of [-1, 1]) {
       const w0 = side === 1 ? half : -(half + parapetW);
       const w1 = side === 1 ? half + parapetW : -half;
-      pushPrism3D(
-        concPositions, concNormals,
-        p0[0], p0[1], p0[2] + parapetH, p0[2] - 0.02,
-        p1[0], p1[1], p1[2] + parapetH, p1[2] - 0.02,
-        nx, ny, w0, w1
-      );
+      pushSweptPrism(concPositions, concNormals, p0, p1, f0, f1,
+        parapetH, -0.02, w0, w1);
     }
   }
 
@@ -907,18 +1004,18 @@ export function buildElevatedBridgeGroup(THREE, bridge, obstacleGuard, roadMater
       // Left skirt (+n)
       pushQuad3D(
         skirtPositions, skirtNormals,
-        [seg.p0[0] + seg.nx * botHalf0, -0.04, -(seg.p0[1] + seg.ny * botHalf0)],
-        [seg.p1[0] + seg.nx * botHalf1, -0.04, -(seg.p1[1] + seg.ny * botHalf1)],
-        [seg.p1[0] + seg.nx * topHalf, soffit1, -(seg.p1[1] + seg.ny * topHalf)],
-        [seg.p0[0] + seg.nx * topHalf, soffit0, -(seg.p0[1] + seg.ny * topHalf)]
+        [seg.p0[0] + seg.f0.nx * botHalf0, -0.04, -(seg.p0[1] + seg.f0.ny * botHalf0)],
+        [seg.p1[0] + seg.f1.nx * botHalf1, -0.04, -(seg.p1[1] + seg.f1.ny * botHalf1)],
+        [seg.p1[0] + seg.f1.nx * topHalf, soffit1, -(seg.p1[1] + seg.f1.ny * topHalf)],
+        [seg.p0[0] + seg.f0.nx * topHalf, soffit0, -(seg.p0[1] + seg.f0.ny * topHalf)]
       );
       // Right skirt (-n)
       pushQuad3D(
         skirtPositions, skirtNormals,
-        [seg.p1[0] - seg.nx * botHalf1, -0.04, -(seg.p1[1] - seg.ny * botHalf1)],
-        [seg.p0[0] - seg.nx * botHalf0, -0.04, -(seg.p0[1] - seg.ny * botHalf0)],
-        [seg.p0[0] - seg.nx * topHalf, soffit0, -(seg.p0[1] - seg.ny * topHalf)],
-        [seg.p1[0] - seg.nx * topHalf, soffit1, -(seg.p1[1] - seg.ny * topHalf)]
+        [seg.p1[0] - seg.f1.nx * botHalf1, -0.04, -(seg.p1[1] - seg.f1.ny * botHalf1)],
+        [seg.p0[0] - seg.f0.nx * botHalf0, -0.04, -(seg.p0[1] - seg.f0.ny * botHalf0)],
+        [seg.p0[0] - seg.f0.nx * topHalf, soffit0, -(seg.p0[1] - seg.f0.ny * topHalf)],
+        [seg.p1[0] - seg.f1.nx * topHalf, soffit1, -(seg.p1[1] - seg.f1.ny * topHalf)]
       );
     }
   }
@@ -935,7 +1032,9 @@ export function buildElevatedBridgeGroup(THREE, bridge, obstacleGuard, roadMater
       x: seg.p0[0] + (seg.p1[0] - seg.p0[0]) * t,
       y: seg.p0[1] + (seg.p1[1] - seg.p0[1]) * t,
       z: seg.p0[2] + (seg.p1[2] - seg.p0[2]) * t,
-      ux: seg.ux, uy: seg.uy, nx: seg.nx, ny: seg.ny,
+      ux: seg.ux, uy: seg.uy,
+      nx: seg.f0.nx + (seg.f1.nx - seg.f0.nx) * t,
+      ny: seg.f0.ny + (seg.f1.ny - seg.f0.ny) * t,
     };
   };
 
@@ -985,14 +1084,17 @@ export function buildElevatedBridgeGroup(THREE, bridge, obstacleGuard, roadMater
       const period = isCenter ? 7.0 : 8.0;
       const out = isCenter ? centerMarks : whiteMarks;
       for (let s = 3.0; s + dashLen <= totalLen - 3.0; s += period) {
-        const pA = sampleBridgeAt(s), pB = sampleBridgeAt(s + dashLen);
-        if (!pA || !pB) continue;
-        const wLo = lateral - 0.06, wHi = lateral + 0.06;
-        const v0 = [pA.x + pA.nx * wLo, pA.z + 0.015, -(pA.y + pA.ny * wLo)];
-        const v1 = [pB.x + pB.nx * wLo, pB.z + 0.015, -(pB.y + pB.ny * wLo)];
-        const v2 = [pB.x + pB.nx * wHi, pB.z + 0.015, -(pB.y + pB.ny * wHi)];
-        const v3 = [pA.x + pA.nx * wHi, pA.z + 0.015, -(pA.y + pA.ny * wHi)];
-        out.push(...v0, ...v1, ...v2, ...v0, ...v2, ...v3);
+        const cuts = [s, ...segs.filter(seg => seg.s1 > s + 1e-6 && seg.s1 < s + dashLen - 1e-6).map(seg => seg.s1), s + dashLen];
+        for (let part = 1; part < cuts.length; part++) {
+          const pA = sampleBridgeAt(cuts[part - 1]), pB = sampleBridgeAt(cuts[part]);
+          if (!pA || !pB) continue;
+          const wLo = lateral - 0.06, wHi = lateral + 0.06;
+          const v0 = [pA.x + pA.nx * wLo, pA.z + 0.015, -(pA.y + pA.ny * wLo)];
+          const v1 = [pB.x + pB.nx * wLo, pB.z + 0.015, -(pB.y + pB.ny * wLo)];
+          const v2 = [pB.x + pB.nx * wHi, pB.z + 0.015, -(pB.y + pB.ny * wHi)];
+          const v3 = [pA.x + pA.nx * wHi, pA.z + 0.015, -(pA.y + pA.ny * wHi)];
+          out.push(...v0, ...v1, ...v2, ...v0, ...v2, ...v3);
+        }
       }
     }
   }
@@ -1038,6 +1140,8 @@ export function buildElevatedBridgeGroup(THREE, bridge, obstacleGuard, roadMater
 
   group.userData = {
     estimatedBridge: true,
+    surfaceContinuity: 'shared-cross-sections',
+    deferredSurfaceJoins: frames.filter(f => f.split).length,
     sourceId: bridge.sourceId,
     heightStatus: 'estimate',
     method: bridge.method,

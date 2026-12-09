@@ -49,17 +49,27 @@ def stage_viewer_assets(stage):
     if script.count("'./city_appearance.js'") != 1:
         raise ValueError('viewer appearance import must be versioned exactly once')
     script = script.replace("'./city_appearance.js'", f"'./{appearance_name}'")
+    furniture_asset = ROOT/'tools/source_road_furniture.mjs'
+    furniture_module = None
+    if furniture_asset.is_file() and "'./source_road_furniture.mjs'" in script:
+        furniture_module = f"source_road_furniture.{file_digest(furniture_asset)['sha256'][:20]}.mjs"
+        shutil.copyfile(furniture_asset, stage/furniture_module)
+        script = script.replace("'./source_road_furniture.mjs'", f"'./{furniture_module}'")
     details = ROOT/'tools/source_map_details.mjs'
     detail_script = details.read_text(encoding='utf-8')
     if detail_script.count("'./source_city_materials.mjs'") != 1:
         raise ValueError('details material import must be versioned exactly once')
     detail_script = detail_script.replace("'./source_city_materials.mjs'", f"'./{material_name}'")
+    if furniture_module:
+        detail_script = detail_script.replace("'./source_road_furniture.mjs'", f"'./{furniture_module}'")
     details_name = f"source_map_details.{hashlib.sha256(detail_script.encode('utf-8')).hexdigest()[:20]}.mjs"
     (stage/details_name).write_text(detail_script, encoding='utf-8')
     if script.count("'./source_map_details.mjs'") != 1:
         raise ValueError('viewer details import must be versioned exactly once')
     script = script.replace("'./source_map_details.mjs'", f"'./{details_name}'")
     extras = {}
+    if furniture_module:
+        extras['source_road_furniture'] = furniture_module
     for name, suffix in [('source_atmosphere', '.mjs'), ('source_waterways', '.mjs'), ('source_road_construction', '.mjs'), ('source_landscape', '.mjs'), ('source_city_views', '.mjs')]:
         asset = ROOT/'tools'/(name+suffix)
         versioned = f"{name}.{file_digest(asset)['sha256'][:20]}{suffix}"
@@ -134,6 +144,12 @@ def stage_viewer_assets(stage):
         shutil.copyfile(road_works, stage/road_works_name)
         script = script.replace("'./source_road_works.json'", f"'./{road_works_name}'")
         extras['roadWorks'] = road_works_name
+    road_furniture = stage/'source_road_furniture.json'
+    if road_furniture.is_file():
+        name = f"source_road_furniture.{file_digest(road_furniture)['sha256'][:20]}.json"
+        shutil.copyfile(road_furniture, stage/name)
+        script = script.replace("'./source_road_furniture.json'", f"'./{name}'")
+        extras['roadFurniture'] = name
     # Hash the final module bytes, including its dependency URL.
     script_name = f"source_city_models.{hashlib.sha256(script.encode('utf-8')).hexdigest()[:20]}.js"
     (stage/script_name).write_text(script, encoding='utf-8')
