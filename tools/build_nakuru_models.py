@@ -69,6 +69,18 @@ def stage_viewer_assets(stage):
         shutil.copyfile(asset, stage/(name+suffix))
         script = script.replace(f"'./{name}{suffix}'", f"'./{versioned}'")
         extras[name] = versioned
+    road_works_asset = ROOT/'tools/source_road_works.mjs'
+    if road_works_asset.is_file() and "'./source_road_works.mjs'" in script:
+        if script.count("'./source_road_works.mjs'") != 1:
+            raise ValueError('source_road_works import must be versioned exactly once')
+        rw_script = road_works_asset.read_text(encoding='utf-8')
+        rw_script = rw_script.replace("'./source_city_materials.mjs'", f"'./{material_name}'")
+        rw_script = rw_script.replace("'./source_city_views.mjs'", f"'./{extras['source_city_views']}'")
+        rw_script = rw_script.replace("'./source_waterways.mjs'", f"'./{extras['source_waterways']}'")
+        rw_name = f"source_road_works.{hashlib.sha256(rw_script.encode('utf-8')).hexdigest()[:20]}.mjs"
+        (stage/rw_name).write_text(rw_script, encoding='utf-8')
+        script = script.replace("'./source_road_works.mjs'", f"'./{rw_name}'")
+        extras['source_road_works'] = rw_name
     evidence = ROOT/'data/sources/nairobi_authority_evidence.json'
     evidence_name = f"nairobi_authority_evidence.{file_digest(evidence)['sha256'][:20]}.json"
     if script.count("'./nairobi_authority_evidence.json'") != 1:
@@ -116,6 +128,12 @@ def stage_viewer_assets(stage):
         shutil.copyfile(furnishings, stage/furnishings_name)
         script = script.replace("'./source_furnishings.json'", f"'./{furnishings_name}'")
         extras['furnishings'] = furnishings_name
+    road_works = stage/'source_road_works.json'
+    if road_works.is_file():
+        road_works_name = f"source_road_works.{file_digest(road_works)['sha256'][:20]}.json"
+        shutil.copyfile(road_works, stage/road_works_name)
+        script = script.replace("'./source_road_works.json'", f"'./{road_works_name}'")
+        extras['roadWorks'] = road_works_name
     # Hash the final module bytes, including its dependency URL.
     script_name = f"source_city_models.{hashlib.sha256(script.encode('utf-8')).hexdigest()[:20]}.js"
     (stage/script_name).write_text(script, encoding='utf-8')

@@ -9,6 +9,7 @@ from build_county_models import build, verify_models
 from build_nakuru_landscape import stage_features
 from build_nakuru_models import stage_viewer_assets
 from build_source_furnishings import stage_furnishings
+from build_source_road_works import stage_road_works
 from osm_disk_catalog import build_catalog
 from partition_osm_cells import file_digest
 
@@ -82,6 +83,7 @@ def run(source, output, catalog, receipt_path, three_dir, *, check=False):
         verify_road_review(catalog, stored)
         stage_features(catalog, stored, output)
         stage_furnishings(catalog, stored, output)
+        stage_road_works(catalog, stored, output)
         stage_viewer_assets(output)
         return verified
     if output.exists() or catalog.exists():
@@ -99,6 +101,7 @@ def run(source, output, catalog, receipt_path, three_dir, *, check=False):
     verify_road_review(catalog, expected)
     stage_features(catalog, expected, output)
     stage_furnishings(catalog, expected, output)
+    stage_road_works(catalog, expected, output)
     stage_viewer_assets(output)
     return {
         'buildingModels': manifest['buildingModels'],

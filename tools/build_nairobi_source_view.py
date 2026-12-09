@@ -10,6 +10,7 @@ from build_nakuru_models import stage_viewer_assets
 from build_nakuru_road_review import build_review
 from build_source_furnishings import stage_furnishings
 from build_source_road_construction import build_index as build_construction_index
+from build_source_road_works import stage_road_works
 from osm_disk_catalog import build_catalog
 from partition_osm_cells import file_digest
 
@@ -43,8 +44,9 @@ def run(source, output, catalog, receipt_path, three_dir, *, check=False):
         verify_sidecar_reviews(catalog, receipt)
         landscape = stage_features(catalog, receipt, output)
         furnishings = stage_furnishings(catalog, receipt, output)
+        road_works = stage_road_works(catalog, receipt, output)
         stage_viewer_assets(output)
-        return {**verified, 'landscape': landscape, 'furnishings': furnishings}
+        return {**verified, 'landscape': landscape, 'furnishings': furnishings, 'roadWorks': road_works}
     if file_digest(source) != {'sha256': receipt['compressedSha256'], 'bytes': receipt['inputBytes']}:
         raise ValueError('Nairobi source archive checksum mismatch')
     if output.exists():
@@ -61,6 +63,7 @@ def run(source, output, catalog, receipt_path, three_dir, *, check=False):
     verify_sidecar_reviews(catalog, receipt)
     landscape = stage_features(catalog, receipt, output)
     furnishings = stage_furnishings(catalog, receipt, output)
+    road_works = stage_road_works(catalog, receipt, output)
     stage_viewer_assets(output)
     return {
         'buildingModels': manifest['buildingModels'],
@@ -69,6 +72,7 @@ def run(source, output, catalog, receipt_path, three_dir, *, check=False):
         'roadRendering': manifest['roadRendering'],
         'landscape': landscape,
         'furnishings': furnishings,
+        'roadWorks': road_works,
         'verification': verified,
     }
 
