@@ -26,11 +26,13 @@ button[aria-pressed=true]{background:#8c6a1c}
 </style>
 </head>
 <body>
-<header><small>AURAFLEET / CONSTRUCTION STUDY 01</small><h1>Isuzu Giga 6×4 site tipper</h1><a href="/scania-coach">← Driver & Irizar studio</a> · <a href="/man-coach">MAN research studio</a> · <a href="/workshop">Mercedes workshop</a> · <a href="/isuzu-research">Research & specs</a></header>
+<header><small>AURAFLEET / CONSTRUCTION STUDIES</small><h1>Isuzu Giga site works</h1><a href="/scania-coach">← Driver & Irizar studio</a> · <a href="/man-coach">MAN research studio</a> · <a href="/workshop">Mercedes workshop</a> · <a href="/isuzu-research">Research & specs</a></header>
 <main>
 <div id="stage"><canvas id="view"></canvas></div>
 <aside>
 <h2>Verified study data</h2>
+<nav id="machineTabs"><button id="showTipper" aria-pressed="true">Giga 6×4 tipper</button> <button id="showMixer" aria-pressed="false">Giga 8×4 mixer</button></nav>
+<div id="panelTipper">
 <table id="spec"></table>
 <label for="tipperRaise">Tipper body angle</label>
 <input id="tipperRaise" type="range" min="0" max="55" step="1" value="0">
@@ -39,6 +41,20 @@ button[aria-pressed=true]{background:#8c6a1c}
 tipper specifications. Not an Isuzu model and not OEM verified — shared real
 wheel/tyre study (315/80R22.5), 6×4 tandem drive, 19.3 cbm ribbed dump body
 on a mid T-style hydraulic lift.</p>
+</div>
+<div id="panelMixer" hidden>
+<table id="specMixer"></table>
+<label for="drumSpin">Drum speed — rpm (agitation 2–6, mixing 12–18, reverse to discharge)</label>
+<input id="drumSpin" type="range" min="-10" max="18" step="1" value="0">
+<label for="chuteSwing">Chute swing — degrees (0–270)</label>
+<input id="chuteSwing" type="range" min="0" max="270" step="5" value="0">
+<label for="chuteFold">Chute extension fold — percent</label>
+<input id="chuteFold" type="range" min="0" max="100" step="5" value="0">
+<p class="note">Visual-only site study of a Giga 8×4 transit mixer (Qingling-Isuzu
+VC61-class product sheets). 15 m³ geometric drum at 12° incline with spiral
+weld bead, rear feed hopper and swivel discharge chute. Not an Isuzu model
+and not OEM verified.</p>
+</div>
 </aside>
 </main>
 <script src="/three.js"></script>
@@ -56,6 +72,8 @@ const ground=new THREE.Mesh(new THREE.CircleGeometry(16,48),new THREE.MeshStanda
 ground.rotation.x=-Math.PI/2;scene.add(ground);
 const truck=AuraIsuzuConstruction.build(THREE,AuraVehicleParts,{});
 scene.add(truck.group);
+const mixer=AuraIsuzuConstruction.buildMixer(THREE,AuraVehicleParts,{});
+mixer.group.visible=false;scene.add(mixer.group);
 const specTable=document.getElementById('spec');
 for(const [k,v] of Object.entries(AuraIsuzuConstruction.specification)){
   if(typeof v==='object')continue;
@@ -72,6 +90,30 @@ document.getElementById('tipperToggle').onclick=()=>{
   document.getElementById('tipperToggle').setAttribute('aria-pressed',String(on));
   document.getElementById('tipperToggle').textContent=on?'Lower tipper':'Raise tipper';
 };
+const specTableMixer=document.getElementById('specMixer');
+for(const [k,v] of Object.entries(AuraIsuzuConstruction.specificationMixer)){
+  if(typeof v==='object')continue;
+  const row=document.createElement('tr');
+  row.innerHTML='<td>'+k.replace(/([A-Z])/g,' $1').replace(/^./,c=>c.toUpperCase())+'</td><td>'+v+'</td>';
+  specTableMixer.appendChild(row);
+}
+const drumSpin=document.getElementById('drumSpin'),chuteSwing=document.getElementById('chuteSwing'),chuteFold=document.getElementById('chuteFold');
+function applyMixer(){
+  mixer.setDrumSpin(Number(drumSpin.value));
+  mixer.setChuteSwing(Number(chuteSwing.value));
+  mixer.setChuteFold(Number(chuteFold.value)/100);
+}
+for(const el of [drumSpin,chuteSwing,chuteFold])el.addEventListener('input',applyMixer);
+applyMixer();
+function showMachine(which){
+  const tip=which==='tipper';
+  truck.group.visible=tip;mixer.group.visible=!tip;
+  document.getElementById('panelTipper').hidden=!tip;document.getElementById('panelMixer').hidden=tip;
+  const a=document.getElementById('showTipper'),b=document.getElementById('showMixer');
+  a.setAttribute('aria-pressed',String(tip));b.setAttribute('aria-pressed',String(!tip));
+}
+document.getElementById('showTipper').onclick=()=>showMachine('tipper');
+document.getElementById('showMixer').onclick=()=>showMachine('mixer');
 // simple orbit
 let yaw=0.72,pitch=0.30,distance=12.6,target=new THREE.Vector3(0,1.6,0);
 function frame(){
@@ -96,7 +138,7 @@ function resize(){
   camera.aspect=r.width/Math.max(1,r.height);camera.updateProjectionMatrix();
 }
 addEventListener('resize',resize);resize();frame();
-(function draw(){requestAnimationFrame(draw);renderer.render(scene,camera);})();
+(function draw(t){requestAnimationFrame(draw);mixer.advanceDrum(1/60);renderer.render(scene,camera);})(0);
 </script>
 </body>
 </html>

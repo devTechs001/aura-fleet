@@ -216,6 +216,14 @@ render(isoRaised, [FI.cx - 11, FI.cy + 5, FI.cz + 8.5], [FI.cx, FI.cy + 1.4, FI.
 isuzu.setTipper(0);
 render(isoTris, [2.86, 1.05, 3.1], [2.30, 0.54, 1.05], 28, 960, 720, path.join(outDir, 'isuzu_wheel_close.png'), 'isuzu wheel close (vertical lug tread)');
 
+console.log('building Isuzu Giga 8×4 transit mixer…');
+const isomixer = Iso.buildMixer(T, P, {});
+const mixTris = collect(isomixer.group);
+const FMx = frame(mixTris);
+render(mixTris, [FMx.cx + 12, FMx.cy + 4.5, FMx.cz + 9], [FMx.cx, FMx.cy + 1.2, FMx.cz], 30, W, H, path.join(outDir, 'isuzu_mixer_front34.png'), 'isuzu giga mixer front 3/4');
+render(mixTris, [FMx.cx - 11.5, FMx.cy + 3.4, FMx.cz + 8.2], [FMx.cx - 1.2, FMx.cy + 1.6, FMx.cz], 30, W, H, path.join(outDir, 'isuzu_mixer_rear34.png'), 'isuzu mixer rear: hopper, chute, ladder');
+render(mixTris, [2.2, 3.6, 5.2], [-0.6, 2.2, 0], 34, 960, 720, path.join(outDir, 'isuzu_mixer_drum_close.png'), 'isuzu mixer drum: spiral bead + rings');
+
 console.log('done');
 
 // Passengers: seated travellers, a boarding walker and kerb pedestrians on

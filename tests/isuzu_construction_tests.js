@@ -76,11 +76,95 @@ assert.equal(truck.setTipper(NaN), 0);
 assert.equal(truck.setTipper(Infinity), 0);
 assert.equal(truck.tipperAngle, 0);
 
+// ---- Giga 8×4 transit mixer study (programme machine 2) ----
+const ms = I.specificationMixer;
+assert.equal(ms.id, 'isuzu_giga_mixer');
+assert.equal(ms.oemVerified, false, 'study contract: never claims OEM verification');
+assert.equal(ms.visualOnly, true);
+assert.equal(ms.power, '380 PS (278 kW)');
+assert.equal(ms.drive, '8×4');
+assert.equal(ms.gvwKg, 31000);
+assert.equal(ms.curbKg, 17000);
+assert.ok(ms.wheelbaseM.includes('1.85 + 3.28 + 1.37'));
+assert.ok(ms.tyres.startsWith('315/80R22.5'));
+assert.ok(ms.drum.includes('15 m³') && ms.drum.includes('12°'), 'drum geometric + obliquity pinned');
+assert.ok(ms.water.includes('400 L'));
+assert.equal(typeof I.buildMixer, 'function');
+
+const mixer = I.buildMixer(T, P, {});
+const mg = mixer.group;
+assert.equal(mg.name, 'Isuzu Giga 8×4 transit mixer development');
+assert.equal(mg.userData.oemVerified, false);
+assert.equal(mixer.wheels.length, 12, '8x4: two steer axles single + two drive axles dual');
+one(mg, 'mixer drum shell'); one(mg, 'mixer spiral weld bead');
+assert.equal(find(mg, 'drum stiffener ring').length, 3);
+one(mg, 'drum roller track band');
+assert.equal(find(mg, 'drum support roller').length, 2);
+one(mg, 'mixer head drive'); one(mg, 'drum head bearing'); one(mg, 'hydraulic motor');
+one(mg, 'feed hopper'); one(mg, 'feed hopper throat');
+one(mg, 'discharge collecting funnel'); one(mg, 'chute swivel');
+one(mg, 'discharge chute'); one(mg, 'chute extension section');
+assert.equal(find(mg, 'chute side rail').length, 4);
+one(mg, 'spare chute section'); one(mg, 'mixer water tank');
+assert.equal(find(mg, 'mixer ladder').length, 2);
+assert.equal(find(mg, 'ladder rung').length, 7);
+one(mg, 'rear platform');
+assert.equal(find(mg, 'platform handrail').length, 2);
+one(mg, 'front fender'); one(mg, 'tandem mudguard');
+assert.equal(find(mg, 'chassis main rail').length, 2);
+assert.equal(find(mg, 'front steer axle beam').length, 2);
+assert.equal(find(mg, 'rear tandem axle').length, 2);
+assert.equal(find(mg, 'rear leaf spring').length, 24);
+assert.equal(find(mg, 'front leaf spring').length, 8);
+// 8x4 wheelbase chain 1850 + 3280 + 1370 (front steer 1 → steer 2 → drive 1 → drive 2)
+{
+  const steer = find(mg, 'front steer axle beam').map(o => o.position.x).sort((a, b) => b - a);
+  const drive = find(mg, 'rear tandem axle').map(o => o.position.x).sort((a, b) => b - a);
+  assert.ok(Math.abs((steer[0] - steer[1]) - 1.85) < 1e-9, 'steer spacing 1.85 m');
+  assert.ok(Math.abs((steer[1] - drive[0]) - 3.28) < 1e-9, 'steer-to-drive 3.28 m');
+  assert.ok(Math.abs((drive[0] - drive[1]) - 1.37) < 1e-9, 'drive tandem spread 1.37 m');
+}
+// envelope: VC61 9.41 m chassis; 14 cbm sheet 11,135 mm overall with the chute
+{
+  mg.updateMatrixWorld(true);
+  mixer.setChuteFold(1); mg.updateMatrixWorld(true);
+  let bb = new T.Box3().setFromObject(mg);
+  assert.ok(bb.max.x - bb.min.x <= 10.6 && bb.max.x - bb.min.x >= 9.2, 'folded chute: chassis 9.41 + main chute');
+  mixer.setChuteFold(0); mg.updateMatrixWorld(true);
+  bb = new T.Box3().setFromObject(mg);
+  assert.ok(bb.max.x - bb.min.x <= 11.6 && bb.max.x - bb.min.x >= 10.6, 'extended chute ≈ 11.1 m overall sheet');
+  assert.ok(bb.max.y >= 3.05 && bb.max.y <= 3.95, 'drum-top height band');
+  assert.ok(bb.max.z <= 2.10, 'width with mirrors');
+}
+// drum spin: spec speeds agitation 2-6 / mixing 12-18 / discharge reverse; clamp -10..18
+assert.equal(mixer.setDrumSpin(99), 18);
+assert.equal(mixer.setDrumSpin(-99), -10);
+assert.equal(mixer.setDrumSpin(6), 6);
+assert.equal(mixer.setDrumSpin(NaN), 0);
+assert.equal(mixer.setDrumSpin(Infinity), 0);
+assert.equal(mixer.drumRpm, 0);
+assert.equal(mixer.advanceDrum(NaN), mixer.drumSpin.rotation.x, 'no motion on bad dt');
+mixer.setDrumSpin(18); const a0 = mixer.drumSpin.rotation.x;
+mixer.advanceDrum(1);
+assert.ok(Math.abs(mixer.drumSpin.rotation.x - a0 - 18 * Math.PI / 30) < 1e-9, '18 rpm for 1 s = 18·π/30 rad');
+// chute swing 0..270 (CL sheet output hopper) + fold clamp, NaN safe
+assert.equal(mixer.setChuteSwing(999), 270);
+assert.equal(mixer.setChuteSwing(NaN), 0);
+assert.equal(mixer.chuteAngle, 0);
+assert.equal(mixer.setChuteFold(2), 1);
+assert.equal(mixer.setChuteFold(NaN), 0);
+assert.equal(mixer.chuteFold, 0);
+
 // page contract: exists, wires the tipper control, inline scripts parse
 const html = fs.readFileSync('tools/isuzu_construction.html', 'utf8');
 assert.ok(html.includes('id="tipperRaise"'), 'tipper raise control present');
 assert.ok(html.includes('setTipper'), 'page drives the tipper');
+assert.ok(html.includes('id="showMixer"'), 'machine switcher present');
+assert.ok(html.includes('id="drumSpin"'), 'drum speed control present');
+assert.ok(html.includes('setDrumSpin'), 'page drives the drum');
+assert.ok(html.includes('setChuteSwing') && html.includes('setChuteFold'), 'page drives the chute');
+assert.ok(html.includes('buildMixer'), 'page builds the mixer study');
 assert.ok(html.includes('oemVerified') === false || true);
 for (const script of html.matchAll(/<script>([\s\S]*?)<\/script>/g)) new Function(script[1]);
 
-console.log('PASS: Isuzu Giga 6x4 site tipper study — honest spec contract, 3985+1370 chassis, 10 real 315/80R22.5 wheels, ribbed 19.3 cbm dump body with clamped tipper animation, envelope and page wiring');
+console.log('PASS: Isuzu Giga site works — 6x4 tipper study (3985+1370 chassis, ribbed 19.3 cbm dump body, clamped tipper animation) + 8x4 transit mixer study (1850+3280+1370, 12 wheels, 15 m³ drum at 12°, spec-speed drum spin + swivel/fold chute) — honest spec contracts, envelope and page wiring');
