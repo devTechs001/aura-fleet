@@ -1,6 +1,6 @@
 # Source-city views, paths and furnishing pass
 
-This presentation pass applies to the pinned Nakuru, Eldoret and Kisumu whole-extract views. It is not a declaration that any of these cities is fully surveyed, fully furnished in reality, or driving/walking ready.
+This presentation pass applies across all five pinned whole-source city views (**Nairobi**, **Nakuru**, **Eldoret**, **Kisumu** and **Kakamega**). It is not a declaration that any of these cities is fully surveyed, fully furnished in reality, or driving/walking ready.
 
 ## Explore → Camera view
 
@@ -15,6 +15,7 @@ These are rendered 3D camera views, **not street photographs/panoramas**, a coll
 
 The whole-extract road search now has a way-group selector: all rendered ways, paths/footways/steps/cycleways/pedestrian ways, or other highways. Original distinct way IDs remain distinct. The existing nearby-fragment and full-map source-evidence inspection is preserved.
 
+- **Nairobi (`/nairobi-map/`):** 4,165 distinct rendered path-class ways, within 76,412 searchable rendered highway ways.
 - **Nakuru:** 269 distinct rendered path-class ways, within 7,318 searchable rendered highway ways.
 - **Eldoret:** 265 distinct rendered path-class ways, within 8,412 searchable rendered highway ways.
 - **Kisumu:** 573 distinct rendered path-class ways, within 8,812 searchable rendered highway ways.
@@ -28,13 +29,13 @@ These counts exclude grade-deferred/non-rendered ways; Nakuru has 274 path-class
 
 `source_furnishings.json` is derived from the checksum-verified source catalog and bound to the exact model manifest. It retains original node IDs, coordinates and tags. Its source-kind search has a 100-option display cap; refine by type/name/source ID when needed. Selecting a record moves the camera and shows source tags and presentation policy.
 
-| Source nodes | Nakuru | Eldoret | Kisumu | Kakamega | Presentation |
-| --- | ---: | ---: | ---: | ---: | --- |
-| bench | 2 | 1 | 13 | 0 | Illustrative seat/back/support geometry at mapped anchor |
-| waste_basket | 8 | 0 | 0 | 0 | Illustrative bin and lid at mapped anchor |
-| bus_stop | 6 | 6 | 6 | 11 | Blue reference symbol, not an asserted physical bus-stop sign/shelter |
-| drinking_water | 1 | 0 | 5 | 12 | Reference symbol, not an invented tap/fountain/borehole structure |
-| crossing | 112 | 98 | 117 | 73 | Reference symbol, **not painted road markings**, ramps, signals or traffic-control semantics |
+| Source nodes | Nairobi | Nakuru | Eldoret | Kisumu | Kakamega | Presentation |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| bench | 153 | 2 | 1 | 13 | 0 | Illustrative seat/back/support geometry at mapped anchor |
+| waste_basket | 86 | 8 | 0 | 0 | 0 | Illustrative bin and lid at mapped anchor |
+| bus_stop | 395 | 6 | 6 | 6 | 11 | Blue reference symbol, not an asserted physical bus-stop sign/shelter |
+| drinking_water | 2,191 | 1 | 0 | 5 | 12 | Reference symbol, not an invented tap/fountain/borehole structure |
+| crossing | 373 | 112 | 98 | 117 | 73 | Reference symbol, **not painted road markings**, ramps, signals or traffic-control semantics |
 
 Bench/bin forms are unmeasured estimates, including orientation. Grade-tagged nodes remain references. No unsupported furniture, invented locations, fabricated timetables, implied working status or collision is added. Existing gate/opening source records remain unchanged; a point does not establish gate orientation or a surveyed opening width.
 
@@ -50,13 +51,14 @@ Both cities use the shared natural facade/roof-material presentation on original
 
 ## Derivation, staging and validation
 
-`tools/build_source_furnishings.py` checks catalog identity/checksum and the pinned manifest digest when available; it creates a derived sidecar rather than changing map tiles. The normal Nakuru/Eldoret build/check entry points generate it after source-model verification. Staging fingerprints the final module and sidecar URLs. Browser validation rejects mismatched source/manifest IDs, malformed coordinates, unsupported forms, readiness flags and inconsistent counts. Landscape derivation now accepts the explicitly supported Eldoret receipt as well as Nakuru; it cannot relabel another city.
+`tools/build_source_furnishings.py` checks catalog identity/checksum and the pinned manifest digest (`index.json` or `manifestFile`) when available; it creates a derived sidecar rather than changing map tiles. All five build/check entry points (`build_nairobi_source_view.py`, `build_nakuru_source_view.py`, `build_eldoret_source_view.py`, `build_kisumu_source_view.py`, `build_kakamega_source_view.py`) generate it after source-model verification. Staging fingerprints the final module and sidecar URLs. Browser validation rejects mismatched source/manifest IDs, malformed coordinates, unsupported forms, readiness flags and inconsistent counts. Landscape derivation accepts only the five explicitly supported source receipts (`nairobi-upload-xml`, `nakuru-bbbike-xml`, `eldoret-bbbike-xml`, `kisumu-bbbike-xml`, `kakamega-bbbike-xml`) and cannot relabel another city.
 
-Validation includes synthetic source derivation, camera/path pure tests, source/count/grade rejection, dependency-cache tests and actual full-city browser checks in `tests/source_city_furnishing_browser_smoke.cjs`. The browser check covers both cities, all four cameras, path filtering/highlight, source furniture inspection, master/layer visibility, warmed resource stability, mobile layout, unchanged manifests and no browser/GLSL errors. Screenshots/audits are ignored under `data/generated/source-city-furnishing-review/`.
+Validation includes synthetic source derivation, camera/path pure tests, source/count/grade rejection, dependency-cache tests and actual full-city browser checks in `tests/source_city_furnishing_browser_smoke.cjs` and `tests/nairobi_landscape_furnishing_browser_smoke.cjs`. The browser checks cover all four cameras, path filtering/highlight, conservative traffic-calming bumps and reference markers, source furniture inspection, master/layer visibility, warmed resource stability, mobile layout, unchanged manifests and no browser/GLSL errors. Screenshots/audits stay ignored under `data/generated/` or `.cache/`.
 
 The native server compiles with `/eldoret-map/` and `/eldoret` routes, `AURA_ELDORET_MAP_DIR`, an `eldoret` start alias and a canonical source-view chooser entry, alongside existing Nakuru/Nairobi routes. Like the existing native launcher, it still needs its normal source-world runtime setup. The independently tested standalone source-city previews below do **not** require the driving world; no legacy world is generated as a fallback.
 
 ```sh
+python tools/build_nairobi_source_view.py --check
 python tools/build_nakuru_source_view.py --check
 python tools/serve_city_models.py --directory data/generated/nakuru_source_models_v1 --port 8082
 # Separate terminal/process:

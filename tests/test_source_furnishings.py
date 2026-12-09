@@ -46,6 +46,10 @@ class SourceFurnishingsTests(unittest.TestCase):
         original=(self.output/'index.json').read_bytes();(self.output/'index.json').write_bytes(original+b' ')
         with self.assertRaisesRegex(ValueError,'pinned manifest'):build_index(self.catalog,self.receipt,self.output)
         (self.output/'index.json').write_bytes(original)
+        nairobi_style_pin={**self.receipt,'sourcePreview':{'manifestFile':file_digest(self.output/'index.json')}}
+        self.assertEqual(build_index(self.catalog,nairobi_style_pin,self.output)['counts']['bench'],2)
+        bad_manifest_file={**self.receipt,'sourcePreview':{'manifestFile':{'sha256':'wrong','bytes':0}}}
+        with self.assertRaisesRegex(ValueError,'pinned manifest'):build_index(self.catalog,bad_manifest_file,self.output)
         with self.catalog.open('ab') as stream:stream.write(b'tamper')
         with self.assertRaisesRegex(ValueError,'catalog checksum'):build_index(self.catalog,self.receipt,self.output)
 

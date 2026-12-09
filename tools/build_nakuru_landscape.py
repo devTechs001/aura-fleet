@@ -30,16 +30,17 @@ def graded(tags):
 
 
 def build_index(catalog, receipt, directory):
-    city = {'nakuru-bbbike-xml':'nakuru','eldoret-bbbike-xml':'eldoret','kisumu-bbbike-xml':'kisumu','kakamega-bbbike-xml':'kakamega'}.get(receipt.get('id'))
+    city = {'nairobi-upload-xml':'nairobi','nakuru-bbbike-xml':'nakuru','eldoret-bbbike-xml':'eldoret','kisumu-bbbike-xml':'kisumu','kakamega-bbbike-xml':'kakamega'}.get(receipt.get('id'))
     if city is None: raise ValueError('Supported landscape source identity required')
     source_check(catalog, receipt)
     directory = Path(directory)
     raw_manifest = (directory/'index.json').read_bytes()
-    pinned = receipt.get('sourcePreview',{}).get('index.json')
+    preview = receipt.get('sourcePreview',{})
+    pinned = preview.get('index.json') or preview.get('manifestFile')
     if pinned is not None and pinned != {'sha256':hashlib.sha256(raw_manifest).hexdigest(), 'bytes':len(raw_manifest)}:
         raise ValueError('landscape pinned manifest checksum mismatch')
     manifest = json.loads(raw_manifest)
-    if manifest['city']['id'] != city or any(manifest['sourceReceipt'].get(k) != receipt.get(k) for k in ('id','commit','compressedSha256','xmlSha256')): raise ValueError('landscape manifest source mismatch')
+    if manifest['city']['id'] != city or any(manifest['sourceReceipt'].get(k) != receipt.get(k) for k in ('id','commit','compressedSha256','xmlSha256')): raise ValueError('landscape manifest source identity mismatch')
     records = []
     tiles = {t['id']: t for t in manifest['tiles']}
     for t in manifest['tiles']:

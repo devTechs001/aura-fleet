@@ -70,9 +70,12 @@ class NakuruLandscapeTests(unittest.TestCase):
         for name,raw in before.items():self.assertEqual((self.output/name).read_bytes(),raw)
 
     def test_wrong_identity_tile_bytes_and_catalog_rejected(self):
+        with self.assertRaisesRegex(ValueError,'identity'):build_index(self.catalog,{**self.receipt,'id':'mombasa-mirror-json'},self.output)
         with self.assertRaisesRegex(ValueError,'identity'):build_index(self.catalog,{**self.receipt,'id':'nairobi-upload-xml'},self.output)
         bad_pin={**self.receipt,'sourcePreview':{'index.json':{'sha256':'wrong','bytes':0}}}
         with self.assertRaisesRegex(ValueError,'pinned manifest checksum'):build_index(self.catalog,bad_pin,self.output)
+        bad_manifest_file={**self.receipt,'sourcePreview':{'manifestFile':{'sha256':'wrong','bytes':0}}}
+        with self.assertRaisesRegex(ValueError,'pinned manifest checksum'):build_index(self.catalog,bad_manifest_file,self.output)
         manifest=json.loads((self.output/'index.json').read_text());path=self.output/manifest['tiles'][0]['file'];original=path.read_bytes();path.write_bytes(original+b' ')
         with self.assertRaisesRegex(ValueError,'tile checksum'):build_index(self.catalog,self.receipt,self.output)
         path.write_bytes(original)

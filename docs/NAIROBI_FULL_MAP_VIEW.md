@@ -125,8 +125,16 @@ python tools/build_county_models.py \
   --source-manifest data/sources/nairobi_upload.json \
   --output data/generated/nairobi_upload_models_v1 --check
 
+python tools/build_nairobi_source_view.py --check
+
 AURA_START_VIEW=nairobi-full ./build/aura_web_preview
 ```
+
+`tools/build_nairobi_source_view.py --check` verifies the serialized tile pack,
+the pinned `index.json` / `verification.json` digests, `nairobi_road_review.json`
+and `nairobi_road_construction_index.json`, then derives and content-fingerprints
+whole-upload `landscape_features.json` and `source_furnishings.json` without
+modifying any pinned geometry receipt.
 
 The disk compiler now has explicit receipt profiles for Kakamega and this Nairobi
 upload. No identity/global-profile monkeypatch is used. It stages atomically,
@@ -181,3 +189,26 @@ Original source positions, road ribbon vertices/widths and building heights are
 unchanged. There are no inferred roadside tree rows or new physical lights.
 Flyover/grade-separated geometry remains deferred: reviewed layer tags do not
 establish deck elevations or ramps. See the [environment scope and evidence review](SOURCE_ENVIRONMENT_REFINEMENT.md).
+
+## Whole-upload landscape, traffic-calming and furnishing parity
+
+`/nairobi-map/` now derives and serves the same checksum-bound Sky sidecars used
+across the other four source cities (`Nakuru`, `Eldoret`, `Kisumu`, `Kakamega`)
+while keeping the pinned `index.json` (`1762a65fc2f47cbd907b471404db0fe25e66ae2cba135b670e572ee756836483`)
+and `verification.json` (`4c6a27f8a4423a25f2fad29f79e92f2f77096b1a93644d348597796ae0c508d9`)
+digests unchanged:
+
+- **`landscape_features.json`** (`5,045` whole-upload records): `3,073` vegetation
+  polygons (`1,990` `forest`/`wood`), `1,155` tree nodes, `740` street lamps, and
+  `77` `traffic_calming` features (`49` conservative source-aligned `bump`/`hump`/`table`
+  forms on unambiguous flat parent ways + `28` reference-only markers where parent
+  roads or grades are ambiguous).
+- **`source_furnishings.json`** (`3,198` whole-upload records): `153` `bench` and
+  `86` `waste_basket` illustrative 3D forms (`illustrative-form`), `2,191`
+  `drinking_water`, `395` `bus_stop` and `373` `crossing` reference markers
+  (`reference-symbol`), plus `1.4 m` boundary frames along retained `barrier=wall/fence`
+  ways (`1,081` mapped boundary ways) and `4,165` distinct rendered path-class ways.
+- All forms and untagged dimensions remain visual estimates (`collision: false`,
+  `navigationReady: false`, `constructionReady: false`, `pointLights: 0`), verified
+  end-to-end by `tests/nairobi_landscape_furnishing_browser_smoke.cjs`.
+

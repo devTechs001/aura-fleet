@@ -145,6 +145,14 @@ def prepare_source_baseline(root=ROOT, env=None):
     if model.get('city',{}).get('id')!='nairobi' or any(pin.get(k)!=receipt.get(k) for k in ['id','commit','compressedSha256','xmlSha256']):
         raise ValueError('Canonical Nairobi source identity mismatch')
     # Re-stage only app code: never change source geometry or quietly rebuild studies.
+    catalog=root/'data/generated/nairobi_upload_source.sqlite'
+    if catalog.is_file():
+        if not (directory/'landscape_features.json').is_file():
+            from build_nakuru_landscape import stage_features
+            stage_features(catalog,receipt,directory)
+        if not (directory/'source_furnishings.json').is_file():
+            from build_source_furnishings import stage_furnishings
+            stage_furnishings(catalog,receipt,directory)
     from build_nakuru_models import stage_viewer_assets
     stage_viewer_assets(directory)
     env.setdefault('AURA_START_VIEW','nairobi-full')
