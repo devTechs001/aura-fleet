@@ -74,7 +74,7 @@ function build(T,model){
  }
  partition.userData.centralPassageWidthM=.64;
  // Outer clear headlamp lenses and continuous mounting beads, not uncovered projector dots.
- const lensMat=new T.MeshPhysicalMaterial({color:0xc3e1eb,transparent:true,opacity:.20,roughness:.06,metalness:.05,clearcoat:1,depthWrite:false,side:T.DoubleSide});
+ const lensMat=new T.MeshPhysicalMaterial({color:0x102a36,transparent:true,opacity:.38,roughness:.08,metalness:.10,clearcoat:1,depthWrite:false,side:T.DoubleSide});
  for(const side of [-1,1]){
   const shape=new T.Shape();shape.moveTo(-.34,-.12);shape.quadraticCurveTo(-.38,.04,-.26,.15);shape.quadraticCurveTo(.04,.20,.34,.10);shape.quadraticCurveTo(.37,-.01,.29,-.13);shape.quadraticCurveTo(0,-.18,-.34,-.12);
   const geo=new T.ExtrudeGeometry(shape,{depth:.009,bevelEnabled:true,bevelThickness:.002,bevelSize:.004,bevelSegments:3,curveSegments:18});geo.rotateY(Math.PI/2);

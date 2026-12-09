@@ -61,7 +61,7 @@ function collect(root) {
       a.fromBufferAttribute(pos, i0).applyMatrix4(o.matrixWorld);
       b.fromBufferAttribute(pos, i1).applyMatrix4(o.matrixWorld);
       c.fromBufferAttribute(pos, i2).applyMatrix4(o.matrixWorld);
-      tris.push({ a: [a.x, a.y, a.z], b: [b.x, b.y, b.z], c: [c.x, c.y, c.z], col: srgb, emi, glassy });
+      tris.push({ a: [a.x, a.y, a.z], b: [b.x, b.y, b.z], c: [c.x, c.y, c.z], col: srgb, emi, glassy, alpha: glassy ? Math.min(0.85, Math.max(0.15, typeof o.material.opacity === 'number' ? o.material.opacity : 0.45)) : 1 });
     }
   });
   return tris;
@@ -124,7 +124,14 @@ function render(tris, camPos, camTarget, fovDeg, w, h, file, label) {
       const l2 = 1 - l0 - l1;
       if (l0 < -0.001 || l1 < -0.001 || l2 < -0.001) continue;
       const i = (y * w + x) * 3;
-      px[i] = r; px[i + 1] = g; px[i + 2] = b;
+      if (t.glassy) {
+        const al = t.alpha, bl = 1 - al;
+        px[i] = Math.min(255, Math.max(0, px[i] * bl + r * al));
+        px[i + 1] = Math.min(255, Math.max(0, px[i + 1] * bl + g * al));
+        px[i + 2] = Math.min(255, Math.max(0, px[i + 2] * bl + b * al));
+      } else {
+        px[i] = Math.min(255, Math.max(0, r)); px[i + 1] = Math.min(255, Math.max(0, g)); px[i + 2] = Math.min(255, Math.max(0, b));
+      }
     }
   }
   writePNG(file, w, h, px);
@@ -149,12 +156,19 @@ const mercTris = collect(merc.group);
 const F = frame(mercTris);
 console.log('mercedes frame', F);
 
+// Isolated shared wheel study — tyre/rim realism reference.
+{
+  const wheelOnly = P.buildWheel(T, P.makeMaterials(T, {}), { r: 0.522 }).group;
+  const wTris = collect(wheelOnly);
+  render(wTris, [1.28, 0.30, 0.92], [0, 0, 0], 32, 960, 720, path.join(outDir, 'wheel_study_close.png'), 'shared wheel study 295/80 R22.5');
+}
+
 const W = 1280, H = 800;
 render(mercTris, [F.cx + 15, F.cy + 4.2, F.cz + 10.5], [F.cx, F.cy + 1.2, F.cz], 30, W, H, path.join(outDir, 'tourismo_front34.png'), 'front 3/4');
 render(mercTris, [F.cx + 0.4, F.cy + 3.4, F.cz + 24], [F.cx, F.cy + 1.1, F.cz], 26, W, H, path.join(outDir, 'tourismo_side.png'), 'side');
 render(mercTris, [F.cx - 14, F.cy + 4.0, F.cz - 9.5], [F.cx - 1.5, F.cy + 1.2, F.cz], 30, W, H, path.join(outDir, 'tourismo_rear34.png'), 'rear 3/4');
 render(mercTris, [F.cx + 13, F.cy + 2.8, F.cz + 7.2], [F.cx + 6.3, F.cy + 1.75, F.cz], 31, 960, 720, path.join(outDir, 'tourismo_front_close.png'), 'front close');
-render(mercTris, [F.cx + 2.2, F.cy + 1.1, F.cz + 3.0], [F.cx + 3.55, F.cy + 0.65, F.cz], 30, 960, 720, path.join(outDir, 'tourismo_wheel_close.png'), 'wheel close');
+render(mercTris, [1.55, 1.18, 2.95], [3.668, 0.60, 1.05], 28, 960, 720, path.join(outDir, 'tourismo_wheel_close.png'), 'wheel close');
 
 console.log('building Scania Irizar…');
 const S = require('../tools/scania_irizar');
@@ -162,6 +176,10 @@ const scania = S.build(T, P);
 const scaniaTris = collect(scania.group);
 const FS = frame(scaniaTris);
 render(scaniaTris, [FS.cx + 17, FS.cy + 5, FS.cz + 11], [FS.cx, FS.cy + 1.2, FS.cz], 30, W, H, path.join(outDir, 'scania_front34.png'), 'scania front 3/4');
+render(scaniaTris, [7.2, 1.25, 3.2], [5.21, 0.54, 1.08], 28, 960, 720, path.join(outDir, 'scania_wheel_close.png'), 'scania wheel close');
+render(scaniaTris, [5.00, 2.30, -0.20], [6.25, 1.80, -0.30], 56, 960, 720, path.join(outDir, 'scania_cockpit.png'), 'scania cockpit dash/screens');
+render(scaniaTris, [9.7, 1.9, 3.3], [7.15, 1.55, 0], 30, 960, 720, path.join(outDir, 'scania_front_close.png'), 'scania front: lamps + windscreen');
+render(scaniaTris, [4.6, 3.6, 5.6], [6.9, 2.8, 1.9], 30, 960, 720, path.join(outDir, 'scania_mirror_close.png'), 'scania heavy mirror');
 
 console.log('building MAN Lion’s Coach…');
 const MC = require('../tools/man_coach');
@@ -170,6 +188,7 @@ const man = MC.build(T, manRoot, P);
 const manTris = collect(man.group);
 const FM = frame(manTris);
 render(manTris, [FM.cx + 13.5, FM.cy + 4, FM.cz + 9.5], [FM.cx, FM.cy + 1.2, FM.cz], 30, W, H, path.join(outDir, 'man_front34.png'), 'man front 3/4');
+render(manTris, [1.35, 1.3, 3.55], [3.34, 0.54, 1.08], 28, 960, 720, path.join(outDir, 'man_wheel_close.png'), 'man wheel close');
 man.group.updateMatrixWorld(true);
 const dh = man.driver.head.getWorldPosition(new T.Vector3());
 // Driver close-up: hide glazing, passenger seating and roof furniture so the
