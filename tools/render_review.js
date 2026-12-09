@@ -61,7 +61,7 @@ function collect(root) {
       a.fromBufferAttribute(pos, i0).applyMatrix4(o.matrixWorld);
       b.fromBufferAttribute(pos, i1).applyMatrix4(o.matrixWorld);
       c.fromBufferAttribute(pos, i2).applyMatrix4(o.matrixWorld);
-      tris.push({ a: [a.x, a.y, a.z], b: [b.x, b.y, b.z], c: [c.x, c.y, c.z], col: srgb, emi, glassy });
+      tris.push({ a: [a.x, a.y, a.z], b: [b.x, b.y, b.z], c: [c.x, c.y, c.z], col: srgb, emi, glassy, alpha: glassy ? Math.min(0.85, Math.max(0.15, typeof o.material.opacity === 'number' ? o.material.opacity : 0.45)) : 1 });
     }
   });
   return tris;
@@ -124,7 +124,14 @@ function render(tris, camPos, camTarget, fovDeg, w, h, file, label) {
       const l2 = 1 - l0 - l1;
       if (l0 < -0.001 || l1 < -0.001 || l2 < -0.001) continue;
       const i = (y * w + x) * 3;
-      px[i] = Math.min(255, Math.max(0, r)); px[i + 1] = Math.min(255, Math.max(0, g)); px[i + 2] = Math.min(255, Math.max(0, b));
+      if (t.glassy) {
+        const al = t.alpha, bl = 1 - al;
+        px[i] = Math.min(255, Math.max(0, px[i] * bl + r * al));
+        px[i + 1] = Math.min(255, Math.max(0, px[i + 1] * bl + g * al));
+        px[i + 2] = Math.min(255, Math.max(0, px[i + 2] * bl + b * al));
+      } else {
+        px[i] = Math.min(255, Math.max(0, r)); px[i + 1] = Math.min(255, Math.max(0, g)); px[i + 2] = Math.min(255, Math.max(0, b));
+      }
     }
   }
   writePNG(file, w, h, px);
@@ -170,6 +177,9 @@ const scaniaTris = collect(scania.group);
 const FS = frame(scaniaTris);
 render(scaniaTris, [FS.cx + 17, FS.cy + 5, FS.cz + 11], [FS.cx, FS.cy + 1.2, FS.cz], 30, W, H, path.join(outDir, 'scania_front34.png'), 'scania front 3/4');
 render(scaniaTris, [7.2, 1.25, 3.2], [5.21, 0.54, 1.08], 28, 960, 720, path.join(outDir, 'scania_wheel_close.png'), 'scania wheel close');
+render(scaniaTris, [5.00, 2.30, -0.20], [6.25, 1.80, -0.30], 56, 960, 720, path.join(outDir, 'scania_cockpit.png'), 'scania cockpit dash/screens');
+render(scaniaTris, [9.7, 1.9, 3.3], [7.15, 1.55, 0], 30, 960, 720, path.join(outDir, 'scania_front_close.png'), 'scania front: lamps + windscreen');
+render(scaniaTris, [4.6, 3.6, 5.6], [6.9, 2.8, 1.9], 30, 960, 720, path.join(outDir, 'scania_mirror_close.png'), 'scania heavy mirror');
 
 console.log('building MAN Lion’s Coach…');
 const MC = require('../tools/man_coach');
