@@ -120,3 +120,25 @@ interior trim & dashboard (+ seats, per trim-line practice) → passenger door
 engine, gearbox, driveshaft, axles, floor, dash, seats) are modelled as
 manufactured parts visible in the kitted view; they sit inside the body in
 the assembled coach.
+
+---
+
+## Accuracy pass (2026-12-09) — verified powertrain and seat figures
+
+Cross-checked against sources (Wikipedia S'elega + Gala infoboxes; everycar.jp
+KL-LV774R2 sheet; Hino E13C datasheet FS2848):
+
+- **8TD1** (1st-gen Gala option): 15.68 L V8, **480 PS (353 kW) at 2,000 rpm,
+  1,863 Nm at 1,200 rpm** — confirmed (everycar sheet).
+- **E13C** (2nd-gen RU1E 12 m): 12.9 L inline-six OHC, **460 PS (338 kW)** —
+  confirmed (Wikipedia). E13C family truck tune (E13C VG, Hino NZ datasheet):
+  480 PS (353 kW) at 1,800 rpm, **2,157 Nm at 1,100 rpm** — labelled as
+  family/tune figure, not the coach tune.
+- **Transmission**: Wikipedia infoboxes list **6-speed manual** for both
+  S'elega and Gala; AMT appears on modern Hino heavy duty. Spec label now
+  reads "6-speed manual (Gala sheets) · AMT on modern".
+- **Wheelbase**: RU1/2 = **6.5 m** (long) / RU3/4 = 6.2 m (short) — confirmed.
+- **Doors**: 1 (front door only), step entrance — confirmed.
+- **Seats**: sheet claim 60 = **49 fixed + 11 retractable** — the study model
+  now carries 49 'passenger seat row' + 11 'retractable seat' + driver seat
+  (2+2, 15 rows) so the parts count matches the claim.

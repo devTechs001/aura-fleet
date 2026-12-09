@@ -14,8 +14,9 @@
     revision: 'gala-coach-study-v2', stage: 'bus-study',
     oemVerified: false, visualOnly: true,
     engine: 'E13C 12.9 L inline-six (modern) · 8TD1 V8 480 PS (1st-gen option)',
-    power: '460 PS (338 kW)', torque: '1,863 Nm @ 1,200 rpm (8TD1 sheet)',
-    transmission: '6-speed AMT', drive: '4×2 rear drive',
+    power: '460 PS (338 kW) · 8TD1 option: 480 PS (353 kW)',
+    torque: '1,863 Nm @ 1,200 rpm (8TD1) · E13C family 2,157 Nm @ 1,100 rpm (truck tune)',
+    transmission: '6-speed manual (Gala sheets) · AMT on modern', drive: '4×2 rear drive',
     seats: '60 (49 + 11 retractable) · SHD layout', capacity: '55–60 passengers (sheets)',
     lengthMm: 12000, widthMm: 2490, heightMm: 3740, luggageM3: 10.2,
     tyres: '315/80R22.5 (6+1) · 295/80R22.5 market option',
@@ -139,11 +140,15 @@
     box(group, 'floor panel', [10.60, .10, 2.20], [-0.25, 1.12, 0], dark, .02);
     box(group, 'dashboard', [.55, .44, 1.55], [5.02, 1.86, -0.35], dark, .08);
     box(group, 'driver seat', [.55, .70, .55], [4.55, 1.52, -0.80], dark, .10);
-    for (const x of [3.6, 2.7, 1.8, 0.9, 0.0, -0.9, -1.8, -2.7, -3.6, -4.5]) {
-      for (const side of [-1, 1]) {
-        const seat = box(group, 'passenger seat row', [.55, .68, .52], [x, 1.52, side * .78], dark, .10);
-        seat.userData.seatRow = x;
-      }
+    // 60 seats per sheet: 49 fixed + 11 retractable (2+2, 15 rows)
+    const seatRetract = new T.MeshStandardMaterial({ color: 0x5d7484, roughness: .75, metalness: .05 });
+    const seatSpots = [];
+    for (let r = 0; r < 15; r++) for (const z of [-0.95, -0.42, 0.42, 0.95]) seatSpots.push([3.9 - r * 0.6, z]);
+    for (let i = 0; i < seatSpots.length; i++) {
+      const [x, z] = seatSpots[i];
+      const retract = i >= seatSpots.length - 11;
+      const seat = box(group, retract ? 'retractable seat' : 'passenger seat row', [.52, .68, .50], [x, 1.52, z], retract ? seatRetract : dark, .10);
+      seat.userData.seatRow = x;
     }
 
     // ---- roof condenser + wheels (6: steer single, drive duals, WB 6.5) ----
@@ -188,7 +193,7 @@
       axles: ['front axle', 'rear axle', 'air suspension bellows'],
       underfloor: ['Gala lower skirt', 'floor panel', 'luggage bay door', 'luggage bay handle'],
       shell: ['Gala SHD body shell', 'Gala rear cap', 'Gala nose cap', 'roof edge band'],
-      interior: ['dashboard', 'door step well', 'driver seat', 'passenger seat row'],
+      interior: ['dashboard', 'door step well', 'driver seat', 'passenger seat row', 'retractable seat'],
       door: ['entrance door group'],
       glazing: ['bus windscreen', 'bus window band', 'window pillar', 'rear window'],
       finish: ['front bumper', 'lower intake', 'front grille accent', 'Isuzu bus wordmark', 'front lamp cluster',
@@ -228,7 +233,7 @@
         const bb = new T.Box3().setFromObject(part);
         const w = Math.max(.5, bb.max.x - bb.min.x);
         if (curX + w > 15) { curX = -15; curRow++; }
-        const slot = [curX + w / 2, 0.25 - bb.min.y, rowZ + curRow * 2.4];
+        const slot = [curX + w / 2, part.position.y + (0.25 - bb.min.y), rowZ + curRow * 2.4];
         curX += w + .55;
         part.userData.assembled = part.position.toArray();
         part.userData.slot = slot;

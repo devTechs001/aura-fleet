@@ -17,8 +17,11 @@ assert.equal(spec.id, 'isuzu_gala_shd');
 assert.equal(spec.oemVerified, false, 'study contract: never claims OEM verification');
 assert.equal(spec.visualOnly, true);
 assert.ok(spec.power.includes('460 PS'), 'modern E13C 460 PS (338 kW)');
+assert.ok(spec.power.includes('480 PS'), '8TD1 option 480 PS (353 kW) labelled');
 assert.ok(spec.engine.includes('E13C'), 'modern powertrain');
 assert.ok(spec.torque.includes('1,863'), '8TD1 sheet torque kept honest and labelled');
+assert.ok(spec.torque.includes('2,157'), 'E13C family truck-tune torque labelled');
+assert.ok(spec.transmission.includes('6-speed'), '6-speed manual per Gala sheets, AMT noted as modern');
 assert.ok(spec.seats.includes('60'), 'largest-seater claim pinned: 49 + 11 = 60');
 assert.equal(spec.lengthMm, 12000);
 assert.equal(spec.widthMm, 2490);
@@ -60,6 +63,8 @@ one(g, 'rear window'); one(g, 'rear bumper');
 one(g, 'roof air-conditioner pod'); one(g, 'roof condenser grille');
 assert.equal(find(g, 'roof edge trim').length, 2);
 assert.equal(find(g, 'mirror housing').length, 2);
+assert.equal(find(g, 'passenger seat row').length, 49, '49 fixed seats per sheet');
+assert.equal(find(g, 'retractable seat').length, 11, '11 retractable seats per sheet (49 + 11 = 60)');
 assert.equal(find(g, 'entrance door leaf').length, 2);
 assert.equal(find(g, 'door window').length, 2);
 one(g, 'door step well');
@@ -108,13 +113,14 @@ assert.equal(bus.headlights, false);
       claimed.add(p.uuid);
       assert.ok(p.userData.assembled && p.userData.slot, p.name + ' has poses');
       for (const v of [...p.userData.assembled, ...p.userData.slot]) assert.ok(Number.isFinite(v), p.name + ' pose finite');
-      const moved = Math.abs(p.userData.slot[0] - p.userData.assembled[0]) + Math.abs(p.userData.slot[2] - p.userData.assembled[2]);
+      const moved = Math.abs(p.userData.slot[0] - p.userData.assembled[0]) + Math.abs(p.userData.slot[1] - p.userData.assembled[1]) + Math.abs(p.userData.slot[2] - p.userData.assembled[2]);
       assert.ok(moved > 0.5, p.name + ' kitted away from its assembled spot');
     }
   }
   assert.equal(claimed.size, g.children.length, 'every top-level part belongs to a station');
   assert.equal(bus.stages.find(s => s.id === 'chassis').parts.length, 9, 'frame rails 2 + crossmembers 3 + engine + gearbox + driveshaft + tank');
-  assert.equal(bus.stages.find(s => s.id === 'interior').parts.length, 23, 'dash + step well + driver seat + 20 seat rows');
+  // accuracy pass 2026-12-09: seat parts now match the sheet claim 49 + 11 = 60
+  assert.equal(bus.stages.find(s => s.id === 'interior').parts.length, 63, 'dash + step well + driver + 49 fixed + 11 retractable');
   assert.equal(bus.stages.find(s => s.id === 'door').parts.length, 1, 'door group travels as one unit');
   assert.equal(bus.stages.find(s => s.id === 'glazing').parts.length, 16, 'windscreen + 2 bands + 12 pillars + rear window');
 }
