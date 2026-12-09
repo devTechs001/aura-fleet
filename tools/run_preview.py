@@ -148,6 +148,9 @@ def prepare_source_baseline(root=ROOT, env=None):
         if not (directory/'source_furnishings.json').is_file():
             from build_source_furnishings import stage_furnishings
             stage_furnishings(catalog,receipt,directory)
+        if not (directory/'source_road_works.json').is_file():
+            from build_source_road_works import stage_road_works
+            stage_road_works(catalog,receipt,directory)
     from build_nakuru_models import stage_viewer_assets
     stage_viewer_assets(directory)
     env.setdefault('AURA_START_VIEW','nairobi-full')
