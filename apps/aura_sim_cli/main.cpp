@@ -1633,10 +1633,11 @@ int runEpbc(const Options& opt) {
 int runTyres(const Options& opt) {
     engine::SimLoopBridge br;
     std::string err;
-    if (!br.loadWorld(rt::paths::resolveData("generated/nairobi_cbd_source_draft.json"),
-                      rt::paths::resolveData("vehicles/mercedes_tourismo.json"),
-                      0, true, err)) {
-        std::fprintf(stderr, "tyres: cannot load current Nairobi world: %s\nRun python tools/acquire_nairobi_draft.py --fetch first.\n", err.c_str());
+    if (!br.loadVehicleBench(
+            rt::paths::resolveData("vehicles/mercedes_tourismo.json"),
+            err)) {
+        std::fprintf(stderr, "tyres: cannot load current vehicle bench: %s\n",
+                     err.c_str());
         return 1;
     }
     for (int i = 0; i < 60; ++i) br.stepFrame(1.0 / 60.0);

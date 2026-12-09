@@ -217,3 +217,49 @@ AURA_TEST(left_hand_training_world_spawns_and_keeps_player_and_ai_left) {
         if (i < 8) EXPECT_TRUE(net.projectToLane(4, x, y).lateral > 0.0);
     }
 }
+
+AURA_TEST(bridge_vehicle_bench_runs_full_telemetry_without_road_network) {
+    engine::SimLoopBridge br;
+    std::string err;
+    EXPECT_FALSE(br.loadVehicleBench("/nonexistent/vehicle.json", err));
+    EXPECT_TRUE(!err.empty());
+
+    err.clear();
+    EXPECT_TRUE(br.loadVehicleBench(
+        rt::paths::resolveData("vehicles/mercedes_tourismo.json").string(),
+        err));
+    EXPECT_TRUE(br.hasPlayer());
+    EXPECT_TRUE(br.laneCount() == 0);
+    EXPECT_TRUE(br.agentCount() == 0);
+    EXPECT_TRUE(br.buildingCount() == 0);
+    EXPECT_TRUE(br.terminalCount() == 0);
+    EXPECT_TRUE(br.zoneCount() == 0);
+    EXPECT_TRUE(br.playerLane() == -1);
+    EXPECT_NEAR(br.laneWidth(0), 0.0, 1e-12);
+    EXPECT_TRUE(br.laneLanes(0) == 0);
+    EXPECT_NEAR(br.laneTravelOffset(0), 0.0, 1e-12);
+    EXPECT_FALSE(br.onBridge());
+    EXPECT_TRUE(br.leftHandTraffic());
+    EXPECT_TRUE(br.seatCount() >= 40);
+    EXPECT_TRUE(br.playerIdleRpm() > 400.0);
+    EXPECT_TRUE(br.playerTireDeflectionM(0) > 0.002);
+    EXPECT_TRUE(br.playerTirePressureKpa(0) > 100.0);
+
+    const double dryMu = br.surfaceMu();
+    EXPECT_TRUE(dryMu > 0.7);
+    br.setCockpitTargets(-1.0, -1.0, -1.0, -1.0, -1, false, false, true);
+    br.setGearMode(1);
+    br.setPlayerInputsRaw(1.0, 0.0, 0.0);
+    for (int i = 0; i < 120; ++i) br.stepFrame(1.0 / 60.0);
+    EXPECT_TRUE(br.playerSpeed() > 2.0);
+    EXPECT_TRUE(br.playerWheelOmega() > 1.0);
+    EXPECT_TRUE(br.playerLane() == -1);
+    EXPECT_NEAR(br.playerElevation(), 0.0, 1e-9);
+    EXPECT_NEAR(br.playerSlopeRad(), 0.0, 1e-9);
+    EXPECT_TRUE(br.audioMix().engine.firingHz > 0.0);
+
+    br.setWeatherRain(1.0);
+    for (int i = 0; i < 180; ++i) br.stepFrame(1.0 / 60.0);
+    EXPECT_TRUE(br.surfaceWetness01() > 0.05);
+    EXPECT_TRUE(br.surfaceMu() < dryMu);
+}

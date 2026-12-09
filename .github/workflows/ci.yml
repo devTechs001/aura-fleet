@@ -158,6 +158,7 @@ jobs:
       - name: Headless scenario smoke tests
         run: |
           ./build/aura_sim_cli determinism
+          ./build/aura_sim_cli tyres --quiet
           ./build/aura_sim_cli brake
           ./build/aura_sim_cli accel
           ./build/aura_sim_cli wear

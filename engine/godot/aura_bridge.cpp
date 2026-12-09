@@ -191,6 +191,126 @@ bool SimLoopBridge::loadWorld(const std::string& worldJsonPath,
     return true;
 }
 
+bool SimLoopBridge::loadVehicleBench(const std::string& vehicleDefPath,
+                                     std::string& error) {
+    rt::VehicleDef def;
+    if (!rt::loadVehicleDef(vehicleDefPath, def, error)) {
+        return false;
+    }
+    net_ = world::RoadNetwork{};
+    net_.trafficSide = world::TrafficSide::Left;
+    net_.spawnLane = -1;
+    net_.spawnS = 0.0;
+    agents_.clear();
+    env_ = {};
+    terrain_ = {};
+    terminals_.clear();
+    peds_.clear();
+
+    aiParams_ = def.params;
+    playerParams_ = def.params;
+    vehicleName_ = def.name;
+    playerClass_ = def.vehicleClass;
+    rig_ = def.rig;
+    rigReset(rig_);
+    rigCmds_ = world::RigCommands{};
+    liveries_ = def.liveries;
+    if (liveries_.empty()) {
+        rt::Livery def0;
+        def0.name = def.style.paintName;
+        for (int i = 0; i < 3; ++i) def0.rgb[i] = def.style.paintRgb[i];
+        liveries_.push_back(def0);
+    }
+    livery_ = 0;
+    withPlayer_ = true;
+    player_ = sim::makeVehicleState(playerParams_);
+    player_.x = 0.0;
+    player_.y = 0.0;
+    player_.yaw = 0.0;
+    contactPrevInit_ = false;
+    cockpit_ = world::CockpitState{};
+    playerLane_ = -1;
+    surface_ = world::applySnow(
+        world::surfaceFromType(world::SurfaceType::Asphalt,
+                               weather_.surfaceWetness01),
+        weather_.snowAccum01);
+    surface_.wetSheen = weather_.surfaceWetness01;
+    body_ = world::BodyState{};
+    body_.style = def.style;
+    for (int i = 0; i < 3; ++i) {
+        body_.style.paintRgb[i] = liveries_[0].rgb[i];
+        accent_[i] = liveries_[0].accent[i];
+    }
+    body_.style.paintName = liveries_[0].name;
+    liveryPattern_ = liveries_[0].pattern;
+    activeCabinFlavour_ = liveries_[0].cabinFlavour;
+    plate_ = liveries_[0].plate;
+    company_ = liveries_[0].company;
+
+    job_ = world::JobSystem{};
+    jobCfg_ = world::JobConfig{};
+    if (career_.hasPending()) {
+        jobCfg_.cargoMassKg = career_.pendingMassKg();
+        jobCfg_.cargoValueEur = career_.pendingValueEur();
+        career_.clearPending();
+    }
+    job_.fuel_start(jobCfg_);
+    dash_ = world::computeDashboard(player_, cockpit_, cockpitView_);
+    job_.decorateDashboard(dash_, bay_, body_);
+    roadSuspension_ = {};
+    roadWheelHeight_ = {};
+    playerElevation_ = 0.0;
+    playerSlopeRad_ = 0.0;
+    playerTerrainRollRad_ = 0.0;
+    jointContact_ = false;
+    const double rw = std::max(0.28, playerParams_.wheelRadius);
+    const double swH = 0.44 * rw;
+    const double pRatio = std::clamp(tirePressureScale_, 0.40, 1.45);
+    const double staticDef =
+        std::clamp(0.085 * swH / std::pow(pRatio, 0.85), 0.004, 0.30 * swH);
+    for (int w = 0; w < 4; ++w) {
+        tireDeflectM_[w] = staticDef;
+        tireBulge_[w] = std::clamp(staticDef / swH, 0.0, 1.0);
+    }
+    engineLoad01_ = 0.12;
+    turboSpoolRpm_ = 16000.0;
+    exhaustBackpressure_ = 0.0;
+    wheelBumpImpulse_ = 0.0;
+
+    treeHits_ = 0;
+    buildingHits_ = 0;
+    vehicleHits_ = 0;
+    vehicleHitCooldown_ = 0.0;
+    waterContact_ = false;
+    prevJobMoney_ = 0.0;
+    prevJobComplete_ = false;
+    smTh_ = smBr_ = smSt_ = 0.0;
+    rawTh_ = rawBr_ = rawSt_ = 0.0;
+    gearMode_ = 1;
+    manualGear_ = 1;
+    playerInputs_ = sim::VehicleInputs{};
+    potholeHits_ = 0;
+    potholeContact_ = false;
+    potholeJolt_ = 0.0;
+    lastImpactVn_ = 0.0;
+    mudEntries_ = 0;
+    fordCrossings_ = 0;
+    mudContact_ = false;
+    prevMudEntries_ = false;
+    prevFordCrossings_ = 0;
+    waterEntries_ = 0;
+    railEvents_ = 0;
+    railContact_ = false;
+    playerRiverFlow_ = 0.0;
+    playerRiverDepth_ = 0.0;
+    ambience_ = world::AmbienceState{};
+    t_ = 0.0;
+    todCfg_ = world::DaylightConfig{};
+    sky_ = world::computeSky(tod_, weather_.rain01, weather_.fog01, &todCfg_);
+    weather_.darkness01 = sky_.darkness;
+    return true;
+}
+
 void SimLoopBridge::stepFrame(double frameDt) {
     // Per-frame: advance the clock + compute the sky (drives darkness for
     // auto headlights, AI night speed, visibility; shell lighting rig).
@@ -257,6 +377,13 @@ void SimLoopBridge::stepFrame(double frameDt) {
         // Weather material factors for the shell's texture blending: snow
         // cover (grip + sinkage + white tint) and wet sheen.
         surface_ = world::applySnow(surface_, weather_.snowAccum01);
+        surface_.wetSheen = weather_.surfaceWetness01;
+    } else if (withPlayer_) {
+        playerLane_ = -1;
+        surface_ = world::applySnow(
+            world::surfaceFromType(world::SurfaceType::Asphalt,
+                                   weather_.surfaceWetness01),
+            weather_.snowAccum01);
         surface_.wetSheen = weather_.surfaceWetness01;
     }
     // Pedestrians walk at frame rate (cheap, cosmetic gait).
@@ -1055,9 +1182,15 @@ void SimLoopBridge::stepFrame(double frameDt) {
                 if (inWater) {
                     // Fords (7.9d): authored shallow crossings keep most of
                     // the grip — deep water floods the contact patch.
-                    const world::LaneProjection fp = net_.projectToLane(
-                        playerLane_, player_.x, player_.y);
-                    if (world::fordAt(env_, playerLane_, fp.s) != nullptr) {
+                    const bool ford =
+                        net_.laneCount() > 0 && playerLane_ >= 0 &&
+                        playerLane_ < static_cast<int>(net_.laneCount()) &&
+                        world::fordAt(
+                            env_, playerLane_,
+                            net_.projectToLane(playerLane_, player_.x,
+                                               player_.y)
+                                .s) != nullptr;
+                    if (ford) {
                         player_.muAxle[0] = world::kFordMu;
                         player_.muAxle[1] = world::kFordMu;
                         player_.rollResistScale = world::kFordRollScale;
@@ -1086,8 +1219,6 @@ void SimLoopBridge::stepFrame(double frameDt) {
                                       s = std::sin(player_.yaw);
                         double vx = c * player_.u - s * player_.v;
                         double vy = s * player_.u + c * player_.v;
-                        const bool ford =
-                            world::fordAt(env_, playerLane_, fp.s) != nullptr;
                         const double depthScale =
                             ford ? 1.0
                                  : std::clamp(0.5 + 0.5 * rdepth, 0.5, 2.0);
@@ -1283,6 +1414,10 @@ void SimLoopBridge::stepFrame(double frameDt) {
             playerSlopeRad_=std::atan2(terrain_.contactHeightAt(player_.x+dx,player_.y+dy)-terrain_.contactHeightAt(player_.x-dx,player_.y-dy),2.0);
             playerTerrainRollRad_=std::atan2(terrain_.contactHeightAt(player_.x-dy*half,player_.y+dx*half)-terrain_.contactHeightAt(player_.x+dy*half,player_.y-dx*half),playerParams_.trackWidth);
         }
+    } else if (withPlayer_) {
+        playerElevation_ = 0.0;
+        playerSlopeRad_ = 0.0;
+        playerTerrainRollRad_ = 0.0;
     }
     playerInputs_ = sim::VehicleInputs{};
 }
@@ -1974,6 +2109,7 @@ int SimLoopBridge::agentLane(int i) const {
 }
 
 double SimLoopBridge::laneWidth(int lane) const {
+    if (lane < 0 || lane >= static_cast<int>(net_.laneCount())) return 0.0;
     return net_.lane(lane).width;
 }
 
@@ -1983,6 +2119,7 @@ double SimLoopBridge::laneTravelOffset(int lane) const {
 }
 
 int SimLoopBridge::laneLanes(int lane) const {
+    if (lane < 0 || lane >= static_cast<int>(net_.laneCount())) return 0;
     return net_.lane(lane).lanes;
 }
 

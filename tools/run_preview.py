@@ -13,7 +13,10 @@ ROOT=Path(__file__).resolve().parents[1]
 
 
 def needs_nairobi(env):
-    return not env.get('AURA_WORLD_FILE') and env.get('AURA_WORLD','nairobi') in ('','nairobi')
+    """Retired small Nairobi CBD draft is never needed by the active launcher."""
+    if env.get('AURA_WORLD','') not in ('','nairobi','none'):
+        raise ValueError('Retired world selection: omit AURA_WORLD for map-independent vehicle tools or use AURA_WORLD_FILE with a georeferenced source-city build.')
+    return False
 
 
 def source_inputs(root):
@@ -23,18 +26,10 @@ def source_inputs(root):
 
 def prepare(root=ROOT, *, offline=False, jobs=4, env=None, run=subprocess.run):
     root=Path(root);env=dict(os.environ if env is None else env)
-    if env.get('AURA_WORLD','nairobi') not in ('','nairobi'):
-        raise ValueError('Retired world selection: use Nairobi or AURA_WORLD_FILE with a current source-city build.')
+    needs_nairobi(env)
     def command(args):
         print('[preview] '+ ' '.join(map(str,args)),flush=True)
         run(list(map(str,args)),cwd=root,env=env,check=True)
-    if needs_nairobi(env):
-        missing=[p for p in source_inputs(root) if not p.exists()]
-        if missing and offline:
-            raise ValueError('Pinned Nairobi inputs missing in offline mode; run tools/run_preview.sh once with network access.')
-        # Always recompile retained source data: pulled compiler/manifests must not
-        # silently reuse stale generated output. Existing corrupt inputs fail SHA checks.
-        command([sys.executable,'tools/acquire_nairobi_draft.py']+(['--fetch'] if missing else []))
     cache=root/'.cache/preview-tools'
     cmake=shutil.which('cmake',path=env.get('PATH'))
     if not cmake:
