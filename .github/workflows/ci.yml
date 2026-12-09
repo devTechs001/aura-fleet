@@ -72,6 +72,7 @@ jobs:
           node tests/motion_gauge_tests.js
           node tests/tour_voice_tests.js
           node tests/preview_input_tests.js
+          node tests/isuzu_construction_tests.js
 
       - name: Configure
         run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
