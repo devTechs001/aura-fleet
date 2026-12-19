@@ -91,4 +91,4 @@ try {
  }requestAnimationFrame(frame);
  addEventListener('pagehide',()=>{grass.dispose();sky.dispose();if(birds)birds.dispose();terrain.geometry.dispose();terrain.material.dispose();if(road){road.geometry.dispose();road.material.dispose();}plain.geometry.dispose();plain.material.dispose();grassMap.dispose();renderer.dispose();},{once:true});
 } catch(error){$('error').textContent='Terrain study unavailable: '+error.message;studio.error=error.message;}
-</script></body></html>
+</script><script src="/site-menu.js"></script></body></html>
