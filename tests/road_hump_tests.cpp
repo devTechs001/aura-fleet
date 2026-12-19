@@ -316,3 +316,77 @@ AURA_TEST(playable_vehicle_crosses_road_end_onto_shared_graded_terrain) {
     EXPECT_FALSE(br.loadWorld(temp.string(),vehicle,0,true,err));
     std::filesystem::remove(temp);
 }
+
+AURA_TEST(dem_lane_ground_flyover_slope_and_provenance_guards) {
+    nlohmann::json j;
+    {std::ifstream in(test::worldFixture("physics_loop.json")); in >> j;}
+    j["lanes"] = {{{"id", 0}, {"width", 7.5}, {"lanes", 2}, {"speedLimit", 22.0}, {"mu", 0.85},
+                   {"points", {{0.0, 0.0}, {500.0, 0.0}}}, {"next", nlohmann::json::array()}}};
+    j["spawn"] = {{"lane", 0}, {"s", 20.0}};
+    j["zones"] = j["lights"] = j["bridges"] = nlohmann::json::array();
+    j["environment"] = {
+        {"groundDatumM", 1650.0},
+        {"laneGround", {{{0.0, 1652.0}, {250.0, 1662.0}, {500.0, 1667.0}}}},
+        {"flyovers", {{
+            {"lane", 0}, {"s0", 200.0}, {"s1", 300.0},
+            {"h", 8.0}, {"h0", 8.0}, {"h1", 8.5},
+            {"rampLen", 160.0}, {"rampIn", true}, {"rampOut", true},
+            {"name", "Uhuru Viaduct"}, {"status", "estimate"},
+            {"method", "clearance from crossed road class"}, {"confidence", "medium"}
+        }}},
+        {"tunnels", {{
+            {"wayId", 404}, {"name", "Waiyaki Underpass"},
+            {"lanes", {0}}, {"status", "topology-only"}
+        }}}
+    };
+    const auto temp = std::filesystem::temp_directory_path() /
+        ("aura-dem-flyover-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()) + ".json");
+    {std::ofstream out(temp); out << j;}
+    world::RoadNetwork net; world::EnvironmentWorld env; std::string err;
+    EXPECT_TRUE(world::loadRoadNetwork(temp.string(), net, err));
+    EXPECT_TRUE(world::loadEnvironment(temp.string(), net, env, err));
+    EXPECT_TRUE(env.laneGround.size() == 1u);
+    EXPECT_TRUE(env.tunnels.size() == 1u);
+    EXPECT_NEAR(world::flyoverRampLength(env.flyovers[0]), 160.0, 1e-9);
+    // Ground-only before ramp (s = 20 m -> 2.0 + 20/250 * 10 = 2.8 m)
+    EXPECT_NEAR(world::groundElevationAt(env, 0, 20.0), 2.8, 1e-9);
+    EXPECT_NEAR(world::roadElevationAt(env, net, 0, 20.0), 2.8, 1e-9);
+    // Mid-deck at s = 250 m: ground = 12.0 m, deck Hermite midpoint = 8.25 m -> 20.25 m
+    EXPECT_NEAR(world::roadElevationAt(env, net, 0, 250.0), 20.25, 1e-9);
+    // Combined slope matches central finite difference across ground + ramp + deck
+    for (double s : {15.0, 90.0, 145.0, 225.0, 275.0, 340.0, 480.0}) {
+        double slope = 0.0;
+        const double h = world::roadElevationAt(env, net, 0, s, &slope);
+        const double dz = (world::roadElevationAt(env, net, 0, s + 1e-4) -
+                           world::roadElevationAt(env, net, 0, s - 1e-4)) / 2e-4;
+        EXPECT_NEAR(std::tan(slope), dz, 1e-5);
+        EXPECT_TRUE(std::isfinite(h) && h >= 2.0);
+    }
+    engine::SimLoopBridge br;
+    EXPECT_TRUE(br.loadWorld(temp.string(), rt::paths::resolveData("vehicles/rigid_truck.json"), 0, true, err));
+    EXPECT_TRUE(br.hasLaneGround());
+    EXPECT_TRUE(br.tunnelCount() == 1);
+    EXPECT_TRUE(std::string(br.flyoverStatus(0)) == "estimate");
+    const auto geom = br.laneGeometry(0);
+    EXPECT_TRUE(geom.size() >= 8u && geom.size() % 4u == 0u);
+    for (std::size_t k = 0; k + 3 < geom.size(); k += 4) {
+        EXPECT_NEAR(geom[k + 3], world::roadElevationAt(env, net, 0, geom[k + 2]), 1e-10);
+    }
+
+    // Provenance guard: 'measured' without 64-hex surveySourceSha256 must fail closed.
+    j["environment"]["flyovers"][0]["status"] = "measured";
+    {std::ofstream out(temp); out << j;}
+    EXPECT_FALSE(world::loadEnvironment(temp.string(), net, env, err));
+
+    // With valid 64-hex SHA-256, 'measured' loads cleanly.
+    j["environment"]["flyovers"][0]["surveySourceSha256"] =
+        "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+    {std::ofstream out(temp); out << j;}
+    EXPECT_TRUE(world::loadEnvironment(temp.string(), net, env, err));
+
+    // Tunnel with fabricated status must fail closed.
+    j["environment"]["tunnels"][0]["status"] = "cut-and-cover";
+    {std::ofstream out(temp); out << j;}
+    EXPECT_FALSE(world::loadEnvironment(temp.string(), net, env, err));
+    std::filesystem::remove(temp);
+}

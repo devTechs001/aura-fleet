@@ -21,7 +21,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),{chromium}=requ
   // Disposing an instance must release renderer-side instance buffers too.
   let released=0;details.children.filter(o=>o.isInstancedMesh).forEach(o=>o.addEventListener('dispose',()=>released++));disposeDetails(details);
   scene.remove(details);scene.traverse(o=>{o.geometry?.dispose();});materials.forEach(m=>m.dispose());renderer.dispose();return {counts,errors,programs,released};
- });assert.deepEqual(shaderAndInstances.errors,[]);assert.deepEqual(shaderAndInstances.counts,[1,1,1,1]);assert.equal(shaderAndInstances.released,4);assert.ok(shaderAndInstances.programs>=10);
+ });assert.deepEqual(shaderAndInstances.errors,[]);assert.ok(shaderAndInstances.counts.length>=6);assert.ok(shaderAndInstances.counts.every(n=>n===1));assert.equal(shaderAndInstances.released,shaderAndInstances.counts.length);assert.ok(shaderAndInstances.programs>=10);
  await page.locator('#tabSky').click();await page.screenshot({path:out+'/day.png'});await page.locator('#duskPreview').check();await page.waitForFunction(()=>__sourceCity3d.environment.dusk);await page.screenshot({path:out+'/dusk.png'});
  await page.locator('#mappedTrees').uncheck();await page.locator('#mappedLamps').uncheck();await page.waitForFunction(()=>!__sourceCity3d.environment.trees&&!__sourceCity3d.environment.lamps);
  const off=await page.evaluate(()=>__sourceCity3d);assert.equal(off.buildingModels,day.buildingModels);assert.equal(off.sourceDetails,day.sourceDetails);assert.equal(off.environment.mappedTrees,day.environment.mappedTrees);assert.equal(off.navigationReady,false);

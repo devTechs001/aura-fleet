@@ -306,3 +306,13 @@ Run `python3 tools/audit_world.py WORLD.json --report data/generated/audit.json
 open the annotated world in `/survey`. The Nairobi acquisition attaches the audit
 automatically. Findings are review candidates, not repairs or navigation approval.
 See [audit scope, results and fingerprint checks](WORLD_ENGINEERING_AUDIT.md).
+
+## Optional DEM ground & labelled bridge profile sidecars
+
+Compiled lane worlds remain planar by default. For 3D corridor/core studies,
+`tools/sample_dem.py` samples a Copernicus GLO-30 COG tile along each lane and
+`tools/build_bridge_profiles.py` derives `status: "estimate"` deck/ramp
+profiles (`--ground`, `--apply`, `--export-preview`), consumed by
+`aura::world::roadElevationAt` and `tools/web_preview3d.html`. Tunnels remain
+`status: "topology-only"`, and any height labelled `measured` is rejected unless
+accompanied by a 64-hex `surveySourceSha256`. See [NAIROBI_3D_ROADS.md](NAIROBI_3D_ROADS.md).

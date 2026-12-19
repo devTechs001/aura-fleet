@@ -1,0 +1,337 @@
+{
+  "schemaVersion": 1,
+  "kind": "mombasa-source-road-grade-review",
+  "sourceReceipt": {
+    "id": "mombasa-mirror-xml",
+    "commit": "f1a354f3dedf3d9d3cdfbdb2d1bf38f668945557",
+    "compressedSha256": "8014bb3e9522d7e0c1c36f3b11c954160973df64cb793f7bede363d940e57b89",
+    "xmlSha256": "4be5acd15e39d013b3c59c396a2a580d33b7d4d01ab19b1fc69605eff8c87dbb"
+  },
+  "counts": {
+    "deferredRoadWays": 11,
+    "constructionTaggedRoadWays": 0
+  },
+  "geometryAdded": false,
+  "navigationReady": false,
+  "constructionReady": false,
+  "snapshotDate": null,
+  "records": [
+    {
+      "sourceId": "way/26396716",
+      "name": "Nyali Bridge",
+      "tags": {
+        "bicycle": "yes",
+        "bridge": "yes",
+        "foot": "yes",
+        "highway": "trunk",
+        "lanes": "2",
+        "layer": "1",
+        "maxspeed": "50",
+        "name": "Nyali Bridge",
+        "oneway": "yes",
+        "ref": "A7;R",
+        "surface": "asphalt"
+      },
+      "nodeIds": [
+        289179909,
+        6367445297,
+        6367445298,
+        6367445308,
+        6367445303,
+        289179891
+      ],
+      "anchorNodeId": 6367445308,
+      "latLon": [
+        -4.0428503,
+        39.6723967
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/69250425",
+      "name": "Nyali Bridge",
+      "tags": {
+        "bicycle": "yes",
+        "bridge": "yes",
+        "foot": "yes",
+        "highway": "trunk",
+        "lanes": "2",
+        "layer": "1",
+        "maxspeed": "50",
+        "name": "Nyali Bridge",
+        "old_ref": "A14",
+        "oneway": "yes",
+        "ref": "A7",
+        "start_date": "2016",
+        "surface": "asphalt"
+      },
+      "nodeIds": [
+        830102224,
+        6367445291,
+        6367445288,
+        6367445287,
+        6367445286,
+        6367445285,
+        830102420
+      ],
+      "anchorNodeId": 6367445287,
+      "latLon": [
+        -4.0427812,
+        39.6722057
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/98922119",
+      "name": "",
+      "tags": {
+        "access": "permit",
+        "highway": "service",
+        "layer": "-1",
+        "oneway": "yes"
+      },
+      "nodeIds": [
+        5641912776,
+        1144379402,
+        1144380011,
+        1144380374,
+        1144380237,
+        1144379429
+      ],
+      "anchorNodeId": 1144380374,
+      "latLon": [
+        -4.0582234,
+        39.6503609
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/99021384",
+      "name": "Bamkele Road",
+      "tags": {
+        "highway": "residential",
+        "layer": "1",
+        "name": "Bamkele Road",
+        "oneway": "no",
+        "surface": "asphalt"
+      },
+      "nodeIds": [
+        1145564047,
+        1145564036
+      ],
+      "anchorNodeId": 1145564036,
+      "latLon": [
+        -4.0382667,
+        39.6681916
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/99696230",
+      "name": "",
+      "tags": {
+        "bridge": "yes",
+        "highway": "secondary",
+        "layer": "1",
+        "ref": "UCB6"
+      },
+      "nodeIds": [
+        1143827807,
+        1143827637
+      ],
+      "anchorNodeId": 1143827637,
+      "latLon": [
+        -4.0404901,
+        39.6519451
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/186953960",
+      "name": "",
+      "tags": {
+        "access": "permit",
+        "highway": "service",
+        "layer": "-1"
+      },
+      "nodeIds": [
+        1977029865,
+        9436387273,
+        1977030285,
+        6880648803,
+        5641912494
+      ],
+      "anchorNodeId": 1977030285,
+      "latLon": [
+        -4.0477664,
+        39.6483628
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/593766006",
+      "name": "",
+      "tags": {
+        "bridge": "yes",
+        "highway": "footway",
+        "layer": "1"
+      },
+      "nodeIds": [
+        5663655488,
+        5663655489
+      ],
+      "anchorNodeId": 5663655489,
+      "latLon": [
+        -4.0390481,
+        39.6529519
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/679965354",
+      "name": "Makupa Bridge",
+      "tags": {
+        "bicycle": "yes",
+        "bridge": "yes",
+        "highway": "trunk",
+        "lanes": "4",
+        "layer": "1",
+        "name": "Makupa Bridge",
+        "old_ref": "A109",
+        "oneway": "yes",
+        "ref": "A8",
+        "start_date": "2022-08-04",
+        "surface": "asphalt"
+      },
+      "nodeIds": [
+        9939623069,
+        9939623103,
+        9939623070,
+        9939623104,
+        9939623071,
+        9939623105,
+        9939623072,
+        9939623106,
+        9939623073,
+        9939623107,
+        9939623074,
+        9939623108,
+        9939623075,
+        9939623094,
+        9939623076,
+        9939623091,
+        9939623077,
+        9939623090,
+        9939623078
+      ],
+      "anchorNodeId": 9939623107,
+      "latLon": [
+        -4.0333707,
+        39.6517694
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/901873627",
+      "name": "",
+      "tags": {
+        "bicycle": "dismount",
+        "bridge": "yes",
+        "bridge:structure": "floating",
+        "highway": "pedestrian",
+        "layer": "1",
+        "surface": "paved",
+        "width": "6"
+      },
+      "nodeIds": [
+        8377544310,
+        1144395389
+      ],
+      "anchorNodeId": 1144395389,
+      "latLon": [
+        -4.070464,
+        39.6581323
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/1084695971",
+      "name": "Makupa Bridge",
+      "tags": {
+        "bicycle": "yes",
+        "bridge": "yes",
+        "highway": "trunk",
+        "lanes": "4",
+        "layer": "1",
+        "name": "Makupa Bridge",
+        "old_ref": "A109",
+        "oneway": "yes",
+        "ref": "A8",
+        "start_date": "2022-08-04",
+        "surface": "asphalt"
+      },
+      "nodeIds": [
+        9939623088,
+        9939623087,
+        9939623092,
+        9939623086,
+        9939623093,
+        9939623085,
+        9939623095,
+        9939623084,
+        9939623096,
+        9939623083,
+        9939623097,
+        9939623082,
+        9939623098,
+        9939623081,
+        9939623099,
+        9939623080,
+        9939623100,
+        9939623079,
+        9939623101
+      ],
+      "anchorNodeId": 9939623083,
+      "latLon": [
+        -4.033526,
+        39.651658
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    },
+    {
+      "sourceId": "way/1451343028",
+      "name": "",
+      "tags": {
+        "bridge": "yes",
+        "highway": "footway",
+        "layer": "1"
+      },
+      "nodeIds": [
+        13310905638,
+        13310905651
+      ],
+      "anchorNodeId": 13310905651,
+      "latLon": [
+        -4.0376364,
+        39.6548254
+      ],
+      "anchorStatus": "retained-middle-source-node-camera-only",
+      "renderStatus": "grade-deferred-camera-only"
+    }
+  ],
+  "limitations": [
+    "Source tags are unverified map evidence, not a structural survey, active-site inventory or live closures.",
+    "Camera destinations use retained source nodes. No deck, ramp, support, abutment, road join or water crossing is inferred.",
+    "Zero construction-tagged highway ways does not establish that no construction currently exists."
+  ]
+}

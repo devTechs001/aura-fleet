@@ -23,9 +23,12 @@ PROFILE = {'id':'kakamega','name':'Kakamega County',
                     {'label':'South view','latLon':[.2627,34.7519]}]}
 
 
-DETAIL_RECEIPTS = {'nairobi-upload-xml', 'nakuru-bbbike-xml', 'eldoret-bbbike-xml', 'kisumu-bbbike-xml', 'kakamega-bbbike-xml'}
+DETAIL_RECEIPTS = {'nairobi-upload-xml', 'nakuru-bbbike-xml', 'eldoret-bbbike-xml', 'kisumu-bbbike-xml', 'kakamega-bbbike-xml', 'mombasa-mirror-xml'}
 
 PROFILES = {
+    'mombasa-mirror-xml': {'id':'mombasa','name':'Mombasa · source extract',
+        'views':[{'label':'Mombasa Island','latLon':[-4.0608,39.6682]},
+                 {'label':'Makupa · frame origin','latLon':[-4.055,39.668]}]},
     'kisumu-bbbike-xml': {'id':'kisumu','name':'Kisumu · source extract',
         'views':[{'label':'Kisumu centre','latLon':[-.1022,34.7617]},
                  {'label':'Frame origin · camera view','latLon':[-.0917,34.768]}]},

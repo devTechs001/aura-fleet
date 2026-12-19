@@ -148,3 +148,52 @@ console.log('PASS: 24 vehicle parts indexed directly in Production with existing
   assert.ok(fs.readFileSync('tools/passenger_figures.js','utf8').includes('humanApi()'),'passenger figures must resolve makehuman_head at call time');
 }
 console.log('PASS: shared-character load order and call-time resolution pinned for the workshop yard');
+
+// Mercedes manufacture test suite (engine dyno + complete vehicle test suite)
+// in /workshop (engineer_yard.html) and /gle (gle_manufacturing.html).
+{
+  for(const btnId of ['runEngineTest','runVehicleTestSuite','resetTestSuite','coachEngineTest','coachVehicleTestSuite']){
+    assert.match(workshopHtml,new RegExp('id="'+btnId+'"'),'workshop button '+btnId);
+  }
+  const gleHtml=fs.readFileSync(path.join(__dirname,'../tools/gle_manufacturing.html'),'utf8');
+  for(const btnId of ['runEngineTest','runVehicleTestSuite','resetTestSuite']){
+    assert.match(gleHtml,new RegExp('id="'+btnId+'"'),'gle button '+btnId);
+  }
+  for(const script of gleHtml.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)){
+    if(script[1].trim())new (require('node:vm').Script)(script[1]);
+  }
+  const bench=E.createMercedesTestSuite();
+  const showcaseCoach=yard.brandShowcase.pads[0].experience;
+  assert.equal(garage.ready(),false,'garage starts uncommissioned');
+  assert.equal(p.count(),0,'production starts at 0');
+  const engRes=bench.runEngineTest(null,showcaseCoach);
+  assert.equal(engRes.mode,'engine');
+  assert.equal(engRes.pass,true,'OM 470 engine dyno bench passes');
+  assert.equal(engRes.gates.length,3);
+  assert.equal(showcaseCoach.getState().engine,false,'parked state restored after bench');
+  const fullRes=bench.runCompleteSuite(null,showcaseCoach);
+  assert.equal(fullRes.mode,'complete');
+  assert.equal(fullRes.pass,true,'complete 6-gate Mercedes vehicle suite passes');
+  assert.equal(fullRes.gates.length,6);
+  // Real C++ /manufacturing.json shape: step pass verdicts live on steps[], while report structs default pass:false.
+  const cppOrder={
+    vehicle:'mercedes_tourismo',engine:'Mercedes-Benz OM 470 (Euro VI)',certified:true,certificate:'AFC-001-mercedes_tourismo-4fc4d422',
+    steps:[{id:'chassis_frame',pass:true},{id:'engine',pass:true},{id:'wheels_tyres',pass:true}],
+    reports:{
+      dyno:{peakTorqueNm:2200,peakTorqueRpm:950,peakPowerKw:335.64,peakPowerRpm:1650,firingHzIdle:29,firingHzRated:80,pass:false},
+      tyres:{peakMuLong:0.999985,peakMuLat:0.849996,tyreDiameterM:1.0436,frontUtilPct:72.55,driveUtilPct:83.0,pass:false},
+      geometry:{wheelbaseM:6.09,turningCircleM:21.428,radiusErrPct:1.47e-5,pass:false}
+    },
+    weighbridge:{frontKg:5325.15,driveKg:8883.75,tagKg:4054.09,totalKg:18263,kenyaLegalPassengers:55},
+    road:{topSpeedKmh:113.6,brakeDecelMs2:6.99,maxLateralG:0.24,dashSpeedErrPct:0.09}
+  };
+  const cppEng=bench.runEngineTest(cppOrder,showcaseCoach);
+  assert.equal(cppEng.pass,true,'C++ plant /manufacturing.json engine test passes all 3 gates');
+  assert.ok(cppEng.gates.every(g=>g.pass),'all 3 C++ plant engine gates pass');
+  const cppFull=bench.runCompleteSuite(cppOrder,showcaseCoach);
+  assert.equal(cppFull.pass,true,'C++ plant /manufacturing.json complete suite passes all 6 gates');
+  assert.ok(cppFull.gates.every(g=>g.pass),'all 6 C++ plant vehicle gates pass');
+  assert.equal(garage.ready(),false,'test suite never bypasses facility commissioning');
+  assert.equal(p.count(),0,'test suite never advances production steps');
+}
+console.log('PASS: Mercedes engine dyno & complete vehicle test suite buttons + non-mutating bench contract verified');

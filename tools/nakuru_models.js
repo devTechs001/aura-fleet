@@ -1,3 +1,5 @@
+import { CITY_GROUND_COLOR, makeCitySurface, landmarkAliasMatches, canonicalPolishKind, loadPolishTextures, grassMaterial, landmarkMaterials, tileLandmarkKind, makeTilePolish, disposePolish, validateCityPolish, setPolishPresentation } from './source_city_polish.mjs';
+import { validateRoadFurniture, createRoadFurnitureMaterials, makeRoadFurniture, disposeRoadFurniture } from './source_road_furniture.mjs';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import './city_appearance.js';
@@ -7,7 +9,8 @@ import { makeDetails, disposeDetails, setDetailPresentation } from './source_map
 import { makeConstructionReview, disposeConstructionReview, loadedRoadMatches, validateConstructionIndex, validateRoadSearchIndex, roadSearchMatches, validateSourceRoadReview } from './source_road_construction.mjs';
 import { makeAtmosphere, CLOUD_PRESETS } from './source_atmosphere.mjs';
 import { makeWaterways, updateWaterways, disposeWaterways, loadedWaterways, waterWidth } from './source_waterways.mjs';
-import { ROAD_MATERIALS, materialKey, surfaceMaterial, roadBuffers, roadBendBuffers } from './source_city_materials.mjs';
+import { ROAD_MATERIALS, materialKey, surfaceMaterial, roadBuffers, roadBendBuffers, setSurfaceTextureLibrary, surfacePolishUniform } from './source_city_materials.mjs';
+import { validateRoadWorksIndex, createRoadWorksMaterials, makeTileRoadWorks, createLoadedObstacleGuard, buildElevatedBridgeGroup, buildBridgeSurfaceFrames, elevatedBridgeMatches, disposeRoadWorksGroup } from './source_road_works.mjs';
 
 const appearance=globalThis.AuraCityAppearance,natural=appearance.natural;
 
@@ -24,12 +27,21 @@ const camera=new THREE.PerspectiveCamera(48,innerWidth/innerHeight,1,18000);
 const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.dampingFactor=.075;controls.maxPolarAngle=Math.PI*.485;controls.minDistance=25;controls.maxDistance=6500;controls.maxTargetRadius=150000;
 const skyLight=new THREE.HemisphereLight(natural.hemisphere,natural.earthLight,natural.ambientIntensity);scene.add(skyLight);
 const sun=new THREE.DirectionalLight(natural.sun,natural.sunIntensity);sun.position.set(-1800,2600,900);scene.add(sun);
+const polishTextures=loadPolishTextures(THREE,renderer.capabilities.getMaxAnisotropy());setSurfaceTextureLibrary(polishTextures);
+const polishMaterials=landmarkMaterials(THREE),bladeMaterial=grassMaterial(THREE);let cityPolishIndex=null,citySurfaceGroup=null;
 const groundMaterial=surfaceMaterial(THREE,'ground',{color:natural.ground,grain:.10});
 const groundGeometry=new THREE.PlaneGeometry(16000,16000);groundGeometry.rotateX(-Math.PI/2);const ground=new THREE.Mesh(groundGeometry,groundMaterial);ground.position.y=-.08;scene.add(ground);
 // Same illustrative metric facade families as the approved natural city view.
-const buildingMaterial=appearance.facadeMaterial(THREE,{city:'inland'});
+let buildingMaterial=appearance.facadeMaterial(THREE,{city:'inland'});
 const roadMaterials=Object.fromEntries(Object.keys(ROAD_MATERIALS).map(key=>[key,surfaceMaterial(THREE,key,{road:true})]));
 const roadBendMaterials=Object.fromEntries(Object.keys(ROAD_MATERIALS).map(key=>[key,surfaceMaterial(THREE,key,{road:true,worldProjected:true})]));
+const roadWorksMaterials=createRoadWorksMaterials(THREE);
+const roadFurnitureMaterials=createRoadFurnitureMaterials(THREE);
+let roadFurnitureIndex=null;
+const bridgeWorksGroup=new THREE.Group();bridgeWorksGroup.userData={estimatedBridgeGroup:true,collision:false};scene.add(bridgeWorksGroup);
+const loadedBridges=new Map();
+let bridgeSurfaceFrameIndex=new Map();
+let roadWorksIndex=null,selectedBridgeId='',bridgeOutline=null;
 const atmosphere=makeAtmosphere(THREE);scene.add(atmosphere.group);
 let fullRoadIndex=null,pendingRoadFocus=null,manifestDigest='',roadSearchTimer=null;
 let landscapeIndex=null,furnishingIndex=null,cameraMode='elevated',cameraSource=null;
@@ -49,14 +61,15 @@ for(const key of ['Coverage','Contrast','Speed'])cloudUI[key].addEventListener('
 cloudUI.Preset.onchange=()=>{const p=CLOUD_PRESETS[cloudUI.Preset.value];cloudUI.Coverage.value=p.coverage;cloudUI.Contrast.value=p.contrast;cloudReadouts();};
 document.querySelector('#cloudReset').onclick=()=>{cloudUI.Preset.value='fair';cloudUI.Speed.value=1;cloudUI.Direction.value=0;cloudUI.Evolve.checked=true;cloudUI.Preset.onchange();document.querySelector('#cloudLayer').checked=true;};
 // IDs curate the selection; displayed names and anchors come only from retained records.
-const iconicIds=new Set(['way/1579741701','way/101987509','way/1547851522','way/1154588450','way/699395720','way/239051499','way/239051782','way/222009878','way/1558267697','way/26772773','way/1585904862','way/105268971']);
+const iconicIds=new Set(['way/1393762602','way/140320795','way/123357804','way/1579741701','way/101987509','way/1547851522','way/1154588450','way/699395720','way/239051499','way/239051782','way/222009878','way/1558267697','way/26772773','way/1585904862','way/105268971']);
 const nakuruIconicIds=new Set(['way/258889719','way/352171209','way/206638770','way/488348619','way/376384898','way/488362366']);
-let landmarkRecords=[],labelNodes=new Map(),lastLabels=-Infinity,labelVisibleCount=0;
+const mombasaIconicIds=new Set(['way/114199185','way/127188278','way/216710013','way/216717417','way/216717419','way/216717447','way/263829121','way/549557327','way/549901618','way/549901622']);
+let supplementalBuildingFocus=[],landmarkRecords=[],labelNodes=new Map(),lastLabels=-Infinity,labelVisibleCount=0;
 const labelLayer=document.querySelector('#buildingLabels'),labelRay=new THREE.Raycaster();
-function initLandmarkLabels(){landmarkRecords=(manifest.buildingIndex||[]).filter(b=>(manifest.city.id==='nakuru'?nakuruIconicIds:iconicIds).has(b.sourceId)&&b.name);const select=document.querySelector('#landmarkJump');for(const b of landmarkRecords){select.add(new Option(b.name,b.sourceId));const button=document.createElement('button');button.className='buildingTag';button.textContent=b.name;button.dataset.sourceId=b.sourceId;button.title=b.name+' · '+b.sourceId+' · retained source name; inspect building';button.hidden=true;button.onclick=()=>focusBuilding(b);labelLayer.append(button);labelNodes.set(b.sourceId,button);}select.onchange=()=>{const b=landmarkRecords.find(b=>b.sourceId===select.value);if(b)focusBuilding(b);};}
+function initLandmarkLabels(){const curated=manifest.city.id==='nakuru'?nakuruIconicIds:manifest.city.id==='mombasa'?mombasaIconicIds:iconicIds;landmarkRecords=(manifest.buildingIndex||[]).filter(b=>curated.has(b.sourceId)&&b.name);const select=document.querySelector('#landmarkJump');for(const b of landmarkRecords){select.add(new Option(b.name,b.sourceId));const button=document.createElement('button');button.className='buildingTag';button.textContent=b.name;button.dataset.sourceId=b.sourceId;button.title=b.name+' · '+b.sourceId+' · retained source name; inspect building';button.hidden=true;button.onclick=()=>focusBuilding(b);labelLayer.append(button);labelNodes.set(b.sourceId,button);}select.onchange=()=>{const b=landmarkRecords.find(b=>b.sourceId===select.value);if(b)focusBuilding(b);};}
 function updateLandmarkLabels(time){if(time-lastLabels<200)return;lastLabels=time;labelVisibleCount=0;for(const node of labelNodes.values())node.hidden=true;if(!document.querySelector('#landmarkLabels').checked)return;
  scene.updateMatrixWorld(true);camera.updateMatrixWorld(true);
- const meshes=[];for(const e of loaded.values())e.group.traverse(o=>{if(o.userData.ranges)meshes.push(o);});
+ const meshes=[];for(const e of loaded.values())e.group.traverse(o=>{if(o.userData.ranges&&o.visible&&o.parent?.visible&&o.parent?.parent?.visible!==false)meshes.push(o);});
  const occupied=[document.querySelector('header'),document.querySelector('footer'),...(document.querySelector('#pick').style.display==='block'?[document.querySelector('#pick')]:[])].map(e=>e.getBoundingClientRect());
  const candidates=[];
  for(const record of landmarkRecords){const entry=loaded.get(record.tileId),b=entry?.data.buildings.find(b=>b.sourceId===record.sourceId);if(!b||!b.footprint.length)continue;
@@ -74,17 +87,19 @@ document.querySelector('#landmarkLabels').onchange=()=>{lastLabels=-Infinity;if(
 let manifest,tiles=[],loaded=new Map(),inflight=new Set(),failed=new Set(),active=0,sidecarsLoading=0,started=false;
 const earth=6371008.8;let refLat=0,refLon=0,cos=1,views=[],cellSize=1000;
 function project(lat,lon){return [earth*(lon-refLon)*Math.PI/180*cos,earth*(lat-refLat)*Math.PI/180];}
-function goto(lat,lon,top=false){cameraMode=top?'plan':'elevated';cameraSource=null;controls.minDistance=25;controls.maxPolarAngle=Math.PI*.485;document.querySelector('#cameraView').value=cameraMode;clearRoadGradeFocus();pendingRoadFocus=null;clearRoadFocus();clearWaterFocus();clearBuildingFocus();const [x,y]=project(lat,lon);controls.target.set(x,0,-y);camera.position.set(x+(top?0:500),top?1600:460,-y+(top?1:650));controls.update();ground.position.set(x,-.08,-y);if(manifest)updateTiles();}
+function goto(lat,lon,top=false){cameraMode=top?'plan':'elevated';cameraSource=null;controls.minDistance=25;controls.maxPolarAngle=Math.PI*.485;document.querySelector('#cameraView').value=cameraMode;clearRoadGradeFocus();clearBridgeFocus();pendingRoadFocus=null;clearRoadFocus();clearWaterFocus();clearBuildingFocus();const [x,y]=project(lat,lon);controls.target.set(x,0,-y);camera.position.set(x+(top?0:500),top?1600:460,-y+(top?1:650));controls.update();ground.position.set(x,-.08,-y);if(manifest)updateTiles();}
 camera.position.set(500,460,650);controls.update();
 
 function buildingColor(model){if(document.querySelector('#heightColors').checked)return model.heightStatus==='source-height-tag-unverified'?'#bdd6d0':'#d8a86b';return appearance.style(manifest.city.id,model).wall;}
-function makeBuildings(tile){const positions=[],normals=[],colors=[],facades=[],heights=[],styles=[],ranges=[];let face=0;
- for(const b of tile.buildings){const shape=new THREE.Shape();b.footprint.forEach(([x,y],i)=>i?shape.lineTo(x,y):shape.moveTo(x,y));shape.closePath();let g=new THREE.ExtrudeGeometry(shape,{depth:b.heightM,bevelEnabled:false,steps:1,curveSegments:1});g.rotateX(-Math.PI/2);if(g.index){const raw=g;g=g.toNonIndexed();raw.dispose();}const p=g.attributes.position,n=g.attributes.normal;const design=appearance.style(manifest.city.id,b),wall=new THREE.Color(buildingColor(b)),roof=new THREE.Color(design.roof);for(let i=0;i<p.count;i++){positions.push(p.getX(i),p.getY(i),p.getZ(i));normals.push(n.getX(i),n.getY(i),n.getZ(i));const c=n.getY(i)>.5?roof:wall;colors.push(c.r,c.g,c.b);facades.push(...appearance.wallUV(p.getX(i),p.getY(i),p.getZ(i),n.getX(i),n.getZ(i)));heights.push(b.heightM);styles.push(design.bayM,design.storeyM,design.family,design.seed);}ranges.push({start:face,end:face+p.count/3,model:b});face+=p.count/3;g.dispose();}
- const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(normals,3));g.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));g.setAttribute('facadeUV',new THREE.Float32BufferAttribute(facades,2));g.setAttribute('sourceHeight',new THREE.Float32BufferAttribute(heights,1));g.setAttribute('facadeStyle',new THREE.Float32BufferAttribute(styles,4));g.computeBoundingSphere();const mesh=new THREE.Mesh(g,buildingMaterial);mesh.userData.ranges=ranges;return mesh;}
+function makeBuildings(tile,role='base'){const positions=[],normals=[],colors=[],facades=[],heights=[],styles=[],ranges=[];let face=0;
+ for(const b of tile.buildings){const landmark=tileLandmarkKind(manifest.city.id,b);if(role==='base'?!!landmark:!landmark)continue;const shape=new THREE.Shape();b.footprint.forEach(([x,y],i)=>i?shape.lineTo(x,y):shape.moveTo(x,y));shape.closePath();let g=new THREE.ExtrudeGeometry(shape,{depth:b.heightM,bevelEnabled:false,steps:1,curveSegments:1});g.rotateX(-Math.PI/2);if(g.index){const raw=g;g=g.toNonIndexed();raw.dispose();}const p=g.attributes.position,n=g.attributes.normal;const design=appearance.style(manifest.city.id,b),wall=new THREE.Color(buildingColor(b)),roof=new THREE.Color(design.roof);for(let i=0;i<p.count;i++){positions.push(p.getX(i),p.getY(i),p.getZ(i));normals.push(n.getX(i),n.getY(i),n.getZ(i));const c=n.getY(i)>.5?roof:wall;colors.push(c.r,c.g,c.b);facades.push(...appearance.wallUV(p.getX(i),p.getY(i),p.getZ(i),n.getX(i),n.getZ(i)));heights.push(b.heightM);styles.push(design.bayM,design.storeyM,design.family,design.seed);}ranges.push({start:face,end:face+p.count/3,model:b});face+=p.count/3;g.dispose();}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(normals,3));g.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));g.setAttribute('facadeUV',new THREE.Float32BufferAttribute(facades,2));g.setAttribute('sourceHeight',new THREE.Float32BufferAttribute(heights,1));g.setAttribute('facadeStyle',new THREE.Float32BufferAttribute(styles,4));g.computeBoundingSphere();const mesh=new THREE.Mesh(g,buildingMaterial);mesh.userData.ranges=ranges;mesh.userData.buildingBatch=role;mesh.visible=role==='base';return mesh;}
 function makeRoads(tile){
  const finish=document.querySelector('#roadBends').checked,{buckets,stats}=finish?roadBendBuffers(tile):{buckets:roadBuffers(tile),stats:{addedBends:0,addedTriangles:0,skippedObstacle:0,skippedJunction:0,skippedGeometry:0}},group=new THREE.Group();group.userData={roadSurface:true,bendFinish:finish,bendStats:stats,physical:false,sourceCenterlinesUnchanged:true};for(const [key,b] of Object.entries(buckets)){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(b.positions,3));g.setAttribute('sourceEdge',new THREE.Float32BufferAttribute(b.edges,1));g.computeVertexNormals();group.add(new THREE.Mesh(g,(finish?roadBendMaterials:roadMaterials)[key]));}return group;
 }
-function dispose(entry){if(roadSelection.startsWith(entry.summary.id+':'))clearRoadFocus();disposeConstructionReview(entry.construction);if(waterSelection.startsWith(entry.summary.id+':'))clearWaterFocus();disposeWaterways(entry.waterways);if(selectionOwner===entry.summary.id)clearBuildingFocus();scene.remove(entry.group);entry.details?.removeFromParent();disposeDetails(entry.details);disposeDetails(entry.calming);entry.calming?.removeFromParent();disposeDetails(entry.furniture);entry.furniture?.removeFromParent();entry.group.traverse(o=>{if(o.geometry)o.geometry.dispose();});}
+function readRoadWorksOptions(){return {junctionFills:document.querySelector('#roadJunctionFills').checked,shouldersKerbs:document.querySelector('#roadShouldersKerbs').checked,laneMarkings:document.querySelector('#roadLaneMarkings').checked,bridgeDecks:document.querySelector('#roadBridgeDecks').checked};}
+function makeTileWorks(data){return makeTileRoadWorks(THREE,data,readRoadWorksOptions(),roadBendMaterials,roadWorksMaterials,roadWorksIndex?.laneTags||null);}
+function dispose(entry){disposePolish(entry.polish);if(roadSelection.startsWith(entry.summary.id+':'))clearRoadFocus();disposeConstructionReview(entry.construction);if(waterSelection.startsWith(entry.summary.id+':'))clearWaterFocus();disposeWaterways(entry.waterways);if(selectionOwner===entry.summary.id)clearBuildingFocus();disposeRoadWorksGroup(entry.roadWorks);disposeRoadFurniture(entry.roadFurniture);scene.remove(entry.group);entry.details?.removeFromParent();disposeDetails(entry.details);disposeDetails(entry.calming);entry.calming?.removeFromParent();disposeDetails(entry.furniture);entry.furniture?.removeFromParent();entry.group.traverse(o=>{if(o.geometry)o.geometry.dispose();});}
 function tileDistance(t){return Math.max(Math.abs(t.grid[0]-Math.floor(controls.target.x/cellSize)),Math.abs(t.grid[1]-Math.floor(-controls.target.z/cellSize)));}
 
 function drawCoverage(){
@@ -94,44 +109,75 @@ function drawCoverage(){
  canvas.onclick=e=>{const r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)*canvas.width/r.width,y=(e.clientY-r.top)*canvas.height/r.height,key=[Math.floor((x-ox)/scale)+minX,maxY-Math.floor((y-oy)/scale)],t=tiles.find(t=>t.grid[0]===key[0]&&t.grid[1]===key[1]);if(t){document.querySelector('#sourceArea').value=t.id;goto(...t.originLatLon);}};
 }
 
-function updateStatus(){updateRoadFinishStatus();applyBuildingFocus();applyFullRoadFocus();let b=0,r=0;for(const e of loaded.values()){b+=e.data.buildings.length;r+=e.data.roads.length;}document.querySelector('#status').textContent=`${b.toLocaleString()} building models · ${loaded.size} visible tiles${active+sidecarsLoading?' · loading…':''}`;drawCoverage();refreshWaterMenu();refreshRoadMenu();document.querySelector('#stats').textContent=`${manifest.buildingModels.toLocaleString()} compiled models across full source · ${r.toLocaleString()} loaded road fragments · ${[...loaded.values()].reduce((n,e)=>n+(e.data.details?.length||0),0)} mapped detail records`;}
-async function loadTile(t){inflight.add(t.id);active++;try{const response=await fetch(`${t.file}?sha256=${t.sha256}`,{cache:'no-store'});if(!response.ok)throw Error(`Tile ${t.id}: HTTP ${response.status}`);const bytes=await response.arrayBuffer();const digest=await crypto.subtle.digest('SHA-256',bytes);const hash=[...new Uint8Array(digest)].map(v=>v.toString(16).padStart(2,'0')).join('');if(hash!==t.sha256||bytes.byteLength!==t.bytes)throw Error(`Tile ${t.id} checksum mismatch`);const data=JSON.parse(new TextDecoder().decode(bytes));for(const b of data.buildings)highestBuildingM=Math.max(highestBuildingM,b.heightM);if(tileDistance(t)>2&&!landscapeOwners().has(t.id))return;const group=new THREE.Group();group.userData.tileId=t.id;const details=makeDetails(THREE,data);details.visible=detailsVisible;setDetailPresentation(details,detailPresentation);const construction=makeConstructionReview(THREE,data,constructionIndex);construction.visible=document.querySelector('#constructionOverlay').checked;const waterways=makeWaterways(THREE,data);updateWaterways(waterways,{visible:detailsVisible&&waterVisible});const roads=makeRoads(data),calming=createCalming(data),furniture=createFurniture(data),pathOverlay=makePathOverlay(data);group.add(furniture,pathOverlay,calming,details,waterways,construction,makeBuildings(data),roads);const [x,y]=project(...data.originLatLon);group.position.set(x,0,-y);group.scale.x=cos/Math.cos(data.originLatLon[0]*Math.PI/180);scene.add(group);loaded.set(t.id,{group,details,calming,furniture,pathOverlay,waterways,construction,roads,data,summary:t});}catch(e){failed.add(t.id);fail(e);}finally{inflight.delete(t.id);active--;updateStatus();updateTiles();}}
-function updateTiles(){if(!manifest)return;const owners=landscapeOwners();for(const [id,e] of loaded){if(tileDistance(e.summary)>2&&!owners.has(id)){dispose(e);loaded.delete(id);}}const wanted=tiles.filter(t=>(tileDistance(t)<=1||owners.has(t.id))&&!loaded.has(t.id)&&!inflight.has(t.id)&&!failed.has(t.id)).sort((a,b)=>tileDistance(a)-tileDistance(b));while(active<2&&wanted.length)loadTile(wanted.shift());updateStatus();}
+function updateStatus(){updateRoadFinishStatus();updateRoadFurnitureStatus();updateBulkRoadStatus();applyBuildingFocus();applyFullRoadFocus();let b=0,r=0;for(const e of loaded.values()){b+=e.data.buildings.length;r+=e.data.roads.length;}document.querySelector('#status').textContent=`${b.toLocaleString()} building models · ${loaded.size} visible tiles${active+sidecarsLoading?' · loading…':''}`;drawCoverage();refreshWaterMenu();refreshRoadMenu();document.querySelector('#stats').textContent=`${manifest.buildingModels.toLocaleString()} compiled models across full source · ${r.toLocaleString()} loaded road fragments · ${[...loaded.values()].reduce((n,e)=>n+(e.data.details?.length||0),0)} mapped detail records`;}
+async function loadTile(t){inflight.add(t.id);active++;try{const response=await fetch(`${t.file}?sha256=${t.sha256}`,{cache:'no-store'});if(!response.ok)throw Error(`Tile ${t.id}: HTTP ${response.status}`);const bytes=await response.arrayBuffer();const digest=await crypto.subtle.digest('SHA-256',bytes);const hash=[...new Uint8Array(digest)].map(v=>v.toString(16).padStart(2,'0')).join('');if(hash!==t.sha256||bytes.byteLength!==t.bytes)throw Error(`Tile ${t.id} checksum mismatch`);const data=JSON.parse(new TextDecoder().decode(bytes));for(const b of data.buildings)highestBuildingM=Math.max(highestBuildingM,b.heightM);if(tileDistance(t)>2&&!landscapeOwners().has(t.id))return;const group=new THREE.Group();group.userData.tileId=t.id;const details=makeDetails(THREE,data);details.visible=detailsVisible;setDetailPresentation(details,detailPresentation);const construction=makeConstructionReview(THREE,data,constructionIndex);construction.visible=document.querySelector('#constructionOverlay').checked;const waterways=makeWaterways(THREE,data);updateWaterways(waterways,{visible:detailsVisible&&waterVisible});const roadFurniture=createTileRoadFurniture(data);const roads=makeRoads(data),roadWorks=makeTileWorks(data),calming=createCalming(data),furniture=createFurniture(data),pathOverlay=makePathOverlay(data);const polish=makeTilePolish(THREE,data,manifest.city.id,cityPolishIndex,polishMaterials,bladeMaterial,cellSize);group.add(polish);applyPolishOptions(polish);group.add(roadFurniture,furniture,pathOverlay,calming,details,waterways,construction,makeBuildings(data),makeBuildings(data,'landmarks'),roads,roadWorks);applyPolishOptions(polish);const [x,y]=project(...data.originLatLon);group.position.set(x,0,-y);group.scale.x=cos/Math.cos(data.originLatLon[0]*Math.PI/180);scene.add(group);loaded.set(t.id,{group,polish,roadFurniture,details,calming,furniture,pathOverlay,waterways,construction,roads,roadWorks,data,summary:t});syncElevatedBridges({nearGrid:t.grid});}catch(e){failed.add(t.id);fail(e);}finally{inflight.delete(t.id);active--;updateStatus();updateTiles();}}
+function updateTiles(){if(!manifest)return;const owners=landscapeOwners();for(const [id,e] of loaded){if(tileDistance(e.summary)>2&&!owners.has(id)){dispose(e);loaded.delete(id);}}const wanted=tiles.filter(t=>(tileDistance(t)<=1||owners.has(t.id))&&!loaded.has(t.id)&&!inflight.has(t.id)&&!failed.has(t.id)).sort((a,b)=>tileDistance(a)-tileDistance(b));while(active<2&&wanted.length)loadTile(wanted.shift());syncElevatedBridges();updateStatus();}
 let lastUpdate=0,lastFrame=null;
-renderer.setAnimationLoop(time=>{const delta=lastFrame===null?0:(time-lastFrame)/1000;lastFrame=time;controls.update();atmosphere.update(delta,camera,controls.target,{...readCloudControls(),clouds:document.querySelector('#cloudLayer').checked,birds:document.querySelector('#birdLayer').checked,motion:document.querySelector('#ambientMotion').checked,hidden:document.hidden,highestBuildingM,dusk:detailPresentation.dusk});const skyState=atmosphere.state();for(const e of loaded.values())updateWaterways(e.waterways,{visible:detailsVisible&&waterVisible,time:skyState.time,dusk:detailPresentation.dusk});if(time-lastUpdate>600){lastUpdate=time;if(manifest)updateTiles();ground.position.x=controls.target.x;ground.position.z=controls.target.z;}renderer.render(scene,camera);if(started)updateLandmarkLabels(time);if(started){window.__sourceCity3d={ready:true,city:manifest.city.id,loadedTiles:loaded.size,buildingModels:[...loaded.values()].reduce((n,e)=>n+e.data.buildings.length,0),geometries:renderer.info.memory.geometries,shaderPrograms:renderer.info.programs.length,triangles:renderer.info.render.triangles,calls:renderer.info.render.calls,navigationReady:false,appearance:'natural-city',cameraView:{mode:cameraMode,sourceId:cameraSource,position:camera.position.toArray(),target:controls.target.toArray(),collision:false},sourceHeightsUnchanged:true,environment:{...detailPresentation,pathways:{highlight:document.querySelector('#pathEmphasis').checked,sourceWidthsUnchanged:true,routingReady:false},furnishings:{available:furnishingIndex?.counts||null,formsLoaded:[...loaded.values()].reduce((n,e)=>n+(e.furniture?.userData.forms||0),0),referencesLoaded:[...loaded.values()].reduce((n,e)=>n+(e.furniture?.userData.references||0),0),boundariesLoaded:[...loaded.values()].reduce((n,e)=>n+(e.furniture?.userData.boundaries||0),0),visible:detailsVisible&&document.querySelector('#furnishingLayer').checked,collision:false},landscape:{available:landscapeIndex?.counts||null,raisedLoaded:[...loaded.values()].reduce((n,e)=>n+(e.calming?.userData.raised||0),0),referenceLoaded:[...loaded.values()].reduce((n,e)=>n+(e.calming?.userData.references||0),0),visible:detailsVisible&&document.querySelector('#mappedCalming').checked,collision:false},roadSurfaces:{bendFinish:document.querySelector('#roadBends').checked,addedBends:[...loaded.values()].reduce((n,e)=>n+e.roads.userData.bendStats.addedBends,0),sourceCenterlinesUnchanged:true,engineered:false},roadGradeReview:{available:roadGradeReview?.records.length||0,selected:gradeWaySelection,geometryAdded:false},fullRoadSearch:{available:fullRoadIndex?.roadCount||0,pending:pendingRoadFocus?.sourceId||null},buildingLabels:{enabled:document.querySelector('#landmarkLabels').checked,available:landmarkRecords.length,visible:labelVisibleCount,namePolicy:'exact-retained-source-names'},constructionReview:{taggedWays:constructionIndex?.records.length||0,overlay:document.querySelector('#constructionOverlay').checked,activeSiteClaim:false,sourceSegments:[...loaded.values()].reduce((n,e)=>n+e.construction.userData.sourceSegments,0),selectedRoad:roadSelection},atmosphere:skyState,waterVisible,waterReach:waterSelection,sourceLocationsUnchanged:true,pointLights:0,mappedTrees:[...loaded.values()].reduce((n,e)=>n+e.details.userData.mappedTrees,0),mappedLamps:[...loaded.values()].reduce((n,e)=>n+e.details.userData.mappedLamps,0)},sourceDetails:[...loaded.values()].reduce((n,e)=>n+(e.data.details?.length||0),0),totalTiles:tiles.length,loadedTileIds:[...loaded.keys()],failedTiles:failed.size,activeLoads:active+sidecarsLoading,focusedBuilding:buildingFocus?.sourceId||null};if(manifest.city.id==='nakuru')window.__nakuru3d=window.__sourceCity3d;}});
+renderer.setAnimationLoop(time=>{const delta=lastFrame===null?0:(time-lastFrame)/1000;lastFrame=time;controls.update();atmosphere.update(delta,camera,controls.target,{...readCloudControls(),clouds:document.querySelector('#cloudLayer').checked,birds:document.querySelector('#birdLayer').checked,motion:document.querySelector('#ambientMotion').checked,hidden:document.hidden,highestBuildingM,dusk:detailPresentation.dusk});const skyState=atmosphere.state();for(const e of loaded.values())updateWaterways(e.waterways,{visible:detailsVisible&&waterVisible,time:skyState.time,dusk:detailPresentation.dusk});if(time-lastUpdate>600){lastUpdate=time;if(manifest)updateTiles();ground.position.x=controls.target.x;ground.position.z=controls.target.z;}renderer.render(scene,camera);if(started)updateLandmarkLabels(time);if(started){window.__sourceCity3d={ready:true,city:manifest.city.id,loadedTiles:loaded.size,buildingModels:[...loaded.values()].reduce((n,e)=>n+e.data.buildings.length,0),geometries:renderer.info.memory.geometries,shaderPrograms:renderer.info.programs.length,triangles:renderer.info.render.triangles,calls:renderer.info.render.calls,navigationReady:false,appearance:'natural-city',cameraView:{mode:cameraMode,sourceId:cameraSource,position:camera.position.toArray(),target:controls.target.toArray(),collision:false},sourceHeightsUnchanged:true,environment:{...detailPresentation,citySurface:{...(citySurfaceGroup?.userData||{}),visible:citySurfaceGroup?.visible||false,base:'neutral-unmapped-context-not-imagery',sourceGeometryUnchanged:true},polish:{texturesLoaded:polishTextures.loaded,texturesFailed:polishTextures.failed,roundaboutsAvailable:cityPolishIndex?.roundabouts.length||0,landmarkPartsAvailable:cityPolishIndex?.landmarks.length||0,islandsLoaded:[...loaded.values()].reduce((n,e)=>n+(e.polish?.userData.islands||0),0),grassClumps:[...loaded.values()].reduce((n,e)=>n+(e.polish?.userData.clumps||0),0),landmarksLoaded:[...loaded.values()].reduce((n,e)=>n+(e.polish?.userData.landmarks||0),0)},pathways:{highlight:document.querySelector('#pathEmphasis').checked,sourceWidthsUnchanged:true,routingReady:false},roadFurniture:{...readRoadFurnitureOptions(),visible:detailsVisible,lampArmsLoaded:[...loaded.values()].reduce((n,e)=>n+(e.details.userData.mappedLampArms||0),0),lampsEnabled:detailPresentation.lamps,available:roadFurnitureIndex?.counts||null,loaded:roadFurnitureTotals(),sourceAnchorsUnchanged:true,collision:false},furnishings:{available:furnishingIndex?.counts||null,formsLoaded:[...loaded.values()].reduce((n,e)=>n+(e.furniture?.userData.forms||0),0),referencesLoaded:[...loaded.values()].reduce((n,e)=>n+(e.furniture?.userData.references||0),0),boundariesLoaded:[...loaded.values()].reduce((n,e)=>n+(e.furniture?.userData.boundaries||0),0),visible:detailsVisible&&document.querySelector('#furnishingLayer').checked,collision:false},landscape:{available:landscapeIndex?.counts||null,raisedLoaded:[...loaded.values()].reduce((n,e)=>n+(e.calming?.userData.raised||0),0),referenceLoaded:[...loaded.values()].reduce((n,e)=>n+(e.calming?.userData.references||0),0),visible:detailsVisible&&document.querySelector('#mappedCalming').checked,collision:false},roadSurfaces:{bendFinish:document.querySelector('#roadBends').checked,addedBends:[...loaded.values()].reduce((n,e)=>n+e.roads.userData.bendStats.addedBends,0),sourceCenterlinesUnchanged:true,engineered:false},bulkRoadWorks:{...readRoadWorksOptions(),surfaceModel:'shared-cross-sections',deferredSurfaceJoins:[...loadedBridges.values()].reduce((n,g)=>n+(g.userData.deferredSurfaceJoins||0),0),addedJunctions:[...loaded.values()].reduce((n,e)=>n+(e.roadWorks?.userData.stats.junctions||0),0),junctionTriangles:[...loaded.values()].reduce((n,e)=>n+(e.roadWorks?.userData.stats.junctionTriangles||0),0),kerbSegments:[...loaded.values()].reduce((n,e)=>n+(e.roadWorks?.userData.stats.kerbSegments||0),0),shoulderSegments:[...loaded.values()].reduce((n,e)=>n+(e.roadWorks?.userData.stats.shoulderSegments||0),0),markedFragments:[...loaded.values()].reduce((n,e)=>n+(e.roadWorks?.userData.stats.markedFragments||0),0),dashCount:[...loaded.values()].reduce((n,e)=>n+(e.roadWorks?.userData.stats.dashCount||0),0),availableLaneTaggedWays:roadWorksIndex?.counts.laneTaggedWays||0,availableBridges:roadWorksIndex?.counts.elevatedBridgeWays||0,loadedBridges:loadedBridges.size,loadedBridgePiers:[...loadedBridges.values()].reduce((n,g)=>n+(g.userData.piers||0),0),constructionDeferredWays:roadWorksIndex?.counts.constructionDeferredWays||0,tunnelDeferredWays:roadWorksIndex?.counts.tunnelDeferredWays||0,selectedBridge:selectedBridgeId,sourceCenterlinesUnchanged:true,pinnedTileReceiptsUnchanged:true,heightStatus:'estimate',collision:false,engineered:false},roadGradeReview:{available:roadGradeReview?.records.length||0,selected:gradeWaySelection,geometryAdded:false},fullRoadSearch:{available:fullRoadIndex?.roadCount||0,pending:pendingRoadFocus?.sourceId||null},buildingLabels:{enabled:document.querySelector('#landmarkLabels').checked,available:landmarkRecords.length,visible:labelVisibleCount,namePolicy:'exact-retained-source-names'},constructionReview:{taggedWays:constructionIndex?.records.length||0,overlay:document.querySelector('#constructionOverlay').checked,activeSiteClaim:false,sourceSegments:[...loaded.values()].reduce((n,e)=>n+e.construction.userData.sourceSegments,0),selectedRoad:roadSelection},atmosphere:skyState,waterVisible,waterReach:waterSelection,sourceLocationsUnchanged:true,pointLights:0,mappedTrees:[...loaded.values()].reduce((n,e)=>n+e.details.userData.mappedTrees,0),mappedLamps:[...loaded.values()].reduce((n,e)=>n+e.details.userData.mappedLamps,0)},sourceDetails:[...loaded.values()].reduce((n,e)=>n+(e.data.details?.length||0),0),totalTiles:tiles.length,loadedTileIds:[...loaded.keys()],failedTiles:failed.size,activeLoads:active+sidecarsLoading,focusedBuilding:buildingFocus?.sourceId||null};if(manifest.city.id==='nakuru')window.__nakuru3d=window.__sourceCity3d;}});
 window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 document.querySelector('#cbd').onclick=()=>{if(views.length)goto(...views[0].latLon);};
 document.querySelector('#origin').onclick=()=>{if(views.length>1)goto(...views[1].latLon);};
 document.querySelector('#top').onclick=()=>applyCameraView('plan');
-document.querySelector('#heightColors').onchange=()=>{for(const e of loaded.values()){const old=e.group.children.find(o=>o.userData.ranges),replacement=makeBuildings(e.data);e.group.remove(old);old.geometry.dispose();e.group.add(replacement);}};
-document.querySelector('#detailsLayer').onchange=e=>{detailsVisible=e.target.checked;if(!detailsVisible)clearWaterFocus();for(const v of loaded.values()){v.details.visible=detailsVisible;v.calming.visible=detailsVisible&&document.querySelector('#mappedCalming').checked;v.furniture.visible=detailsVisible&&document.querySelector('#furnishingLayer').checked;}};
+document.querySelector('#heightColors').onchange=()=>{for(const e of loaded.values()){for(const role of ['base','landmarks']){const old=e.group.children.find(o=>o.userData.buildingBatch===role);if(old){e.group.remove(old);old.geometry.dispose();}e.group.add(makeBuildings(e.data,role));}applyPolishOptions(e.polish);}};
+document.querySelector('#detailsLayer').onchange=e=>{detailsVisible=e.target.checked;applyCitySurfaceOptions();if(!detailsVisible)clearWaterFocus();for(const v of loaded.values()){applyPolishOptions(v.polish);v.roadFurniture.visible=detailsVisible;v.details.visible=detailsVisible;v.calming.visible=detailsVisible&&document.querySelector('#mappedCalming').checked;v.furniture.visible=detailsVisible&&document.querySelector('#furnishingLayer').checked;}};
 document.querySelector('#inspect').onchange=e=>document.body.classList.toggle('inspecting',e.target.checked);
 function clearBuildingFocus(){document.body.classList.remove('buildingSelected');buildingFocus=null;selectionOwner=null;if(selectionOutline){scene.remove(selectionOutline);selectionOutline.geometry.dispose();selectionOutline.material.dispose();selectionOutline=null;}document.querySelector('#pick').style.display='none';}
 function inspectBuilding(b,group){
  document.body.classList.add('buildingSelected');selectionOwner=group.userData.tileId;
  const panel=document.querySelector('#pick'),design=appearance.style(manifest.city.id,b),tags=b.tags||{};panel.replaceChildren();
- const lines=[b.name||'Unnamed source building',b.sourceId,`${b.heightM.toFixed(1)} m · ${b.heightStatus}`,`Wall colour: ${design.colorStatus} · roof colour: ${design.roofColorStatus}`,`Facade: ${design.materialStatus} · pattern/bay dimensions illustrative`,tags['building:levels']?`Source levels: ${tags['building:levels']} (unverified map tag)`:'Source building:levels absent; visual floor rhythm is estimated',tags['building:material']?`Source material: ${tags['building:material']} (unverified map tag)`:'Source facade material absent; palette is illustrative',tags['roof:shape']?`Source roof:shape=${tags['roof:shape']} · shape not reconstructed; current roof is a flat estimate`:'Roof shape and ground elevation unverified'];
+ const authored=tileLandmarkKind(manifest.city.id,b)||b.profile;
+ const lines=[...(buildingFocus?.sourceId===b.sourceId&&buildingFocus.evidenceNodeSourceId?['Mountain Mall: source POI '+buildingFocus.evidenceNodeSourceId+' lies inside this unnamed building; association is not an explicit source relation.']:[]),...(b.profile==='kasarani'?['Stadium ring and opening retained; 9.6 m default height and sloping canopy study are illustrative, not a measured roof reconstruction.']:[]),...(authored?['Reference-informed landmark study · source footprint/height; facade detail illustrative']:[]),b.name||'Unnamed source building',b.sourceId,`${b.heightM.toFixed(1)} m · ${b.heightStatus}`,authored?`Colour: reference-informed palette · source building:colour=${tags['building:colour']||'absent'}`:`Wall colour: ${design.colorStatus} · roof colour: ${design.roofColorStatus}`,authored?'Facade: reference-informed study · openings, columns and roof details approximate':`Facade: ${design.materialStatus} · pattern/bay dimensions illustrative`,tags['building:levels']?`Source levels: ${tags['building:levels']} (unverified map tag)`:'Source building:levels absent; visual floor rhythm is estimated',tags['building:material']?`Source material: ${tags['building:material']} (unverified map tag)`:'Source facade material absent; palette is illustrative',b.profile==='amphitheatre'?'Conical roof study inside the source part plan; pitch is an estimate':tags['roof:shape']?`Source roof:shape=${tags['roof:shape']} · shape not reconstructed; current roof is a flat estimate`:'Roof shape and ground elevation unverified'];
  for(const text of lines){const el=document.createElement('p');el.textContent=text;panel.append(el);}
- const source=document.createElement('a');source.textContent='Original mapped way ↗';source.href='https://www.openstreetmap.org/'+b.sourceId;source.target='_blank';source.rel='noopener noreferrer';panel.append(source);panel.style.display='block';
+ const source=document.createElement('a');source.textContent='Original mapped object ↗';source.href='https://www.openstreetmap.org/'+b.sourceId;source.target='_blank';source.rel='noopener noreferrer';panel.append(source);panel.style.display='block';
  if(selectionOutline){scene.remove(selectionOutline);selectionOutline.geometry.dispose();selectionOutline.material.dispose();}
  const points=b.footprint.map(([x,y])=>group.localToWorld(new THREE.Vector3(x,b.heightM+.08,-y))),g=new THREE.BufferGeometry().setFromPoints(points);
  selectionOutline=new THREE.LineLoop(g,new THREE.LineBasicMaterial({color:0xe0bd77,depthTest:false}));selectionOutline.renderOrder=3;selectionOutline.userData.physical=false;scene.add(selectionOutline);
 }
-function applyBuildingFocus(){if(!buildingFocus||selectionOutline)return;const entry=loaded.get(buildingFocus.tileId),b=entry?.data.buildings.find(b=>b.sourceId===buildingFocus.sourceId);if(b){entry.group.updateMatrixWorld(true);inspectBuilding(b,entry.group);}}
+function applyBuildingFocus(){if(!buildingFocus||selectionOutline)return;const entry=loaded.get(buildingFocus.tileId),b=entry?.data.buildings.find(b=>b.sourceId===buildingFocus.sourceId)||(entry&&(cityPolishIndex?.landmarks||[]).find(b=>b.sourceId===buildingFocus.sourceId&&b.tileId===entry.summary.id));if(b){entry.group.updateMatrixWorld(true);inspectBuilding(b,entry.group);}}
 function focusBuilding(focus){
  goto(...focus.latLon);buildingFocus=focus;const [x,y]=project(...focus.latLon),distance=Math.max(45,Math.min(2000,Math.max(focus.spanM,focus.heightM)*1.8));
  controls.target.set(x,focus.heightM*.35,-y);camera.position.set(x+distance*.7,focus.heightM*.35+distance*.6,-y+distance*.8);controls.update();
  document.querySelector('#buildingMatch').value=focus.sourceId;const panel=document.querySelector('#pick');panel.textContent='Loading mapped building '+focus.sourceId+'…';panel.style.display='block';applyBuildingFocus();
 }
+function populateLandmarkMenu(source,target){
+ const labels={
+  'way/123414928':'KICC · Kenyatta International Convention Centre',
+  'way/123414930':'KICC Amphitheatre',
+  'way/1579741701':'Times Tower', 'relation/3224460':'Parliament Buildings',
+  'way/1585904862':'Kenya National Archives', 'way/1393762602':'Afya Centre',
+  'way/101987509':'Teleposta Towers', 'way/222009878':'Nyayo House',
+  'way/140320795':'Jamia Mosque', 'way/123357804':'McMillan Memorial Library · main outline',
+  'way/123357801':'McMillan Library · additional outline 1', 'way/123357803':'McMillan Library · additional outline 2',
+  'way/1548466192':'Airtel Centre · Parkside Towers', 'way/895826899':'Sameer Business Park · campus view',
+  'way/663146547':'Panari Sky Centre', 'way/456321428':'Nextgen Shopping Mall',
+  'way/1228202050':'Emara Ole-Sereni · tower', 'way/150473477':'Ole-Sereni · mapped lower wing',
+  'way/1212822215':'Garden City Mall · area camera reference only', 'way/321619732':'TRM · Thika Road Mall',
+  'way/1075984950':'Mountain Mall · POI-matched building', 'relation/2353087':'Kasarani Stadium · Moi International Sports Centre',
+  'node/473447881':'Safari Park Hotel · POI camera reference only',
+  'reference:otc-area':'OTC / Wholesale Mall area · camera reference only',
+ };
+ const sections=[['KICC & neighbours',['way/123414928','way/123414930','way/1579741701','relation/3224460']],
+  ['CBD landmarks',['way/1585904862','way/1393762602','way/101987509','way/222009878','way/140320795','way/123357804','way/123357801','way/123357803']],
+  ['Mombasa Road corridor',['way/1548466192','way/895826899','way/663146547','way/456321428','way/150473477','way/1228202050']],
+  ['Thika Road · A2 corridor',['way/1212822215','way/321619732','way/1075984950','relation/2353087','node/473447881']],
+  ['Area references · camera only',['reference:otc-area']]];
+ const available=new Set([...source.options].map(o=>o.value));
+ target.replaceChildren(new Option('Choose a landmark…',''));
+ for(const [title,ids]of sections){const group=document.createElement('optgroup');group.label=title;
+  for(const id of ids)if(available.has(id))group.append(new Option(labels[id],id));
+  if(group.children.length)target.append(group);
+ }
+}
+function buildingFocusRecord(id){return (manifest.buildingIndex||[]).find(b=>b.sourceId===id)||supplementalBuildingFocus.find(b=>b.sourceId===id);}
 function searchBuildings(){const q=document.querySelector('#buildingSearch').value.trim().toLocaleLowerCase(),select=document.querySelector('#buildingMatch');select.replaceChildren(new Option('Choose a source building…',''));
- const matches=q.length>=2?(manifest.buildingIndex||[]).filter(b=>(b.name+' '+b.sourceId).toLocaleLowerCase().includes(q)):[];
+ const matches=q.length>=2?[...(manifest.buildingIndex||[]),...supplementalBuildingFocus].filter(b=>((b.name+' '+b.sourceId).toLocaleLowerCase().includes(q)||landmarkAliasMatches(manifest.city.id,b,q))):[];
  for(const b of matches.slice(0,40))select.add(new Option((b.name||'Unnamed tagged-height building')+' · '+b.sourceId,b.sourceId));
  document.querySelector('#buildingGo').disabled=matches.length===0;
  document.querySelector('#buildingMatches').textContent=q.length<2?'Enter at least two characters.':`${matches.length} source matches${matches.length>40?' · showing first 40; refine search':''}. Names/height tags are unverified map evidence.`;
 }
 const ray=new THREE.Raycaster();let down=null;
 renderer.domElement.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY];});
-renderer.domElement.addEventListener('pointerup',e=>{if(!document.querySelector('#inspect').checked||!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>5)return;ray.setFromCamera(new THREE.Vector2(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2),camera);const meshes=[];for(const v of loaded.values())v.group.traverse(o=>{if(o.userData.ranges)meshes.push(o);});const hit=ray.intersectObjects(meshes)[0],panel=document.querySelector('#pick');if(!hit){clearBuildingFocus();return;}const range=hit.object.userData.ranges.find(r=>hit.faceIndex>=r.start&&hit.faceIndex<r.end);if(!range)return;clearBuildingFocus();const entry=[...loaded.values()].find(e=>e.group===hit.object.parent);if(entry){entry.group.updateMatrixWorld(true);inspectBuilding(range.model,entry.group);}});
+renderer.domElement.addEventListener('pointerup',e=>{if(!document.querySelector('#inspect').checked||!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>5)return;ray.setFromCamera(new THREE.Vector2(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2),camera);const meshes=[];for(const v of loaded.values())v.group.traverse(o=>{if(o.userData.ranges&&o.visible&&o.parent?.visible&&o.parent?.parent?.visible!==false)meshes.push(o);});const hit=ray.intersectObjects(meshes)[0],panel=document.querySelector('#pick');if(!hit){clearBuildingFocus();return;}const range=hit.object.userData.ranges.find(r=>hit.faceIndex>=r.start&&hit.faceIndex<r.end);if(!range)return;clearBuildingFocus();const entry=[...loaded.values()].find(e=>e.group===hit.object.parent||e.group.getObjectById(hit.object.id)===hit.object);if(entry){entry.group.updateMatrixWorld(true);inspectBuilding(range.model,entry.group);}});
 
 try{
  const response=await fetch('./index.json',{cache:'no-store'});if(!response.ok)throw Error(`Manifest HTTP ${response.status}`);
@@ -139,26 +185,47 @@ try{
  if(manifest.navigationReady!==false||manifest.constructionReady!==false||!['nakuru-source-3d-massing-study','source-city-3d-massing-study'].includes(manifest.kind))throw Error('Invalid construction-study readiness/schema');
  // Old Nakuru manifests remain viewable; only that legacy kind permits fallback.
  if(!manifest.city&&manifest.kind==='nakuru-source-3d-massing-study')manifest.city={id:'nakuru',name:'Nakuru',views:[{label:'CBD view',latLon:[-.2831,36.0699]},{label:'South view',latLon:[-.3031,36.08]}]};
+ if(manifest.city.id==='nairobi'){const r=await fetch('./source_city_polish.json');if(r.ok)cityPolishIndex=validateCityPolish(await r.json(),manifest,manifestDigest);}
  const city=manifest.city,receipt=manifest.sourceReceipt,origin=manifest.sourceFrameOriginLatLon;
- if(!city||!['nakuru','kisumu','eldoret','kakamega','nairobi'].includes(city.id)||receipt?.id!==(city.id==='nairobi'?'nairobi-upload-xml':`${city.id}-bbbike-xml`))throw Error('Source receipt/city identity mismatch');
+ if(!city||!['nakuru','kisumu','eldoret','kakamega','nairobi','mombasa'].includes(city.id)||receipt?.id!==(city.id==='nairobi'?'nairobi-upload-xml':city.id==='mombasa'?'mombasa-mirror-xml':`${city.id}-bbbike-xml`))throw Error('Source receipt/city identity mismatch');
  if(!Array.isArray(origin)||origin.length!==2||!origin.every(Number.isFinite)||Math.abs(origin[0])>85||Math.abs(origin[1])>180||JSON.stringify(origin)!==JSON.stringify(receipt.originLatLon))throw Error('Invalid or mismatched city source frame');
  if(manifest.kind==='nakuru-source-3d-massing-study'&&city.id!=='nakuru')throw Error('Legacy Nakuru study cannot be relabeled');
+ if(city.id==='mombasa'){buildingMaterial.dispose();buildingMaterial=appearance.facadeMaterial(THREE,{city:'mombasa'});}
  views=city.views;
  if(!Array.isArray(views)||views.length!==2||!views.every(v=>Array.isArray(v.latLon)&&v.latLon.length===2&&v.latLon.every(Number.isFinite)&&Math.abs(v.latLon[0])<=85&&Math.abs(v.latLon[1])<=180))throw Error('Invalid city viewing positions');
  cellSize=manifest.cellSizeM??1000;if(![1000,2000,4000].includes(cellSize))throw Error('Invalid source-cell size');
  [refLat,refLon]=origin;cos=Math.cos(refLat*Math.PI/180);
+ if(city.id==='nairobi'){groundMaterial.color.setHex(CITY_GROUND_COLOR);citySurfaceGroup=makeCitySurface(THREE,cityPolishIndex?.surfaceAreas||[],surfaceMaterial);scene.add(citySurfaceGroup);applyCitySurfaceOptions();}
  document.title=`${city.name} · 3D construction study`;
  document.querySelector('#roadBends').checked=city.id==='nakuru';
  const scope=document.querySelector('#sourceCoverage');scope.hidden=!receipt.coverageSummary;scope.textContent=receipt.coverageSummary||'';
  if(city.id==='nakuru'){document.querySelector('#buildingSearch').placeholder='Westside Mall, Gate House, way/…';document.querySelector('#allRoadSearch').placeholder='Kenyatta, Kanu Street, way/…';document.querySelector('#waterSearch').placeholder='River name, stream, source ID…';}
+ if(city.id==='mombasa'){document.querySelector('#buildingSearch').placeholder='MacKinnon Market, Cotts House, way/…';document.querySelector('#allRoadSearch').placeholder='Moi Avenue, Digo Road, Makupa, way/…';document.querySelector('#waterSearch').placeholder='Tudor, creek, channel, source ID…';}
  document.querySelector('#cityLabel').textContent=`AURAFLEET / ${city.name.toUpperCase()} · FIRST MODELS`;
  document.querySelector('#cityName').textContent=city.name;
  document.querySelector('#cbd').textContent=views[0].label;document.querySelector('#origin').textContent=views[1].label;
  tiles=manifest.tiles;controls.maxTargetRadius=Math.max(150000,...tiles.map(t=>Math.hypot(t.grid[0]*cellSize,t.grid[1]*cellSize)+cellSize*3));highestBuildingM=(manifest.buildingIndex||[]).reduce((height,b)=>Math.max(height,Number.isFinite(b.heightM)?b.heightM:0),9.6);
  document.querySelector('#buildingSearch').oninput=searchBuildings;
- document.querySelector('#buildingSearchForm').onsubmit=e=>{e.preventDefault();const select=document.querySelector('#buildingMatch'),id=select.value||select.options[1]?.value,b=(manifest.buildingIndex||[]).find(b=>b.sourceId===id);if(b){select.value=id;focusBuilding(b);}};
- document.querySelector('#buildingMatch').onchange=e=>{const b=(manifest.buildingIndex||[]).find(b=>b.sourceId===e.target.value);if(b)focusBuilding(b);};
+ document.querySelector('#buildingSearchForm').onsubmit=e=>{e.preventDefault();const select=document.querySelector('#buildingMatch'),id=select.value||select.options[1]?.value,b=buildingFocusRecord(id);if(b){select.value=id;focusBuilding(b);}};
+ document.querySelector('#buildingMatch').onchange=e=>{const b=buildingFocusRecord(e.target.value);if(b)focusBuilding(b);};
+ supplementalBuildingFocus=(cityPolishIndex?.landmarks||[]).map(b=>{const n=b.footprint.length,cx=b.footprint.reduce((s,p)=>s+p[0],0)/n,cy=b.footprint.reduce((s,p)=>s+p[1],0)/n,xs=b.footprint.map(p=>p[0]),ys=b.footprint.map(p=>p[1]);return {...b,latLon:[b.originLatLon[0]+cy/6371008.8*180/Math.PI,b.originLatLon[1]+cx/(6371008.8*Math.cos(b.originLatLon[0]*Math.PI/180))*180/Math.PI],spanM:Math.max(Math.max(...xs)-Math.min(...xs),Math.max(...ys)-Math.min(...ys)),anchorStatus:'mean-of-source-part-vertices-camera-only'};});
+ supplementalBuildingFocus.push(...(cityPolishIndex?.buildingViews||[]));
  searchBuildings();initLandmarkLabels();
+ const landmarkViews=document.querySelector('#polishLandmarkView');
+ const studyRecords=(cityPolishIndex?.landmarks||[]).filter(b=>['kicc','amphitheatre','parliament','parkside-tower','emara','ole-sereni','kasarani'].includes(b.profile));
+ for(const b of studyRecords)landmarkViews.add(new Option((b.profile==='ole-sereni'?'Ole-Sereni · mapped lower wing':b.name)+' · '+b.sourceId,b.sourceId));
+ for(const v of cityPolishIndex?.views||[])landmarkViews.add(new Option(v.name+(v.cameraOnly?' · camera reference only':' · source campus view'),v.sourceId));
+ for(const v of cityPolishIndex?.buildingViews||[])landmarkViews.add(new Option(v.name+' · POI-matched source building',v.sourceId));
+ for(const b of manifest.buildingIndex||[])if(city.id==='nairobi'&&(landmarkAliasMatches(city.id,b,'')||['way/1579741701','way/1585904862'].includes(b.sourceId)))landmarkViews.add(new Option(b.name+' · '+b.sourceId,b.sourceId));
+ if(city.id==='nairobi')landmarkViews.add(new Option('OTC / Wholesale Mall area · camera reference only','reference:otc-area'));
+ landmarkViews.onchange=()=>{if(landmarkViews.value==='reference:otc-area'){clearBuildingFocus();goto(-1.2850,36.8303);const panel=document.querySelector('#pick');panel.textContent='OTC / Wholesale Mall area — approximate user-supplied camera reference, not a mapped building match. No façade or map identity is asserted. Racecourse/Tuskys candidates are not substituted.';panel.style.display='block';return;}const compound=(cityPolishIndex?.views||[]).find(v=>v.sourceId===landmarkViews.value);if(compound){clearBuildingFocus();goto(...compound.latLon);const [x,y]=project(...compound.latLon),d=Math.max(100,compound.spanM*1.25);controls.target.set(x,compound.heightM*.35,-y);camera.position.set(x+d*.4,d*.8,-y+d*.7);controls.update();const panel=document.querySelector('#pick');panel.textContent=compound.cameraOnly?compound.name+' · '+compound.sourceId+' — '+compound.description:compound.name+' · '+compound.sourceId+' — mapped commercial parcel, not a single building. Five retained, fully-contained building plans get contextual facade studies; individual tenant identities and current operation are not asserted.';panel.style.display='block';return;}const b=studyRecords.find(b=>b.sourceId===landmarkViews.value);if(!b){const source=buildingFocusRecord(landmarkViews.value);if(source)focusBuilding(source);return;}focusBuilding(buildingFocusRecord(b.sourceId));};
+ // Keep landmark navigation in the main menu, not buried below sky controls.
+ const landmarkMenu=document.querySelector('#landmarkMenu');
+ populateLandmarkMenu(landmarkViews,landmarkMenu);
+ document.querySelector('#landmarkQuickMenu').hidden=landmarkMenu.options.length<=1;
+ const focusLandmark=landmarkViews.onchange;
+ landmarkViews.onchange=()=>{landmarkMenu.value=landmarkViews.value;focusLandmark();};
+ landmarkMenu.onchange=()=>{landmarkViews.value=landmarkMenu.value;focusLandmark();};
  const places=document.querySelector('#sourcePlace');places.replaceChildren(new Option('Choose a mapped place…',''));
  for(const p of manifest.places||[]){const o=new Option(p.name+' · '+p.sourceId,p.sourceId);places.add(o);}
  places.onchange=()=>{const p=(manifest.places||[]).find(p=>p.sourceId===places.value);if(p)goto(...p.latLon);};
@@ -166,14 +233,15 @@ try{
  for(const t of tiles)areas.add(new Option(t.id+' · '+t.buildings+' buildings',t.id));
  areas.onchange=()=>{const t=tiles.find(t=>t.id===areas.value);if(t)goto(...t.originLatLon);};
  document.querySelector('#coverageSummary').textContent=`Full source: ${tiles.length} retained tiles · ${manifest.sourceCounts?.node?.toLocaleString()||'—'} nodes. Click the coverage grid to load an area. Not a road map or administrative boundary.`;
- started=true;goto(...views[0].latLon);loadAuthorityEvidence(city.id);loadConstructionIndex(city.id);loadFullRoadIndex();loadRoadGradeReview(city.id);loadLandscape(city.id);loadFurnishings(city.id);
+ started=true;goto(...views[0].latLon);loadAuthorityEvidence(city.id);loadConstructionIndex(city.id);loadFullRoadIndex();loadRoadGradeReview(city.id);loadRoadWorks(city.id);loadRoadFurniture(city.id);loadLandscape(city.id);loadFurnishings(city.id);
 }catch(e){manifest=null;started=false;fail(e);}
 
 function updateEnvironment(){
+ document.querySelector('#roadFurnitureLighting').checked=document.querySelector('#mappedLamps').checked;
  detailPresentation={cover:document.querySelector('#mappedCover').checked,forest:document.querySelector('#mappedForest').checked,trees:document.querySelector('#mappedTrees').checked,lamps:document.querySelector('#mappedLamps').checked,water:waterVisible,dusk:document.querySelector('#duskPreview').checked};
  const dusk=detailPresentation.dusk;skyLight.intensity=natural.ambientIntensity*(dusk?.45:1);sun.intensity=natural.sunIntensity*(dusk?.22:1);
  scene.background.set(dusk?'#7c8b9b':natural.sky);scene.fog.color.copy(scene.background);
- for(const e of loaded.values())setDetailPresentation(e.details,detailPresentation);
+ for(const e of loaded.values()){setDetailPresentation(e.details,detailPresentation);applyPolishOptions(e.polish);}
 }
 for(const id of ['mappedCover','mappedForest','mappedTrees','mappedLamps','duskPreview'])document.querySelector('#'+id).onchange=updateEnvironment;
 
@@ -242,7 +310,7 @@ function applyFullRoadFocus(){if(!pendingRoadFocus)return;const record=pendingRo
 }
 
 function clearRoadGradeFocus(){gradeWaySelection='';document.querySelector('#roadGradeWay').value='';document.querySelector('#roadGradeEvidence').textContent='Choose an unresolved source way. No bridge, deck, ramp, support or connection is inferred.';}
-async function loadRoadGradeReview(cityId){const urls={nairobi:'./nairobi_road_review.json',nakuru:'./nakuru_road_review.json',eldoret:'./eldoret_road_review.json',kisumu:'./kisumu_road_review.json',kakamega:'./kakamega_road_review.json'};if(!Object.hasOwn(urls,cityId))return;document.querySelector('label[for=roadGradeWay]').textContent=cityId[0].toUpperCase()+cityId.slice(1)+' source way · camera only';document.querySelector('#roadGradeReview').hidden=false;const select=document.querySelector('#roadGradeWay');
+async function loadRoadGradeReview(cityId){const urls={nairobi:'./nairobi_road_review.json',nakuru:'./nakuru_road_review.json',eldoret:'./eldoret_road_review.json',kisumu:'./kisumu_road_review.json',kakamega:'./kakamega_road_review.json',mombasa:'./mombasa_road_review.json'};if(!Object.hasOwn(urls,cityId))return;document.querySelector('label[for=roadGradeWay]').textContent=cityId[0].toUpperCase()+cityId.slice(1)+' source way · camera only';document.querySelector('#roadGradeReview').hidden=false;const select=document.querySelector('#roadGradeWay');
  try{const response=await fetch(urls[cityId],{cache:'no-store'});if(!response.ok)throw Error('HTTP '+response.status);roadGradeReview=validateSourceRoadReview(await response.json(),manifest);select.replaceChildren(new Option('Choose an unresolved source way…',''));for(const r of roadGradeReview.records)select.add(new Option((r.name||'Unnamed source road')+' · '+r.tags.highway+' · '+r.sourceId,r.sourceId));select.disabled=roadGradeReview.records.length===0;document.querySelector('#roadGradeCounts').textContent=`${roadGradeReview.counts.deferredRoadWays} grade-deferred source ways · ${roadGradeReview.counts.constructionTaggedRoadWays} construction-tagged highway ways in this extract · snapshot date unknown`;
  if(!Object.hasOwn(constructionUrls,cityId)){
   document.querySelector('#constructionCounts').textContent=`${roadGradeReview.counts.constructionTaggedRoadWays} construction-tagged highway ways found in the pinned extract. This does not establish current construction activity or its absence.`;
@@ -255,10 +323,113 @@ document.querySelector('#roadGradeWay').onchange=e=>{const r=roadGradeReview?.re
 function updateRoadFinishStatus(){const stats=[...loaded.values()].reduce((s,e)=>{const b=e.roads.userData.bendStats;for(const key of Object.keys(s))s[key]+=b[key]||0;return s;},{addedBends:0,skippedObstacle:0,skippedJunction:0,skippedGeometry:0});document.querySelector('#roadFinishStatus').textContent=document.querySelector('#roadBends').checked?`${stats.addedBends} illustrative bend fills · ${stats.skippedObstacle} known obstacle / ${stats.skippedJunction} junction / ${stats.skippedGeometry} sharp or short-turn candidates withheld in loaded tiles. Original source centerlines and widths unchanged; not engineering.`:'Original per-edge road surfaces restored. No bend fills; source centerlines and widths unchanged.';}
 document.querySelector('#roadBends').onchange=()=>{for(const entry of loaded.values()){entry.group.remove(entry.roads);entry.roads.traverse(o=>o.geometry?.dispose());entry.roads=makeRoads(entry.data);entry.group.add(entry.roads);}updateRoadFinishStatus();};
 
+function clearBridgeFocus(){selectedBridgeId='';const sel=document.querySelector('#elevatedBridgeWay');if(sel)sel.value='';if(bridgeOutline){scene.remove(bridgeOutline);bridgeOutline.geometry.dispose();bridgeOutline.material.dispose();bridgeOutline=null;}}
+function bridgeWanted(b){if(b.sourceId===selectedBridgeId)return true;const cx=Math.floor(controls.target.x/cellSize),cy=Math.floor(-controls.target.z/cellSize);return b.grids.some(([gx,gy])=>Math.max(Math.abs(gx-cx),Math.abs(gy-cy))<=2);}
+function syncElevatedBridges({nearGrid=null,forceRebuild=false}={}){
+ const enabled=document.querySelector('#roadBridgeDecks').checked;
+ bridgeWorksGroup.visible=enabled;
+ if(!manifest||!roadWorksIndex||!enabled){
+  for(const g of loadedBridges.values())disposeRoadWorksGroup(g);
+  loadedBridges.clear();
+  return;
+ }
+ const wantedRecords=roadWorksIndex.elevatedBridges.filter(bridgeWanted);
+ const wantedIds=new Set(wantedRecords.map(b=>b.sourceId));
+ for(const [id,g] of loadedBridges){
+  const overlapsNewTile=nearGrid&&roadWorksIndex.byId.get(id)?.grids.some(([gx,gy])=>Math.abs(gx-nearGrid[0])<=1&&Math.abs(gy-nearGrid[1])<=1);
+  if(!wantedIds.has(id)||forceRebuild||overlapsNewTile){disposeRoadWorksGroup(g);loadedBridges.delete(id);}
+ }
+ const missing=wantedRecords.filter(b=>!loadedBridges.has(b.sourceId));
+ if(!missing.length)return;
+ const guard=createLoadedObstacleGuard(loaded.values()),laneMarkings=document.querySelector('#roadLaneMarkings').checked;
+ for(const b of missing){
+  const g=buildElevatedBridgeGroup(THREE,b,guard,roadBendMaterials,roadWorksMaterials,{laneMarkings,surfaceFrames:bridgeSurfaceFrameIndex.get(b.sourceId)});
+  bridgeWorksGroup.add(g);
+  loadedBridges.set(b.sourceId,g);
+ }
+}
+function updateBulkRoadStatus(){
+ const el=document.querySelector('#bulkRoadStatus');if(!el)return;
+ const totals=[...loaded.values()].reduce((s,e)=>{const st=e.roadWorks?.userData.stats||{};s.j+=st.junctions||0;s.k+=st.kerbSegments||0;s.sh+=st.shoulderSegments||0;s.m+=st.markedFragments||0;s.d+=st.dashCount||0;return s;},{j:0,k:0,sh:0,m:0,d:0});
+ const piers=[...loadedBridges.values()].reduce((n,g)=>n+(g.userData.piers||0),0);
+ const bridgeMsg=roadWorksIndex?`${loadedBridges.size}/${roadWorksIndex.counts.elevatedBridgeWays} continuous 3D bridges loaded (${piers} clearance-checked piers)`:'bridge index pending';
+ el.textContent=`Loaded tiles: ${totals.j} shared-node junctions · ${totals.k} kerb + ${totals.sh} shoulder edges · ${totals.m} lane-marked fragments (${totals.d} dashes) · ${bridgeMsg}. Visual estimates; pinned tile receipts unchanged.`;
+}
+function rebuildTileRoadWorks({includeBridges=false}={}){
+ for(const entry of loaded.values()){
+  disposeRoadWorksGroup(entry.roadWorks);
+  entry.roadWorks=makeTileWorks(entry.data);
+  entry.group.add(entry.roadWorks);
+ }
+ if(includeBridges)syncElevatedBridges({forceRebuild:true});
+ updateBulkRoadStatus();
+}
+for(const id of ['roadJunctionFills','roadShouldersKerbs','roadLaneMarkings']){
+ document.querySelector('#'+id).onchange=()=>rebuildTileRoadWorks({includeBridges:id==='roadLaneMarkings'});
+}
+document.querySelector('#roadBridgeDecks').onchange=()=>{syncElevatedBridges({forceRebuild:true});updateBulkRoadStatus();};
+function refreshElevatedBridgeMenu(){
+ const select=document.querySelector('#elevatedBridgeWay');if(!roadWorksIndex){select.disabled=true;return;}
+ const {matches,total}=elevatedBridgeMatches(roadWorksIndex.elevatedBridges,document.querySelector('#elevatedBridgeSearch').value);
+ select.replaceChildren(new Option(total?'Choose an estimated 3D bridge / flyover…':'No matching bridge ways…',''));
+ for(const b of matches)select.add(new Option(`${b.name||'Unnamed bridge'} · ${b.highway} · +${b.deckHeightM.toFixed(1)} m · ${b.sourceId}`,b.sourceId));
+ if(matches.some(b=>b.sourceId===selectedBridgeId))select.value=selectedBridgeId;
+ select.disabled=total===0;
+ document.querySelector('#elevatedBridgeCounts').textContent=`${total} matching / ${roadWorksIndex.counts.elevatedBridgeWays} bridge ways (${roadWorksIndex.counts.motorBridgeWays} motor · ${roadWorksIndex.counts.pathBridgeWays} foot/path · ${roadWorksIndex.counts.constructionDeferredWays} construction + ${roadWorksIndex.counts.tunnelDeferredWays} tunnel deferred)`;
+}
+document.querySelector('#elevatedBridgeSearch').oninput=refreshElevatedBridgeMenu;
+document.querySelector('#elevatedBridgeWay').onchange=e=>{
+ const b=roadWorksIndex?.byId.get(e.target.value);
+ clearBridgeFocus();
+ if(!b){document.querySelector('#elevatedBridgeEvidence').textContent='Bridge heights, 5% cosine approach ramps, parapets and clearance-checked piers are labelled visual estimates (not surveyed engineering or collision). Construction bridges and tunnels stay deferred.';return;}
+ goto(...b.latLon);
+ selectedBridgeId=b.sourceId;
+ document.querySelector('#elevatedBridgeWay').value=b.sourceId;
+ document.querySelector('#roadBridgeDecks').checked=true;
+ const [x,y]=project(...b.latLon),span=Math.max(55,Math.min(420,b.lengthM*.85));
+ controls.target.set(x,b.deckHeightM,-y);
+ camera.position.set(x+span*.85,b.deckHeightM+span*.65,-y+span);
+ controls.update();
+ syncElevatedBridges();
+ updateBulkRoadStatus();
+ const [ax,ay]=b.anchorXY;
+ const linePts=b.localPoints.map(([dx,dy,z])=>new THREE.Vector3(ax+dx,z+.18,-(ay+dy)));
+ bridgeOutline=new THREE.Line(new THREE.BufferGeometry().setFromPoints(linePts),new THREE.LineBasicMaterial({color:0xf0c97d,depthTest:false}));
+ bridgeOutline.renderOrder=3;scene.add(bridgeOutline);
+ appendEvidence(document.querySelector('#elevatedBridgeEvidence'),[
+  b.name||'Unnamed source bridge',
+  `${b.sourceId} · highway=${b.highway} · bridge=${b.bridge} · layer=${b.layer||'1'}`,
+  `Estimated deck height: +${b.deckHeightM.toFixed(2)} m (${b.heightStatus} · ${b.method} · confidence: ${b.confidence}) · crossed: ${b.crossedFeature}`,
+  `Width: ${b.widthM} m (${b.widthStatus})${b.lanes?` · source lanes=${b.lanes}`:''} · length ${b.lengthM} m · ${b.rampIn||b.rampOut?`5% cosine ramps (${b.rampLenM} m)`:'connected interior span'}`,
+  'Visual estimate only: deck, 5% cosine approach ramps, parapets and clearance-checked piers are not surveyed engineering, clearance proof or collision geometry.'
+ ],b.sourceId);
+};
+async function loadRoadWorks(cityId){
+ if(!['nairobi','nakuru','eldoret','kisumu','kakamega','mombasa'].includes(cityId))return;
+ sidecarsLoading++;
+ try{
+  const response=await fetch('./source_road_works.json',{cache:'no-store'});
+  if(!response.ok)throw Error('HTTP '+response.status);
+  const parsed=validateRoadWorksIndex(await response.json(),manifest,manifestDigest);
+  parsed.byId=new Map(parsed.elevatedBridges.map(b=>[b.sourceId,b]));
+  roadWorksIndex=parsed;
+  bridgeSurfaceFrameIndex=buildBridgeSurfaceFrames(parsed.elevatedBridges);
+  refreshElevatedBridgeMenu();
+  rebuildTileRoadWorks({includeBridges:true});
+ }catch(error){
+  roadWorksIndex=null;
+  bridgeSurfaceFrameIndex.clear();
+  document.querySelector('#elevatedBridgeWay').replaceChildren(new Option('Bridge-deck index unavailable',''));
+  document.querySelector('#elevatedBridgeWay').disabled=true;
+  document.querySelector('#elevatedBridgeCounts').textContent=error.message+'. Tile junction/kerb estimates remain active; no substitute bridges added.';
+  updateBulkRoadStatus();
+ }finally{sidecarsLoading--;updateStatus();}
+}
+
 
 function landscapeOwners(){return coverOwnerTiles(landscapeIndex?.records||[],project,controls.target.x,-controls.target.z,cellSize*1.2);}
 function createCalming(data){const [lat,lon]=data.originLatLon,c=Math.cos(lat*Math.PI/180);const group=makeCalming(THREE,landscapeIndex?.records||[],data,(a,b)=>[earth*(b-lon)*Math.PI/180*c,earth*(a-lat)*Math.PI/180]);group.visible=detailsVisible&&document.querySelector('#mappedCalming').checked;return group;}
-async function loadLandscape(cityId){if(!['nairobi','nakuru','eldoret','kisumu','kakamega'].includes(cityId))return;document.querySelector('#landscapeTitle').textContent='Vegetation, lamps & bumps · '+manifest.city.name;document.querySelector('#landscapeReview').hidden=false;sidecarsLoading++;
+async function loadLandscape(cityId){if(!['nairobi','nakuru','eldoret','kisumu','kakamega','mombasa'].includes(cityId))return;document.querySelector('#landscapeTitle').textContent='Vegetation, lamps & bumps · '+manifest.city.name;document.querySelector('#landscapeReview').hidden=false;sidecarsLoading++;
  try{const response=await fetch('./landscape_features.json',{cache:'no-store'});if(!response.ok)throw Error('HTTP '+response.status);landscapeIndex=validateLandscape(await response.json(),manifest,manifestDigest);
  const c=landscapeIndex.counts;document.querySelector('#landscapeCounts').textContent=`Whole extract: ${c.cover} vegetation polygons (${c.forest} forest/wood), ${c.tree} tree nodes, ${c.lamp} lamps, ${c.calming} traffic-calming features. ${c.raisedCalming} illustrative raised forms; ${c.referenceCalming} reference-only. Snapshot date unknown.`;
  for(const e of loaded.values()){disposeDetails(e.calming);e.calming.removeFromParent();e.calming=createCalming(e.data);e.group.add(e.calming);}refreshLandscapeMenu();updateTiles();
@@ -299,7 +470,7 @@ document.querySelector('#roadTypeFilter').onchange=refreshFullRoadMenu;
 function makePathOverlay(data){const group=new THREE.Group(),buckets=roadBuffers({roads:data.roads.filter(isPath)});for(const b of Object.values(buckets)){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(b.positions,3));const mesh=new THREE.Mesh(g,pathHighlightMaterial);mesh.position.y=.012;group.add(mesh);}group.visible=document.querySelector('#pathEmphasis').checked;group.userData={visualEstimate:true,originalWidths:true};return group;}
 document.querySelector('#pathEmphasis').onchange=e=>{for(const v of loaded.values())v.pathOverlay.visible=e.target.checked;};
 function createFurniture(data){const [lat,lon]=data.originLatLon,c=Math.cos(lat*Math.PI/180),group=makeFurnishings(THREE,data,furnishingIndex?.records||[],(a,b)=>[earth*(b-lon)*Math.PI/180*c,earth*(a-lat)*Math.PI/180]);group.visible=detailsVisible&&document.querySelector('#furnishingLayer').checked;return group;}
-async function loadFurnishings(cityId){if(!['nairobi','nakuru','eldoret','kisumu','kakamega'].includes(cityId))return;document.querySelector('#furnishingReview').hidden=false;sidecarsLoading++;
+async function loadFurnishings(cityId){if(!['nairobi','nakuru','eldoret','kisumu','kakamega','mombasa'].includes(cityId))return;document.querySelector('#furnishingReview').hidden=false;sidecarsLoading++;
  try{const response=await fetch('./source_furnishings.json',{cache:'no-store'});if(!response.ok)throw Error('HTTP '+response.status);furnishingIndex=validateFurnishings(await response.json(),manifest,manifestDigest);document.querySelector('#furnishingCounts').textContent=Object.entries(furnishingIndex.counts).map(([k,n])=>`${n} ${k}`).join(' · ')+'. Source records, not a completeness or operating-status claim.';
  for(const e of loaded.values()){disposeDetails(e.furniture);e.furniture.removeFromParent();e.furniture=createFurniture(e.data);e.group.add(e.furniture);}refreshFurnitureMenu();
  }catch(error){document.querySelector('#furnishingCounts').textContent=error.message+'. No substitute furnishings added.';document.querySelector('#furnishingMatch').disabled=true;}
@@ -309,3 +480,57 @@ function refreshFurnitureMenu(){const select=document.querySelector('#furnishing
 document.querySelector('#furnishingSearch').oninput=refreshFurnitureMenu;
 document.querySelector('#furnishingLayer').onchange=e=>{for(const v of loaded.values())v.furniture.visible=detailsVisible&&e.target.checked;};
 document.querySelector('#furnishingMatch').onchange=e=>{const r=furnishingIndex?.records.find(r=>r.sourceId===e.target.value);if(!r)return;goto(...r.latLon);const [x,y]=project(...r.latLon);camera.position.set(x+16,15,-y+20);controls.update();const panel=document.querySelector('#furnishingEvidence');panel.replaceChildren();for(const text of [r.name||r.kind,r.sourceId+' · '+r.renderStatus,JSON.stringify(r.tags),'Mapped anchor; dimensions and orientation are visual estimates. Reference symbols do not prove physical signage, paint, access or operating status. No collision.']){const p=document.createElement('p');p.textContent=text;panel.append(p);}};
+
+function readRoadFurnitureOptions(){return {signs:document.querySelector('#roadFurnitureSigns').checked,barriers:document.querySelector('#roadFurnitureBarriers').checked,drains:document.querySelector('#roadFurnitureDrains').checked};}
+function createTileRoadFurniture(tile){
+ const [lat,lon]=tile.originLatLon,c=Math.cos(lat*Math.PI/180);
+ const group=makeRoadFurniture(THREE,tile,roadFurnitureIndex?.records||[],(a,b)=>[earth*(b-lon)*Math.PI/180*c,earth*(a-lat)*Math.PI/180],readRoadFurnitureOptions(),roadFurnitureMaterials);
+ group.visible=detailsVisible;return group;
+}
+function roadFurnitureTotals(){
+ const totals={signs:0,references:0,barriers:0,drains:0,deferred:0,budgetWithheld:0};
+ for(const e of loaded.values())for(const key of Object.keys(totals))totals[key]+=e.roadFurniture?.userData.stats[key]||0;
+ return totals;
+}
+function updateRoadFurnitureStatus(){
+ const el=document.querySelector('#roadFurnitureStatus');if(!el)return;
+ const s=roadFurnitureTotals();
+ el.textContent=`Loaded: ${s.signs} generic sign forms · ${s.references} sign/control references · ${s.barriers} mapped guard rails · ${s.drains} mapped drain/ditch channels · ${[...loaded.values()].reduce((n,e)=>n+(e.details.userData.mappedLamps||0),0)} mapped lamps · ${s.deferred} grade/lifecycle deferred · ${s.budgetWithheld} budget withheld. ${roadFurnitureIndex?'Sign source index verified.':'Sign source index unavailable or loading.'} All forms/bearings/support spacing are visual estimates; no traffic authority, hydrology or collision.`;
+}
+function rebuildRoadFurniture(){for(const e of loaded.values()){disposeRoadFurniture(e.roadFurniture);e.roadFurniture=createTileRoadFurniture(e.data);e.group.add(e.roadFurniture);}updateRoadFurnitureStatus();}
+for(const id of ['roadFurnitureSigns','roadFurnitureBarriers','roadFurnitureDrains'])document.querySelector('#'+id).onchange=rebuildRoadFurniture;
+document.querySelector('#roadFurnitureLighting').onchange=e=>{document.querySelector('#mappedLamps').checked=e.target.checked;updateEnvironment();};
+function refreshRoadFurnitureMenu(){
+ const query=document.querySelector('#roadFurnitureSearch').value.trim().toLocaleLowerCase();
+ const records=(roadFurnitureIndex?.records||[]).filter(r=>(r.name+' '+r.sourceId+' '+r.kind+' '+JSON.stringify(r.tags)).toLocaleLowerCase().includes(query));
+ const select=document.querySelector('#roadFurnitureMatch');select.replaceChildren(new Option(`${records.length} sign/control source records · choose to inspect…`,''));
+ for(const r of records.slice(0,100))select.add(new Option((r.name||r.kind)+' · '+r.sourceId,r.sourceId));select.disabled=!records.length;
+}
+document.querySelector('#roadFurnitureSearch').oninput=refreshRoadFurnitureMenu;
+document.querySelector('#roadFurnitureMatch').onchange=e=>{
+ const r=roadFurnitureIndex?.records.find(r=>r.sourceId===e.target.value);if(!r)return;
+ goto(...r.latLon);const [x,y]=project(...r.latLon);camera.position.set(x+15,12,-y+18);controls.update();
+ appendEvidence(document.querySelector('#roadFurnitureEvidence'),[r.name||r.kind,r.sourceId,JSON.stringify(r.tags),'Exact source anchor. A generic blank sign is drawn only for an explicit traffic_sign node with a nearby ground-road placement that passes loaded-tile guards. Stop/give-way/signal control nodes remain reference symbols. Form, height and facing are estimates—not surveyed signage, current instructions or signal phases. No collision.'],r.sourceId);
+};
+async function loadRoadFurniture(cityId){
+ if(!['nairobi','nakuru','eldoret','kisumu','kakamega','mombasa'].includes(cityId))return;
+ sidecarsLoading++;
+ try{
+  const response=await fetch('./source_road_furniture.json',{cache:'no-store'});if(!response.ok)throw Error('HTTP '+response.status);
+  roadFurnitureIndex=validateRoadFurniture(await response.json(),manifest,manifestDigest);
+  rebuildRoadFurniture();refreshRoadFurnitureMenu();
+ }catch(error){
+  roadFurnitureIndex=null;rebuildRoadFurniture();
+  document.querySelector('#roadFurnitureMatch').disabled=true;
+  document.querySelector('#roadFurnitureEvidence').textContent=error.message+'. No substitute sign/control anchors added. Verified tile-derived guard rails/drains and existing mapped lamps remain independent.';
+ }finally{sidecarsLoading--;updateStatus();}
+}
+
+function rebuildPolish(){for(const e of loaded.values())applyPolishOptions(e.polish);}
+function applyPolishOptions(group){const fallback=group.parent?.children.find(o=>o.userData.buildingBatch==='landmarks');if(fallback)fallback.visible=!document.querySelector('#architecturePolish').checked||document.querySelector('#heightColors').checked;setPolishPresentation(group,{cover:detailPresentation.cover,details:detailsVisible});for(const c of group.children){if(c.userData.landmark)c.visible=document.querySelector('#architecturePolish').checked&&(!canonicalPolishKind(c.userData.landmark)||!document.querySelector('#heightColors').checked);else if(c.userData.polishCover)c.visible&&=document.querySelector('#grassBlades').checked;else c.visible&&=document.querySelector('#roundaboutPolish').checked;}}
+document.querySelector('#surfacePolish').onchange=e=>{surfacePolishUniform.value=e.target.checked?1:0;};
+document.querySelector('#architecturePolish').onchange=rebuildPolish;
+for(const id of ['grassBlades','roundaboutPolish'])document.querySelector('#'+id).onchange=()=>{for(const e of loaded.values())applyPolishOptions(e.polish);};
+
+function applyCitySurfaceOptions(){if(citySurfaceGroup)citySurfaceGroup.visible=detailsVisible&&document.querySelector('#mappedCitySurface').checked;}
+document.querySelector('#mappedCitySurface').onchange=applyCitySurfaceOptions;

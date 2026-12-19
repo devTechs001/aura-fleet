@@ -26,6 +26,7 @@ Standard library only.
 from __future__ import annotations
 
 import argparse
+import bisect
 from collections import defaultdict
 import json
 import math
@@ -55,6 +56,65 @@ def lane_length(points: list[list[float]]) -> float:
 def is_bridge(lane: dict) -> bool:
     value = lane["source"]["tags"].get("bridge")
     return value not in (None, "no")
+
+
+def is_tunnel(lane: dict) -> bool:
+    value = lane.get("source", {}).get("tags", {}).get("tunnel")
+    return value not in (None, "", "no")
+
+
+def _is_hex64(value: object) -> bool:
+    return (isinstance(value, str) and len(value) == 64 and
+            all(ch in "0123456789abcdefABCDEF" for ch in value))
+
+
+def validate_sidecar(sidecar: dict) -> None:
+    """Enforce provenance rules: no unverified height may claim 'measured'."""
+    for entry in sidecar.get("bridges", []):
+        status = entry.get("status", "estimate")
+        if status == "measured":
+            if not _is_hex64(entry.get("surveySourceSha256")):
+                raise ValueError(
+                    f"bridge {entry.get('name', '<unnamed>')} labelled "
+                    "'measured' requires 64-hex surveySourceSha256")
+        elif status != "estimate":
+            raise ValueError(
+                f"bridge {entry.get('name', '<unnamed>')} has unsupported "
+                f"status {status!r}; expected 'estimate' or 'measured'")
+    for tunnel in sidecar.get("tunnels", []):
+        if tunnel.get("status") != "topology-only":
+            raise ValueError(
+                f"tunnel {tunnel.get('name', '<unnamed>')} must carry "
+                "status 'topology-only'")
+
+
+def build_tunnels(world: dict) -> list[dict]:
+    """Index OSM tunnel ways as topology-only (never fake cut-and-cover)."""
+    by_way: dict[int, list[dict]] = defaultdict(list)
+    for lane in world.get("lanes", []):
+        if is_tunnel(lane):
+            by_way[int(lane["source"]["wayId"])].append(lane)
+    tunnels: list[dict] = []
+    for way_id, group in sorted(by_way.items()):
+        tags = group[0]["source"]["tags"]
+        tunnel_type = tags.get("tunnel", "yes")
+        highway = tags.get("highway", "unclassified")
+        try:
+            layer = int(tags.get("layer") or -1)
+        except (TypeError, ValueError):
+            layer = -1
+        tunnels.append({
+            "wayId": way_id,
+            "name": tags.get("name") or f"tunnel way/{way_id}",
+            "tunnelType": tunnel_type,
+            "highway": highway,
+            "layer": layer,
+            "lanes": sorted(lane["id"] for lane in group),
+            "status": "topology-only",
+            "method": ("OSM tunnel tag; kept topology-only with no "
+                       "fabricated cut-and-cover depth"),
+        })
+    return tunnels
 
 
 def bbox(points: list[list[float]]) -> tuple[float, float, float, float]:
@@ -286,12 +346,15 @@ def build_profiles(world: dict) -> dict:
             row["h0"] = h0
             row["h1"] = h1
 
+    tunnels = build_tunnels(world)
     entry_heights = [entry["deckHeightM"] for entry in entries]
     lane_heights = [value for pair in endpoints.values() for value in pair]
     summary = {
         "ways": len({entry["wayId"] for entry in entries}),
         "groups": len(entries),
         "lanes": sum(len(entry["lanes"]) for entry in entries),
+        "tunnels": len(tunnels),
+        "tunnelLanes": sum(len(item["lanes"]) for item in tunnels),
         "withCrossings": sum(1 for entry in entries if entry["crossedClasses"]),
         "withoutCrossings": sum(1 for entry in entries if not entry["crossedClasses"]),
         "deckHeightMinM": min(entry_heights) if entry_heights else None,
@@ -316,19 +379,129 @@ def build_profiles(world: dict) -> dict:
             "endpoints": "shared lane joins average their endpoint estimates so "
                          "the deck is continuous; only outer ends ramp",
             "ramp": "max(72 m, deckHeight / 5%)",
+            "tunnels": "OSM tunnel ways recorded as topology-only; no depth "
+                       "or cut-and-cover profile fabricated",
             "status": "estimate — never measured, never a legal clearance",
         },
         "bridges": entries,
+        "tunnels": tunnels,
         "summary": summary,
     }
 
 
-def apply_profiles(world: dict, sidecar: dict) -> dict:
+def _flyover_start_h(flyover: dict) -> float:
+    h0 = flyover.get("h0", -1.0)
+    return float(h0 if h0 >= 0.0 else flyover.get("h", 6.5))
+
+
+def _flyover_end_h(flyover: dict) -> float:
+    h1 = flyover.get("h1", -1.0)
+    return float(h1 if h1 >= 0.0 else flyover.get("h", 6.5))
+
+
+def _flyover_ramp_length(flyover: dict) -> float:
+    ramp_len = float(flyover.get("rampLen", -1.0))
+    if ramp_len > 0.0:
+        return ramp_len
+    return max(72.0, max(_flyover_start_h(flyover), _flyover_end_h(flyover)) * 13.0)
+
+
+def ground_elevation_at(lane_ground: list, lane_index: int, station: float,
+                        datum_m: float = 0.0) -> tuple[float, float]:
+    """Return (height_m, slope_rad) matching aura::world::groundElevationAt."""
+    if lane_index < 0 or lane_index >= len(lane_ground):
+        return 0.0, 0.0
+    samples = lane_ground[lane_index]
+    if not samples:
+        return 0.0, 0.0
+    if len(samples) == 1 or station <= samples[0][0]:
+        return float(samples[0][1]) - datum_m, 0.0
+    if station >= samples[-1][0]:
+        return float(samples[-1][1]) - datum_m, 0.0
+    stations = [pt[0] for pt in samples]
+    idx = bisect.bisect_right(stations, station)
+    idx = min(max(idx, 1), len(samples) - 1)
+    s0, z0 = float(samples[idx - 1][0]), float(samples[idx - 1][1])
+    s1, z1 = float(samples[idx][0]), float(samples[idx][1])
+    span = s1 - s0
+    if span <= 1e-9:
+        return z1 - datum_m, 0.0
+    u = min(max((station - s0) / span, 0.0), 1.0)
+    return (z0 + (z1 - z0) * u) - datum_m, math.atan((z1 - z0) / span)
+
+
+def flyover_elevation_at(flyovers: list[dict], lane_index: int,
+                         station: float) -> tuple[float, float]:
+    """Return (deck_height_m, slope_rad) matching aura::world::flyoverElevationAt."""
+    best = 0.0
+    best_slope = 0.0
+    for f in flyovers:
+        if f.get("lane") != lane_index:
+            continue
+        s0 = float(f.get("s0", 0.0))
+        s1 = float(f.get("s1", 0.0))
+        h0 = _flyover_start_h(f)
+        h1 = _flyover_end_h(f)
+        ramp = _flyover_ramp_length(f)
+        ramp_in = bool(f.get("rampIn", True))
+        ramp_out = bool(f.get("rampOut", True))
+        lo = s0 - ramp if ramp_in else s0
+        hi = s1 + ramp if ramp_out else s1
+        if station < lo or station > hi:
+            continue
+        if ramp_in and station < s0:
+            u = (station - (s0 - ramp)) / ramp
+            h = h0 * 0.5 * (1.0 - math.cos(math.pi * u))
+            slope = math.atan((0.5 * h0 * math.pi / ramp) * math.sin(math.pi * u))
+        elif ramp_out and station > s1:
+            u = (station - s1) / ramp
+            h = h1 * 0.5 * (1.0 + math.cos(math.pi * u))
+            slope = math.atan((-0.5 * h1 * math.pi / ramp) * math.sin(math.pi * u))
+        else:
+            span = max(1e-6, s1 - s0)
+            u = min(max((station - s0) / span, 0.0), 1.0)
+            h = h0 + (h1 - h0) * (3.0 * u * u - 2.0 * u * u * u)
+            slope = math.atan((h1 - h0) * 6.0 * u * (1.0 - u) / span)
+        if h > best:
+            best = h
+            best_slope = slope
+    return best, best_slope
+
+
+def road_elevation_at(world: dict, lane_index: int,
+                      station: float) -> tuple[float, float]:
+    """Return (height_m, slope_rad) matching aura::world::roadElevationAt."""
+    env = world.get("environment") or {}
+    lane_ground = env.get("laneGround") or []
+    datum_m = float(env.get("groundDatumM", 0.0))
+    ground, g_slope = ground_elevation_at(lane_ground, lane_index, station, datum_m)
+    deck, d_slope = flyover_elevation_at(env.get("flyovers") or [], lane_index, station)
+    for bridge in world.get("bridges") or []:
+        if bridge.get("lane") != lane_index:
+            continue
+        s0 = float(bridge.get("s0", 0.0))
+        s1 = float(bridge.get("s1", 0.0))
+        if station < s0 - 18.0 or station > s1 + 18.0:
+            continue
+        length = max(10.0, s1 - s0 + 36.0)
+        u = min(max((station - (s0 - 18.0)) / length, 0.0), 1.0)
+        h = 0.275 * (1.0 - math.cos(2.0 * math.pi * u))
+        if h > deck:
+            deck = h
+            d_slope = math.atan(0.55 * math.pi / length * math.sin(2.0 * math.pi * u))
+    slope = d_slope if g_slope == 0.0 else math.atan(math.tan(g_slope) + math.tan(d_slope))
+    return ground + deck, slope
+
+
+def apply_profiles(world: dict, sidecar: dict,
+                   ground_sidecar: dict | None = None) -> dict:
+    validate_sidecar(sidecar)
     world = json.loads(json.dumps(world))  # cheap deep copy, keeps input intact
     world["bridges"] = []
     environment = world.setdefault("environment", {})
     environment["flyovers"] = []
     for entry in sidecar["bridges"]:
+        status = entry.get("status", "estimate")
         for row in entry["lanes"]:
             lane = world["lanes"][row["lane"]]
             rail = min(3.5, max(2.0, lane["width"] / 2.0 - 0.3))
@@ -339,7 +512,7 @@ def apply_profiles(world: dict, sidecar: dict) -> dict:
                 "name": entry["name"],
                 "railOffset": round(rail, 2),
             })
-            environment["flyovers"].append({
+            flyover = {
                 "lane": row["lane"],
                 "s0": row["s0"],
                 "s1": row["s1"],
@@ -349,8 +522,134 @@ def apply_profiles(world: dict, sidecar: dict) -> dict:
                 "rampIn": row["rampIn"],
                 "rampOut": row["rampOut"],
                 "name": entry["name"],
-            })
+                "status": status,
+            }
+            if "rampLenM" in entry:
+                flyover["rampLen"] = entry["rampLenM"]
+            if entry.get("method"):
+                flyover["method"] = entry["method"]
+            if entry.get("confidence"):
+                flyover["confidence"] = entry["confidence"]
+            if entry.get("surveySourceSha256"):
+                flyover["surveySourceSha256"] = entry["surveySourceSha256"]
+            environment["flyovers"].append(flyover)
+    if sidecar.get("tunnels"):
+        environment["tunnels"] = json.loads(json.dumps(sidecar["tunnels"]))
+    if ground_sidecar is not None:
+        ground_lanes = ground_sidecar.get("lanes")
+        if not isinstance(ground_lanes, list) or len(ground_lanes) != len(world["lanes"]):
+            raise ValueError(
+                "ground sidecar lane count must match world['lanes']")
+        all_z = [float(pt[1]) for lg in ground_lanes for pt in lg]
+        datum_m = float(ground_sidecar["datumM"]) if "datumM" in ground_sidecar else (
+            min(all_z) if all_z else 0.0)
+        environment["groundDatumM"] = round(datum_m, 3)
+        environment["laneGround"] = ground_lanes
     return world
+
+
+def _lane_stations(points: list[list[float]]) -> list[float]:
+    stations = [0.0]
+    total = 0.0
+    for a, b in zip(points, points[1:]):
+        total += math.dist(a, b)
+        stations.append(total)
+    return stations
+
+
+def _sample_lane_xy(points: list[list[float]], stations: list[float],
+                    s: float) -> tuple[float, float]:
+    if not points:
+        return 0.0, 0.0
+    if len(points) == 1 or s <= 0.0:
+        return float(points[0][0]), float(points[0][1])
+    if s >= stations[-1]:
+        return float(points[-1][0]), float(points[-1][1])
+    idx = bisect.bisect_right(stations, s)
+    idx = min(max(idx, 1), len(points) - 1)
+    s0, s1 = stations[idx - 1], stations[idx]
+    u = 0.0 if s1 - s0 <= 1e-9 else (s - s0) / (s1 - s0)
+    return (points[idx - 1][0] + (points[idx][0] - points[idx - 1][0]) * u,
+            points[idx - 1][1] + (points[idx][1] - points[idx - 1][1]) * u)
+
+
+def export_preview_world(world: dict) -> dict:
+    """Export world JSON in the 4-tuple /world.json schema used by web_preview3d."""
+    env = world.get("environment") or {}
+    lane_ground = env.get("laneGround") or []
+    datum_m = float(env.get("groundDatumM", 0.0))
+    has_ground = bool(lane_ground)
+    out_lanes = []
+    lane_station_cache: list[list[float]] = []
+    for idx, lane in enumerate(world.get("lanes", [])):
+        pts2d = lane["points"]
+        stations = _lane_stations(pts2d)
+        lane_station_cache.append(stations)
+        pts4 = []
+        ground_arr = []
+        for (x, y), s in zip(pts2d, stations):
+            z, _ = road_elevation_at(world, idx, s)
+            pts4.append([round(float(x), 3), round(float(y), 3),
+                         round(s, 3), round(z, 4)])
+            if has_ground:
+                g, _ = ground_elevation_at(lane_ground, idx, s, datum_m)
+                ground_arr.append(round(g, 4))
+        src = lane.get("source") or {}
+        pavement_key = (f"{src['wayId']}:{src['segment']}"
+                        if "wayId" in src and "segment" in src else None)
+        node_ids = src.get("nodeIds") or []
+        source_nodes = [node_ids[0], node_ids[-1]] if len(node_ids) >= 2 else []
+        surface_tagged = bool((src.get("tags") or {}).get("surface"))
+        lane_obj = {
+            "surface": int(lane.get("surface", 0)),
+            "w": float(lane.get("width", 7.0)),
+            "n": int(lane.get("lanes", 1)),
+            "t": int(lane.get("tone", 0)),
+            "i": idx,
+            "pavementKey": pavement_key,
+            "sourceNodes": source_nodes,
+            "surfaceTagged": surface_tagged,
+            "pts": pts4,
+        }
+        if has_ground:
+            lane_obj["ground"] = ground_arr
+        out_lanes.append(lane_obj)
+
+    out_flyovers = []
+    for f in env.get("flyovers") or []:
+        li = int(f["lane"])
+        s0 = float(f["s0"])
+        s1 = float(f["s1"])
+        fh = float(f.get("h", 6.5))
+        mid = 0.5 * (s0 + s1)
+        cx, cy = _sample_lane_xy(world["lanes"][li]["points"],
+                                 lane_station_cache[li], mid)
+        row = [li, round(cx, 3), round(cy, 3), round(s1 - s0, 3), fh,
+               s0, s1, round(_flyover_ramp_length(f), 3),
+               f.get("name", "flyover")]
+        if f.get("status"):
+            row.extend([
+                f["status"],
+                f.get("method", ""),
+                f.get("confidence", ""),
+                bool(f.get("rampIn", True)),
+                bool(f.get("rampOut", True)),
+            ])
+        out_flyovers.append(row)
+
+    out = {
+        "sourceDraft": bool(world.get("sourceDraft", True)),
+        "TrafficSide": world.get("trafficSide", "left"),
+        "trafficSide": world.get("trafficSide", "left"),
+        "lanes": out_lanes,
+        "bridges": world.get("bridges") or [],
+        "flyovers": out_flyovers,
+    }
+    if has_ground:
+        out["groundDatumM"] = datum_m
+    if env.get("tunnels"):
+        out["tunnels"] = env["tunnels"]
+    return out
 
 
 def main() -> int:
@@ -359,25 +658,45 @@ def main() -> int:
     ap.add_argument("world")
     ap.add_argument("--output", required=True,
                     help="profile sidecar JSON")
+    ap.add_argument("--ground", default=None,
+                    help="optional DEM ground sidecar JSON from sample_dem.py")
     ap.add_argument("--apply", default=None,
                     help="also write a world copy with bridges/flyovers applied")
+    ap.add_argument("--export-preview", default=None,
+                    help="also write a 4-tuple preview /world.json artifact")
     args = ap.parse_args()
     try:
         with open(args.world, encoding="utf8") as stream:
             world = json.load(stream)
     except (OSError, json.JSONDecodeError) as exc:
         raise SystemExit(f"build_bridge_profiles: cannot read world: {exc}")
+    ground_sidecar = None
+    if args.ground:
+        try:
+            with open(args.ground, encoding="utf8") as stream:
+                ground_sidecar = json.load(stream)
+        except (OSError, json.JSONDecodeError) as exc:
+            raise SystemExit(f"build_bridge_profiles: cannot read ground: {exc}")
     sidecar = build_profiles(world)
+    validate_sidecar(sidecar)
     with open(args.output, "w", encoding="utf8") as stream:
         json.dump(sidecar, stream, indent=1, allow_nan=False)
     print(f"wrote {args.output}", file=sys.stderr)
     print(json.dumps(sidecar["summary"], indent=2), file=sys.stderr)
-    if args.apply:
-        applied = apply_profiles(world, sidecar)
+    applied = None
+    if args.apply or args.export_preview:
+        applied = apply_profiles(world, sidecar, ground_sidecar=ground_sidecar)
+    if args.apply and applied is not None:
         with open(args.apply, "w", encoding="utf8") as stream:
             json.dump(applied, stream, separators=(",", ":"), allow_nan=False)
         print(f"wrote {args.apply} (bridges={len(applied['bridges'])}, "
               f"flyovers={len(applied['environment']['flyovers'])})",
+              file=sys.stderr)
+    if args.export_preview and applied is not None:
+        preview = export_preview_world(applied)
+        with open(args.export_preview, "w", encoding="utf8") as stream:
+            json.dump(preview, stream, separators=(",", ":"), allow_nan=False)
+        print(f"wrote {args.export_preview} (lanes={len(preview['lanes'])})",
               file=sys.stderr)
     return 0
 

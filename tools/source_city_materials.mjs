@@ -1,3 +1,8 @@
+// Shared optional CC0 photographic polish. Numeric data stays non-colour;
+// the colour textures are decoded by Three.js's sRGB texture pipeline.
+let surfaceTextureLibrary=null;
+export const surfacePolishUniform={value:1};
+export function setSurfaceTextureLibrary(library){surfaceTextureLibrary=library;}
 // Source tags select a visual material family, not proof of current condition.
 export const ROAD_MATERIALS = {
   asphalt: {color: '#343b3b', grain: .13}, concrete: {color: '#999e97', grain: .05},
@@ -18,21 +23,54 @@ export function materialKey(road) {
 }
 // Grain/joints are reversible artistic finishes. No surveyed cracks, lane paint,
 // curbs, actual stair treads, engineering works or altered source edges implied.
-export function surfaceMaterial(T,key,{color,grain,road=false,worldProjected=false}={}){
+export function surfaceMaterial(T,key,{color,grain,road=false,worldProjected=false,allowPhoto=true,depthLayer}={}){
+ const photographic=allowPhoto&&surfaceTextureLibrary&&(key==='asphalt'||key==='green');
+ const library=surfaceTextureLibrary;
  const profile=ROAD_MATERIALS[key]||{color:0x64734e,grain:.1};
  const m=new T.MeshStandardMaterial({color:color??profile.color,roughness:key==='water'?.4:.96,metalness:0});
+ const layer=depthLayer??(key==='ground'?4:['green','forest','water'].includes(key)?1:0);
+ if(layer){m.polygonOffset=true;m.polygonOffsetFactor=layer;m.polygonOffsetUnits=layer;}
  m.userData.visualEstimate=true;m.userData.sourceCondition=false;m.userData.surfaceFamily=key;
  m.onBeforeCompile=s=>{
+  if(photographic){
+   s.uniforms.uSurfacePolish=surfacePolishUniform;
+   s.uniforms.uSurfacePhoto={value:key==='asphalt'?library.roadColor:library.grassColor};
+   s.uniforms.uSurfaceNormal={value:key==='asphalt'?library.roadNormal:library.grassNormal};
+   s.fragmentShader='uniform sampler2D uSurfacePhoto; uniform sampler2D uSurfaceNormal; uniform float uSurfacePolish;\n'+s.fragmentShader;
+  }
   s.vertexShader='varying vec3 vSurfacePoint;\n'+s.vertexShader;
   if(road)s.vertexShader='attribute float sourceEdge; varying float vSourceEdge;\n'+s.vertexShader;
-  s.vertexShader=s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>\nvSurfacePoint=${key==='ground'||worldProjected?'(modelMatrix*vec4(position,1.0)).xyz':'position'};${road?'vSourceEdge=sourceEdge;':''}`);
-  s.fragmentShader='varying vec3 vSurfacePoint;\n'+(road?'varying float vSourceEdge;\n':'')+s.fragmentShader;
+  s.vertexShader=s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>\nvSurfacePoint=(modelMatrix*vec4(position,1.0)).xyz;${road?'vSourceEdge=sourceEdge;':''}`);
+  s.fragmentShader=`float citySurfaceHash(vec2 p){p=fract(p*vec2(.1031,.11369));p+=dot(p,p.yx+19.19);return fract((p.x+p.y)*p.x);}
+float citySurfaceNoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(citySurfaceHash(i),citySurfaceHash(i+vec2(1,0)),f.x),mix(citySurfaceHash(i+vec2(0,1)),citySurfaceHash(i+vec2(1,1)),f.x),f.y);}
+varying vec3 vSurfacePoint;\n`+(road?'varying float vSourceEdge;\n':'')+s.fragmentShader;
+  if(photographic){
+   const uv=`(vSurfacePoint.xz/${key==='asphalt'?'0.8':'2.4'})`;
+   s.fragmentShader=s.fragmentShader.replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
+    roughnessFactor=clamp(roughnessFactor-uSurfacePolish*.10, .65, 1.0);`);
+   s.fragmentShader=s.fragmentShader.replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+    vec2 polishUV=${uv};
+    vec3 polishN=texture2D(uSurfaceNormal,polishUV).xyz*2.0-1.0;
+    vec3 dpX=dFdx(-vViewPosition),dpY=dFdy(-vViewPosition);
+    vec2 duX=dFdx(polishUV),duY=dFdy(polishUV);
+    vec3 tangent=dpX*duY.y-dpY*duX.y, bitangent=-dpX*duY.x+dpY*duX.x;
+    tangent/=max(length(tangent),.00001);bitangent/=max(length(bitangent),.00001);
+    normal=normalize(normal+uSurfacePolish*.10*(tangent*polishN.x+bitangent*polishN.y));`);
+  }
   s.fragmentShader=s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
    vec2 metric=vSurfacePoint.xz;
-   float broad=sin(metric.x*.13)*sin(metric.y*.17);
+   ${photographic?`vec2 photoUV=metric/${key==='asphalt'?'0.8':'2.4'};
+   vec3 photoA=texture2D(uSurfacePhoto,photoUV).rgb;
+   vec3 photoB=texture2D(uSurfacePhoto,photoUV+vec2(.37,.61)).rgb;
+   float photoMix=.5+.25*sin(metric.x*.11+sin(metric.y*.09));
+   vec3 photo=mix(photoA,photoB,photoMix);
+   // Restrain dark low-frequency mottle; keep millimetre/centimetre aggregate.
+   vec3 photoTone=${key==='asphalt'?'clamp(photo*2.8,vec3(.55),vec3(1.7))':'clamp(photo*2.1,vec3(.45),vec3(1.7))'};
+   diffuseColor.rgb*=mix(vec3(1.),photoTone,uSurfacePolish*.62);`:''}
+   float broad=(citySurfaceNoise(metric/37.)-.5)*.65+(citySurfaceNoise(metric/173.+vec2(8.3,17.1))-.5)*.35;
    float fade=1.0-smoothstep(.02,.3,max(fwidth(metric.x),fwidth(metric.y)));
    float grain=fract(sin(dot(floor(metric*${key==='gravel'?'15.0':'65.0'}),vec2(12.9898,78.233)))*43758.5453);
-   diffuseColor.rgb*=1.0+${(grain??profile.grain).toFixed(3)}*(grain-.5)*fade+${key==='forest'?'0.0':'.045'}*broad;
+   diffuseColor.rgb*=1.0+${(grain??profile.grain).toFixed(3)}*(grain-.5)*fade+${key==='forest'?'0.0':key==='ground'?'.018':'.035'}*broad;
    ${key==='forest'?`// Tonal canopy study only: no invented tree locations or displaced polygon vertices.
    vec2 canopyUV=metric*.18,cell=floor(canopyUV),blend=fract(canopyUV);blend=blend*blend*(3.0-2.0*blend);
    vec4 seed=vec4(dot(cell,vec2(127.1,311.7)),dot(cell+vec2(1,0),vec2(127.1,311.7)),dot(cell+vec2(0,1),vec2(127.1,311.7)),dot(cell+vec2(1,1),vec2(127.1,311.7)));
@@ -41,10 +79,17 @@ export function surfaceMaterial(T,key,{color,grain,road=false,worldProjected=fal
    diffuseColor.rgb*=.90+.20*canopy;`:''}
    ${road?'float dust=smoothstep(.70,1.0,abs(vSourceEdge));diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.19,1.11,.95),dust*.45);':''}
    ${key==='pavers'?`vec2 cell=fract(metric/vec2(.42,.24)+vec2(mod(floor(metric.y/.24),2.0)*.5,0));vec2 aa=max(fwidth(metric/vec2(.42,.24)),vec2(.001));float joints=(1.0-smoothstep(.025,.025+aa.x,cell.x))+(1.0-smoothstep(.04,.04+aa.y,cell.y));diffuseColor.rgb*=1.0-min(1.0,joints)*.20*fade;`:''}
+   ${key==='pedestrian-tiles'?`// Illustrative 600 mm paving rhythm, not a surveyed tile layout.
+   vec2 tileUV=metric/.60,tileAA=max(fwidth(tileUV),vec2(.0005));
+   vec2 tileEdge=.5-abs(fract(tileUV)-.5);
+   float tileJoint=1.-smoothstep(.004,.004+max(tileAA.x,tileAA.y),min(tileEdge.x,tileEdge.y));
+   float tileFade=1.-smoothstep(.10,.65,max(tileAA.x,tileAA.y));
+   float tileTone=(citySurfaceHash(floor(tileUV))-.5)*.025;
+   diffuseColor.rgb*=1.+tileFade*(tileTone-.12*tileJoint);`:''}
    ${key==='concrete'?`vec2 seam=abs(fract(metric/4.0)-.5);float line=smoothstep(.494,.499,max(seam.x,seam.y));diffuseColor.rgb*=1.0-.13*line*fade;`:''}
    ${['green','soil','ground'].includes(key)?'float fleck=step(.94,grain)*fade;diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.16,1.08,.86),fleck*.22);':''}`);
  };
- m.customProgramCacheKey=()=>`source-surface-natural-v4-${key}-${road}-${worldProjected}-${grain??profile.grain}`;return m;
+ m.customProgramCacheKey=()=>`source-surface-natural-v7-${!!photographic}-${key}-${road}-${worldProjected}-${grain??profile.grain}`;return m;
 }
 
 // Preserve every source segment and its compiled width. No joins, offsets,

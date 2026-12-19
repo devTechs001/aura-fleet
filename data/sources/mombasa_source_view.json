@@ -1,0 +1,68 @@
+{
+  "schemaVersion": 1,
+  "id": "mombasa-mirror-xml",
+  "format": "osm-xml-gzip",
+  "repository": "Verdshy12/HOOD",
+  "commit": "f1a354f3dedf3d9d3cdfbdb2d1bf38f668945557",
+  "path": "data/routes/mombasa.json",
+  "url": "https://github.com/Verdshy12/HOOD/blob/f1a354f3dedf3d9d3cdfbdb2d1bf38f668945557/data/routes/mombasa.json",
+  "mirrorSha256": "249830ba1226adec68f94bb78be331d7c695c9285eadf34e78a38563b9907158",
+  "compressedSha256": "8014bb3e9522d7e0c1c36f3b11c954160973df64cb793f7bede363d940e57b89",
+  "xmlSha256": "4be5acd15e39d013b3c59c396a2a580d33b7d4d01ab19b1fc69605eff8c87dbb",
+  "inputBytes": 3402977,
+  "uncompressedBytes": 3402699,
+  "expectedCounts": {
+    "node": 33124,
+    "way": 5034,
+    "relation": 68
+  },
+  "originLatLon": [
+    -4.055,
+    39.668
+  ],
+  "observedNodeBboxWsen": [
+    39.6196416,
+    -4.0857162,
+    39.6859076,
+    -3.9930474
+  ],
+  "snapshotDate": null,
+  "snapshotDateStatus": "unknown; no timestamp inferred",
+  "dataLicense": "ODbL-1.0",
+  "attribution": "© OpenStreetMap contributors",
+  "licenseUrl": "https://www.openstreetmap.org/copyright",
+  "mirrorLicenseNote": "Upstream mirror code license not established; only pinned OSM-structured data is deterministically converted, with no mirror code or assets acquired or executed.",
+  "coverageSummary": "Whole supplied Mombasa Island / Makupa / mainland-approach OSM mirror extract, not all Mombasa County. Outlying source references retained; no Indian Ocean, Tudor Creek or Kilindini Harbour coastline inferred; source snapshot date unknown.",
+  "navigationReady": false,
+  "constructionReady": false,
+  "status": "pinned-source-extract-3d-study-not-routing",
+  "sourceDerivation": {
+    "upstreamReceipt": "data/sources/mombasa_mirror_xml.json",
+    "upstreamMirrorReceipt": "data/sources/mombasa_mirror.json",
+    "method": "Whole original pinned Mombasa OSM mirror deterministically converted to XML/gzip into verified disk catalog and tiled source models. No clipping, coastline invention or guessed geography."
+  },
+  "limitations": [
+    "Whole supplied Mombasa Island / Makupa / mainland-approach OSM mirror extract, not all Mombasa County. Outlying source references retained; no Indian Ocean, Tudor Creek or Kilindini Harbour coastline inferred; source snapshot date unknown.",
+    "Source bounds cover partial island, Makupa and nearby mainland approaches, not an administrative boundary or completeness guarantee.",
+    "Unresolved relation polygons (including incomplete multipolygons) and road grades remain deferred. No inferred coastline, bridges, ferry crossings or network connections.",
+    "Flat ground is not a dry-land mask or seabed; untagged dimensions and coastal architectural/furnishing forms are labelled visual estimates. No terrain, collision, turn validation or routing readiness."
+  ],
+  "validation": {
+    "diskCatalog": {
+      "catalogFile": {
+        "sha256": "a16e6fb6045d615b40aec44d0fb381c7905aadaa957277a7e8d0e4a5db674888",
+        "bytes": 2629632
+      }
+    }
+  },
+  "sourcePreview": {
+    "index.json": {
+      "sha256": "11c20e8d55e1965b043b2b4e4e4413540cccbb0a3810e048a5bc7058f9ea1326",
+      "bytes": 40118
+    },
+    "verification.json": {
+      "sha256": "a077b89102a922160c19887240468663b707e3fbd3fc19b5380f6336911234ee",
+      "bytes": 367
+    }
+  }
+}

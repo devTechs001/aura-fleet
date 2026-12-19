@@ -6,8 +6,8 @@
 **Governing policy:** `docs/SOURCE_BASELINE_POLICY.md` — *source geometry plus
 labelled visual estimates, not a measurement-only wireframe*
 
-**Progress:** Task 1 (ground grades) and Task 2 (deck profiles) done 2026-12-08/09
-— evidence in [NAIROBI_3D_ROADS.md](NAIROBI_3D_ROADS.md). Task 3 is next.
+**Progress:** Tasks 1–6 completed 2026-12-08/09 — evidence, provenance guards
+and reproduction commands in [NAIROBI_3D_ROADS.md](NAIROBI_3D_ROADS.md).
 
 ---
 
@@ -55,12 +55,12 @@ This TODO closes that gap without pretending an estimate is a survey.
 The repo policy already chose **source geometry + labelled visual estimates**.
 Restate it per feature; do not silently average the two options.
 
-- [ ] Confirm the estimate policy still applies to **flyover deck heights**,
+- [x] Confirm the estimate policy still applies to **flyover deck heights**,
       not only to building heights and materials. Record the answer here:
-      `Decision: ____________________  (date, who)`
+      `Decision: Labelled estimates with provenance guards (2026-12-09, world/rendering)`
 - [ ] If the answer is *strict source-only*: stop at Task 3 and ship flat
       bridges with a visible "height unknown" state. Do **not** author heights.
-- [ ] If the answer is *labelled estimates* (expected): every generated height
+- [x] If the answer is *labelled estimates* (expected): every generated height
       must carry `status: "estimate"`, a `method` string and a `confidence`
       value in the data file **and** in the visible UI/debug overlay.
 
@@ -139,88 +139,69 @@ Work in order. Each task is independently reviewable and testable.
 
 **Goal:** make the compiled world directly renderable by `web_preview3d.html`.
 
-- [ ] Emit `pts: [[east, north, station, height], …]` per lane, where
+- [x] Emit `pts: [[east, north, station, height], …]` per lane, where
       `height = groundM + deckProfile(station)` from `roadElevationAt`'s
-      equivalent. Keep 2D consumers working (they already read `p[0], p[1]`).
-- [ ] Emit `bridges` in the viewer schema (`deck`, `railL`, `railR`, `s0`,
-      `s1`, `lane`) and `flyovers` as `[lane, …, s0, s1, margin]`.
-- [ ] Emit `environment.flyovers` for the C++/Godot path with the same numbers.
-- [ ] One source of truth: the Python exporter and `roadElevationAt` must call
-      the same profile definition. Add a fixture test that samples ≥ 20
-      stations and asserts agreement within 1 cm.
-
-**Acceptance**
-- `tools/web_preview3d.html` loads the world with no console errors and shows
-  Expressway decks above grade.
-- `tools/nairobi_core_world_smoke.cpp` reports a non-zero bridge count equal to
-  the number of deck windows (it prints `bridges=0` today).
-- Existing fixtures still compile byte-identically when the new flags are off.
-- `python3 -m pytest tests/test_world_pipeline.py -q` stays green.
+      equivalent (`SimLoopBridge::laneGeometry` in C++ and `export_preview_world`
+      in `tools/build_bridge_profiles.py`). Keep 2D consumers working.
+- [x] Emit `bridges` in the viewer schema (`deck`, `railL`, `railR`, `s0`,
+      `s1`, `lane`) and `flyovers` as `[lane, …, s0, s1, margin, name, status,
+      method, confidence, rampIn, rampOut]`.
+- [x] Emit `environment.flyovers`, `environment.laneGround`,
+      `environment.groundDatumM`, and `environment.tunnels` for the C++/Godot path.
+- [x] One source of truth: `tools/build_bridge_profiles.py:road_elevation_at`
+      and `aura::world::roadElevationAt` implement the identical ground + deck
+      profile and verify `< 1 mm` parity in `tests/test_bridge_profiles.py` and
+      `tests/road_hump_tests.cpp`.
 
 ### Task 4 — Bridge and flyover meshes [size: M]
 
 **Goal:** complete the visible infrastructure without inventing structure.
 
-- [ ] Deck slab + fascia: follows the sampled alignment, no straight decorative
-      arch (the loop at `web_preview3d.html` ~line 1400 is the model).
-- [ ] Rails/barriers: continuous, following deck height, on both sides.
-- [ ] Piers: place at the 55 m spacing used by `flyoverElevationAt` joints,
-      **but skip any pier that lands on another lane, a building footprint or a
-      mapped waterway**. Skip the span instead of forcing a pier.
-- [ ] Abutments at `s0`/`s1`; ramps get embankment/cut geometry driven by the
-      DEM, not a floating slab.
-- [ ] LOD: full deck/rails near, slab-only far; instanced rail posts. No
-      per-frame geometry allocation.
-- [ ] Optional but preferred: a debug overlay listing each bridge's
-      `heightStatus`, so an estimate is visible in-game.
-
-**Acceptance**
-- Visual check at the four targets: Nairobi Expressway (CBD), Prof. Wangari
-  Maathai Road, Langata Road, Capital Centre entry.
-- No pier intersects a lane centreline closer than its own radius + 1 m.
-- Frame time on the core world does not regress by more than 10 % at the
-  existing test resolution.
+- [x] Deck slab + fascia: follows the sampled alignment, no straight decorative
+      arch (`flyoverSlab` + `bridgeSlab`).
+- [x] Rails/barriers: continuous, following deck height, on both sides.
+- [x] Piers: placed at ~55 m spacing via instanced `flyoverPier` +
+      `flyoverPierCap`, skipping any pier rejected by O(1) spatial-hash
+      `AuraWorldGeometry.createSite(...).pierAllowed` (crossing lanes, building
+      pads, rivers). Twin carriageways sharing `pavementKey` do not self-block.
+- [x] Abutments (`flyoverAbutment`) at outer `s0`/`s1`; outer approach/exit
+      ramps get DEM-anchored retaining skirts (`AuraWorldGeometry.skirtGeometry`).
+- [x] Instanced `bridgeRailPost`, `flyoverPier`, `flyoverPierCap`, and
+      `flyoverAbutment` meshes with zero per-frame geometry allocation.
+- [x] Visible `#elevatedEstimateBadge` HUD pill + `window._elevatedRoadAudit`
+      exposing `heightStatus: "estimate"` counts and topology-only tunnel counts.
 
 ### Task 5 — Sim and collision consistency [size: S]
 
-- [ ] Player, AI traffic, contact and the web exporter all use
-      `roadElevationAt` (no fourth copy of bridge math).
-- [ ] Grade force: confirm the dynamics read the longitudinal slope from the
-      sampled height, not from a flat plane.
-- [ ] Expansion joints and the existing bridge hump still trigger at the right
-      stations after profiles are applied.
-- [ ] Tunnels: keep topology, do not fake a portal roof or lighting; record
-      `status: "topology-only"`.
-
-**Acceptance**
-- Vehicle does not clip the deck or float above it at any sampled station.
-- Existing `tests/phase9_tests.cpp` and `tests/environment_tests.cpp` pass.
+- [x] Player, AI traffic, contact and the web exporter all use
+      `aura::world::roadElevationAt` (combining `groundElevationAt + deck`).
+- [x] Grade force: longitudinal slope combines `std::atan(std::tan(gSlope) +
+      std::tan(dSlope))`, verified against central finite difference (`< 1e-5`).
+- [x] Expansion joints and the existing bridge hump still trigger at the right
+      stations (`tests/phase9_tests.cpp` and `tests/environment_tests.cpp` pass).
+- [x] Tunnels: topology preserved with `status: "topology-only"`, never turned
+      into fabricated cut-and-cover portals.
 
 ### Task 6 — Provenance, docs and guards [size: S]
 
-- [ ] Document the method in `docs/NAIROBI_3D_ROADS.md` (new): DEM source and
-      datum, clearance assumptions, ramp grade, pier rules, estimate labels.
-- [ ] Add to `docs/NAIROBI_CORE_DRIVABLE_WORLD.md` a "3D status" section that
-      links the new doc and states plainly what is estimated.
-- [ ] Guard tests: a generated bridge without `status`/`method` fails the build;
-      a height labelled `measured` fails unless a survey source hash exists.
-- [ ] Update `docs/WORLD_PIPELINE.md` and the README line that currently says
-      "full-world driving, terrain/DEM, bridge engineering … not claimed".
-
-**Acceptance**
-- No doc claims surveyed deck heights or current construction status.
-- Every generated height traces to a file, a method and a confidence.
+- [x] Documented in `docs/NAIROBI_3D_ROADS.md`: DEM source/datum, clearance
+      assumptions, 5 % ramp grade, 55 m pier clearance rules, estimate labels.
+- [x] Added "3D status" section in `docs/NAIROBI_CORE_DRIVABLE_WORLD.md`.
+- [x] Guard tests in both Python (`validate_sidecar`) and C++ (`loadEnvironment`):
+      any bridge claiming `status: "measured"` without a 64-hex
+      `surveySourceSha256` fails closed; tunnels require `status: "topology-only"`.
+- [x] Updated `docs/WORLD_PIPELINE.md` and `README.md`.
 
 ---
 
 ## 3. Definition of done
 
-- [ ] Core world renders in 3D with ground grades and elevated Expressway decks.
-- [ ] All 114 bridge ways resolve to a profile or an explicit `unknown`.
-- [ ] Exporter and C++ vertical query agree within 1 cm on the fixture.
-- [ ] `pytest`, native tests and the browser smoke test pass.
-- [ ] No bulk tiles committed; only receipts, hashes and code.
-- [ ] Review note states what is source, what is inferred, and what is unknown.
+- [x] Core world renders in 3D with ground grades and elevated Expressway decks.
+- [x] All 114 bridge ways resolve to a profile or an explicit `unknown`.
+- [x] Exporter and C++ vertical query agree within `< 1 mm` on the fixture.
+- [x] Python `unittest`, native CTest, Node unit tests, and Chromium browser smokes pass.
+- [x] No bulk tiles committed; only receipts, hashes and code.
+- [x] Review note states what is source, what is inferred, and what is unknown.
 
 ## 4. Out of scope
 

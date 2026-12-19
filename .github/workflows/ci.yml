@@ -75,6 +75,7 @@ jobs:
           node tests/isuzu_construction_tests.js
           node tests/isuzu_bus_tests.js
           node tests/man_construction_tests.js
+          node tests/fleet_test_suites_tests.js
 
       - name: Configure
         run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
@@ -142,6 +143,12 @@ jobs:
           node tests/coastal_landmarks_tests.js
           node tests/environment_realism_tests.js
           node tests/road_finish_tests.js
+          node tests/world_geometry_tests.js
+          node tests/source_city_surface_tests.mjs
+          node tests/source_thika_landmarks_tests.mjs
+          node tests/source_corridor_landmarks_tests.mjs
+          node tests/source_cbd_landmarks_tests.mjs
+          node tests/source_city_polish_tests.mjs
           node tests/source_city_materials_tests.mjs
           node tests/source_environment_tests.mjs
           node tests/source_rivers_sky_tests.mjs
@@ -154,9 +161,12 @@ jobs:
           node tests/eldoret_road_review_tests.mjs
           node tests/kisumu_road_review_tests.mjs
           node tests/kakamega_road_review_tests.mjs
+          node tests/mombasa_road_review_tests.mjs
           node tests/source_road_bends_tests.mjs
           node tests/source_landscape_tests.mjs
           node tests/source_city_views_tests.mjs
+          node tests/source_road_works_tests.mjs
+          node tests/source_road_furniture_tests.mjs
 
       - name: Headless scenario smoke tests
         run: |

@@ -16,7 +16,7 @@ def construction_tagged(tags):
 
 
 def build_index(catalog, receipt, *, city='nairobi'):
-    expected_id = 'nairobi-upload-xml' if city == 'nairobi' else f'{city}-bbbike-xml' if city in {'kisumu'} else None
+    expected_id = 'nairobi-upload-xml' if city == 'nairobi' else 'mombasa-mirror-xml' if city == 'mombasa' else f'{city}-bbbike-xml' if city in {'kisumu'} else None
     if expected_id is None or receipt.get('id') != expected_id:
         label = 'Nairobi upload' if city == 'nairobi' else f'{city.title()} source'
         raise ValueError(f'{label} identity required; no cross-city relabeling')
@@ -64,7 +64,7 @@ def main():
     parser.add_argument('--catalog', type=Path, default=ROOT/'data/generated/nairobi_upload_source.sqlite')
     parser.add_argument('--source-manifest', type=Path, default=ROOT/'data/sources/nairobi_upload.json')
     parser.add_argument('--output', type=Path, default=ROOT/'data/sources/nairobi_road_construction_index.json')
-    parser.add_argument('--city', choices=('nairobi', 'kisumu'), default='nairobi')
+    parser.add_argument('--city', choices=('nairobi', 'kisumu', 'mombasa'), default='nairobi')
     parser.add_argument('--check', action='store_true')
     args = parser.parse_args()
     data = build_index(args.catalog, json.loads(args.source_manifest.read_text()), city=args.city)

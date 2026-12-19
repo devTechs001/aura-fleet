@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "id": "mombasa-mirror-xml",
+  "status": "acquired-disk-catalog-and-3d-study-verified-runtime-gated",
+  "format": "osm-xml-gzip",
+  "repository": "Verdshy12/HOOD",
+  "commit": "f1a354f3dedf3d9d3cdfbdb2d1bf38f668945557",
+  "path": "data/routes/mombasa.json",
+  "url": "https://github.com/Verdshy12/HOOD/blob/f1a354f3dedf3d9d3cdfbdb2d1bf38f668945557/data/routes/mombasa.json",
+  "apiUrl": "https://api.github.com/repos/Verdshy12/HOOD/contents/data/routes/mombasa.json?ref=f1a354f3dedf3d9d3cdfbdb2d1bf38f668945557",
+  "upstreamMirrorReceipt": "data/sources/mombasa_mirror.json",
+  "mirrorSha256": "249830ba1226adec68f94bb78be331d7c695c9285eadf34e78a38563b9907158",
+  "compressedSha256": "8014bb3e9522d7e0c1c36f3b11c954160973df64cb793f7bede363d940e57b89",
+  "inputBytes": 3402977,
+  "xmlSha256": "4be5acd15e39d013b3c59c396a2a580d33b7d4d01ab19b1fc69605eff8c87dbb",
+  "uncompressedBytes": 3402699,
+  "expectedCounts": {
+    "node": 33124,
+    "way": 5034,
+    "relation": 68
+  },
+  "countEvidence": "Deterministically converted from the pinned Mombasa OSM JSON mirror and independently verified against SQLite catalog element counts.",
+  "originLatLon": [
+    -4.055,
+    39.668
+  ],
+  "originStatus": "Approximate Mombasa Island / Makupa local-grid anchor matching data/sources/mombasa_mirror.json; not a surveyed county boundary or landmark.",
+  "observedNodeBboxWsen": [
+    39.6196416,
+    -4.0857162,
+    39.6859076,
+    -3.9930474
+  ],
+  "snapshotDate": null,
+  "snapshotDateStatus": "unknown; no timestamp inferred",
+  "dataLicense": "ODbL-1.0",
+  "attribution": "© OpenStreetMap contributors",
+  "licenseUrl": "https://www.openstreetmap.org/copyright",
+  "mirrorLicenseNote": "Upstream mirror code license not established; only pinned OSM-structured data is deterministically converted, with no mirror code or assets acquired or executed.",
+  "storagePolicy": "Raw mirror, XML/gzip archive, SQLite source catalog and tiled models stay ignored; compact metadata only. No runtime promotion."
+}

@@ -49,26 +49,66 @@ def stage_viewer_assets(stage):
     if script.count("'./city_appearance.js'") != 1:
         raise ValueError('viewer appearance import must be versioned exactly once')
     script = script.replace("'./city_appearance.js'", f"'./{appearance_name}'")
+    furniture_asset = ROOT/'tools/source_road_furniture.mjs'
+    furniture_module = None
+    if furniture_asset.is_file() and "'./source_road_furniture.mjs'" in script:
+        furniture_module = f"source_road_furniture.{file_digest(furniture_asset)['sha256'][:20]}.mjs"
+        shutil.copyfile(furniture_asset, stage/furniture_module)
+        shutil.copyfile(furniture_asset, stage/furniture_asset.name)
+        script = script.replace("'./source_road_furniture.mjs'", f"'./{furniture_module}'")
     details = ROOT/'tools/source_map_details.mjs'
     detail_script = details.read_text(encoding='utf-8')
     if detail_script.count("'./source_city_materials.mjs'") != 1:
         raise ValueError('details material import must be versioned exactly once')
     detail_script = detail_script.replace("'./source_city_materials.mjs'", f"'./{material_name}'")
+    if furniture_module:
+        detail_script = detail_script.replace("'./source_road_furniture.mjs'", f"'./{furniture_module}'")
     details_name = f"source_map_details.{hashlib.sha256(detail_script.encode('utf-8')).hexdigest()[:20]}.mjs"
     (stage/details_name).write_text(detail_script, encoding='utf-8')
     if script.count("'./source_map_details.mjs'") != 1:
         raise ValueError('viewer details import must be versioned exactly once')
     script = script.replace("'./source_map_details.mjs'", f"'./{details_name}'")
     extras = {}
-    for name, suffix in [('source_atmosphere', '.mjs'), ('source_waterways', '.mjs'), ('source_road_construction', '.mjs'), ('source_landscape', '.mjs'), ('source_city_views', '.mjs')]:
+    if furniture_module:
+        extras['source_road_furniture'] = furniture_module
+    # The polish module owns a small independent CBD renderer. Version the
+    # rewritten dependency bytes too, not just its entry import in the viewer.
+    polish_dependencies = {}
+    for dep in ('source_cbd_landmarks', 'source_corridor_landmarks', 'source_thika_landmarks', 'source_city_surface'):
+        asset = ROOT/'tools'/(dep+'.mjs')
+        versioned = f"{dep}.{file_digest(asset)['sha256'][:20]}.mjs"
+        shutil.copyfile(asset, stage/versioned)
+        shutil.copyfile(asset, stage/asset.name)
+        extras[dep] = versioned
+        polish_dependencies[dep] = versioned
+    for name, suffix in [('source_city_polish', '.mjs'), ('source_atmosphere', '.mjs'), ('source_waterways', '.mjs'), ('source_road_construction', '.mjs'), ('source_landscape', '.mjs'), ('source_city_views', '.mjs')]:
         asset = ROOT/'tools'/(name+suffix)
         versioned = f"{name}.{file_digest(asset)['sha256'][:20]}{suffix}"
         if script.count(f"'./{name}{suffix}'") != 1:
             raise ValueError(f'{name} import must be versioned exactly once')
-        shutil.copyfile(asset, stage/versioned)
+        if name == 'source_city_polish':
+            module = asset.read_text(encoding='utf-8')
+            for dep, url in polish_dependencies.items():
+                module = module.replace(f"'./{dep}.mjs'", f"'./{url}'")
+            versioned = f"{name}.{hashlib.sha256(module.encode('utf-8')).hexdigest()[:20]}{suffix}"
+            (stage/versioned).write_text(module, encoding='utf-8')
+        else:
+            shutil.copyfile(asset, stage/versioned)
         shutil.copyfile(asset, stage/(name+suffix))
         script = script.replace(f"'./{name}{suffix}'", f"'./{versioned}'")
         extras[name] = versioned
+    road_works_asset = ROOT/'tools/source_road_works.mjs'
+    if road_works_asset.is_file() and "'./source_road_works.mjs'" in script:
+        if script.count("'./source_road_works.mjs'") != 1:
+            raise ValueError('source_road_works import must be versioned exactly once')
+        rw_script = road_works_asset.read_text(encoding='utf-8')
+        rw_script = rw_script.replace("'./source_city_materials.mjs'", f"'./{material_name}'")
+        rw_script = rw_script.replace("'./source_city_views.mjs'", f"'./{extras['source_city_views']}'")
+        rw_script = rw_script.replace("'./source_waterways.mjs'", f"'./{extras['source_waterways']}'")
+        rw_name = f"source_road_works.{hashlib.sha256(rw_script.encode('utf-8')).hexdigest()[:20]}.mjs"
+        (stage/rw_name).write_text(rw_script, encoding='utf-8')
+        script = script.replace("'./source_road_works.mjs'", f"'./{rw_name}'")
+        extras['source_road_works'] = rw_name
     evidence = ROOT/'data/sources/nairobi_authority_evidence.json'
     evidence_name = f"nairobi_authority_evidence.{file_digest(evidence)['sha256'][:20]}.json"
     if script.count("'./nairobi_authority_evidence.json'") != 1:
@@ -89,7 +129,7 @@ def stage_viewer_assets(stage):
         shutil.copyfile(construction, stage/source_name)
         script = script.replace(f"'./{source_name}'", f"'./{construction_name}'")
         extras['constructionReview' if city_id == 'nairobi' else f'{city_id}ConstructionReview'] = construction_name
-    for city_id in ('nairobi', 'nakuru', 'eldoret', 'kisumu', 'kakamega'):
+    for city_id in ('nairobi', 'nakuru', 'eldoret', 'kisumu', 'kakamega', 'mombasa'):
         grade_review = ROOT/f'data/sources/{city_id}_road_review.json'
         if grade_review.is_file():
             grade_name = f"{city_id}_road_review.{file_digest(grade_review)['sha256'][:20]}.json"
@@ -116,6 +156,24 @@ def stage_viewer_assets(stage):
         shutil.copyfile(furnishings, stage/furnishings_name)
         script = script.replace("'./source_furnishings.json'", f"'./{furnishings_name}'")
         extras['furnishings'] = furnishings_name
+    road_works = stage/'source_road_works.json'
+    if road_works.is_file():
+        road_works_name = f"source_road_works.{file_digest(road_works)['sha256'][:20]}.json"
+        shutil.copyfile(road_works, stage/road_works_name)
+        script = script.replace("'./source_road_works.json'", f"'./{road_works_name}'")
+        extras['roadWorks'] = road_works_name
+    road_furniture = stage/'source_road_furniture.json'
+    if road_furniture.is_file():
+        name = f"source_road_furniture.{file_digest(road_furniture)['sha256'][:20]}.json"
+        shutil.copyfile(road_furniture, stage/name)
+        script = script.replace("'./source_road_furniture.json'", f"'./{name}'")
+        extras['roadFurniture'] = name
+    polish = stage/'source_city_polish.json'
+    if polish.is_file():
+        name = f"source_city_polish.{file_digest(polish)['sha256'][:20]}.json"
+        shutil.copyfile(polish, stage/name)
+        script = script.replace("'./source_city_polish.json'", f"'./{name}'")
+        extras['cityPolish'] = name
     # Hash the final module bytes, including its dependency URL.
     script_name = f"source_city_models.{hashlib.sha256(script.encode('utf-8')).hexdigest()[:20]}.js"
     (stage/script_name).write_text(script, encoding='utf-8')
