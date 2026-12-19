@@ -18,8 +18,9 @@ assert.deepEqual(
   ['driver', 'dispatch', 'engineer', 'world', 'fleet'],
   'Five operator roles must be exported in canonical order'
 );
-assert.equal(corridorTargets.length, 9, 'Nine georeferenced Nairobi corridor presets expected');
+assert.equal(corridorTargets.length, 10, 'Ten georeferenced Nairobi corridor & viaduct presets expected');
 assert.ok(corridorTargets.some((c) => c.id === 'bay_b01' && c.cell[0] === 0 && c.cell[1] === -1));
+assert.ok(corridorTargets.some((c) => c.id === 'expressway' && c.cell[0] === 0 && c.cell[1] === -1));
 assert.ok(corridorTargets.some((c) => c.id === 'westlands' && c.cell[0] === -1 && c.cell[1] === 0));
 assert.ok(corridorTargets.some((c) => c.id === 'kiambu_rd' && c.cell[0] === 1 && c.cell[1] === 1));
 
@@ -99,6 +100,20 @@ for (const target of corridorTargets) {
   );
 }
 
+for (const layerKey of [
+  'junctionFills',
+  'shouldersKerbs',
+  'laneMarkings',
+  'bridgeDecks',
+  'roadFurniture',
+  'constructionReview',
+]) {
+  assert.ok(
+    html.includes(`data-road-layer="${layerKey}"`),
+    `Missing [data-road-layer="${layerKey}"] toggle in tools/cbd_terminal.html`
+  );
+}
+
 // 4. Native Godot 4.6 GDExtension & GDScript parity check
 const extCpp = fs.readFileSync(path.join(ROOT, 'engine/godot/aura_extension.cpp'), 'utf8');
 for (const method of [
@@ -120,4 +135,4 @@ for (const tabTitle of ['Driver', 'Dispatch', 'Engineer', 'World']) {
 }
 assert.ok(gdScript.includes('relocate_to_world_point'), 'native_world_driver.gd must wire corridor relocation');
 
-console.log('cbd_terminal_roles_menu_tests passed: 5 roles, 9 corridors, telemetry & Godot parity verified');
+console.log('cbd_terminal_roles_menu_tests passed: 5 roles, 10 corridors, telemetry & Godot parity verified');

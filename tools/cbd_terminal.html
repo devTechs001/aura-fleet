@@ -199,6 +199,7 @@ body.hud-minimal #loading{display:none}
       <button type="button" data-dispatch="uhuru_hwy">Uhuru Highway</button>
       <button type="button" data-dispatch="university_way">University Way</button>
       <button type="button" data-dispatch="haile_selassie">Haile Selassie Ave</button>
+      <button type="button" data-dispatch="expressway">Expressway · Viaduct</button>
       <button type="button" data-dispatch="westlands">Westlands · Chiromo</button>
       <button type="button" data-dispatch="lusaka_rd">Lusaka · Mombasa Rd</button>
       <button type="button" data-dispatch="kiambu_rd">Kiambu · North</button>
@@ -267,6 +268,18 @@ body.hud-minimal #loading{display:none}
       <button type="button" data-env-climate="coast">Coast</button>
       <button type="button" data-env-climate="lake">Lake Basin</button>
     </div>
+    <div class="sec-label">Road-Work Engineering Layers (Source-Bound)</div>
+    <div class="drawer-row">
+      <button type="button" class="active" data-road-layer="junctionFills">Junction Bellmouths</button>
+      <button type="button" class="active" data-road-layer="shouldersKerbs">Kerbs &amp; Shoulders</button>
+      <button type="button" class="active" data-road-layer="laneMarkings">OSM Lane Paint</button>
+      <button type="button" class="active" data-road-layer="bridgeDecks">3D Viaducts</button>
+      <button type="button" class="active" data-road-layer="roadFurniture">Signals &amp; Drains</button>
+      <button type="button" data-road-layer="constructionReview" title="Review-only OSM construction=* tag overlay; not live roadworks">OSM Construction Review</button>
+    </div>
+    <div id="roadWorkSummary" class="sec-label" style="text-transform:none;letter-spacing:0;opacity:0.86">
+      4-layer road works active · visual finishes &amp; estimated bridge clearances; pinned tile receipts unchanged.
+    </div>
     <div class="sec-label">Quick Camera Cuts</div>
     <div class="drawer-row">
       <button type="button" data-jump-cam="chase">Chase</button>
@@ -294,8 +307,8 @@ body.hud-minimal #loading{display:none}
     <ul class="readiness-list">
       <li><span>C++20 <code>SourceMapStreamer</code> (698 tiles)</span><span id="readyStream" class="badge-ok">ACTIVE</span></li>
       <li><span>Native Godot 4.6 Client (<code>install_native.sh</code>)</span><span class="badge-ok">READY</span></li>
-      <li><span>OSM Turn Restrictions &amp; Signal Timing</span><span class="badge-warn">UNREVIEWED</span></li>
-      <li><span>3D Bridge / Flyover Vertical Clearances</span><span class="badge-warn">ESTIMATED</span></li>
+      <li><span>OSM Turn Restrictions &amp; Signals</span><span id="readyRoads" class="badge-ok">197 RULES · 21 SIGNALS</span></li>
+      <li><span>3D Bridge / Flyover Clearances (717 spans)</span><span class="badge-warn">ESTIMATED</span></li>
     </ul>
   </section>
 

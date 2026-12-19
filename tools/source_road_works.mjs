@@ -599,6 +599,31 @@ export function validateRoadWorksIndex(data, manifest, manifestSha256) {
     }
     ids.add(b.sourceId);
   }
+  if (data.turnRestrictions !== undefined) {
+    if (!Array.isArray(data.turnRestrictions) || data.counts?.turnRestrictions !== data.turnRestrictions.length) {
+      throw Error('road-works turnRestrictions count mismatch');
+    }
+    const allowedRestrictions = new Set([
+      'no_left_turn', 'no_right_turn', 'no_straight_on', 'no_u_turn',
+      'only_left_turn', 'only_right_turn', 'only_straight_on', 'only_u_turn',
+    ]);
+    const relIds = new Set();
+    for (const tr of data.turnRestrictions) {
+      if (
+        !tr ||
+        !/^relation\/\d+$/.test(tr.sourceId) ||
+        relIds.has(tr.sourceId) ||
+        !/^way\/\d+$/.test(tr.fromWayId) ||
+        !/^way\/\d+$/.test(tr.toWayId) ||
+        !Number.isSafeInteger(tr.viaNodeId) ||
+        tr.viaNodeId <= 0 ||
+        !allowedRestrictions.has(tr.restriction)
+      ) {
+        throw Error('invalid road-works turnRestriction entry');
+      }
+      relIds.add(tr.sourceId);
+    }
+  }
   return data;
 }
 

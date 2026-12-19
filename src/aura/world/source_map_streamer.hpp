@@ -78,6 +78,8 @@ struct ElevatedBridgeRecord {
     std::string surface;
     double widthM{9.0};
     double deckHeightM{5.8};
+    double hStartM{5.8};
+    double hEndM{5.8};
     double rampLenM{25.0};
     int lanes{2};
     bool oneway{true};
@@ -85,6 +87,40 @@ struct ElevatedBridgeRecord {
     bool rampOut{true};
     std::vector<std::int64_t> nodeIds;
     std::vector<std::array<double, 3>> points; // canonical world (x, y, z) [m]
+};
+
+struct TurnRestrictionRecord {
+    std::string sourceId;
+    std::string fromWayId;
+    std::int64_t viaNodeId{0};
+    std::string toWayId;
+    std::string restriction;
+};
+
+struct RoadControlNodeRecord {
+    std::string sourceId;
+    std::int64_t anchorNodeId{0};
+    std::string kind; // traffic_signals | stop | give_way | traffic_sign
+    std::string label;
+    double x{0.0};
+    double y{0.0};
+};
+
+struct ActiveSignalPole {
+    std::string sourceId;
+    double x{0.0};
+    double y{0.0};
+    double yaw{0.0};
+    int group{0};
+};
+
+struct ActiveRoadSign {
+    std::string sourceId;
+    std::string kind;
+    std::string label;
+    double x{0.0};
+    double y{0.0};
+    double yaw{0.0};
 };
 
 struct SourceTileData {
@@ -96,6 +132,8 @@ struct SourceTileData {
     std::vector<TreeObstacle> trees;
     std::vector<Streetlight> lamps;
     std::vector<RiverPath> waterways;
+    std::vector<std::vector<Point2>> drains;
+    std::vector<std::vector<Point2>> guardrails;
 };
 
 class SourceMapStreamer {
@@ -128,6 +166,18 @@ public:
     const SourceTileData* getTile(const std::string& id) const;
     const std::vector<ElevatedBridgeRecord>& bridgesInWindow() const {
         return activeBridges_;
+    }
+    const std::vector<ActiveSignalPole>& activeSignalPoles() const {
+        return activeSignalPoles_;
+    }
+    const std::vector<ActiveRoadSign>& activeRoadSigns() const {
+        return activeRoadSigns_;
+    }
+    int totalTurnRestrictionCount() const {
+        return static_cast<int>(turnRestrictions_.size());
+    }
+    int enforcedTurnRestrictionCount() const {
+        return enforcedTurnRestrictions_;
     }
     bool hasCentralStation() const { return enableStation_; }
     const CentralStationSpec& stationSpec() const { return station_; }
@@ -166,10 +216,15 @@ private:
     std::unordered_map<long long, TileManifestEntry> manifestByGrid_;
     std::unordered_map<std::string, std::pair<int, bool>> laneTagsByWay_;
     std::vector<ElevatedBridgeRecord> allBridges_;
+    std::vector<TurnRestrictionRecord> turnRestrictions_;
+    std::vector<RoadControlNodeRecord> controlNodes_;
     std::unordered_map<std::string, SourceTileData> tileCache_;
 
     std::vector<std::string> activeTileIds_;
     std::vector<ElevatedBridgeRecord> activeBridges_;
+    std::vector<ActiveSignalPole> activeSignalPoles_;
+    std::vector<ActiveRoadSign> activeRoadSigns_;
+    int enforcedTurnRestrictions_{0};
     CentralStationSpec station_;
 };
 

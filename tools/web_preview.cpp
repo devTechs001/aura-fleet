@@ -1640,6 +1640,30 @@ struct GameServer {
         for (int g = 0; g < bridge.tlGroupCount(); ++g)
             o << (g ? "," : "") << bridge.tlPhase(g);
         o << "]";
+        if (bridge.isSourceMapActive()) {
+            const auto& st = bridge.sourceMapStreamer();
+            o << ",\"sigs\":[";
+            const auto& sigs = st.activeSignalPoles();
+            for (std::size_t si = 0; si < sigs.size(); ++si) {
+                if (si) o << ",";
+                o << "[" << sigs[si].x << "," << sigs[si].y << ","
+                  << sigs[si].yaw << "," << sigs[si].group << "]";
+            }
+            o << "],\"signs\":[";
+            const auto& rsigns = st.activeRoadSigns();
+            for (std::size_t ri = 0; ri < rsigns.size(); ++ri) {
+                if (ri) o << ",";
+                const int kindCode = rsigns[ri].kind == "stop"       ? 1
+                                     : rsigns[ri].kind == "give_way" ? 2
+                                                                     : 3;
+                o << "[" << rsigns[ri].x << "," << rsigns[ri].y << ","
+                  << rsigns[ri].yaw << "," << kindCode << "]";
+            }
+            o << "],\"rw\":{\"tr\":" << st.enforcedTurnRestrictionCount()
+              << ",\"trTotal\":" << st.totalTurnRestrictionCount()
+              << ",\"bridges\":" << st.bridgesInWindow().size()
+              << ",\"signals\":" << sigs.size() << "}";
+        }
         o << ",\"auto\":"
           << (autopilotEnabled ? "true" : "false") << ",\"agents\":[";
         for (int i = 0; i < bridge.agentCount(); ++i) {
@@ -2130,17 +2154,19 @@ void handle(int fd, const std::string& req) {
                 double y;
                 double yaw;
                 bool snap;
+                bool elevated;
             };
-            static constexpr std::array<CorridorTarget, 9> kTargets = {{
-                {"bay_b01", 1287.70, -11.55, -1.0672, false},
-                {"tom_mboya", 1114.2, -61.7, 2.0, true},
-                {"kenyatta_ave", 60.8, 12.5, 0.5, true},
-                {"uhuru_hwy", 12.5, 17.3, 2.1, true},
-                {"university_way", 77.3, 686.8, 1.5, true},
-                {"haile_selassie", 315.4, -710.3, 0.4, true},
-                {"westlands", -1284.6, 1991.2, 2.2, true},
-                {"lusaka_rd", 1743.8, -1697.3, -1.4, true},
-                {"kiambu_rd", 2741.3, 2919.4, 0.9, true},
+            static constexpr std::array<CorridorTarget, 10> kTargets = {{
+                {"bay_b01", 1287.70, -11.55, -1.0672, false, false},
+                {"tom_mboya", 1114.2, -61.7, 2.0, true, false},
+                {"kenyatta_ave", 60.8, 12.5, 0.5, true, false},
+                {"uhuru_hwy", 12.5, 17.3, 2.1, true, false},
+                {"university_way", 77.3, 686.8, 1.5, true, false},
+                {"haile_selassie", 315.4, -710.3, 0.4, true, false},
+                {"expressway", 301.207, -594.771, -1.11, true, true},
+                {"westlands", -1284.6, 1991.2, 2.2, true, false},
+                {"lusaka_rd", 1743.8, -1697.3, -1.4, true, false},
+                {"kiambu_rd", 2741.3, 2919.4, 0.9, true, false},
             }};
             if (preset == "bay_b01") {
                 g.terminalSession = true;
@@ -2153,7 +2179,7 @@ void handle(int fd, const std::string& req) {
                     if (preset == t.id) {
                         found = true;
                         okDisp = g.bridge.relocateToWorldPoint(
-                            t.x, t.y, t.yaw, t.snap, dispErr);
+                            t.x, t.y, t.yaw, t.snap, dispErr, t.elevated);
                         break;
                     }
                 }
@@ -2163,8 +2189,9 @@ void handle(int fd, const std::string& req) {
                 if (jNum("x", tx) && jNum("y", ty)) {
                     (void)jNum("yaw", tyaw);
                     const bool snap = !jBool("exact");
+                    const bool elev = jBool("elevated");
                     okDisp = g.bridge.relocateToWorldPoint(
-                        tx, ty, tyaw, snap, dispErr);
+                        tx, ty, tyaw, snap, dispErr, elev);
                 } else {
                     dispErr = "Provide preset or x/y coordinates";
                 }
@@ -2173,6 +2200,17 @@ void handle(int fd, const std::string& req) {
         payload = okDisp
             ? (wantState ? g.stateJson() : "{\"ok\":true}")
             : ("{\"ok\":false,\"err\":\"" + jsonEscape(dispErr) + "\"}");
+    } else if (route.rfind("/road-works/", 0) == 0) {
+        const std::string modName = route.substr(12);
+        const bool allowed =
+            (modName == "source_road_works.mjs" ||
+             modName == "source_city_materials.mjs" ||
+             modName == "source_city_views.mjs" ||
+             modName == "source_waterways.mjs" ||
+             modName == "source_road_furniture.mjs" ||
+             modName == "source_road_construction.mjs");
+        payload = allowed ? readFileOr("tools/" + modName, "") : "";
+        type = "application/javascript";
     } else if (route == "/regions" || route == "/regions/") {
         payload = readFileOr("tools/regional_explorer.html", "Regional viewer missing");
         type = "text/html; charset=utf-8";

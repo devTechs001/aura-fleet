@@ -516,7 +516,12 @@ bool SimLoopBridge::updateSourceMapWindow(std::string& error) {
         const auto pr = net_.projectToLane(l, player_.x, player_.y);
         const double alignPenalty =
             (1.0 - std::cos(pr.heading - player_.yaw)) * 8.0;
-        const double score = pr.distance + alignPenalty;
+        const bool candElevated =
+            world::flyoverElevationAt(env_, l, pr.s) > 0.6;
+        const double elevPenalty =
+            (playerElevation_ > 0.6) ? (candElevated ? 0.0 : 80.0)
+                                     : (candElevated ? 80.0 : 0.0);
+        const double score = pr.distance + alignPenalty + elevPenalty;
         if (score < bestScore) {
             bestScore = score;
             bestLane = l;
@@ -532,7 +537,8 @@ bool SimLoopBridge::updateSourceMapWindow(std::string& error) {
 
 bool SimLoopBridge::relocateToWorldPoint(double targetX, double targetY,
                                          double fallbackYaw, bool snapToRoad,
-                                         std::string& error) {
+                                         std::string& error,
+                                         bool preferElevated) {
     if (!withPlayer_) {
         error = "relocateToWorldPoint requires an initialized player vehicle";
         return false;
@@ -579,8 +585,14 @@ bool SimLoopBridge::relocateToWorldPoint(double targetX, double targetY,
                 continue;
             }
             const auto pr = net_.projectToLane(l, targetX, targetY);
-            if (pr.distance < bestDist) {
-                bestDist = pr.distance;
+            const bool isElev =
+                world::flyoverElevationAt(env_, l, pr.s) > 0.6;
+            const double effDist =
+                pr.distance +
+                (preferElevated ? (isElev ? 0.0 : 250.0)
+                                : (isElev ? 120.0 : 0.0));
+            if (effDist < bestDist) {
+                bestDist = effDist;
                 bestLane = l;
                 bestS = pr.s;
             }

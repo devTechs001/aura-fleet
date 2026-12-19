@@ -85,7 +85,8 @@ public:
     bool autopilotEnabled() const { return autopilotEnabled_; }
     bool relocateToWorldPoint(double targetX, double targetY,
                               double fallbackYaw, bool snapToRoad,
-                              std::string& error);
+                              std::string& error,
+                              bool preferElevated = false);
 
     // Advance one presentation frame (fixed 1 kHz inside 60 Hz frames).
     void stepFrame(double frameDt);

@@ -19,6 +19,8 @@ var sim: Object = null
 var world_root: Node3D
 var tiles_root: Node3D
 var bridges_node: MeshInstance3D
+var bridge_struct_node: MeshInstance3D
+var signals_root: Node3D
 var station_root: Node3D
 var coach_root: Node3D
 var coach_wheels: Array[Node3D] = []
@@ -48,11 +50,21 @@ var cam_select: OptionButton
 var mat_ground: StandardMaterial3D
 var mat_asphalt: StandardMaterial3D
 var mat_bridge: StandardMaterial3D
+var mat_bridge_struct: StandardMaterial3D
+var mat_kerb: StandardMaterial3D
+var mat_marking: StandardMaterial3D
+var mat_sig_pole: StandardMaterial3D
+var mat_sig_red: StandardMaterial3D
+var mat_sig_amber: StandardMaterial3D
+var mat_sig_green: StandardMaterial3D
+var mat_sig_off: StandardMaterial3D
 var mat_building: StandardMaterial3D
 var mat_apron: StandardMaterial3D
 var mat_coach_body: StandardMaterial3D
 var mat_coach_glass: StandardMaterial3D
 var mat_tyre: StandardMaterial3D
+var signal_lenses := []
+var last_signal_count := -1
 
 
 func _ready() -> void:
@@ -75,6 +87,39 @@ func _init_materials() -> void:
 	mat_bridge = StandardMaterial3D.new()
 	mat_bridge.albedo_color = Color(0.24, 0.25, 0.28)
 	mat_bridge.roughness = 0.84
+
+	mat_bridge_struct = StandardMaterial3D.new()
+	mat_bridge_struct.albedo_color = Color(0.62, 0.63, 0.60)
+	mat_bridge_struct.roughness = 0.88
+
+	mat_kerb = StandardMaterial3D.new()
+	mat_kerb.albedo_color = Color(0.67, 0.68, 0.65)
+	mat_kerb.roughness = 0.90
+
+	mat_marking = StandardMaterial3D.new()
+	mat_marking.albedo_color = Color(0.92, 0.90, 0.82)
+	mat_marking.roughness = 0.72
+
+	mat_sig_pole = StandardMaterial3D.new()
+	mat_sig_pole.albedo_color = Color(0.23, 0.27, 0.29)
+	mat_sig_pole.metallic = 0.45
+	mat_sig_pole.roughness = 0.50
+
+	mat_sig_red = StandardMaterial3D.new()
+	mat_sig_red.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat_sig_red.albedo_color = Color(1.0, 0.23, 0.18)
+
+	mat_sig_amber = StandardMaterial3D.new()
+	mat_sig_amber.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat_sig_amber.albedo_color = Color(1.0, 0.72, 0.18)
+
+	mat_sig_green = StandardMaterial3D.new()
+	mat_sig_green.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat_sig_green.albedo_color = Color(0.16, 0.89, 0.47)
+
+	mat_sig_off = StandardMaterial3D.new()
+	mat_sig_off.albedo_color = Color(0.14, 0.16, 0.17)
+	mat_sig_off.roughness = 0.60
 
 	mat_building = StandardMaterial3D.new()
 	mat_building.vertex_color_use_as_albedo = true
@@ -153,6 +198,15 @@ func _init_scene_graph() -> void:
 	bridges_node.name = "ElevatedBridges"
 	bridges_node.material_override = mat_bridge
 	world_root.add_child(bridges_node)
+
+	bridge_struct_node = MeshInstance3D.new()
+	bridge_struct_node.name = "ElevatedBridgeStructure"
+	bridge_struct_node.material_override = mat_bridge_struct
+	world_root.add_child(bridge_struct_node)
+
+	signals_root = Node3D.new()
+	signals_root.name = "SignalPoles"
+	world_root.add_child(signals_root)
 
 	station_root = Node3D.new()
 	station_root.name = "CentralBusStation"
@@ -344,14 +398,73 @@ func _build_tile_node(tile_id: String) -> Node3D:
 	var r_st := SurfaceTool.new()
 	r_st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	r_st.set_normal(Vector3.UP)
+	var k_st := SurfaceTool.new()
+	k_st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	k_st.set_normal(Vector3.UP)
+	var m_st := SurfaceTool.new()
+	m_st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	m_st.set_normal(Vector3.UP)
+
 	var roads: Array = sim.get_tile_roads(tile_id)
+	var node_hits := {}
+	var node_pos := {}
+	var node_max_w := {}
 	for r in roads:
-		_append_road_ribbon_2d(r_st, r["pts"], float(r["w"]), 0.03)
+		var pts: PackedVector2Array = r["pts"]
+		var nids: PackedInt64Array = r.get("node_ids", PackedInt64Array())
+		var rw := float(r["w"])
+		for k in range(mini(pts.size(), nids.size())):
+			var nid := int(nids[k])
+			if nid == 0:
+				continue
+			node_hits[nid] = int(node_hits.get(nid, 0)) + 1
+			node_pos[nid] = pts[k]
+			node_max_w[nid] = maxf(float(node_max_w.get(nid, 0.0)), rw)
+
+	for nid in node_hits.keys():
+		if int(node_hits[nid]) >= 2:
+			var jp: Vector2 = node_pos[nid]
+			var jr := maxf(2.6, float(node_max_w[nid]) * 0.54 + 0.55)
+			_append_disc_2d(r_st, jp, jr, 0.032, 12)
+
+	var has_kerbs := false
+	var has_marks := false
+	for r in roads:
+		var pts: PackedVector2Array = r["pts"]
+		var rw := float(r["w"])
+		var rid := String(r.get("id", ""))
+		_append_road_ribbon_2d(r_st, pts, rw, 0.03)
+		if rid != "way/693744690":
+			_append_kerb_runs_2d(k_st, pts, rw, 0.14)
+			has_kerbs = true
+			if int(r.get("lanes", 1)) >= 2 and rw >= 5.8:
+				_append_dashed_centerline_2d(m_st, pts, 0.042)
+				has_marks = true
+
+	if sim.has_method("get_tile_roadside_features"):
+		var rf: Dictionary = sim.get_tile_roadside_features(tile_id)
+		for dline in rf.get("drains", []):
+			_append_road_ribbon_2d(k_st, dline, 0.65, 0.01)
+			has_kerbs = true
+		for gline in rf.get("guardrails", []):
+			_append_road_ribbon_2d(k_st, gline, 0.24, 0.65)
+			has_kerbs = true
+
 	if roads.size() > 0:
 		var r_mi := MeshInstance3D.new()
 		r_mi.mesh = r_st.commit()
 		r_mi.material_override = mat_asphalt
 		root.add_child(r_mi)
+	if has_kerbs:
+		var k_mi := MeshInstance3D.new()
+		k_mi.mesh = k_st.commit()
+		k_mi.material_override = mat_kerb
+		root.add_child(k_mi)
+	if has_marks:
+		var m_mi := MeshInstance3D.new()
+		m_mi.mesh = m_st.commit()
+		m_mi.material_override = mat_marking
+		root.add_child(m_mi)
 
 	return root
 
@@ -360,19 +473,25 @@ func _rebuild_window_bridges() -> void:
 	var bridges: Array = sim.get_elevated_bridges()
 	if bridges.is_empty():
 		bridges_node.mesh = null
+		bridge_struct_node.mesh = null
 		return
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var bst := SurfaceTool.new()
+	bst.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for br in bridges:
 		var pts: PackedVector3Array = br["pts"]
 		var hw := float(br["w"]) * 0.5
+		var dist_acc := 0.0
+		var next_pier := 26.0
 		for i in range(pts.size() - 1):
 			var a := pts[i]
 			var b := pts[i + 1]
 			var dir := Vector2(b.x - a.x, b.z - a.z)
-			if dir.length() < 0.05:
+			var seg_len := dir.length()
+			if seg_len < 0.05:
 				continue
-			dir = dir.normalized()
+			dir = dir / seg_len
 			var n := Vector3(-dir.y * hw, 0.0, dir.x * hw)
 			var aL := a + n + Vector3(0.0, 0.05, 0.0)
 			var aR := a - n + Vector3(0.0, 0.05, 0.0)
@@ -381,7 +500,132 @@ func _rebuild_window_bridges() -> void:
 			st.set_normal(Vector3.UP)
 			st.add_vertex(aL); st.add_vertex(bL); st.add_vertex(bR)
 			st.add_vertex(aL); st.add_vertex(bR); st.add_vertex(aR)
+
+			# Parapets & box-girder soffit
+			for side_s in [-1.0, 1.0]:
+				var edge_a := a + n * side_s
+				var edge_b := b + n * side_s
+				var top_a := edge_a + Vector3(0.0, 0.92, 0.0)
+				var top_b := edge_b + Vector3(0.0, 0.92, 0.0)
+				var bot_a := edge_a - Vector3(0.0, 0.56, 0.0)
+				var bot_b := edge_b - Vector3(0.0, 0.56, 0.0)
+				bst.set_normal(Vector3.UP)
+				bst.add_vertex(bot_a); bst.add_vertex(bot_b); bst.add_vertex(top_b)
+				bst.add_vertex(bot_a); bst.add_vertex(top_b); bst.add_vertex(top_a)
+
+			dist_acc += seg_len
+			if dist_acc >= next_pier and a.y > 3.2:
+				next_pier += 34.0
+				_append_pier_column(bst, Vector3(a.x, 0.0, a.z), a.y - 0.55, 0.62)
 	bridges_node.mesh = st.commit()
+	bridge_struct_node.mesh = bst.commit()
+
+
+func _append_disc_2d(st: SurfaceTool, c: Vector2, r: float, y_elev: float, segs: int) -> void:
+	var cv := Vector3(c.x, y_elev, -c.y)
+	for i in range(segs):
+		var a0 := TAU * float(i) / float(segs)
+		var a1 := TAU * float(i + 1) / float(segs)
+		var p0 := Vector3(c.x + cos(a0) * r, y_elev, -(c.y + sin(a0) * r))
+		var p1 := Vector3(c.x + cos(a1) * r, y_elev, -(c.y + sin(a1) * r))
+		st.add_vertex(cv); st.add_vertex(p1); st.add_vertex(p0)
+
+
+func _append_kerb_runs_2d(st: SurfaceTool, pts: PackedVector2Array, width: float, kerb_h: float) -> void:
+	var hw := maxf(1.5, width * 0.5)
+	var kw := 0.22
+	for i in range(pts.size() - 1):
+		var a := Vector3(pts[i].x, kerb_h, -pts[i].y)
+		var b := Vector3(pts[i + 1].x, kerb_h, -pts[i + 1].y)
+		var dx := b.x - a.x
+		var dz := b.z - a.z
+		var seg_len := sqrt(dx * dx + dz * dz)
+		if seg_len < 0.5:
+			continue
+		var nx := -dz / seg_len
+		var nz := dx / seg_len
+		for s in [-1.0, 1.0]:
+			var in_off := hw * s
+			var out_off := (hw + kw) * s
+			var a0 := Vector3(a.x + nx * in_off, kerb_h, a.z + nz * in_off)
+			var a1 := Vector3(a.x + nx * out_off, kerb_h, a.z + nz * out_off)
+			var b0 := Vector3(b.x + nx * in_off, kerb_h, b.z + nz * in_off)
+			var b1 := Vector3(b.x + nx * out_off, kerb_h, b.z + nz * out_off)
+			st.add_vertex(a0); st.add_vertex(b0); st.add_vertex(b1)
+			st.add_vertex(a0); st.add_vertex(b1); st.add_vertex(a1)
+
+
+func _append_dashed_centerline_2d(st: SurfaceTool, pts: PackedVector2Array, y_elev: float) -> void:
+	var acc := 0.0
+	for i in range(pts.size() - 1):
+		var a := Vector3(pts[i].x, y_elev, -pts[i].y)
+		var b := Vector3(pts[i + 1].x, y_elev, -pts[i + 1].y)
+		var dx := b.x - a.x
+		var dz := b.z - a.z
+		var seg_len := sqrt(dx * dx + dz * dz)
+		if seg_len < 0.4:
+			continue
+		if fmod(acc, 9.0) < 3.6:
+			var nx := -dz / seg_len * 0.07
+			var nz := dx / seg_len * 0.07
+			st.add_vertex(Vector3(a.x + nx, y_elev, a.z + nz))
+			st.add_vertex(Vector3(b.x + nx, y_elev, b.z + nz))
+			st.add_vertex(Vector3(b.x - nx, y_elev, b.z - nz))
+			st.add_vertex(Vector3(a.x + nx, y_elev, a.z + nz))
+			st.add_vertex(Vector3(b.x - nx, y_elev, b.z - nz))
+			st.add_vertex(Vector3(a.x - nx, y_elev, a.z - nz))
+		acc += seg_len
+
+
+func _append_pier_column(st: SurfaceTool, base: Vector3, h: float, r: float) -> void:
+	for s in range(6):
+		var a0 := TAU * float(s) / 6.0
+		var a1 := TAU * float(s + 1) / 6.0
+		var p0 := base + Vector3(cos(a0) * r, 0.0, sin(a0) * r)
+		var p1 := base + Vector3(cos(a1) * r, 0.0, sin(a1) * r)
+		var t0 := p0 + Vector3(0.0, h, 0.0)
+		var t1 := p1 + Vector3(0.0, h, 0.0)
+		st.add_vertex(p0); st.add_vertex(p1); st.add_vertex(t1)
+		st.add_vertex(p0); st.add_vertex(t1); st.add_vertex(t0)
+
+
+func _sync_signal_poles() -> void:
+	if not sim or not sim.has_method("get_signal_poles"):
+		return
+	var poles: Array = sim.get_signal_poles()
+	if poles.size() != last_signal_count:
+		last_signal_count = poles.size()
+		signal_lenses.clear()
+		for ch in signals_root.get_children():
+			ch.queue_free()
+		var mast_mesh := CylinderMesh.new()
+		mast_mesh.top_radius = 0.075
+		mast_mesh.bottom_radius = 0.095
+		mast_mesh.height = 4.6
+		var lens_mesh := SphereMesh.new()
+		lens_mesh.radius = 0.10
+		lens_mesh.height = 0.20
+		for sp in poles:
+			var holder := Node3D.new()
+			holder.position = Vector3(float(sp["x"]), 0.0, -float(sp["y"]))
+			holder.rotation.y = float(sp["yaw"]) + PI
+			var mast := MeshInstance3D.new()
+			mast.mesh = mast_mesh
+			mast.material_override = mat_sig_pole
+			mast.position = Vector3(0.0, 2.3, 0.0)
+			holder.add_child(mast)
+			var r_mi := MeshInstance3D.new(); r_mi.mesh = lens_mesh; r_mi.position = Vector3(0.16, 3.65, 0.0)
+			var a_mi := MeshInstance3D.new(); a_mi.mesh = lens_mesh; a_mi.position = Vector3(0.16, 3.35, 0.0)
+			var g_mi := MeshInstance3D.new(); g_mi.mesh = lens_mesh; g_mi.position = Vector3(0.16, 3.05, 0.0)
+			holder.add_child(r_mi); holder.add_child(a_mi); holder.add_child(g_mi)
+			signals_root.add_child(holder)
+			signal_lenses.append([r_mi, a_mi, g_mi])
+	for idx in range(mini(poles.size(), signal_lenses.size())):
+		var ph := int(poles[idx].get("phase", 0))
+		var trio: Array = signal_lenses[idx]
+		trio[0].material_override = mat_sig_red if ph == 2 else mat_sig_off
+		trio[1].material_override = mat_sig_amber if ph == 1 else mat_sig_off
+		trio[2].material_override = mat_sig_green if ph == 0 else mat_sig_off
 
 
 func _append_road_ribbon_2d(st: SurfaceTool, pts: PackedVector2Array, width: float, y_elev: float) -> void:
@@ -550,12 +794,13 @@ func _init_role_drawer(layer: CanvasLayer) -> void:
 	dsp.name = "Dispatch"
 	tabs.add_child(dsp)
 	var corridors := [
-		["Central Bus Station · Bay B01", 1287.44, -11.70, -1.067, false],
-		["Tom Mboya Street · CBD", 1114.2, -61.7, 2.0, true],
-		["Kenyatta Avenue · Spine", 60.8, 12.5, 0.5, true],
-		["Uhuru Highway · Trunk", 12.5, 17.3, 2.1, true],
-		["Chiromo / Westlands", -1284.6, 1991.2, 2.2, true],
-		["Kiambu / North Corridor", 2741.3, 2919.4, 0.9, true],
+		["Central Bus Station · Bay B01", 1287.44, -11.70, -1.067, false, false],
+		["Tom Mboya Street · CBD", 1114.2, -61.7, 2.0, true, false],
+		["Kenyatta Avenue · Spine", 60.8, 12.5, 0.5, true, false],
+		["Uhuru Highway · Trunk", 12.5, 17.3, 2.1, true, false],
+		["Nairobi Expressway · Viaduct", 301.21, -594.77, -1.11, true, true],
+		["Chiromo / Westlands", -1284.6, 1991.2, 2.2, true, false],
+		["Kiambu / North Corridor", 2741.3, 2919.4, 0.9, true, false],
 	]
 	for c in corridors:
 		var cb := Button.new()
@@ -564,9 +809,13 @@ func _init_role_drawer(layer: CanvasLayer) -> void:
 		var cy: float = c[2]
 		var cyaw: float = c[3]
 		var csnap: bool = c[4]
+		var celev: bool = c[5]
 		cb.pressed.connect(func():
 			if sim:
-				sim.relocate_to_world_point(cx, cy, cyaw, csnap)
+				if celev and sim.has_method("relocate_to_elevated_point"):
+					sim.relocate_to_elevated_point(cx, cy, cyaw)
+				else:
+					sim.relocate_to_world_point(cx, cy, cyaw, csnap)
 				_sync_streamed_tiles()
 		)
 		dsp.add_child(cb)
@@ -679,6 +928,7 @@ func _process(delta: float) -> void:
 
 	sim.step_seconds(minf(delta, 0.05))
 	_sync_streamed_tiles()
+	_sync_signal_poles()
 
 	var pos2: Vector2 = sim.get_player_position()
 	var yaw: float = sim.get_player_yaw()
@@ -747,7 +997,15 @@ func _update_hud(pose: Vector3) -> void:
 	var pb := "PARK ON" if sim.get_dash_handbrake() else "PARK OFF"
 	speed_label.text = "%.1f km/h · %s · %.0f RPM · %s" % [kmh, g_str, rpm, pb]
 	auto_btn.text = "Auto Drive: ON" if sim.is_autopilot_enabled() else "Auto Drive: OFF"
-	status_label.text = "Pos (%.0f, %.0f) m · Cell (%d, %d) · %d tiles active" % [
+	var rw_txt := ""
+	if sim.has_method("get_road_works_stats"):
+		var rws: Dictionary = sim.get_road_works_stats()
+		rw_txt = " · %d/%d rules · %d signals" % [
+			int(rws.get("turn_restrictions_enforced", 0)),
+			int(rws.get("turn_restrictions_total", 0)),
+			int(rws.get("signals", 0)),
+		]
+	status_label.text = "Pos (%.0f, %.0f) m · Cell (%d, %d) · %d tiles%s" % [
 		pose.x, -pose.z, sim.get_current_cell_x(), sim.get_current_cell_y(),
-		sim.get_active_tile_ids().size()
+		sim.get_active_tile_ids().size(), rw_txt
 	]

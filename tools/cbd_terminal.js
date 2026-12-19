@@ -930,6 +930,111 @@
     streamedBridgesGroup.name = 'Streamed 3D elevated bridges';
     group.add(streamedBridgesGroup);
 
+    const streamedSignalsGroup = new T.Group();
+    streamedSignalsGroup.name = 'Streamed 3D traffic signals & signs';
+    group.add(streamedSignalsGroup);
+
+    const sigPoleMat = new T.MeshStandardMaterial({ color: 0x3b4448, roughness: 0.52, metalness: 0.45 });
+    const sigBoxMat = new T.MeshStandardMaterial({ color: 0x1d2225, roughness: 0.72, metalness: 0.2 });
+    const sigRedOnMat = new T.MeshBasicMaterial({ color: 0xff3b2f });
+    const sigAmberOnMat = new T.MeshBasicMaterial({ color: 0xffb82e });
+    const sigGreenOnMat = new T.MeshBasicMaterial({ color: 0x29e378 });
+    const sigLensOffMat = new T.MeshStandardMaterial({ color: 0x23282a, roughness: 0.55 });
+    const signStopMat = new T.MeshStandardMaterial({ color: 0xc52b27, roughness: 0.55 });
+    const signYieldMat = new T.MeshStandardMaterial({ color: 0xe6b832, roughness: 0.55 });
+    const signBorderMat = new T.MeshStandardMaterial({ color: 0xf4f5f0, roughness: 0.65 });
+    const sigPoleGeo = new T.CylinderGeometry(0.075, 0.095, 4.7, 8);
+    const sigArmGeo = new T.CylinderGeometry(0.05, 0.065, 2.35, 8);
+    const sigHeadGeo = new T.BoxGeometry(0.32, 0.92, 0.24);
+    const sigLensGeo = new T.SphereGeometry(0.095, 10, 8);
+    const stopOctGeo = new T.CylinderGeometry(0.38, 0.38, 0.04, 8);
+    const yieldTriGeo = new T.CylinderGeometry(0.40, 0.40, 0.04, 3);
+    let signalLayoutKey = '';
+    let activeSignalMeshes = [];
+
+    function syncSignalsFromState(s) {
+      if (!s) return;
+      const sigs = Array.isArray(s.sigs) ? s.sigs : [];
+      const signs = Array.isArray(s.signs) ? s.signs : [];
+      const tl = Array.isArray(s.tl) ? s.tl : [];
+      streamedSignalsGroup.visible = roadLayerVisibility.roadFurniture !== false;
+      if (!streamedSignalsGroup.visible) return;
+
+      const nextKey = sigs.map((p) => `${p[0].toFixed(1)},${p[1].toFixed(1)},${p[3]}`).join('|') +
+        '#' + signs.map((p) => `${p[0].toFixed(1)},${p[1].toFixed(1)},${p[3]}`).join('|');
+      if (nextKey !== signalLayoutKey) {
+        signalLayoutKey = nextKey;
+        while (streamedSignalsGroup.children.length) {
+          streamedSignalsGroup.remove(streamedSignalsGroup.children[0]);
+        }
+        activeSignalMeshes = [];
+
+        for (const [sx, sy, syaw, grp] of sigs) {
+          const holder = new T.Group();
+          holder.position.set(sx, 0, -sy);
+          // Face oncoming driver along approach yaw
+          holder.rotation.y = syaw + Math.PI;
+
+          const mast = new T.Mesh(sigPoleGeo, sigPoleMat);
+          mast.position.set(0, 2.35, 0);
+          holder.add(mast);
+
+          const arm = new T.Mesh(sigArmGeo, sigPoleMat);
+          arm.rotation.x = Math.PI / 2;
+          arm.position.set(0, 4.55, 1.15);
+          holder.add(arm);
+
+          const headPositions = [
+            [0.14, 3.25, 0.0],
+            [0.14, 4.35, 2.15],
+          ];
+          const lenses = [];
+          for (const [hx, hy, hz] of headPositions) {
+            const box = new T.Mesh(sigHeadGeo, sigBoxMat);
+            box.position.set(hx, hy, hz);
+            holder.add(box);
+            const rLens = new T.Mesh(sigLensGeo, sigLensOffMat);
+            const aLens = new T.Mesh(sigLensGeo, sigLensOffMat);
+            const gLens = new T.Mesh(sigLensGeo, sigLensOffMat);
+            rLens.position.set(hx + 0.14, hy + 0.27, hz);
+            aLens.position.set(hx + 0.14, hy, hz);
+            gLens.position.set(hx + 0.14, hy - 0.27, hz);
+            holder.add(rLens, aLens, gLens);
+            lenses.push({ rLens, aLens, gLens });
+          }
+          streamedSignalsGroup.add(holder);
+          activeSignalMeshes.push({ grp, lenses });
+        }
+
+        for (const [rx, ry, ryaw, kindCode] of signs) {
+          const post = new T.Group();
+          post.position.set(rx, 0, -ry);
+          post.rotation.y = ryaw + Math.PI;
+          const pole = new T.Mesh(sigPoleGeo, sigPoleMat);
+          pole.scale.set(0.65, 0.62, 0.65);
+          pole.position.set(0, 1.45, 0);
+          post.add(pole);
+          const plate = new T.Mesh(
+            kindCode === 2 ? yieldTriGeo : stopOctGeo,
+            kindCode === 1 ? signStopMat : kindCode === 2 ? signYieldMat : signBorderMat
+          );
+          plate.rotation.z = Math.PI / 2;
+          plate.position.set(0.06, 2.65, 0);
+          post.add(plate);
+          streamedSignalsGroup.add(post);
+        }
+      }
+
+      for (const item of activeSignalMeshes) {
+        const phase = tl[item.grp] ?? 0; // 0 = Green, 1 = Amber, 2 = Red
+        for (const l of item.lenses) {
+          l.gLens.material = phase === 0 ? sigGreenOnMat : sigLensOffMat;
+          l.aLens.material = phase === 1 ? sigAmberOnMat : sigLensOffMat;
+          l.rLens.material = phase === 2 ? sigRedOnMat : sigLensOffMat;
+        }
+      }
+    }
+
     const parkMatShared = new T.MeshStandardMaterial({ color: 0x67855f, roughness: 0.92, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 2 });
     const waterMatShared = new T.MeshStandardMaterial({ color: 0x567c8e, roughness: 0.28, metalness: 0.1 });
     const tiledMatShared = new T.MeshStandardMaterial({ color: 0xb5bdc0, map: tileTex, roughness: 0.88, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
@@ -960,10 +1065,28 @@
     let mapCellSizeM = bundle.cellSizeM || 2000;
     const tileManifestByGrid = new Map();
     const laneTagsMap = new Map();
+    let laneTagsRawObj = {};
     let allBridgesList = [];
+    let bridgeFramesById = new Map();
+    let roadFurnitureByTile = new Map();
+    let constructionIndex = null;
+    let roadWorksMod = null;
+    let roadFurnitureMod = null;
+    let roadConstructionMod = null;
+    let roadMaterialsByKey = null;
+    let roadWorksMaterials = null;
+    let roadFurnitureMaterials = null;
+    const roadLayerVisibility = {
+      junctionFills: true,
+      shouldersKerbs: true,
+      laneMarkings: true,
+      bridgeDecks: true,
+      roadFurniture: true,
+      constructionReview: false,
+    };
     let polishRoundabouts = [];
     let polishSurfaces = [];
-    const loadedTileEntries = new Map(); // id -> { gx, gy, group, streets, counts }
+    const loadedTileEntries = new Map(); // id -> { gx, gy, group, localGroup, rawTile, streets, counts }
     let streamCenterCell = null;
     let streamingReady = false;
     let streamingBusy = false;
@@ -1081,7 +1204,7 @@
         const w = clamp(Number(r.widthM) || 7.0, 3.0, 28.0);
         const surf = r.surface || 'asphalt';
         const lt = laneTagsMap.get(r.sourceId);
-        const lanes = lt ? lt[0] : (w >= 12 ? 4 : w >= 6 ? 2 : 1);
+        const lanes = lt ? lt[0] : 0;
         drivableRoads.push({ r, pts, w, surf, hw, lanes });
 
         const nids = r.nodeIds || [];
@@ -1103,7 +1226,7 @@
         if (hit.ways.size < 2) continue;
         const jr = Math.max(2.6, hit.maxW * 0.54 + 0.55);
         junctionRadii.set(nid, jr);
-        pushDisc(tJunction, hit.x, hit.y, jr, 0.014, 14);
+        if (!roadWorksMod) pushDisc(tJunction, hit.x, hit.y, jr, 0.014, 14);
         junctionCount++;
       }
 
@@ -1124,7 +1247,7 @@
           tileStreets.push({ name: r.name, x: mid[0], y: mid[1], pts });
         }
 
-        if (target !== tUnpaved) {
+        if (!roadWorksMod && target !== tUnpaved) {
           const mid = pts[Math.floor(pts.length / 2)];
           const mdx = mid[0] - scx, mdy = mid[1] - scy;
           const mu = mdx * cosU + mdy * sinU, mv = -mdx * sinU + mdy * cosU;
@@ -1174,7 +1297,10 @@
         } else if (d.kind === 'water' && d.points.length >= 3) {
           pushFlatPolygon(T, tWater, d.points.map(([lx, ly]) => [lx + ox, ly + oy]), -0.11);
         } else if (d.kind === 'waterway' && d.points.length >= 2) {
-          pushRibbon(tWater, d.points.map(([lx, ly]) => [lx + ox, ly + oy]), null, 7.5, -0.10);
+          const wtag = d.tags && d.tags.waterway;
+          if (wtag !== 'drain' && wtag !== 'ditch') {
+            pushRibbon(tWater, d.points.map(([lx, ly]) => [lx + ox, ly + oy]), null, 7.5, -0.10);
+          }
         }
       }
 
@@ -1236,50 +1362,193 @@
         if (m) chunk.add(m);
       });
 
+      const localGroup = new T.Group();
+      localGroup.position.set(ox, 0, -oy);
+      chunk.add(localGroup);
+
+      let tileWorksGroup = null;
+      let tileFurnGroup = null;
+      let tileConsGroup = null;
+      let kerbSegs = 0, shoulderSegs = 0, laneDashes = 0, consSegs = 0;
+
+      if (roadWorksMod && roadMaterialsByKey && roadWorksMaterials) {
+        const tileForWorks = {
+          ...tileJson,
+          roads: (tileJson.roads || []).filter((r) => r.sourceId !== 'way/693744690'),
+        };
+        tileWorksGroup = roadWorksMod.makeTileRoadWorks(
+          T,
+          tileForWorks,
+          { junctionFills: true, shouldersKerbs: true, laneMarkings: true },
+          roadMaterialsByKey,
+          roadWorksMaterials,
+          laneTagsRawObj
+        );
+        localGroup.add(tileWorksGroup);
+        const st = tileWorksGroup.userData?.stats || {};
+        junctionCount = Math.max(junctionCount, st.junctions || 0);
+        kerbSegs = st.kerbSegments || 0;
+        shoulderSegs = st.shoulderSegments || 0;
+        laneDashes = st.dashCount || 0;
+      }
+
+      if (roadFurnitureMod && roadFurnitureMaterials && Array.isArray(tileJson.originLatLon)) {
+        const [lat0, lon0] = tileJson.originLatLon;
+        const cosLat0 = Math.cos((lat0 * Math.PI) / 180);
+        const project = (lat, lon) => [
+          ((lon - lon0) * Math.PI / 180) * 6371008.8 * cosLat0,
+          ((lat - lat0) * Math.PI / 180) * 6371008.8,
+        ];
+        const recs = roadFurnitureByTile.get(tileJson.id) || [];
+        tileFurnGroup = roadFurnitureMod.makeRoadFurniture(
+          T,
+          tileJson,
+          recs,
+          project,
+          { signs: false, barriers: true, drains: true },
+          roadFurnitureMaterials
+        );
+        localGroup.add(tileFurnGroup);
+      }
+
+      if (roadConstructionMod && constructionIndex) {
+        tileConsGroup = roadConstructionMod.makeConstructionReview(T, tileJson, constructionIndex);
+        localGroup.add(tileConsGroup);
+        consSegs = tileConsGroup.userData?.sourceSegments || 0;
+      }
+
+      applyEntryLayerVisibility({ tileWorksGroup, tileFurnGroup, tileConsGroup });
+
       return {
         id: tileJson.id,
         gx,
         gy,
         group: chunk,
+        localGroup,
+        rawTile: tileJson,
+        tileWorksGroup,
+        tileFurnGroup,
+        tileConsGroup,
         streets: tileStreets,
-        counts: { roads: roadCount, junctions: junctionCount, buildings: buildingCount },
+        counts: {
+          roads: roadCount,
+          junctions: junctionCount,
+          buildings: buildingCount,
+          kerbs: kerbSegs,
+          shoulders: shoulderSegs,
+          laneDashes,
+          constructionSegments: consSegs,
+        },
       };
+    }
+
+    function applyEntryLayerVisibility(entry) {
+      if (entry.tileWorksGroup) {
+        for (const ch of entry.tileWorksGroup.children) {
+          const bl = ch.userData?.bulkLayer;
+          if (bl === 'junctionFill') ch.visible = roadLayerVisibility.junctionFills;
+          else if (bl === 'kerb' || bl === 'shoulder') ch.visible = roadLayerVisibility.shouldersKerbs;
+          else if (bl === 'laneMarking') ch.visible = roadLayerVisibility.laneMarkings;
+        }
+      }
+      if (entry.tileFurnGroup) {
+        entry.tileFurnGroup.visible = roadLayerVisibility.roadFurniture;
+      }
+      if (entry.tileConsGroup) {
+        entry.tileConsGroup.visible = roadLayerVisibility.constructionReview;
+      }
+    }
+
+    function setRoadWorkLayer(key, visible) {
+      if (!(key in roadLayerVisibility)) return;
+      roadLayerVisibility[key] = Boolean(visible);
+      for (const entry of loadedTileEntries.values()) {
+        applyEntryLayerVisibility(entry);
+      }
+      streamedBridgesGroup.visible = roadLayerVisibility.bridgeDecks;
+      for (const bg of streamedBridgesGroup.children) {
+        if (bg.children) {
+          for (const sub of bg.children) {
+            if (sub.userData?.bulkLayer === 'laneMarking') {
+              sub.visible = roadLayerVisibility.laneMarkings;
+            }
+          }
+        }
+      }
+      streamedSignalsGroup.visible = roadLayerVisibility.roadFurniture;
     }
 
     function rebuildStreamedBridges(gx0, gy0, radius) {
       while (streamedBridgesGroup.children.length) {
         const c = streamedBridgesGroup.children.pop();
-        if (c.geometry) c.geometry.dispose();
+        if (roadWorksMod && c.userData?.estimatedBridge) {
+          roadWorksMod.disposeRoadWorksGroup(c);
+        } else if (c.geometry) {
+          c.geometry.dispose();
+        }
       }
       const minX = (gx0 - radius) * mapCellSizeM - 80;
       const maxX = (gx0 + radius + 1) * mapCellSizeM + 80;
       const minY = (gy0 - radius) * mapCellSizeM - 80;
       const maxY = (gy0 + radius + 1) * mapCellSizeM + 80;
 
-      const bDeck = createBucket(true);
-      const bStruct = createBucket(false);
       let bridgeCount = 0;
-      for (const br of allBridgesList) {
-        if (br.x0 < minX || br.x0 > maxX || br.y0 < minY || br.y0 > maxY) continue;
-        pushRibbon(bDeck, br.pts, br.elevs, br.w, 0.03, 0.14);
-        pushBridgeStructure(bStruct, br.pts, br.elevs, br.w);
-        bridgeCount++;
+      let totalPiers = 0;
+      if (roadWorksMod && roadMaterialsByKey && roadWorksMaterials) {
+        const guardEntries = [...loadedTileEntries.values()].map((e) => ({
+          group: e.localGroup,
+          data: e.rawTile,
+        }));
+        const guard = roadWorksMod.createLoadedObstacleGuard(guardEntries);
+        for (const br of allBridgesList) {
+          if (br.maxX < minX || br.minX > maxX || br.maxY < minY || br.minY > maxY) continue;
+          const bg = roadWorksMod.buildElevatedBridgeGroup(
+            T,
+            br.raw,
+            guard,
+            roadMaterialsByKey,
+            roadWorksMaterials,
+            {
+              laneMarkings: roadLayerVisibility.laneMarkings,
+              surfaceFrames: bridgeFramesById.get(br.id) || null,
+            }
+          );
+          streamedBridgesGroup.add(bg);
+          totalPiers += bg.userData?.piers || 0;
+          bridgeCount++;
+        }
+      } else {
+        const bDeck = createBucket(true);
+        const bStruct = createBucket(false);
+        for (const br of allBridgesList) {
+          if (br.maxX < minX || br.minX > maxX || br.maxY < minY || br.minY > maxY) continue;
+          pushRibbon(bDeck, br.pts, br.elevs, br.w, 0.03, 0.14);
+          pushBridgeStructure(bStruct, br.pts, br.elevs, br.w);
+          bridgeCount++;
+        }
+        const dm = finishBucket(T, bDeck, asphaltMat, { name: 'Streamed 3D bridge carriageways' });
+        const sm = finishBucket(T, bStruct, bridgeStructMat, { castShadow: true, name: 'Streamed 3D bridge decks & piers' });
+        if (dm) streamedBridgesGroup.add(dm);
+        if (sm) streamedBridgesGroup.add(sm);
       }
-      const dm = finishBucket(T, bDeck, asphaltMat, { name: 'Streamed 3D bridge carriageways' });
-      const sm = finishBucket(T, bStruct, bridgeStructMat, { castShadow: true, name: 'Streamed 3D bridge decks & piers' });
-      if (dm) streamedBridgesGroup.add(dm);
-      if (sm) streamedBridgesGroup.add(sm);
+      streamedBridgesGroup.visible = roadLayerVisibility.bridgeDecks;
+      group.userData.cbdBridgePiers = totalPiers;
       return bridgeCount;
     }
 
     function refreshStreamedMetadata(bridgeCount) {
       namedStreetSegs.length = 0;
       let totalRoads = 0, totalJunctions = 0, totalBuildings = 0;
+      let totalKerbs = 0, totalShoulders = 0, totalDashes = 0, totalCons = 0;
       for (const entry of loadedTileEntries.values()) {
         for (const s of entry.streets) namedStreetSegs.push(s);
         totalRoads += entry.counts.roads;
         totalJunctions += entry.counts.junctions;
         totalBuildings += entry.counts.buildings;
+        totalKerbs += entry.counts.kerbs || 0;
+        totalShoulders += entry.counts.shoulders || 0;
+        totalDashes += entry.counts.laneDashes || 0;
+        totalCons += entry.counts.constructionSegments || 0;
       }
       group.userData.sourceMapPack = true;
       group.userData.streamedTiles = loadedTileEntries.size;
@@ -1287,6 +1556,10 @@
       group.userData.cbdJunctions = totalJunctions;
       group.userData.cbdBuildings = totalBuildings;
       group.userData.cbdBridges = bridgeCount;
+      group.userData.cbdKerbs = totalKerbs;
+      group.userData.cbdShoulders = totalShoulders;
+      group.userData.cbdLaneDashes = totalDashes;
+      group.userData.cbdConstructionReviewSegments = totalCons;
     }
 
     async function streamAround(worldX, worldY) {
@@ -1334,6 +1607,9 @@
 
         for (const [tid, entry] of loadedTileEntries) {
           if (Math.abs(entry.gx - gx0) > 2 || Math.abs(entry.gy - gy0) > 2) {
+            if (roadWorksMod && entry.tileWorksGroup) roadWorksMod.disposeRoadWorksGroup(entry.tileWorksGroup);
+            if (roadFurnitureMod && entry.tileFurnGroup) roadFurnitureMod.disposeRoadFurniture(entry.tileFurnGroup);
+            if (roadConstructionMod && entry.tileConsGroup) roadConstructionMod.disposeConstructionReview(entry.tileConsGroup);
             streamedTilesGroup.remove(entry.group);
             entry.group.traverse((o) => {
               if (o.geometry && o.geometry !== treeTrunkGeo && o.geometry !== treeCrownGeo) {
@@ -1355,10 +1631,39 @@
 
     async function initSourceStreaming(prefix) {
       if (prefix) mapPrefixUrl = prefix.endsWith('/') ? prefix : prefix + '/';
-      const [idxRes, worksRes, polishRes] = await Promise.all([
+      if (typeof location !== 'undefined' && /^https?:/.test(location.protocol || '')) {
+        const baseHref = location.origin;
+        const [rwm, matm, rfm, rcm] = await Promise.all([
+          import(baseHref + '/road-works/source_road_works.mjs').catch(() => null),
+          import(baseHref + '/road-works/source_city_materials.mjs').catch(() => null),
+          import(baseHref + '/road-works/source_road_furniture.mjs').catch(() => null),
+          import(baseHref + '/road-works/source_road_construction.mjs').catch(() => null),
+        ]);
+        if (rwm && matm) {
+          roadWorksMod = rwm;
+          roadMaterialsByKey = Object.fromEntries(
+            Object.entries(matm.ROAD_MATERIALS).map(([k, spec]) => [
+              k,
+              new T.MeshStandardMaterial({ color: spec.color, roughness: 0.88 }),
+            ])
+          );
+          roadWorksMaterials = rwm.createRoadWorksMaterials(T);
+        }
+        if (rfm) {
+          roadFurnitureMod = rfm;
+          roadFurnitureMaterials = rfm.createRoadFurnitureMaterials(T);
+        }
+        if (rcm) {
+          roadConstructionMod = rcm;
+        }
+      }
+
+      const [idxRes, worksRes, polishRes, furnRes, consRes] = await Promise.all([
         fetch(mapPrefixUrl + 'index.json'),
         fetch(mapPrefixUrl + 'source_road_works.json').catch(() => null),
         fetch(mapPrefixUrl + 'source_city_polish.json').catch(() => null),
+        fetch(mapPrefixUrl + 'source_road_furniture.json').catch(() => null),
+        fetch(mapPrefixUrl + 'nairobi_road_construction_index.json').catch(() => null),
       ]);
       if (!idxRes || !idxRes.ok) throw new Error('Failed to load ' + mapPrefixUrl + 'index.json');
       const idxJson = await idxRes.json();
@@ -1372,24 +1677,61 @@
 
       if (worksRes && worksRes.ok) {
         const wj = await worksRes.json();
-        for (const [wid, val] of Object.entries(wj.laneTags || {})) {
+        laneTagsRawObj = wj.laneTags || {};
+        for (const [wid, val] of Object.entries(laneTagsRawObj)) {
           if (Array.isArray(val)) laneTagsMap.set(wid, [val[0] || 2, Boolean(val[1])]);
         }
-        allBridgesList = (wj.elevatedBridges || [])
-          .filter((b) => Array.isArray(b.anchorXY) && Array.isArray(b.localPoints) && b.localPoints.length >= 2)
-          .map((b) => {
-            const [ax, ay] = b.anchorXY;
-            const pts = b.localPoints.map(([dx, dy]) => [ax + dx, ay + dy]);
-            const elevs = b.localPoints.map((lp) => lp[2] || 0);
-            return {
-              id: b.sourceId,
-              w: clamp(Number(b.widthM) || 9.0, 3.2, 28),
-              pts,
-              elevs,
-              x0: pts[0][0],
-              y0: pts[0][1],
-            };
-          });
+        const rawBridges = (wj.elevatedBridges || []).filter(
+          (b) => Array.isArray(b.anchorXY) && Array.isArray(b.localPoints) && b.localPoints.length >= 2
+        );
+        if (roadWorksMod) {
+          bridgeFramesById = roadWorksMod.buildBridgeSurfaceFrames(rawBridges);
+        }
+        allBridgesList = rawBridges.map((b) => {
+          const [ax, ay] = b.anchorXY;
+          const pts = b.localPoints.map(([dx, dy]) => [ax + dx, ay + dy]);
+          const elevs = b.localPoints.map((lp) => lp[2] || 0);
+          let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+          for (const [px, py] of pts) {
+            if (px < minX) minX = px;
+            if (px > maxX) maxX = px;
+            if (py < minY) minY = py;
+            if (py > maxY) maxY = py;
+          }
+          if (b.name) {
+            const mid = pts[Math.floor(pts.length / 2)];
+            namedStreetSegs.push({ name: b.name, x: mid[0], y: mid[1], pts });
+          }
+          return {
+            id: b.sourceId,
+            raw: b,
+            w: clamp(Number(b.widthM) || 9.0, 3.2, 28),
+            pts,
+            elevs,
+            minX,
+            maxX,
+            minY,
+            maxY,
+          };
+        });
+      }
+
+      if (furnRes && furnRes.ok) {
+        const fj = await furnRes.json();
+        roadFurnitureByTile = new Map();
+        for (const rec of fj.records || []) {
+          if (!rec.tileId) continue;
+          let arr = roadFurnitureByTile.get(rec.tileId);
+          if (!arr) {
+            arr = [];
+            roadFurnitureByTile.set(rec.tileId, arr);
+          }
+          arr.push(rec);
+        }
+      }
+
+      if (consRes && consRes.ok) {
+        constructionIndex = await consRes.json();
       }
 
       if (polishRes && polishRes.ok) {
@@ -1441,6 +1783,9 @@
       streetAt,
       initSourceStreaming,
       streamAround,
+      syncSignalsFromState,
+      setRoadWorkLayer,
+      roadLayerVisibility,
       stationCameras: st.cameras || defaultStationCameras,
       get time() {
         return time;
@@ -1463,6 +1808,7 @@
     { id: 'uhuru_hwy', label: 'Uhuru Highway', cell: [0, 0] },
     { id: 'university_way', label: 'University Way', cell: [0, 0] },
     { id: 'haile_selassie', label: 'Haile Selassie Ave', cell: [0, -1] },
+    { id: 'expressway', label: 'Expressway · Viaduct', cell: [0, -1] },
     { id: 'westlands', label: 'Westlands · Chiromo', cell: [-1, 0] },
     { id: 'lusaka_rd', label: 'Lusaka · Mombasa Rd', cell: [0, -1] },
     { id: 'kiambu_rd', label: 'Kiambu · North', cell: [1, 1] },
@@ -1701,6 +2047,16 @@
     if (rStream) {
       rStream.textContent = s.sourceMapActive ? `ACTIVE · ${s.activeTileCount || 9} TILES` : 'FALLBACK SCENE';
       rStream.className = s.sourceMapActive ? 'badge-ok' : 'badge-warn';
+    }
+    const rRoads = $('readyRoads');
+    if (rRoads && s.rw) {
+      rRoads.textContent = `${s.rw.tr ?? 0}/${s.rw.trTotal ?? 197} RULES · ${s.rw.signals ?? 0} SIGNALS`;
+    }
+    const rwSum = $('roadWorkSummary');
+    if (rwSum && site?.group?.userData) {
+      const ud = site.group.userData;
+      const trTxt = s.rw ? `${s.rw.tr} enforced turn restrictions · ${s.rw.signals} live signals · ` : '';
+      rwSum.textContent = `${trTxt}${ud.cbdJunctions || 0} junctions · ${ud.cbdKerbs || 0} kerbs · ${ud.cbdBridges || 0} 3D viaducts (${ud.cbdBridgePiers || 0} piers). Visual estimates; pinned tile receipts unchanged.`;
     }
 
     syncAudioFromState(s);
@@ -2109,6 +2465,7 @@
       if (state && state.player) {
         const p = state.player;
         if (site.streamAround) site.streamAround(p.x, p.y);
+        if (site.syncSignalsFromState) site.syncSignalsFromState(state);
         const id = cameraViews[cameraMode].id;
         coach.group.position.set(p.x, p.elevation || 0, -p.y);
         coach.group.rotation.y = p.yaw;
@@ -2345,6 +2702,17 @@
     cb.addEventListener('click', () => {
       document.querySelectorAll('[data-env-climate]').forEach((x) => x.classList.toggle('active', x === cb));
       updateEnvironment({ climate: cb.dataset.envClimate }, 'Regional climate: ' + cb.textContent);
+    });
+  }
+
+  for (const rlb of document.querySelectorAll('[data-road-layer]')) {
+    rlb.addEventListener('click', () => {
+      const key = rlb.dataset.roadLayer;
+      if (!site || !site.setRoadWorkLayer || !site.roadLayerVisibility) return;
+      const next = !site.roadLayerVisibility[key];
+      site.setRoadWorkLayer(key, next);
+      rlb.classList.toggle('active', next);
+      showToast(`${rlb.textContent}: ${next ? 'ON' : 'OFF'}`, 1400);
     });
   }
 

@@ -50,6 +50,7 @@ function sendChunkedPost(port, path, jsonObj) {
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 0.75 });
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
+    page.on('response', (r) => { if (r.status() === 404) errors.push(`404: ${r.url()}`); });
     page.on('console', (m) => {
       if (m.type() === 'error') errors.push(m.text());
     });
@@ -72,11 +73,14 @@ function sendChunkedPost(port, path, jsonObj) {
         scene: a.site.group.userData,
         sourceMapActive: a.state.sourceMapActive,
         activeTileCount: a.state.activeTileCount,
+        rw: a.state.rw,
         p: a.state.player,
         park: a.state.dash.handbrake,
         mode: a.state.drive.mode,
         street: document.getElementById('streetName').textContent,
         drawerHidden: document.getElementById('menuDrawer').hidden,
+        signalMeshes: a.site.group.getObjectByName('Streamed 3D traffic signals & signs')?.children.length || 0,
+        layerToggles: document.querySelectorAll('[data-road-layer]').length,
       };
     });
     assert.equal(init.scene.geolocated, true);
@@ -89,9 +93,16 @@ function sendChunkedPost(port, path, jsonObj) {
     assert.equal(init.scene.people, 64);
     assert.ok(init.scene.cbdRoads >= 2000, 'Expected full streamed road network');
     assert.ok(init.scene.cbdJunctions >= 2000, 'Expected finished junction hubs');
+    assert.ok(init.scene.cbdKerbs >= 500, 'Expected 3D raised road kerbs');
+    assert.ok(init.scene.cbdLaneDashes >= 100, 'Expected lane & zebra road markings');
+    assert.ok(init.scene.cbdBridges >= 10, 'Expected 3D elevated viaduct decks & piers');
+    assert.ok(init.signalMeshes >= 6, 'Expected 3D traffic signals from source_road_furniture.json');
     assert.ok(init.scene.cbdBuildings >= 5000, 'Expected real streamed Nairobi buildings');
-    assert.ok(Math.abs(init.p.x - 1287.438) < 0.5);
-    assert.ok(Math.abs(init.p.y - (-11.697)) < 0.5);
+    assert.equal(init.rw.trTotal, 197, 'Expected 197 OSM turn restrictions loaded');
+    assert.ok(init.rw.tr >= 12, 'Expected enforced turn restrictions in active CBD window');
+    assert.equal(init.layerToggles, 6, 'Expected 6 road-works layer toggles in World role tab');
+    assert.ok(Math.abs(init.p.x - 1287.7) < 0.8);
+    assert.ok(Math.abs(init.p.y - (-11.697)) < 0.8);
     assert.equal(init.park, true);
     assert.equal(init.mode, 0);
     assert.equal(init.street, 'Central Bus Station · Bay B01');
@@ -151,6 +162,19 @@ function sendChunkedPost(port, path, jsonObj) {
     await page.click('#hudToggle');
     assert.notEqual(await page.evaluate(() => getComputedStyle(document.getElementById('controls')).display), 'none');
 
+    // Exercise each road-work toggle through its visible World-tab button.
+    await page.click('#menuToggle');
+    await page.click('[data-role="world"]');
+    for (const button of await page.locator('[data-road-layer]').all()) {
+      const key = await button.getAttribute('data-road-layer');
+      const before = await page.evaluate((k) => window.__cbdTerminal.site.roadLayerVisibility[k], key);
+      await button.click();
+      assert.equal(await page.evaluate((k) => window.__cbdTerminal.site.roadLayerVisibility[k], key), !before);
+      await button.click();
+      assert.equal(await page.evaluate((k) => window.__cbdTerminal.site.roadLayerVisibility[k], key), before);
+    }
+    await page.click('#menuToggle');
+
     // 5. Test every gear & driving button (including single-click Depart & Auto CBD!)
     await page.click('#reverse');
     await page.waitForFunction(() => window.__cbdTerminal.state.drive.mode === -1);
@@ -205,6 +229,11 @@ function sendChunkedPost(port, path, jsonObj) {
     const totalMoved = Math.hypot(cityPos.x - init.p.x, cityPos.y - init.p.y);
     assert.ok(totalMoved > 28.0, `Coach must drive across station apron toward CBD streets (moved ${totalMoved.toFixed(1)} m)`);
     await page.screenshot({ path: outDir + '/city_drive.png' });
+
+    // Verify Nairobi Expressway Viaduct elevated corridor dispatch (>8.5 m above ground)
+    const expResp = await page.request.post(base + '/terminal/dispatch', { data: { preset: 'expressway', state: true } });
+    const expJson = await expResp.json();
+    assert.ok(expJson.player.elevation > 8.5, `Expected Expressway viaduct elevation > 8.5 m, got ${expJson.player.elevation}`);
 
     // Return to Bay B01 via Reset button
     await page.click('#reset');

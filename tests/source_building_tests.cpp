@@ -218,8 +218,45 @@ AURA_TEST(source_map_streamer_synthetic_multitile_and_window_hot_swap) {
                 "anchorXY": [1500.0, -20.0],
                 "nodeIds": [801, 802],
                 "localPoints": [[0.0, 0.0, 0.0], [40.0, 0.0, 6.2], [90.0, 0.0, 0.0]]
+            }, {
+                "sourceId": "way/778",
+                "name": "Cross-Tile Expressway Span",
+                "highway": "motorway",
+                "surface": "asphalt",
+                "widthM": 11.0,
+                "lanes": 2,
+                "oneway": true,
+                "effectiveDeckHeightM": 9.8,
+                "hStartM": 9.8,
+                "hEndM": 9.8,
+                "rampIn": false,
+                "rampOut": false,
+                "rampLenM": 25.0,
+                "anchorXY": [-500.0, 150.0],
+                "nodeIds": [901, 902],
+                "localPoints": [[0.0, 0.0, 9.8], [1600.0, 0.0, 9.8], [3300.0, 0.0, 9.8]]
+            }],
+            "turnRestrictions": [{
+                "sourceId": "relation/9901",
+                "fromWayId": "way/500",
+                "viaNodeId": 201,
+                "toWayId": "way/693744691",
+                "restriction": "no_left_turn"
             }]
         })";
+    }
+    // Synthetic source_road_furniture.json with a signalized node near (1363.67, -43.64)
+    {
+        constexpr double kEarth = 6371008.8;
+        constexpr double kRadToDeg = 180.0 / 3.14159265358979323846;
+        const double lat0 = -1.286389, lon0 = 36.817223;
+        const double cosLat0 = std::cos(lat0 / kRadToDeg);
+        const double sigLat = lat0 + (-43.64 / kEarth) * kRadToDeg;
+        const double sigLon = lon0 + (1363.67 / (kEarth * cosLat0)) * kRadToDeg;
+        std::ofstream f(tmpDir / "source_road_furniture.json");
+        f << "{\"records\":[{\"sourceId\":\"node/201\",\"anchorNodeId\":201,"
+          << "\"kind\":\"traffic_signals\",\"latLon\":[" << sigLat << ","
+          << sigLon << "]}]}";
     }
 
     engine::SimLoopBridge br;
@@ -228,7 +265,12 @@ AURA_TEST(source_map_streamer_synthetic_multitile_and_window_hot_swap) {
                                  rt::paths::resolveData("vehicles/mercedes_tourismo.json"),
                                  true, 0, error));
     EXPECT_TRUE(br.isSourceMapActive());
-    EXPECT_TRUE(br.flyoverCount() == 1);
+    EXPECT_TRUE(br.flyoverCount() == 2);
+    EXPECT_TRUE(br.sourceMapStreamer().totalTurnRestrictionCount() == 1);
+    EXPECT_TRUE(br.sourceMapStreamer().enforcedTurnRestrictionCount() >= 1);
+    EXPECT_TRUE(br.sourceMapStreamer().activeSignalPoles().size() == 1);
+    EXPECT_TRUE(br.tlGroupCount() == 2);
+    EXPECT_TRUE(!br.envForTest().crossings.empty());
     EXPECT_TRUE(br.sourceMapStreamer().stationSpec().bays.size() == 12);
 
     double x0 = 0.0, y0 = 0.0, yaw0 = 0.0;
@@ -246,13 +288,15 @@ AURA_TEST(source_map_streamer_synthetic_multitile_and_window_hot_swap) {
     br.playerPose(x1, y1, yaw1);
     EXPECT_TRUE(std::hypot(x1 - x0, y1 - y0) > 6.0);
 
-    // Relocate across tile boundary into x1_y0 and verify window hot-swap + park safety
-    EXPECT_TRUE(br.relocateToWorldPoint(2350.0, 200.0, 0.0, true, error));
+    // Relocate across tile boundary into x1_y0: way/778 starts at x=-500 (outside
+    // x1_y0's minX=-80), proving multi-tile viaduct bbox retention + elevated snap!
+    EXPECT_TRUE(br.relocateToWorldPoint(2350.0, 150.0, 0.0, true, error, true));
     EXPECT_TRUE(!br.autopilotEnabled());
     EXPECT_TRUE(br.cockpit().handbrake);
     EXPECT_TRUE(br.gearMode() == 0);
     EXPECT_TRUE(br.sourceMapStreamer().currentCellX() == 1);
     EXPECT_TRUE(br.sourceMapStreamer().currentCellY() == 0);
+    EXPECT_NEAR(br.playerElevation(), 9.8, 0.25);
 
     std::filesystem::remove_all(tmpDir);
 }
@@ -271,6 +315,11 @@ AURA_TEST(nairobi_real_map_pack_bus_station_and_autopilot_streaming) {
     EXPECT_TRUE(br.envForTest().buildings.size() > 8000);
     EXPECT_TRUE(br.flyoverCount() >= 20);
     EXPECT_TRUE(br.terminalCount() >= 4);
+    EXPECT_TRUE(br.sourceMapStreamer().totalTurnRestrictionCount() == 197);
+    EXPECT_TRUE(br.sourceMapStreamer().enforcedTurnRestrictionCount() >= 12);
+    EXPECT_TRUE(br.sourceMapStreamer().activeSignalPoles().size() >= 6);
+    EXPECT_TRUE(br.tlGroupCount() >= 4);
+    EXPECT_TRUE(!br.envForTest().crossings.empty());
 
     double x = 0.0, y = 0.0, yaw = 0.0;
     br.playerPose(x, y, yaw);
@@ -293,6 +342,12 @@ AURA_TEST(nairobi_real_map_pack_bus_station_and_autopilot_streaming) {
     double x2 = 0.0, y2 = 0.0, yaw2 = 0.0;
     br.playerPose(x2, y2, yaw2);
     EXPECT_TRUE(std::hypot(x2 - x, y2 - y) > 25.0);
+
+    // Elevated viaduct vs ground carriageway separation on Nairobi Expressway / Haile Selassie
+    EXPECT_TRUE(br.relocateToWorldPoint(301.207, -594.771, -1.11, true, error, true));
+    EXPECT_TRUE(br.playerElevation() > 8.5);
+    EXPECT_TRUE(br.relocateToWorldPoint(315.4, -710.3, 0.4, true, error, false));
+    EXPECT_TRUE(br.playerElevation() < 0.5);
 
     // Multi-cell county corridor dispatch: Westlands [-1, 0] -> Kiambu Rd [1, 1]
     EXPECT_TRUE(br.relocateToWorldPoint(-1284.6, 1991.2, 2.2, true, error));

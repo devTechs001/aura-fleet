@@ -33,6 +33,10 @@ MOTOR_CLASSES = {
     'service', 'living_street', 'road', 'track',
 }
 PATH_CLASSES = {'path', 'footway', 'steps', 'cycleway', 'pedestrian', 'bridleway', 'corridor'}
+SUPPORTED_TURN_RESTRICTIONS = {
+    'no_left_turn', 'no_right_turn', 'no_straight_on', 'no_u_turn',
+    'only_left_turn', 'only_right_turn', 'only_straight_on', 'only_u_turn',
+}
 
 CLEARANCE_BY_CLASS = {
     'motorway': 5.5, 'motorway_link': 5.5,
@@ -238,6 +242,8 @@ def build_index(catalog, receipt, directory):
 
     lane_tags = {}
     bridge_ways = []
+    drivable_way_nodes = {}
+    turn_restrictions = []
     counts = Counter({
         'laneTaggedWays': 0,
         'elevatedBridgeWays': 0,
@@ -248,6 +254,8 @@ def build_index(catalog, receipt, directory):
         'constructionDeferredWays': 0,
         'tunnelDeferredWays': 0,
         'layerOnlyDeferredWays': 0,
+        'turnRestrictions': 0,
+        'turnRestrictionDeferred': 0,
     })
 
     conn = connect_readonly(catalog)
@@ -270,13 +278,55 @@ def build_index(catalog, receipt, directory):
                     counts['layerOnlyDeferredWays'] += 1
                 elif hw in MOTOR_CLASSES or hw in PATH_CLASSES:
                     bridge_ways.append((ident, refs, tags))
+                    if hw in MOTOR_CLASSES:
+                        drivable_way_nodes[ident] = set(refs)
                 continue
             if is_cons or hw not in MOTOR_CLASSES:
                 continue
+            drivable_way_nodes[ident] = set(refs)
             lanes = parse_lanes(tags)
             if lanes is not None:
                 lane_tags[f'way/{ident}'] = [lanes, 1 if parse_oneway(tags) else 0]
                 counts['laneTaggedWays'] += 1
+
+        for rel_id, raw_members, raw_tags in conn.execute(
+            "SELECT id, members, tags FROM relations WHERE json_extract(tags,'$.type')='restriction' ORDER BY id"
+        ):
+            r_tags = json.loads(raw_tags)
+            r_members = json.loads(raw_members)
+            r_val = str(
+                r_tags.get('restriction')
+                or r_tags.get('restriction:motor_vehicle')
+                or r_tags.get('restriction:psv')
+                or ''
+            ).strip().lower()
+            if r_val not in SUPPORTED_TURN_RESTRICTIONS:
+                counts['turnRestrictionDeferred'] += 1
+                continue
+            from_ways = [int(m['ref']) for m in r_members if m.get('role') == 'from' and m.get('type') == 'way']
+            via_nodes = [int(m['ref']) for m in r_members if m.get('role') == 'via' and m.get('type') == 'node']
+            via_other = [m for m in r_members if m.get('role') == 'via' and m.get('type') != 'node']
+            to_ways = [int(m['ref']) for m in r_members if m.get('role') == 'to' and m.get('type') == 'way']
+            if len(from_ways) != 1 or len(via_nodes) != 1 or via_other or len(to_ways) != 1:
+                counts['turnRestrictionDeferred'] += 1
+                continue
+            fw, vn, tw = from_ways[0], via_nodes[0], to_ways[0]
+            if (
+                fw not in drivable_way_nodes
+                or tw not in drivable_way_nodes
+                or vn not in drivable_way_nodes[fw]
+                or vn not in drivable_way_nodes[tw]
+            ):
+                counts['turnRestrictionDeferred'] += 1
+                continue
+            turn_restrictions.append({
+                'sourceId': f'relation/{rel_id}',
+                'fromWayId': f'way/{fw}',
+                'viaNodeId': vn,
+                'toWayId': f'way/{tw}',
+                'restriction': r_val,
+            })
+            counts['turnRestrictions'] += 1
 
         bridge_nodes = {}
         if bridge_ways:
@@ -476,6 +526,8 @@ def build_index(catalog, receipt, directory):
             'grids': grids_seen,
             'lengthM': total_len,
             'deckHeightM': way_h,
+            'hStartM': h_start,
+            'hEndM': h_end,
             'effectiveDeckHeightM': eff_h,
             'rampLenM': ramp_len,
             'rampIn': ramp_in,
@@ -502,6 +554,7 @@ def build_index(catalog, receipt, directory):
         'constructionReady': False,
         'counts': dict(counts),
         'laneTags': lane_tags,
+        'turnRestrictions': turn_restrictions,
         'elevatedBridges': elevated_records,
         'limitations': [
             'Source horizontal road/bridge alignments, node IDs and explicit lanes=* tags come from the pinned OSM extract; untagged widths and all bridge elevations are labelled visual estimates.',
