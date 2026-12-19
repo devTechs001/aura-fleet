@@ -144,3 +144,61 @@ AURA_PLAYWRIGHT_MODULE=/absolute/path/to/playwright-core \
 AURA_CHROMIUM_EXECUTABLE=/absolute/path/to/chromium \
 node tests/source_road_surface_browser_smoke.cjs
 ```
+
+### Corner and roundabout continuation (2026-12-04)
+
+- Kerb tops/risers/backs and shoulders now share bounded vertex cross-sections
+  instead of ending each segment with an independent normal. This closes ordinary
+  bend wedges without changing the imported centerline or stored road width.
+  Obstacle checks use the new swept footprint. Junction-mouth cuts remain
+  perpendicular and trimmed; hairpins remain split rather than twisted.
+- Node references are counted once per road record. The repeated first/last node
+  of a closed roundabout no longer creates a junction with itself, removes kerbs
+  at the seam, or produces a spurious surface fill. Real source-node feeder roads
+  still create trimmed mouths. No central-island fan or guessed island geometry
+  is added.
+- Closed ground and elevated loops share their first/last cross-section, including
+  duplicated seam samples. Elevated endpoints at different heights remain open
+  (for example a spiral ramp), even if their horizontal coordinates coincide.
+- Native Godot uses `godot/scripts/road_surface_frames.gd` for ground ribbons,
+  kerbs and within-way bridge/flyover deck and fascia joins. Native junction
+  counting also ignores a road's repeated closing node; kerbs now trim at actual
+  source-node mouths. Kerb top winding is upward on both sides. Added native
+  bridge soffit faces between the shared rings. Six existing conditional button
+  lambdas were expanded into multiline syntax after parser checks rejected them.
+
+Checks run for this continuation:
+
+```sh
+node tests/road_continuity_tests.mjs
+node tests/source_road_works_tests.mjs
+node tests/source_road_bends_tests.mjs
+node tests/source_road_furniture_tests.mjs
+node tests/cbd_terminal_roles_menu_tests.cjs
+node tests/cbd_terminal_camera_tests.cjs
+node tests/current_fleet_tests.js
+python3 -m unittest discover -s tests -p 'test_*.py'
+```
+
+All seven listed Node suites passed; Python ran **517 tests, OK (16 skipped)**
+on this fresh checkout without the generated map/build artifacts. The new Node
+continuity suite is included in CI. GDScript grammar checks passed with
+`gdtoolkit` for the helper, native driver and standalone native regression script.
+
+The standalone numerical Godot test is provided for a machine with Godot:
+
+```sh
+godot --headless --path . --script tests/road_surface_frames_test.gd
+```
+
+**Not verified here:** Godot runtime/type checking, native rendering and real-map
+WebGL smoke. A runtime download was attempted, but GitHub's release-asset redirect
+is outside this sandbox's accessible hosts. The native numerical test was parsed,
+not executed. No new C++ behavior or physics changes are claimed in this pass.
+
+**Still unfinished:** cross-way native bridge chain stitching, incompatible-width
+bridge/ground transitions, ambiguous forks, pathological hairpins and very short
+kerb runs, complete cross-tile junction context, surveyed grades/clearances, and
+visual inspection of actual Nairobi corridors. Obstacle-suppressed finishes can
+still leave intentional gaps rather than intruding into buildings or water.
+This remains labelled estimated rendering, not engineering-ready road geometry.

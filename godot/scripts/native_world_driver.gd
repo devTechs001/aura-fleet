@@ -5,6 +5,8 @@ extends Node3D
 ## source building footprints, and the 12-bay Central Bus Station (way/125299163)
 ## directly from C++20 `AuraSimLoop` (`SimLoopBridge::loadSourceMap`).
 
+const SurfaceFrames = preload("res://godot/scripts/road_surface_frames.gd")
+
 const VEHICLE_DEF_REL := "data/vehicles/mercedes_tourismo.json"
 const DEFAULT_MAP_REL := "data/generated/nairobi_upload_models_v1"
 const FALLBACK_WORLD_REL := "data/scenes/cbd_terminal.json"
@@ -413,10 +415,12 @@ func _build_tile_node(tile_id: String) -> Node3D:
 		var pts: PackedVector2Array = r["pts"]
 		var nids: PackedInt64Array = r.get("node_ids", PackedInt64Array())
 		var rw := float(r["w"])
+		var seen_nodes := {}
 		for k in range(mini(pts.size(), nids.size())):
 			var nid := int(nids[k])
-			if nid == 0:
+			if nid == 0 or seen_nodes.has(nid):
 				continue
+			seen_nodes[nid] = true
 			node_hits[nid] = int(node_hits.get(nid, 0)) + 1
 			node_pos[nid] = pts[k]
 			node_max_w[nid] = maxf(float(node_max_w.get(nid, 0.0)), rw)
@@ -427,6 +431,11 @@ func _build_tile_node(tile_id: String) -> Node3D:
 			var jr := maxf(2.6, float(node_max_w[nid]) * 0.54 + 0.55)
 			_append_disc_2d(r_st, jp, jr, 0.032, 12)
 
+	var mouth_trims := {}
+	for nid in node_hits.keys():
+		if int(node_hits[nid]) >= 2:
+			mouth_trims[nid] = float(node_max_w[nid]) * 0.5 + 0.45
+
 	var has_kerbs := false
 	var has_marks := false
 	for r in roads:
@@ -435,7 +444,7 @@ func _build_tile_node(tile_id: String) -> Node3D:
 		var rid := String(r.get("id", ""))
 		_append_road_ribbon_2d(r_st, pts, rw, 0.03)
 		if rid != "way/693744690":
-			_append_kerb_runs_2d(k_st, pts, rw, 0.14)
+			_append_kerb_runs_2d(k_st, pts, rw, 0.14, r.get("node_ids", PackedInt64Array()), mouth_trims)
 			has_kerbs = true
 			if int(r.get("lanes", 1)) >= 2 and rw >= 5.8:
 				_append_dashed_centerline_2d(m_st, pts, 0.042)
@@ -482,6 +491,11 @@ func _rebuild_window_bridges() -> void:
 	for br in bridges:
 		var pts: PackedVector3Array = br["pts"]
 		var hw := float(br["w"]) * 0.5
+		var plan := PackedVector2Array()
+		for point in pts:
+			plan.append(Vector2(point.x, point.z))
+		var closed_height := pts.size() >= 4 and absf(pts[0].y - pts[pts.size() - 1].y) < 0.000001
+		var frames := SurfaceFrames.build(plan, 2.0 * (hw + 0.24), closed_height)
 		var dist_acc := 0.0
 		var next_pier := 26.0
 		for i in range(pts.size() - 1):
@@ -492,19 +506,29 @@ func _rebuild_window_bridges() -> void:
 			if seg_len < 0.05:
 				continue
 			dir = dir / seg_len
-			var n := Vector3(-dir.y * hw, 0.0, dir.x * hw)
-			var aL := a + n + Vector3(0.0, 0.05, 0.0)
-			var aR := a - n + Vector3(0.0, 0.05, 0.0)
-			var bL := b + n + Vector3(0.0, 0.05, 0.0)
-			var bR := b - n + Vector3(0.0, 0.05, 0.0)
+			var normal := Vector2(-dir.y, dir.x)
+			var fa: Vector2 = frames[i] if frames[i] != Vector2.ZERO else normal
+			var fb: Vector2 = frames[i + 1] if frames[i + 1] != Vector2.ZERO else normal
+			var na := Vector3(fa.x * hw, 0.0, fa.y * hw)
+			var nb := Vector3(fb.x * hw, 0.0, fb.y * hw)
+			var aL := a + na + Vector3(0.0, 0.05, 0.0)
+			var aR := a - na + Vector3(0.0, 0.05, 0.0)
+			var bL := b + nb + Vector3(0.0, 0.05, 0.0)
+			var bR := b - nb + Vector3(0.0, 0.05, 0.0)
 			st.set_normal(Vector3.UP)
 			st.add_vertex(aL); st.add_vertex(bL); st.add_vertex(bR)
 			st.add_vertex(aL); st.add_vertex(bR); st.add_vertex(aR)
 
+			# Close the underside between the same rings as the deck and fascia.
+			var drop := Vector3(0.0, 0.61, 0.0)
+			bst.set_normal(Vector3.DOWN)
+			bst.add_vertex(aR - drop); bst.add_vertex(bR - drop); bst.add_vertex(bL - drop)
+			bst.add_vertex(aR - drop); bst.add_vertex(bL - drop); bst.add_vertex(aL - drop)
+
 			# Parapets & box-girder soffit
 			for side_s in [-1.0, 1.0]:
-				var edge_a := a + n * side_s
-				var edge_b := b + n * side_s
+				var edge_a := a + na * side_s
+				var edge_b := b + nb * side_s
 				var top_a := edge_a + Vector3(0.0, 0.92, 0.0)
 				var top_b := edge_b + Vector3(0.0, 0.92, 0.0)
 				var bot_a := edge_a - Vector3(0.0, 0.56, 0.0)
@@ -531,9 +555,13 @@ func _append_disc_2d(st: SurfaceTool, c: Vector2, r: float, y_elev: float, segs:
 		st.add_vertex(cv); st.add_vertex(p1); st.add_vertex(p0)
 
 
-func _append_kerb_runs_2d(st: SurfaceTool, pts: PackedVector2Array, width: float, kerb_h: float) -> void:
+func _append_kerb_runs_2d(st: SurfaceTool, pts: PackedVector2Array, width: float, kerb_h: float, node_ids: PackedInt64Array = PackedInt64Array(), mouth_trims: Dictionary = {}) -> void:
 	var hw := maxf(1.5, width * 0.5)
 	var kw := 0.22
+	var plan := PackedVector2Array()
+	for point in pts:
+		plan.append(Vector2(point.x, -point.y))
+	var frames := SurfaceFrames.build(plan, 2.0 * (hw + kw))
 	for i in range(pts.size() - 1):
 		var a := Vector3(pts[i].x, kerb_h, -pts[i].y)
 		var b := Vector3(pts[i + 1].x, kerb_h, -pts[i + 1].y)
@@ -542,17 +570,26 @@ func _append_kerb_runs_2d(st: SurfaceTool, pts: PackedVector2Array, width: float
 		var seg_len := sqrt(dx * dx + dz * dz)
 		if seg_len < 0.5:
 			continue
-		var nx := -dz / seg_len
-		var nz := dx / seg_len
+		var direction := Vector3(dx / seg_len, 0.0, dz / seg_len)
+		var normal := Vector2(-direction.z, direction.x)
+		var trim_a := float(mouth_trims.get(node_ids[i], 0.0)) if i < node_ids.size() else 0.0
+		var trim_b := float(mouth_trims.get(node_ids[i + 1], 0.0)) if i + 1 < node_ids.size() else 0.0
+		if seg_len - trim_a - trim_b < 0.8:
+			continue
+		a += direction * trim_a
+		b -= direction * trim_b
+		var fa: Vector2 = normal if trim_a > 0.0 or frames[i] == Vector2.ZERO else frames[i]
+		var fb: Vector2 = normal if trim_b > 0.0 or frames[i + 1] == Vector2.ZERO else frames[i + 1]
 		for s in [-1.0, 1.0]:
-			var in_off := hw * s
-			var out_off := (hw + kw) * s
-			var a0 := Vector3(a.x + nx * in_off, kerb_h, a.z + nz * in_off)
-			var a1 := Vector3(a.x + nx * out_off, kerb_h, a.z + nz * out_off)
-			var b0 := Vector3(b.x + nx * in_off, kerb_h, b.z + nz * in_off)
-			var b1 := Vector3(b.x + nx * out_off, kerb_h, b.z + nz * out_off)
-			st.add_vertex(a0); st.add_vertex(b0); st.add_vertex(b1)
-			st.add_vertex(a0); st.add_vertex(b1); st.add_vertex(a1)
+			var in_off := minf(hw * s, (hw + kw) * s)
+			var out_off := maxf(hw * s, (hw + kw) * s)
+			var a0 := Vector3(a.x + fa.x * in_off, kerb_h, a.z + fa.y * in_off)
+			var a1 := Vector3(a.x + fa.x * out_off, kerb_h, a.z + fa.y * out_off)
+			var b0 := Vector3(b.x + fb.x * in_off, kerb_h, b.z + fb.y * in_off)
+			var b1 := Vector3(b.x + fb.x * out_off, kerb_h, b.z + fb.y * out_off)
+			st.set_normal(Vector3.UP)
+			st.add_vertex(a1); st.add_vertex(b1); st.add_vertex(b0)
+			st.add_vertex(a1); st.add_vertex(b0); st.add_vertex(a0)
 
 
 func _append_dashed_centerline_2d(st: SurfaceTool, pts: PackedVector2Array, y_elev: float) -> void:
@@ -630,6 +667,10 @@ func _sync_signal_poles() -> void:
 
 func _append_road_ribbon_2d(st: SurfaceTool, pts: PackedVector2Array, width: float, y_elev: float) -> void:
 	var hw := maxf(1.5, width * 0.5)
+	var plan := PackedVector2Array()
+	for point in pts:
+		plan.append(Vector2(point.x, -point.y))
+	var frames := SurfaceFrames.build(plan, hw * 2.0)
 	for i in range(pts.size() - 1):
 		var a := Vector3(pts[i].x, y_elev, -pts[i].y)
 		var b := Vector3(pts[i + 1].x, y_elev, -pts[i + 1].y)
@@ -638,12 +679,13 @@ func _append_road_ribbon_2d(st: SurfaceTool, pts: PackedVector2Array, width: flo
 		var seg_len := sqrt(dx * dx + dz * dz)
 		if seg_len < 0.05:
 			continue
-		var nx := -dz / seg_len * hw
-		var nz := dx / seg_len * hw
-		var aL := Vector3(a.x + nx, y_elev, a.z + nz)
-		var aR := Vector3(a.x - nx, y_elev, a.z - nz)
-		var bL := Vector3(b.x + nx, y_elev, b.z + nz)
-		var bR := Vector3(b.x - nx, y_elev, b.z - nz)
+		var normal := Vector2(-dz / seg_len, dx / seg_len)
+		var fa: Vector2 = frames[i] if frames[i] != Vector2.ZERO else normal
+		var fb: Vector2 = frames[i + 1] if frames[i + 1] != Vector2.ZERO else normal
+		var aL := Vector3(a.x + fa.x * hw, y_elev, a.z + fa.y * hw)
+		var aR := Vector3(a.x - fa.x * hw, y_elev, a.z - fa.y * hw)
+		var bL := Vector3(b.x + fb.x * hw, y_elev, b.z + fb.y * hw)
+		var bR := Vector3(b.x - fb.x * hw, y_elev, b.z - fb.y * hw)
 		st.add_vertex(aL); st.add_vertex(bL); st.add_vertex(bR)
 		st.add_vertex(aL); st.add_vertex(bR); st.add_vertex(aR)
 
@@ -772,21 +814,33 @@ func _init_role_drawer(layer: CanvasLayer) -> void:
 	drv.add_child(drv_row1)
 	var prog_btn := Button.new()
 	prog_btn.text = "PowerShift E/C/M"
-	prog_btn.pressed.connect(func(): if sim: sim.cycle_shift_program())
+	prog_btn.pressed.connect(func():
+		if sim:
+			sim.cycle_shift_program()
+	)
 	drv_row1.add_child(prog_btn)
 	var epbc_btn := Button.new()
 	epbc_btn.text = "ePBC Auto-Park"
-	epbc_btn.pressed.connect(func(): if sim: sim.toggle_epbc())
+	epbc_btn.pressed.connect(func():
+		if sim:
+			sim.toggle_epbc()
+	)
 	drv_row1.add_child(epbc_btn)
 	var drv_row2 := HBoxContainer.new()
 	drv.add_child(drv_row2)
 	var lgt_btn := Button.new()
 	lgt_btn.text = "Headlights [L]"
-	lgt_btn.pressed.connect(func(): if sim: sim.cockpit_toggle_lights())
+	lgt_btn.pressed.connect(func():
+		if sim:
+			sim.cockpit_toggle_lights()
+	)
 	drv_row2.add_child(lgt_btn)
 	var wip_btn := Button.new()
 	wip_btn.text = "Wiper Auto"
-	wip_btn.pressed.connect(func(): if sim: sim.cockpit_wiper_auto())
+	wip_btn.pressed.connect(func():
+		if sim:
+			sim.cockpit_wiper_auto()
+	)
 	drv_row2.add_child(wip_btn)
 
 	# 2. Dispatch role tab
@@ -845,7 +899,10 @@ func _init_role_drawer(layer: CanvasLayer) -> void:
 		var lb := Button.new()
 		lb.text = liv_pair[0]
 		var lidx: int = liv_pair[1]
-		lb.pressed.connect(func(): if sim: sim.set_livery_index(lidx))
+		lb.pressed.connect(func():
+			if sim:
+				sim.set_livery_index(lidx)
+		)
 		liv_row.add_child(lb)
 
 	# 4. World & Weather role tab
@@ -858,7 +915,10 @@ func _init_role_drawer(layer: CanvasLayer) -> void:
 		var tb := Button.new()
 		tb.text = tod_pair[0]
 		var hr: float = tod_pair[1]
-		tb.pressed.connect(func(): if sim: sim.set_time_of_day(hr, 1.0e9))
+		tb.pressed.connect(func():
+			if sim:
+				sim.set_time_of_day(hr, 1.0e9)
+		)
 		tod_row.add_child(tb)
 	var wth_row := HBoxContainer.new()
 	wrld.add_child(wth_row)
