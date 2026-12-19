@@ -202,3 +202,28 @@ kerb runs, complete cross-tile junction context, surveyed grades/clearances, and
 visual inspection of actual Nairobi corridors. Obstacle-suppressed finishes can
 still leave intentional gaps rather than intruding into buildings or water.
 This remains labelled estimated rendering, not engineering-ready road geometry.
+
+
+### 360 camera floor protection (2026-12-04)
+
+The source-city viewer now pans parallel to the flat display ground and applies
+an eye/target floor guard **after** OrbitControls updates, including damping and
+programmatic view changes. A polar-angle limit alone was insufficient: the
+camera could remain above its target while panning that target below the city.
+The guard translates eye and target together, preserving orbit direction and
+distance, with an eye clearance of 1.5 m and a nonnegative target height.
+Street-eye views at 1.7 m remain unchanged; horizontal 360 rotation is unrestricted.
+
+The driving client's `free360`/right-button orbit now revolves around the coach's
+centre instead of the tyre plane, and clamps pitch/distance when generating each
+pose. Previously its lowest pitch at minimum zoom placed the eye only about
+0.135 m above the road, allowing near-plane clipping to reveal the underside.
+Elevated dispatch still raises the orbit with the coach. Cabin/mechanical views
+are not changed by this exterior-camera fix.
+
+`node tests/orbit_camera_safety_tests.mjs` executes the actual camera helpers and
+update wrapper, covering below-ground pan recovery, repeated damping, street and
+raised views, unrestricted azimuth, extreme zoom/pitch and raised Expressway
+poses. It runs in CI. Five focused camera/view/input/graphics Node suites passed
+locally. Real WebGL interaction is still not verified in this sandbox. These are
+flat display-floor guards, **not** surveyed terrain or building collision checks.
