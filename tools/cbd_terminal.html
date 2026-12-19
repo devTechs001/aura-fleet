@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Nairobi CBD · Central Bus Station · First departure</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;background:#b8ccd5;color:#eef5f2;font:13px/1.35 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow:hidden}
+canvas{display:block;width:100vw;height:100vh;touch-action:none}
+button,select{font:inherit;color:#eef5f2;background:#223a3d;border:1px solid #5d8580;border-radius:7px;padding:5px 9px;cursor:pointer;transition:background .12s,border-color .12s,transform .06s;touch-action:manipulation;user-select:none}
+button:hover,select:hover{background:#2d4c50;border-color:#84b3ab}
+button:active{transform:translateY(1px)}
+button.active,button[aria-pressed="true"].toggle-active{background:#2f7a6d;border-color:#9fe3cf;color:#fff;font-weight:600}
+button.primary{background:#2a6f62;border-color:#8ad7c0;font-weight:600}
+button.primary:hover{background:#348677}
+button:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid #ffd27d;outline-offset:1px}
+a{color:#aee6d0;text-decoration:none}
+a:hover{text-decoration:underline}
+
+#topBar{position:fixed;top:10px;left:10px;right:10px;z-index:20;display:flex;align-items:flex-start;justify-content:space-between;gap:8px;pointer-events:none}
+#topLeft,#hud{pointer-events:auto;display:flex;align-items:center;gap:7px;background:rgba(17,34,37,.82);border:1px solid rgba(160,198,188,.28);border-radius:10px;padding:5px 9px;backdrop-filter:blur(10px);box-shadow:0 4px 16px rgba(0,0,0,.22)}
+#topLeft{max-width:min(64vw,690px);flex-wrap:nowrap}
+.eyebrow{font-size:9.5px;font-weight:700;letter-spacing:1.2px;color:#9ed7c3;background:rgba(47,122,109,.35);padding:2px 6px;border-radius:5px;white-space:nowrap}
+#streetName{font-size:13px;font-weight:600;color:#f3faf7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:250px}
+#loading{font-size:11.5px;color:#ffdca2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:220px}
+.icon-btn{padding:4px 8px;font-size:11.5px;border-radius:6px;background:rgba(42,70,73,.85)}
+
+#hud{flex-shrink:0}
+#speedWrap{display:flex;align-items:baseline;gap:3px;min-width:58px;justify-content:flex-end}
+#speed{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1}
+.unit{font-size:10.5px;color:#b4ccc5}
+#gear{font-size:11.5px;font-weight:700;padding:3px 7px;border-radius:6px;background:#264447;border:1px solid #59817c;white-space:nowrap;font-variant-numeric:tabular-nums}
+#cameraSelect{max-width:175px;padding:4px 6px;font-size:11.5px}
+
+#menuDrawer{position:fixed;top:54px;left:10px;z-index:25;width:min(410px,calc(100vw - 20px));max-height:calc(100vh - 126px);overflow-y:auto;background:rgba(14,29,32,.95);border:1px solid rgba(164,202,192,.36);border-radius:12px;padding:11px 13px;backdrop-filter:blur(14px);box-shadow:0 12px 32px rgba(0,0,0,.44)}
+#menuDrawer[hidden]{display:none}
+.drawer-head{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:7px}
+.drawer-head h2{margin:0;font-size:13.5px;color:#f2faf6;letter-spacing:.2px}
+.drawer-head-actions{display:inline-flex;align-items:center;gap:5px}
+.drawer-head-actions button{padding:3px 7px;font-size:11px}
+
+#roleTabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin:6px 0 9px;padding:3px;background:rgba(9,19,21,.62);border:1px solid rgba(146,188,178,.22);border-radius:8px}
+.role-tab{padding:5px 4px;font-size:11px;font-weight:600;text-align:center;border-radius:6px;border:1px solid transparent;background:transparent;color:#bdd3cc}
+.role-tab:hover{background:rgba(45,76,80,.55);color:#eef5f2}
+.role-tab[aria-selected="true"]{background:#2a6f62;border-color:#8edbc4;color:#fff}
+
+.role-panel[hidden]{display:none}
+.sec-label{margin:8px 0 4px;font-size:10px;font-weight:700;letter-spacing:.9px;text-transform:uppercase;color:#93cab7}
+.stat-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:4px 0 8px}
+.stat-pill{background:rgba(28,50,53,.72);border:1px solid rgba(138,180,171,.24);border-radius:7px;padding:4px 6px}
+.stat-pill span{display:block;font-size:9.5px;color:#9eb8b0;text-transform:uppercase;letter-spacing:.4px}
+.stat-pill strong{display:block;font-size:11.5px;color:#f3faf7;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+.drawer-row{display:flex;flex-wrap:wrap;gap:5px;margin:5px 0}
+.drawer-row button{padding:4px 8px;font-size:11px}
+.dispatch-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:5px 0}
+.dispatch-grid button{padding:5px 7px;font-size:11px;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.readiness-list{margin:5px 0;padding:0;list-style:none;display:grid;gap:4px}
+.readiness-list li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 7px;border-radius:6px;background:rgba(26,46,49,.65);border:1px solid rgba(140,180,172,.2);font-size:11px;color:#d6e7e1}
+.badge-ok{font-size:9.5px;font-weight:700;padding:1px 6px;border-radius:4px;background:rgba(45,126,104,.45);border:1px solid #7dd4b8;color:#dffaf0;white-space:nowrap}
+.badge-warn{font-size:9.5px;font-weight:700;padding:1px 6px;border-radius:4px;background:rgba(138,98,36,.42);border:1px solid #e5b869;color:#ffebc4;white-space:nowrap}
+
+#menuDrawer p{margin:5px 0;font-size:11px;color:#bed3cc;line-height:1.4}
+.drawer-links{display:flex;gap:10px;flex-wrap:wrap;font-size:11.5px;margin-top:8px;padding-top:6px;border-top:1px solid rgba(160,195,186,.18)}
+#notice{margin-top:7px;padding-top:7px;border-top:1px solid rgba(160,195,186,.18);font-size:10.5px;color:#a9c1b9;line-height:1.38}
+
+#orbitTools{position:fixed;bottom:64px;left:50%;transform:translateX(-50%);z-index:20;display:inline-flex;align-items:center;gap:4px;background:rgba(17,34,37,.84);border:1px solid rgba(160,198,188,.28);border-radius:9px;padding:4px 8px;backdrop-filter:blur(8px)}
+#orbitTools[hidden]{display:none}
+#orbitTools button{padding:3px 8px;font-size:12px}
+#orbitHelp{font-size:10.5px;color:#bdd1ca;margin-left:4px}
+
+#controls{position:fixed;bottom:10px;left:50%;transform:translateX(-50%);z-index:20;display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;width:max-content;max-width:calc(100vw - 16px);padding:6px 10px;background:rgba(17,34,37,.84);border:1px solid rgba(160,198,188,.28);border-radius:11px;backdrop-filter:blur(10px);box-shadow:0 4px 18px rgba(0,0,0,.25)}
+.ctrl-group{display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap;justify-content:center}
+.sep{width:1px;height:24px;background:rgba(160,198,188,.24)}
+#touch{display:inline-flex;align-items:center;gap:5px}
+#touch button{min-width:44px;min-height:34px;font-weight:600;padding:5px 10px}
+#touch button.accel{background:#26594f;border-color:#78c5b1}
+#touch button.brake{background:#523331;border-color:#b57b74}
+#touch button.held{filter:brightness(1.25);transform:translateY(1px)}
+
+body.hud-minimal #controls,body.hud-minimal #orbitTools,body.hud-minimal #menuDrawer{display:none!important}
+body.hud-minimal #loading{display:none}
+
+#toast{position:fixed;top:54px;right:10px;z-index:26;max-width:300px;background:rgba(36,56,58,.94);border:1px solid #8bc7b6;color:#f3faf7;padding:6px 10px;border-radius:8px;font-size:11.5px;pointer-events:none}
+#toast[hidden]{display:none}
+#error{position:fixed;inset:auto 16px 74px 16px;max-width:460px;margin:0 auto;z-index:30;background:#682d28;border:1px solid #e0928a;color:#fff;padding:12px 15px;border-radius:9px;font-size:12.5px}
+#error[hidden]{display:none}
+
+@media(max-width:860px){
+ #loading{display:none}
+ #streetName{max-width:165px;font-size:12px}
+ #cameraSelect{max-width:132px}
+ .sep{display:none}
+ #controls{gap:5px;padding:5px 7px}
+ #controls button{padding:5px 7px;font-size:11.5px}
+ #touch button{min-width:46px;min-height:38px;padding:5px 8px}
+}
+@media(max-width:520px){
+ #topBar{top:6px;left:6px;right:6px;gap:4px}
+ #topLeft,#hud{padding:4px 6px;gap:4px}
+ .eyebrow,#camera{display:none}
+ #streetName{max-width:92px;font-size:11px}
+ #speedWrap{min-width:44px}
+ #speed{font-size:16px}
+ #gear{font-size:10.5px;padding:2px 5px}
+ #cameraSelect{max-width:74px;font-size:10.5px;padding:3px 4px}
+ #controls{bottom:6px;max-width:calc(100vw - 12px);gap:4px}
+ #orbitTools{bottom:96px;max-width:calc(100vw - 16px);flex-wrap:wrap;justify-content:center}
+ #orbitHelp{display:none}
+ .dispatch-grid,.stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+</style>
+</head>
+<body>
+<div id="topBar">
+  <header id="topLeft">
+    <span class="eyebrow">FIRST DEPARTURE</span>
+    <strong id="streetName">Central Bus Station · Bay B01</strong>
+    <span id="loading" role="status">Preparing Bay B01…</span>
+    <button id="menuToggle" class="icon-btn" type="button" aria-expanded="false" aria-controls="menuDrawer" title="Open roles, coach &amp; world controls [M]">Roles</button>
+    <button id="hudToggle" class="icon-btn" type="button" aria-pressed="false" title="Hide or show controls [H]">HUD</button>
+  </header>
+  <aside id="hud" aria-label="Driving telemetry and camera">
+    <span id="speedWrap"><span id="speed">0</span><span class="unit">km/h</span></span>
+    <span id="gear">N · PARK</span>
+    <select id="cameraSelect" aria-label="Camera view"></select>
+    <button id="camera" type="button" title="Next camera view [C]">View ▸</button>
+  </aside>
+</div>
+
+<aside id="menuDrawer" hidden aria-label="Operator roles and simulation controls">
+  <div class="drawer-head">
+    <h2>Operator Roles &amp; Controls</h2>
+    <div class="drawer-head-actions">
+      <button id="motion" type="button" aria-pressed="true" title="Pause or resume station crowd activity">Pause activity</button>
+      <button id="menuClose" type="button" aria-label="Close menu">✕</button>
+    </div>
+  </div>
+
+  <div id="roleTabs" role="tablist" aria-label="Operator roles">
+    <button class="role-tab" role="tab" type="button" id="tab-driver" data-role="driver" aria-selected="true" aria-controls="rolePanel-driver">Driver</button>
+    <button class="role-tab" role="tab" type="button" id="tab-dispatch" data-role="dispatch" aria-selected="false" aria-controls="rolePanel-dispatch">Dispatch</button>
+    <button class="role-tab" role="tab" type="button" id="tab-engineer" data-role="engineer" aria-selected="false" aria-controls="rolePanel-engineer">Engineer</button>
+    <button class="role-tab" role="tab" type="button" id="tab-world" data-role="world" aria-selected="false" aria-controls="rolePanel-world">World</button>
+    <button class="role-tab" role="tab" type="button" id="tab-fleet" data-role="fleet" aria-selected="false" aria-controls="rolePanel-fleet">Fleet</button>
+  </div>
+
+  <!-- ROLE 1: DRIVER (Cockpit, Powertrain, Retarder, Lighting, Wipers, Sound) -->
+  <section id="rolePanel-driver" class="role-panel" role="tabpanel" aria-labelledby="tab-driver">
+    <div class="stat-grid">
+      <div class="stat-pill"><span>OM 470 RPM</span><strong id="statRpm">580 · RUN</strong></div>
+      <div class="stat-pill"><span>PowerShift</span><strong id="statShift">C · Auto</strong></div>
+      <div class="stat-pill"><span>Fuel / Retarder</span><strong id="statFuel">65% · R0%</strong></div>
+    </div>
+    <div class="sec-label">Powertrain &amp; Braking</div>
+    <div class="drawer-row">
+      <button type="button" id="engineBtn" data-action="engine_toggle">Start / Stop</button>
+      <button type="button" id="shiftProgBtn" data-action="shift_program">Program E/C/M</button>
+      <button type="button" data-action="gear_down">Gear −</button>
+      <button type="button" data-action="gear_up">Gear +</button>
+      <button type="button" id="retarderBtn" data-action="retarder">Retarder</button>
+      <button type="button" id="epbcBtn" data-action="epbc_toggle">ePBC</button>
+      <button type="button" id="diffBtn" data-action="diff_lock">Diff Lock</button>
+    </div>
+    <div class="sec-label">Cockpit, Visibility &amp; Audio</div>
+    <div class="drawer-row">
+      <button id="lightsBtn" type="button" data-action="lights">Headlights [L]</button>
+      <button id="wiperBtn" type="button" data-action="wiper">Wipers</button>
+      <button type="button" data-action="wiper_auto">Auto Wiper</button>
+      <button id="winLBtn" type="button" data-action="win_l">Driver Win</button>
+      <button id="winRBtn" type="button" data-action="win_r">Kerb Win</button>
+      <button id="mirrorBtn" type="button" data-action="mirror">Fold Mirrors</button>
+      <button id="audioBtn" type="button" aria-pressed="false">Engine Audio</button>
+      <button id="hornBtn" type="button">Air Horn [B]</button>
+    </div>
+    <p><strong>Keys:</strong> WASD / Arrows drive · Space brake · P park · R rev · L lights · B horn · X cutaway · C / 1–9, 0 views · M menu · H HUD</p>
+  </section>
+
+  <!-- ROLE 2: DISPATCH (Corridor Relocation, Doors, Boarding & Stages) -->
+  <section id="rolePanel-dispatch" class="role-panel" role="tabpanel" aria-labelledby="tab-dispatch" hidden>
+    <div class="stat-grid">
+      <div class="stat-pill"><span>Passengers</span><strong id="statPax">18 / 55</strong></div>
+      <div class="stat-pill"><span>Stage Flow</span><strong id="statFlow">+0 / −0</strong></div>
+      <div class="stat-pill"><span>Corridor Stops</span><strong id="statStops">0 active</strong></div>
+    </div>
+    <div class="sec-label">Boarding &amp; Access Interlocks</div>
+    <div class="drawer-row">
+      <button id="doorBtn" type="button" data-action="door_r">Entry Door</button>
+      <button id="driverDoorBtn" type="button" data-action="door_l">Driver Door</button>
+      <button type="button" data-action="door_close_all">Close All</button>
+      <button id="holdBtn" type="button" data-action="hold">Luggage Bay</button>
+    </div>
+    <div class="sec-label">Instant Nairobi Corridor Dispatch (698-Tile Map)</div>
+    <div class="dispatch-grid">
+      <button type="button" data-dispatch="bay_b01">Bay B01 · Central</button>
+      <button type="button" data-dispatch="tom_mboya">Tom Mboya Street</button>
+      <button type="button" data-dispatch="kenyatta_ave">Kenyatta Avenue</button>
+      <button type="button" data-dispatch="uhuru_hwy">Uhuru Highway</button>
+      <button type="button" data-dispatch="university_way">University Way</button>
+      <button type="button" data-dispatch="haile_selassie">Haile Selassie Ave</button>
+      <button type="button" data-dispatch="westlands">Westlands · Chiromo</button>
+      <button type="button" data-dispatch="lusaka_rd">Lusaka · Mombasa Rd</button>
+      <button type="button" data-dispatch="kiambu_rd">Kiambu · North</button>
+    </div>
+  </section>
+
+  <!-- ROLE 3: ENGINEER (Cutaway, Exploded Assembly, Bays, Tyres & Livery) -->
+  <section id="rolePanel-engineer" class="role-panel" role="tabpanel" aria-labelledby="tab-engineer" hidden>
+    <div class="stat-grid">
+      <div class="stat-pill"><span>Tyres F / R</span><strong id="statTyres">850 / 850 kPa</strong></div>
+      <div class="stat-pill"><span>Bay Health</span><strong id="statHealth">100% · OK</strong></div>
+      <div class="stat-pill"><span>Axle Load</span><strong id="statAxle">59 / 112 kN</strong></div>
+    </div>
+    <div class="sec-label">Live 3D Structural Inspection</div>
+    <div class="drawer-row">
+      <button id="xrayBtn" type="button" aria-pressed="false">X-Ray Cutaway [X]</button>
+      <button id="explodeBtn" type="button" aria-pressed="false">Exploded View</button>
+    </div>
+    <div class="drawer-row">
+      <button type="button" class="active" data-sub="body">Body</button>
+      <button type="button" class="active" data-sub="cockpit">Cockpit</button>
+      <button type="button" class="active" data-sub="engine">OM 470</button>
+      <button type="button" class="active" data-sub="drivetrain">GO 250-8</button>
+      <button type="button" class="active" data-sub="chassis">Spaceframe</button>
+      <button type="button" class="active" data-sub="axles">6×2 Axles</button>
+    </div>
+    <div class="sec-label">Service Hatches, Pneumatics &amp; Livery</div>
+    <div class="drawer-row">
+      <button id="bootBtn" type="button" data-action="boot">Engine Hatch</button>
+      <button id="hoodBtn" type="button" data-action="hood">Front Hood</button>
+      <button id="fuelFlapBtn" type="button" data-action="fuel_flap">Fuel Flap</button>
+      <button id="batteryBtn" type="button" data-action="battery">Battery Bay</button>
+      <button type="button" data-action="tyre_pressure_down">Tyre −5%</button>
+      <button type="button" data-action="tyre_pressure_up">Tyre +5%</button>
+    </div>
+    <div class="drawer-row">
+      <button type="button" data-livery="0" class="active">AURA Obsidian</button>
+      <button type="button" data-livery="1">Polar White</button>
+      <button type="button" data-livery="2">Silver Arrow</button>
+    </div>
+  </section>
+
+  <!-- ROLE 4: WORLD & DIRECTOR (Time-of-Day, Weather, Climate, Cameras & Streaming) -->
+  <section id="rolePanel-world" class="role-panel" role="tabpanel" aria-labelledby="tab-world" hidden>
+    <div class="stat-grid">
+      <div class="stat-pill"><span>Solar / EAT</span><strong id="statTod">09:00 · DAY</strong></div>
+      <div class="stat-pill"><span>Road Grip</span><strong id="statGrip">μ 0.85 · Dry</strong></div>
+      <div class="stat-pill"><span>Map Stream</span><strong id="statStream">[0,−1] · 9 tiles</strong></div>
+    </div>
+    <div class="sec-label">Time of Day (Equatorial EAT)</div>
+    <div class="drawer-row">
+      <button type="button" data-env-tod="morning">Morning</button>
+      <button type="button" data-env-tod="midday">Midday</button>
+      <button type="button" data-env-tod="afternoon">Afternoon</button>
+      <button type="button" data-env-tod="evening">Dusk</button>
+      <button type="button" data-env-tod="night">Night</button>
+      <button type="button" data-env-tod="dynamic">Dynamic</button>
+    </div>
+    <div class="sec-label">Weather &amp; Kenya Regional Climate</div>
+    <div class="drawer-row">
+      <button type="button" data-env-weather="clear">Clear</button>
+      <button type="button" data-env-weather="light">Light Rain</button>
+      <button type="button" data-env-weather="storm">Downpour</button>
+      <button type="button" data-env-weather="fog">CBD Mist</button>
+      <button type="button" data-env-climate="highlands">Highlands</button>
+      <button type="button" data-env-climate="coast">Coast</button>
+      <button type="button" data-env-climate="lake">Lake Basin</button>
+    </div>
+    <div class="sec-label">Quick Camera Cuts</div>
+    <div class="drawer-row">
+      <button type="button" data-jump-cam="chase">Chase</button>
+      <button type="button" data-jump-cam="driver">Driver</button>
+      <button type="button" data-jump-cam="dash">Cluster</button>
+      <button type="button" data-jump-cam="mirror">Mirrors</button>
+      <button type="button" data-jump-cam="cabin">Saloon</button>
+      <button type="button" data-jump-cam="station">Aerial CBD</button>
+      <button type="button" data-jump-cam="platform">Bay B01</button>
+      <button type="button" data-jump-cam="orbit">Orbit</button>
+    </div>
+  </section>
+
+  <!-- ROLE 5: FLEET & READINESS (Career Ledger, Roster, Contracts & Blocking Factors) -->
+  <section id="rolePanel-fleet" class="role-panel" role="tabpanel" aria-labelledby="tab-fleet" hidden>
+    <div class="stat-grid">
+      <div class="stat-pill"><span>Fleet Capital</span><strong id="statBal">€90,000</strong></div>
+      <div class="stat-pill"><span>Assembly</span><strong id="statCert">Tourismo · AFC-001</strong></div>
+      <div class="stat-pill"><span>Elevation</span><strong id="statElev">0.0 m · 0.0%</strong></div>
+    </div>
+    <div class="sec-label">Crew Roster &amp; Dispatch Contracts</div>
+    <div id="fleetDrivers" class="drawer-row"></div>
+    <div id="fleetOffers" class="drawer-row"></div>
+    <div class="sec-label">System Readiness &amp; Blocking Factors</div>
+    <ul class="readiness-list">
+      <li><span>C++20 <code>SourceMapStreamer</code> (698 tiles)</span><span id="readyStream" class="badge-ok">ACTIVE</span></li>
+      <li><span>Native Godot 4.6 Client (<code>install_native.sh</code>)</span><span class="badge-ok">READY</span></li>
+      <li><span>OSM Turn Restrictions &amp; Signal Timing</span><span class="badge-warn">UNREVIEWED</span></li>
+      <li><span>3D Bridge / Flyover Vertical Clearances</span><span class="badge-warn">ESTIMATED</span></li>
+    </ul>
+  </section>
+
+  <div class="drawer-links">
+    <a href="/nairobi-map/">Source city map</a>
+    <a href="/workshop">Manufacturing yard</a>
+    <a href="/survey">Engineering audit</a>
+  </div>
+  <div id="notice">
+    Live C++20 <code>SourceMapStreamer</code> streaming the verified 698-tile Nairobi source-map pack (<code>/nairobi-map/</code>) with authored 12-bay terminal inside OSM parcel <code>way/125299163</code> (Temple Rd). Not a surveyed replica of station buildings; shared simulation core runs in browser preview and native on-metal app (<code>./tools/install_native.sh</code>).
+  </div>
+</aside>
+
+<div id="orbitTools" hidden aria-label="Orbit camera controls">
+  <button type="button" data-orbit="left" aria-label="Orbit left">↶</button>
+  <button type="button" data-orbit="right" aria-label="Orbit right">↷</button>
+  <button type="button" data-orbit="in" aria-label="Zoom in">+</button>
+  <button type="button" data-orbit="out" aria-label="Zoom out">-</button>
+  <button type="button" data-orbit="reset" aria-label="Reset orbit angle">Center</button>
+  <span id="orbitHelp">Drag canvas to orbit · wheel to zoom</span>
+</div>
+
+<section id="controls" aria-label="Driving controls">
+  <div class="ctrl-group">
+    <button id="drive" class="primary" type="button" title="Release park, select Drive and pull out of Bay B01">Depart</button>
+    <button id="gearD" type="button" title="Drive gear">D</button>
+    <button id="gearN" type="button" title="Neutral gear">N</button>
+    <button id="reverse" type="button" title="Reverse / Drive toggle [R]">R</button>
+    <button id="park" type="button" title="Parking brake [P]">Park</button>
+    <button id="autopilot" type="button" title="Auto-drive out of the station through Nairobi CBD">Auto CBD</button>
+    <button id="reset" type="button" title="Return to Bay B01">Reset</button>
+  </div>
+  <span class="sep" aria-hidden="true"></span>
+  <div id="touch" role="group" aria-label="Steering and pedals">
+    <button type="button" data-key="ArrowLeft" aria-label="Steer left">◀</button>
+    <button type="button" data-key="ArrowUp" class="accel" aria-label="Accelerate">▲ Accel</button>
+    <button type="button" data-key="ArrowDown" class="brake" aria-label="Brake">▼ Brake</button>
+    <button type="button" data-key="ArrowRight" aria-label="Steer right">▶</button>
+  </div>
+</section>
+
+<div id="toast" role="status" hidden></div>
+<div id="error" role="alert" hidden></div>
+
+<script src="/three.js"></script>
+<script src="/scania-human-head.js"></script>
+<script src="/driver-life.js"></script>
+<script src="/touring-driver.js"></script>
+<script src="/vehicle-color.js"></script>
+<script src="/vehicle-parts.js"></script>
+<script src="/coach-systems.js"></script>
+<script src="/coach-drive.js"></script>
+<script src="/cbd-terminal.js"></script>
+</body>
+</html>

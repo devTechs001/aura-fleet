@@ -12,11 +12,12 @@ legal access or independently surveyed geometry. Record evidence gaps honestly.
 
 ## Runtime retirement implemented
 
-- `/nairobi`, `/drive`, `/2d`, `/survey`, `/south-corridor`, `/south-construction`,
+- `/nairobi`, `/2d`, `/survey`, `/south-corridor`, `/south-construction`,
   `/skyline-study`, `/architecture-studies` and their page aliases now show the
   canonical `/nairobi-map/` with an explicit retirement notice.
 - Default, unknown and retired `AURA_START_VIEW` settings select the full upload,
-  never the old driving client. Explicit non-map tool/source-city starts remain.
+  never the old driving client. Explicit non-map tool/source-city starts remain,
+  including the new isolated `bus-station` start described below.
 - Old partial Nairobi/corridor/fictional ecosystem geometry JSON endpoints and
   the old `/world` and `/survey-world` map responses return a retirement error,
   not old geometry or an empty-but-apparently-valid world.
@@ -88,3 +89,10 @@ tests / zero failures**, and both current real-browser baseline/full-map suites
 passed. The C++ preview was rebuilt and restarted with no start-view override;
 the default root opens the canonical full upload. No full driving acceptance
 is implied by the native-library regression result.
+
+## Isolated driving start
+
+`/drive` now opens the authored CBD bus-station sandbox, not the retired city
+game. Its local footprint/operations are labelled gameplay estimates with no
+map placement or source-road exit. The canonical upload and `/world` gate remain
+unchanged. See [the terminal manual](BUS_TERMINAL.md).

@@ -1,125 +1,52 @@
-# Nairobi Coach Terminal — construction manual
+# Nairobi CBD · Central Bus Station driving scene
 
-_The guide ("manual") for how the spawn-side bus terminal is built, in the
-project's construction terms. Follow it when extending or rebuilding. Built
-2026-12-04; feature branch merged via the terminal PR._
+## Start and controls
 
-## 0. What it is
+Open **`/drive`** (alias `/bus-station`) in the browser preview — or launch natively
+on metal via `./tools/install_native.sh --run` (`docs/NATIVE_APP.md`). When the
+verified 698-tile Nairobi source-map pack (`data/generated/nairobi_upload_models_v1`)
+is present, C++20 `SourceMapStreamer` (`src/aura/world/source_map_streamer.cpp`)
+streams 2 km spatial tiles directly into `SimLoopBridge` and spawns the manufactured
+Mercedes-Benz Tourismo inside **Nairobi Central Bus Station** (`way/125299163`,
+Temple Road / Hakati Road) at **Bay B01** (`x = 1287.44, y = -11.70`, stitched
+`way/693744690`), with neutral selected, doors closed, engine running, and parking
+brake applied. (When no city map pack is available offline, `/drive` falls back
+cleanly to `data/scenes/cbd_terminal.json`.)
 
-The player spawns on a Nairobi lane and **starts at a polished coach
-terminal** — modelled on the NMS **Green Park Terminal** with the
-long-distance context of **Machakos Country Bus**, grounded in cited sources
-([research](research/nairobi_bus_terminal_research.md)). The three
-manufactured coaches (Mercedes-Benz Tourismo 13.115 m, Scania Touring HD
-13.7 m, MAN Lion's Coach L 13.901 m) stand nose-in at the bays.
+- **`Depart`**: closes doors, releases the parking brake, selects **`D`**, and
+  applies a pull-away pulse to roll smoothly out of Bay B01 toward the Temple Road
+  and Hakati Road exits (`way/693744691`).
+- **`▲ Accel`** / **WASD** / **Arrows**: acceleration, service brake, and steering
+  (pressing `▲ Accel` / `W` / `↑` from `N · PARK` with doors closed automatically
+  releases Park and engages **`D`**).
+- **`D` / `N` / `R` / `Park`** (`[P]` / `[R]`): direct gear and parking-brake
+  controls.
+- **`Auto CBD`**: shared C++20 multi-segment left-hand router (`stepNativeAutopilot`)
+  across stitched OSM roads and dynamic 2 km tile boundaries; any manual pedal or
+  steering input hands control back immediately.
+- **`Reset`**: returns the coach to Bay B01 in `N · PARK`.
+- **`Info` (`[M]`) & `HUD` (`[H]`)**: compact non-blocking top status/camera pills
+  and single-row bottom dock (`< 6%` viewport area), with a collapsible Info drawer
+  and minimal-HUD toggle.
+- **`C` / `Shift+C`**, **`1`–`9` / `0`**, **`View ▸`**, and **`#cameraSelect`**:
+  switch across all **14 camera views**.
 
-## 1. Boot procedure (why the preview sometimes shows nothing)
+## Real maps infrastructure & dual-target architecture
 
-The Arena preview serves whatever `aura_web_preview` has open **while the
-process runs**. Session restores kill background processes and drop
-`build/` — so after a restore the window shows nothing and "takes time to
-respond" until rebuilt. One command repairs everything:
+Both the browser preview (`aura_web_preview`) and the native on-metal Godot 4.6+
+GDExtension (`project.godot` + `engine/godot/aura_extension.cpp`) consume the
+same real map pack (`data/generated/nairobi_upload_models_v1`):
 
-```sh
-tools/run_preview.sh          # self-healing boot
-```
+- **C++20 county tile streaming (`src/aura/world/source_map_streamer.cpp`)**:
+  reads `index.json`, `tiles/x{gx}_y{gy}.json`, and `source_road_works.json`,
+  stitches cross-tile OSM road fragments by original node indices, splits ways at
+  shared junction nodes to form an exact left-hand `RoadNetwork` graph, builds 3D
+  elevated viaduct `Flyover`s, loads exact `Polygon2` building collision rings, and
+  hot-swaps `3x3` (`6 km x 6 km`) tile windows as the bus crosses cell boundaries.
+- **Browser 3D tile streaming (`tools/cbd_terminal.js`)**: streams `/nairobi-map/`
+  `index.json`, `tiles/x{gx}_y{gy}.json`, `source_road_works.json`, and
+  `source_city_polish.json` dynamically around the coach alongside the authored
+  12-bay Central Bus Station (`way/125299163`).
+- **Native on-metal app (`project.godot`, `godot/`, `tools/install_native.sh`)**:
+  drives `AuraSimLoop` directly on Vulkan / Metal / D3D12 without needing a browser.
 
-The launcher now verifies/regenerates the Nairobi draft first (fetching pinned
-inputs only when absent), restores missing CMake/Ninja into ignored local cache,
-then always runs an incremental CMake dependency check before starting the
-server on `${AURA_WEB_PORT:-8080}`. It does not swallow setup errors.
-`--offline` prohibits downloads; `--prepare-only` verifies/builds without serving.
-See [the street-construction repair record](research/nairobi_street_construction.md)
-for the `stateNow` and `lampB` runtime fixes and launcher regression tests.
-
-Manual equivalent:
-
-```sh
-export PATH="$HOME/.local/bin:$PATH"
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build -j 4
-python3 tools/acquire_nairobi_draft.py --fetch
-AURA_WEB_PORT=8080 ./build/aura_web_preview
-```
-
-The server retains a boot fallback but reads `tools/web_preview3d.html` on
-each page request; reload after client-only edits. Restart after C++ or loaded
-world/metadata changes. Static routes already send
-`Cache-Control: no-store, no-cache, must-revalidate`, so a browser reload
-never serves a stale client.
-
-## 2. Site survey (how the terminal is placed)
-
-1. Read the scenario spawn: `w.scenario.spawn = { lane, s }`.
-2. Sample the lane at `s` and `s+4` with `AuraWorldGeometry.lanePoint`
-   (`a0`, `a1`) — giving the lane **tangent** `t = (a1-a0)/|a1-a0|` and
-   **normal** `n = perp(t)`, plus the road elevation `a0[3]`.
-3. The terminal occupies the strip **+7..+23 m lateral** of the lane edge,
-   spanning **+0..+62 m along-lane** — never crossing the carriageway, so
-   spawn traffic is unobstructed.
-4. Everything derives from `(a0, t, n, yaw, elev)` — no absolute world
-   coordinates anywhere. The helper `P(s, o)` maps (along, lateral) → world.
-
-## 3. Component schedule (the "bill of materials")
-
-| # | Component | Geometry | Count | Notes |
-|---|---|---|---|---|
-| 1 | Cabro apron | 62 × 0.08 × 30 box, light grey | 1 | polished paving |
-| 1b | Coach lane | 60 × 6.2 dark asphalt strip | 1 | internal circulation |
-| 2 | Coach bays | 14.2 × 4.6 pads + white lines + stop bars | 3 | `bays[]` returned for coaches |
-| 3 | Passenger sheds | roof 9 × 3.2, 8 posts, 2 benches | 4 | grey-and-blue per Green Park |
-| 4 | Terminal hall | 18 × 4.4 × 7.2, glass front, green fascia, departures screen, sign sprite | 1 | ticketing + business centre |
-| 5 | Garden beds | 4.6 × 1.5 planter + hedge | 10 | "Green Park" |
-| 6 | Solar masts | pole 7.2 m + panel + lamp | 4 | solar lighting |
-| 7 | Entry control | boom barrier (8.4 m arm) + 6 bollards | 1+6 | one entrance |
-| 8 | Boda/taxi rank | 2 umbrellas + pads | 2 | off the exit side |
-| 9 | The fleet | brand-pack display coaches, nose-in | 3 | rotation `yaw+π` against the stop bar |
-| 10 | Service garage | `buildHeavyServiceGarage` | 1 | kept behind the terminal |
-
-Prop budget: the terminal adds ≈ 110 meshes — inside the scene's decorative
-budget; each piece is a plain primitive (box/cylinder/cone), no textures
-except the two canvas sprites (hall sign).
-
-## 4. Construction rules ("constructor's terms")
-
-- **One builder, one return contract**: `buildNairobiCoachTerminal(a0, tx2,
-  ty2, nx2, ny2, depYaw, elev0) → { group, bays }`. No hidden globals.
-- **Deterministic**: positions come only from the lane geometry; no random
-  placement, no time-dependent layout.
-- **Off-lane placement**: the carriageway strip (±3.4 m of the lane
-  centreline) stays clear.
-- **Headless-safe**: the only DOM use is the sign sprite, guarded by
-  `typeof document !== 'undefined'`; the whole call site is wrapped in
-  try/catch so a decorative feature can never break the boot.
-- **Brand coaches via the shared catalogue**: the bays hold
-  `AuraVehicleParts.buildBrandDisplayCoach` outputs — the same builders the
-  `/drive` bodies and the engineer-yard showcase use. Guarded for absence of
-  the catalogue.
-- **userData conventions**: `T.userData = { type: 'busTerminal',
-  geolocated: false, drivableConnection: false }` — consistent with the yard
-  showrooms (this is decorative, not a surveyed feature).
-- **Restart after C++/world edits**; reload after client-only edits (HTML is read per request).
-
-## 5. Verification checklist
-
-- [ ] `node --check` both client script blocks (CI does this via the node
-      suites' load path; locally: extract `<script>` blocks → `node --check`).
-- [ ] All node suites PASS (14/14) — they cover the parts catalogue, yard,
-      world geometry and boot guards.
-- [ ] C++ 273/273 + ctest 2/2 (the terminal is presentation-only; the sim is
-      untouched).
-- [ ] Server smoke after boot: `/` 200, `/world` 200, `/state` 200,
-      `/vehicle-parts.js` 200; the client contains
-      `NAIROBI COACH TERMINAL` and `buildNairobiCoachTerminal`.
-- [ ] Reload the preview window after the boot — no stale client is possible
-      (no-store headers), so if the window is still empty the process is not
-      running: rerun `tools/run_preview.sh`.
-
-## 6. Extending the terminal
-
-- More bays: extend the `b` loop (step +15.5 along-lane), keep the apron
-  length in step with the last bay.
-- Long-distance sacco row: clone the shed group with company-name sprites
-  (Machakos-style ticketing sheds) — keep the sprite canvases guarded.
-- Timetable data: wire the departures screen to `/state` (it is already a
-  canvas-able material) — but keep it decorative until a route schedule
-  source exists (honest-data rule).

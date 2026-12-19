@@ -3,10 +3,11 @@
 
 // Product policy: retired authored/partial scenes may remain as historical source
 // or shared regression code, but cannot reappear through a bookmarked runtime URL.
+// /drive now serves only the isolated authored CBD terminal, never old city data.
 namespace aura::source_policy {
 inline bool retiredPage(std::string route) {
     if (route.size() > 1 && route.back() == '/') route.pop_back();
-    for (const char* page : {"/nairobi", "/drive", "/2d", "/index", "/index.html",
+    for (const char* page : {"/nairobi", "/2d", "/index", "/index.html",
             "/south-corridor", "/south-construction", "/skyline-study",
             "/architecture-studies", "/survey"})
         if (route == page) return true;

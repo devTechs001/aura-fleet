@@ -23,7 +23,8 @@ export function materialKey(road) {
 }
 // Grain/joints are reversible artistic finishes. No surveyed cracks, lane paint,
 // curbs, actual stair treads, engineering works or altered source edges implied.
-export function surfaceMaterial(T,key,{color,grain,road=false,worldProjected=false,allowPhoto=true,depthLayer}={}){
+export function surfaceMaterial(T,key,{color,grain,road=false,worldProjected,allowPhoto=true,depthLayer}={}){
+ const useWorld=worldProjected!==false;
  const photographic=allowPhoto&&surfaceTextureLibrary&&(key==='asphalt'||key==='green');
  const library=surfaceTextureLibrary;
  const profile=ROAD_MATERIALS[key]||{color:0x64734e,grain:.1};
@@ -40,7 +41,7 @@ export function surfaceMaterial(T,key,{color,grain,road=false,worldProjected=fal
   }
   s.vertexShader='varying vec3 vSurfacePoint;\n'+s.vertexShader;
   if(road)s.vertexShader='attribute float sourceEdge; varying float vSourceEdge;\n'+s.vertexShader;
-  s.vertexShader=s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>\nvSurfacePoint=(modelMatrix*vec4(position,1.0)).xyz;${road?'vSourceEdge=sourceEdge;':''}`);
+  s.vertexShader=s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>\n${useWorld?'vSurfacePoint=(modelMatrix*vec4(position,1.0)).xyz;':'vSurfacePoint=position;'}${road?'vSourceEdge=sourceEdge;':''}`);
   s.fragmentShader=`float citySurfaceHash(vec2 p){p=fract(p*vec2(.1031,.11369));p+=dot(p,p.yx+19.19);return fract((p.x+p.y)*p.x);}
 float citySurfaceNoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(citySurfaceHash(i),citySurfaceHash(i+vec2(1,0)),f.x),mix(citySurfaceHash(i+vec2(0,1)),citySurfaceHash(i+vec2(1,1)),f.x),f.y);}
 varying vec3 vSurfacePoint;\n`+(road?'varying float vSourceEdge;\n':'')+s.fragmentShader;
