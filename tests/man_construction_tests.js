@@ -139,4 +139,37 @@ assert.ok(html.includes('id="drumSlide"'), 'drum speed control present');
 assert.ok(html.includes('setDrumSpin'), 'page drives the drum');
 for (const script of html.matchAll(/<script>([\s\S]*?)<\/script>/g)) new Function(script[1]);
 
+// Programme machine 3 (user: "more"): MAN TGS 26.510-class 6×4 site hauler —
+// tractor head + 24 m³ U-body tipper semi-trailer. Research pins: D2676LF78
+// 12.4 L 510 PS (375 kW) · 2,600 Nm @ 930–1,350 rpm · TipMatic 12-speed ·
+// WB 3.30 + 1.40 · 385/65R22.5 front + 315/80R22.5 rear · HYVA front-hoist
+// trailer · JOST 90# kingpin. Contract mirrors the Isuzu machine-3 pins.
+{
+  const spec = M.specificationHauler;
+  assert.equal(spec.id, 'man_tgs_hauler');
+  assert.ok(spec.engine.includes('D2676LF78 12.4 L inline-six'), 'hauler engine pin');
+  assert.ok(spec.power.includes('510 PS (375 kW) (26.510)'), 'hauler power pin');
+  assert.ok(spec.torque.includes('2,600 Nm @ 930–1,350 rpm'), 'hauler torque pin');
+  assert.ok(spec.transmission.includes('TipMatic 12-speed'), 'hauler gearbox pin');
+  assert.ok(spec.wheelbaseM.includes('3.30 steer→drive + 1.40 tandem'), 'hauler WB pin');
+  assert.ok(spec.trailer.includes('24 m³ U-body'), 'hauler trailer pin');
+  assert.ok(spec.lift.includes('HYVA front-hoist'), 'hauler hoist pin');
+  assert.ok(spec.kingpin.includes('JOST 2 in / 90#'), 'hauler kingpin pin');
+  assert.equal(spec.oemVerified, false);
+  assert.equal(spec.visualOnly, true);
+  const hauler = M.buildHauler(T, P, {});
+  assert.equal(hauler.wheels.length, 22, '22 real wheels (10 tractor + 12 trailer)');
+  const names = [];
+  hauler.group.traverse(o => { if (o.isMesh) names.push(o.name); });
+  for (const name of ['TGS hauler cab shell', 'MAN letter bar', 'MAN front wordmark', 'fifth wheel pedestal', 'fifth wheel coupling', 'trailer kingpin', 'cab rear catwalk', 'suzie coil', 'trailer kingpin plate', 'landing gear', 'trailer main beam', 'U-body side panel', 'U-body vertical rib', 'trailer tailgate', 'hoist A-frame', 'hydraulic hoist barrel', 'hydraulic hoist rod', 'trailer body hinge', 'trailer spare wheel carrier']) assert.ok(names.includes(name), 'hauler part: ' + name);
+  assert.equal(hauler.setTrailerTip(80), 55, 'tip clamps at 55');
+  assert.equal(hauler.setTrailerTip(-5), 0, 'tip clamps at 0');
+  assert.equal(hauler.setTrailerTip(NaN), 0, 'NaN -> 0');
+  assert.equal(hauler.setTrailerTip(38), 38);
+  assert.ok(Math.abs(hauler.trailerBody.rotation.z - 38 * Math.PI / 180) < 1e-9, 'trailer body tips from the rear hinge');
+  assert.ok(Number.isFinite(hauler.trailerTipAngle));
+  hauler.dispose();
+}
+assert.ok(html.includes('id="haulerSlide"'), 'trailer tip control present');
+assert.ok(html.includes('setTrailerTip'), 'page drives the trailer tip');
 console.log('PASS: MAN TGS construction studies — 41.510-class 8×4 tipper (D2676 510 PS, Hyva front-end ram, WB 4.30, 12 wheels, tipper 0–55°) + 41.400-class 8×4 mixer (D2066 400 PS, EM10R 10 m³ S355/S420 MC drum at 11.5°, P5300 drive, drum 0–16 rpm) — spec + geometry + interaction + page pins');

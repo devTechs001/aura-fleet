@@ -27,11 +27,12 @@ h2{margin:18px 0 0;font-size:15px}
 </style>
 </head>
 <body>
-<header><small>AURAFLEET / SITE WORKS 02</small><h1>MAN TGS · construction machines 1–2</h1><a href="/man-coach">MAN research studio</a> · <a href="/man-manufacturing">MAN works</a> · <a href="/isuzu">Isuzu site works</a> · <a href="/isuzu-bus">Isuzu bus works</a> · <a href="/workshop">Mercedes workshop</a> · <a href="/man-construction-research">Research & specs</a></header>
+<header><small>AURAFLEET / SITE WORKS 02</small><h1>MAN TGS · construction machines 1–3</h1><a href="/man-coach">MAN research studio</a> · <a href="/man-manufacturing">MAN works</a> · <a href="/isuzu">Isuzu site works</a> · <a href="/isuzu-bus">Isuzu bus works</a> · <a href="/workshop">Mercedes workshop</a> · <a href="/man-construction-research">Research & specs</a></header>
 <main>
 <div id="stage">
   <div class="bay"><h3>Machine 1 · TGS 8×4 site tipper</h3><canvas id="tipperView"></canvas></div>
   <div class="bay"><h3>Machine 2 · TGS 8×4 transit mixer</h3><canvas id="mixerView"></canvas></div>
+  <div class="bay"><h3>Machine 3 · TGS 6×4 site hauler</h3><canvas id="haulerView"></canvas></div>
 </div>
 <aside>
 <h2>Site tipper — 41.510 class</h2>
@@ -43,13 +44,20 @@ h2{margin:18px 0 0;font-size:15px}
 <label for="drumSlide">Drum speed (0–16 rpm)</label>
 <input id="drumSlide" type="range" min="0" max="16" step="1" value="4">
 <button id="drumReverse">Reverse drum (discharge)</button>
+<h2>Site hauler — 26.510 class</h2>
+<table id="haulerSpec"></table>
+<label for="haulerSlide">Trailer body — tip (0–55°)</label>
+<input id="haulerSlide" type="range" min="0" max="55" step="1" value="0">
 <p class="note">Visual-only MAN TGS construction studies from published
 sheets: tipper = 41.510-class D2676 12.4 L 510 PS (440 PS D26 tune),
 12-speed TipMatic, NN 2,240 mm day cab, Hyva front-end tipping cylinder,
 ≈18 m³ Hardox-class muckaway body, twin-steer 8×4 (385/65R22.5 front +
 315/80R22.5 duals). Mixer = 41.400-class D2066 10.5 L 400 PS (1,900 Nm),
 16-speed manual, EM10R 10 m³ drum (S355 5 mm · S420 MC spirals · 11.5°),
-ZF P5300 drum drive, 500 l water tank. RHD. Not MAN models and not OEM
+ZF P5300 drum drive, 500 l water tank. Hauler =
+26.510-class 6×4 tractor (D2676LF78 510 PS · 2,600 Nm · TipMatic 12 ·
+3.30+1.40 WB) + 24 m³ U-body tipper semi (HYVA front hoist · 3 × 13 t
+axles · JOST 90# kingpin). RHD. Not MAN models and not OEM
 verified — shared real wheel/tyre study.</p>
 </aside>
 </main>
@@ -124,6 +132,14 @@ document.getElementById('drumReverse').onclick = () => {
   applyDrum();
   document.getElementById('drumReverse').textContent = drumDir > 0 ? 'Reverse drum (discharge)' : 'Drum running in discharge';
 };
+const haulerStage = makeStage('haulerView', 38, [11, 5.5, 14], [-1.8, 1.9, 0], 17);
+const hauler = AuraManConstruction.buildHauler(THREE, AuraVehicleParts, {});
+haulerStage.scene.add(hauler.group);
+fillSpec('haulerSpec', AuraManConstruction.specificationHauler);
+const haulerSlide = document.getElementById('haulerSlide');
+function applyTrailerTip() { hauler.setTrailerTip(Number(haulerSlide.value)); }
+haulerSlide.addEventListener('input', applyTrailerTip); applyTrailerTip();
+
 // drum turns with time (PTO drive)
 (function spin() {
   requestAnimationFrame(spin);
