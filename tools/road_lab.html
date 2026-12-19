@@ -69,4 +69,4 @@ function frame(){requestAnimationFrame(frame);renderer.render(scene,camera);stud
 frame();
 addEventListener('pagehide',()=>{environment.dispose();rough.dispose();for(const t of Object.values(textures))t.dispose();for(const m of Object.values(materials))m.dispose();renderer.dispose();},{once:true});
 } catch(error){$('error').textContent='WebGL study unavailable: '+error.message;studio.error=error.message;}
-</script></body></html>
+</script><script src="/site-menu.js"></script></body></html>

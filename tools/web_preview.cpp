@@ -2685,6 +2685,9 @@ void handle(int fd, const std::string& req) {
     } else if (route == "/man-construction.js") {
         payload = readFileOr("tools/man_construction.js", "");
         type = "application/javascript";
+    } else if (route == "/site-menu.js") {
+        payload = readFileOr("tools/site_menu.js", "");
+        type = "application/javascript";
     } else if (route == "/man-construction-research") {
         payload = readFileOr("docs/research/man_construction_study.md", "Research unavailable");
         type = "text/plain; charset=utf-8";

@@ -97,4 +97,4 @@ const $=id=>document.getElementById(id),audit=window.constructionStudy={ready:fa
  function frame(){requestAnimationFrame(frame);if(!dirty||document.hidden||audit.lost)return;dirty=false;renderer.render(scene,camera);audit.drawCalls=renderer.info.render.calls;audit.geometryAllocations=renderer.info.memory.geometries;audit.instanceBatches=model.children.filter(o=>o.isInstancedMesh).length;}requestAnimationFrame(frame);
  addEventListener('pagehide',event=>{if(event.persisted)return;model?.userData.dispose();ground.geometry.dispose();ground.material.dispose();renderer.dispose();});
 }catch(e){audit.error=String(e);$('error').textContent=String(e);console.error(e);}})();
-</script></body></html>
+</script><script src="/site-menu.js"></script></body></html>

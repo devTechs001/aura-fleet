@@ -32,4 +32,4 @@ function runSuite(mode){return renderTestSuite(F.runTestSuite(site,order,mode));
 function resetSuite(){F.resetTestSuite(site);$('mfgTestGates').innerHTML='';$('mfgTestSummary').textContent='Bench reset — run DC13 dyno or complete 6-gate i8 vehicle test suite. Production order stays untouched.';refresh('Scania test bench reset · production order untouched.');}
 $('runEngineTest').onclick=()=>runSuite('engine');$('runVehicleTestSuite').onclick=()=>runSuite('complete');$('resetTestSuite').onclick=()=>resetSuite();
 let last=performance.now();function draw(now){requestAnimationFrame(draw);site.assembly.update((now-last)/1000);site.kit.donor.update((now-last)/1000);last=now;const d=distance*Math.max(1,Math.sqrt(1.45/camera.aspect));camera.position.set(target.x+Math.cos(yaw)*Math.cos(pitch)*d,target.y+Math.sin(pitch)*d,target.z+Math.sin(yaw)*Math.cos(pitch)*d);camera.lookAt(target);renderer.render(scene,camera);}window.scaniaFactory={site,order,select,refresh,runTestSuite:runSuite,resetTestSuite:resetSuite,camera,renderer};refresh();requestAnimationFrame(draw);
-</script></body></html>
+</script><script src="/site-menu.js"></script></body></html>

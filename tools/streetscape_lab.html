@@ -70,4 +70,4 @@ try{
  }requestAnimationFrame(frame);
  addEventListener('pagehide',event=>{if(event.persisted)return;context.userData.dispose();lamp.dispose();realm.traverse(o=>{o.geometry?.dispose();});for(const m of realm.userData.surfaceMaterials)m.dispose();facade.geometry.dispose();facade.material.forEach(m=>m.dispose());geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());roadMap.dispose();roadNormal.dispose();renderer.dispose();});
 }catch(error){$('error').textContent='Study unavailable: '+error.message;study.error=String(error);console.error(error);}
-</script></body></html>
+</script><script src="/site-menu.js"></script></body></html>

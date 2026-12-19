@@ -186,4 +186,4 @@ if(expansion){
  if(!dirty&&(!rain||paused))return;dirty=false;renderer.render(scene,camera);audit.drawCalls=renderer.info.render.calls;audit.geometries=renderer.info.memory.geometries;}requestAnimationFrame(frame);
  addEventListener('pagehide',e=>{if(e.persisted)return;weather.dispose();model.group.userData.dispose();ground.geometry.dispose();ground.material.dispose();renderer.dispose();});
 }catch(e){audit.error=String(e);$('error').textContent=String(e);console.error(e);}})();
-</script></body></html>
+</script><script src="/site-menu.js"></script></body></html>
