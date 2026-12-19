@@ -165,13 +165,21 @@ def prepare_source_baseline(root=ROOT, env=None):
 
 def main(argv=None):
     parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--terminal',action='store_true',help='start the authored CBD bus-station driving sandbox; no source-map inputs required')
     parser.add_argument('--offline',action='store_true',help='never download map inputs or build tools')
     parser.add_argument('--prepare-only',action='store_true',help='verify inputs and build, without launching a server')
     parser.add_argument('--jobs',type=int,default=4)
     args=parser.parse_args(argv)
     if not 1<=args.jobs<=32:parser.error('--jobs must be 1..32')
     try:
-        env=prepare_source_baseline()
+        env=dict(os.environ, AURA_START_VIEW="bus-station") if args.terminal else prepare_source_baseline()
+        cbd_world=ROOT/'data/generated/nairobi_cbd_drive_world.json'
+        cbd_scene=ROOT/'data/generated/nairobi_cbd_drive_scene.json'
+        if not (cbd_world.is_file() and cbd_scene.is_file()):
+            for cat in (ROOT/'.cache/nairobi-upload/nairobi_upload_source.sqlite', ROOT/'data/generated/nairobi_upload_source.sqlite'):
+                if cat.is_file():
+                    subprocess.run([sys.executable,str(ROOT/'tools/build_nairobi_cbd_drive.py'),'--catalog',str(cat)],cwd=ROOT,env=env,check=True)
+                    break
         env=prepare(offline=args.offline,jobs=args.jobs,env=env)
         if not args.prepare_only:
             os.chdir(ROOT)

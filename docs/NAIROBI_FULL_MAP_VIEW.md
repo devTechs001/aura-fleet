@@ -10,10 +10,10 @@
 
 `/nairobi-map/` serves the full-upload **source presentation**, not only the older
 CBD extract. `AURA_START_VIEW=nairobi-full` also opens it at the preview root.
-The same server keeps `/drive`, `/south-corridor` and `/nairobi` available; the
-full-map header links explicitly to the simulator, approved corridor studies and
-older refined CBD scene. No browser-side localhost calls or separate-service
-assumptions are needed.
+The map menu links to `/drive`, which now serves a **separate authored CBD bus
+station sandbox**, not this source map or the retired small CBD draft. The old
+`/south-corridor` and `/nairobi` pages remain retired. No browser-side localhost
+calls or separate-service assumptions are needed. See [terminal setup](BUS_TERMINAL.md).
 
 The uploader receipt remains `data/sources/nairobi_upload.json`, pinned to
 `maps-data` commit `3f0f87677e6a195b5035346560db4a4c9519d989`. It now contains a

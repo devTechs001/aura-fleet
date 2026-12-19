@@ -94,3 +94,75 @@ AURA_TEST(source_building_loader_rejects_bad_rings_heights_and_identity) {
     }
     std::filesystem::remove(path);
 }
+
+// The terminal is an explicitly authored, isolated world; no OSM source identity
+// is attached to its coach-sized footprints or local circulation lane.
+AURA_TEST(cbd_terminal_spawn_clearance_and_authored_collision_layout) {
+    const auto path=rt::paths::resolveData("scenes/cbd_terminal.json");
+    std::ifstream input(path);nlohmann::json j;input>>j;
+    EXPECT_FALSE(j.contains("geo"));
+    EXPECT_FALSE(j["navigationReady"].get<bool>());
+    EXPECT_FALSE(j["scene"]["geolocated"].get<bool>());
+    EXPECT_TRUE(j["scene"]["bays"].size()==12);
+    EXPECT_TRUE(j["scene"]["spawnBay"]=="B01");
+    world::RoadNetwork net;world::EnvironmentWorld env;std::string error;
+    EXPECT_TRUE(world::loadRoadNetwork(path,net,error));
+    EXPECT_TRUE(world::loadEnvironment(path,net,env,error));
+    EXPECT_TRUE(env.buildings.size()==j["scene"]["solids"].size());
+    // Empty B01 and its forward pull-away corridor clear a coach envelope.
+    for(double x=-72;x<-48;x+=1.0)
+        EXPECT_TRUE(world::buildingAt(env,x,-27,1.4)==nullptr);
+    EXPECT_TRUE(world::buildingAt(env,-39,-27,1.4)!=nullptr); // B02 coach
+    EXPECT_TRUE(world::buildingAt(env,0,60,1.4)!=nullptr); // ticket hall
+    EXPECT_TRUE(world::buildingAt(env,119,0,1.4)!=nullptr); // boundary
+    engine::SimLoopBridge br;
+    EXPECT_TRUE(br.loadWorld(path,rt::paths::resolveData("vehicles/mercedes_tourismo.json"),0,true,error));
+    double x=0,y=0,yaw=0;br.playerPose(x,y,yaw);
+    EXPECT_NEAR(x,-65,1e-9);EXPECT_NEAR(y,-27,1e-9);EXPECT_NEAR(yaw,0,1e-9);
+    // GameServer applies explicit neutral after loading every vehicle.
+    br.setGearMode(0);
+    EXPECT_TRUE(br.cockpit().handbrake);EXPECT_TRUE(br.gearMode()==0);
+    EXPECT_TRUE(br.agentCount()==0);
+}
+
+AURA_TEST(nairobi_cbd_integrated_bus_station_spawn_and_city_connectivity) {
+    const std::filesystem::path worldPath("data/generated/nairobi_cbd_drive_world.json");
+    if (!std::filesystem::exists(worldPath)) return; // optional generated artifact in clean CI
+    std::ifstream input(worldPath);
+    nlohmann::json j;
+    input >> j;
+    EXPECT_TRUE(j.contains("geo"));
+    EXPECT_TRUE(j["lanes"].size() > 5000);
+    EXPECT_TRUE(j["environment"]["sourceBuildings"].size() > 5000);
+    EXPECT_TRUE(j["environment"]["flyovers"].size() >= 20);
+
+    world::RoadNetwork net;
+    world::EnvironmentWorld env;
+    std::string error;
+    EXPECT_TRUE(world::loadRoadNetwork(worldPath, net, error));
+    EXPECT_TRUE(world::loadEnvironment(worldPath, net, env, error));
+
+    engine::SimLoopBridge br;
+    EXPECT_TRUE(br.loadWorld(worldPath, rt::paths::resolveData("vehicles/mercedes_tourismo.json"), 0, true, error));
+    double x = 0.0, y = 0.0, yaw = 0.0;
+    br.playerPose(x, y, yaw);
+    // Bay B01 sits inside Central Bus Station parcel way/125299163 on way/693744690 (left sub-lane)
+    EXPECT_NEAR(x, 1287.438, 0.25);
+    EXPECT_NEAR(y, -11.697, 0.25);
+    EXPECT_TRUE(br.playerLane() >= 0);
+    // Verify 40 m forward departure path out of Bay B01 has zero building/coach collision
+    const double ca = std::cos(yaw), sa = std::sin(yaw);
+    for (double d = 0.0; d <= 40.0; d += 2.0) {
+        EXPECT_TRUE(world::buildingAt(env, x + ca * d, y + sa * d, 1.35) == nullptr);
+    }
+    // Release handbrake, shift to Drive, apply throttle and verify smooth pull-away
+    br.setCockpitTargets(-1, -1, -1, -1, -1, false, false, true);
+    br.setGearMode(1);
+    for (int i = 0; i < 180; ++i) {
+        br.setPlayerInputs(0.65, 0.0, 0.0);
+        br.stepFrame(1.0 / 60.0);
+    }
+    double x2 = 0.0, y2 = 0.0, yaw2 = 0.0;
+    br.playerPose(x2, y2, yaw2);
+    EXPECT_TRUE(std::hypot(x2 - x, y2 - y) > 3.5);
+}

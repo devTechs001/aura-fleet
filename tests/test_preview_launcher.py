@@ -8,7 +8,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'tools'))
-from run_preview import prepare, prepare_cities, needs_nairobi
+from run_preview import prepare, prepare_cities, needs_nairobi, main
 
 
 class PreviewLauncherTests(unittest.TestCase):
@@ -34,6 +34,13 @@ class PreviewLauncherTests(unittest.TestCase):
         env=prepare(self.root,offline=True,env={},run=self.runner)
         self.assertEqual(len(self.calls),2);self.assertEqual(self.calls[0][0],str(binary))
         self.assertIn(str(self.root/'.cache/preview-tools'),env['PYTHONPATH'])
+
+    @patch('run_preview.prepare_source_baseline')
+    @patch('run_preview.prepare', side_effect=lambda **kwargs: kwargs['env'])
+    def test_terminal_is_an_explicit_map_independent_start(self, prepare_mock, baseline):
+        self.assertEqual(main(['--terminal', '--prepare-only', '--offline']), 0)
+        baseline.assert_not_called()
+        self.assertEqual(prepare_mock.call_args.kwargs['env']['AURA_START_VIEW'], 'bus-station')
 
     def test_historical_city_restore_missing_nairobi_inputs_offline_fails_without_network(self):
         with self.assertRaisesRegex(ValueError,'offline'):

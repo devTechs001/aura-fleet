@@ -1,0 +1,794 @@
+{
+  "name": "CBD bus station \u00b7 authored driving start",
+  "trafficSide": "left",
+  "spawn": {
+    "lane": 0,
+    "s": 20
+  },
+  "navigationReady": false,
+  "scene": {
+    "id": "cbd-terminal",
+    "geolocated": false,
+    "layoutStatus": "Authored gameplay layout, not a surveyed replica of Central Bus Station",
+    "size": [
+      240,
+      160
+    ],
+    "spawnBay": "B01",
+    "bays": [
+      {
+        "id": "A01",
+        "x": -65,
+        "z": -27,
+        "occupied": true
+      },
+      {
+        "id": "A02",
+        "x": -39,
+        "z": -27,
+        "occupied": true
+      },
+      {
+        "id": "A03",
+        "x": -13,
+        "z": -27,
+        "occupied": true
+      },
+      {
+        "id": "A04",
+        "x": 13,
+        "z": -27,
+        "occupied": true
+      },
+      {
+        "id": "A05",
+        "x": 39,
+        "z": -27,
+        "occupied": true
+      },
+      {
+        "id": "A06",
+        "x": 65,
+        "z": -27,
+        "occupied": true
+      },
+      {
+        "id": "B01",
+        "x": -65,
+        "z": 27,
+        "occupied": false
+      },
+      {
+        "id": "B02",
+        "x": -39,
+        "z": 27,
+        "occupied": true
+      },
+      {
+        "id": "B03",
+        "x": -13,
+        "z": 27,
+        "occupied": true
+      },
+      {
+        "id": "B04",
+        "x": 13,
+        "z": 27,
+        "occupied": true
+      },
+      {
+        "id": "B05",
+        "x": 39,
+        "z": 27,
+        "occupied": true
+      },
+      {
+        "id": "B06",
+        "x": 65,
+        "z": 27,
+        "occupied": true
+      }
+    ],
+    "solids": [
+      {
+        "id": "hall",
+        "name": "Terminal hall",
+        "x": 0,
+        "z": -60,
+        "w": 174,
+        "d": 22,
+        "h": 8
+      },
+      {
+        "id": "parcel",
+        "name": "Parcel & dispatch",
+        "x": -94,
+        "z": 52,
+        "w": 22,
+        "d": 24,
+        "h": 5
+      },
+      {
+        "id": "services",
+        "name": "Washrooms & staff",
+        "x": 94,
+        "z": 52,
+        "w": 22,
+        "d": 24,
+        "h": 5
+      },
+      {
+        "id": "coach-A01",
+        "name": "Parked coach",
+        "x": -65,
+        "z": -27,
+        "w": 13.1,
+        "d": 2.55,
+        "h": 3.95
+      },
+      {
+        "id": "coach-A02",
+        "name": "Parked coach",
+        "x": -39,
+        "z": -27,
+        "w": 13.1,
+        "d": 2.55,
+        "h": 3.95
+      },
+      {
+        "id": "coach-A03",
+        "name": "Parked coach",
+        "x": -13,
+        "z": -27,
+        "w": 13.1,
+        "d": 2.55,
+        "h": 3.95
+      },
+      {
+        "id": "coach-A04",
+        "name": "Parked coach",
+        "x": 13,
+        "z": -27,
+        "w": 13.1,
+        "d": 2.55,
+        "h": 3.95
+      },
+      {
+        "id": "coach-A05",
+        "name": "Parked coach",
+        "x": 39,
+        "z": -27,
+        "w": 13.1,
+        "d": 2.55,
+        "h": 3.95
+      },
+      {
+        "id": "coach-A06",
+        "name": "Parked coach",
+        "x": 65,
+        "z": -27,
+        "w": 13.1,
+        "d": 2.55,
+        "h": 3.95
+      },
+      {
+        "id": "coach-B02",
+        "name": "Parked coach",
+        "x": -39,
+        "z": 27,
+        "w": 13.1,
+        "d": 2.55,
+        "h": 3.95
+      },
+      {
+        "id": "coach-B03",
+        "name": "Parked coach",
+        "x": -13,
+        "z": 27,
+        "w": 13.1,
+        "d": 2.55,
+        "h": 3.95
+      },
+      {
+        "id": "coach-B04",
+        "name": "Parked coach",
+        "x": 13,
+        "z": 27,
+        "w": 13.1,
+        "d": 2.55,
+        "h": 3.95
+      },
+      {
+        "id": "coach-B05",
+        "name": "Parked coach",
+        "x": 39,
+        "z": 27,
+        "w": 13.1,
+        "d": 2.55,
+        "h": 3.95
+      },
+      {
+        "id": "coach-B06",
+        "name": "Parked coach",
+        "x": 65,
+        "z": 27,
+        "w": 13.1,
+        "d": 2.55,
+        "h": 3.95
+      },
+      {
+        "id": "wall-0",
+        "name": "Site boundary",
+        "x": 0,
+        "z": 79,
+        "w": 240,
+        "d": 1,
+        "h": 1.4
+      },
+      {
+        "id": "wall-1",
+        "name": "Site boundary",
+        "x": 0,
+        "z": -79,
+        "w": 240,
+        "d": 1,
+        "h": 1.4
+      },
+      {
+        "id": "wall-2",
+        "name": "Site boundary",
+        "x": -119,
+        "z": 0,
+        "w": 1,
+        "d": 158,
+        "h": 1.4
+      },
+      {
+        "id": "wall-3",
+        "name": "Site boundary",
+        "x": 119,
+        "z": 0,
+        "w": 1,
+        "d": 158,
+        "h": 1.4
+      }
+    ]
+  },
+  "lanes": [
+    {
+      "id": 0,
+      "width": 10,
+      "lanes": 1,
+      "speedLimit": 2.78,
+      "mu": 0.85,
+      "surface": "asphalt",
+      "points": [
+        [
+          -85,
+          -27
+        ],
+        [
+          -56,
+          -27
+        ],
+        [
+          -44,
+          -10
+        ],
+        [
+          88,
+          -10
+        ]
+      ],
+      "closed": false,
+      "next": [
+        1
+      ]
+    },
+    {
+      "id": 1,
+      "width": 10,
+      "lanes": 1,
+      "speedLimit": 2.78,
+      "mu": 0.85,
+      "surface": "asphalt",
+      "points": [
+        [
+          88,
+          -10
+        ],
+        [
+          100,
+          0
+        ],
+        [
+          88,
+          10
+        ],
+        [
+          -88,
+          10
+        ],
+        [
+          -100,
+          0
+        ],
+        [
+          -88,
+          -10
+        ],
+        [
+          88,
+          -10
+        ]
+      ],
+      "closed": true,
+      "next": [
+        1
+      ]
+    }
+  ],
+  "zones": [],
+  "environment": {
+    "buildings": {
+      "perZone": 0,
+      "roadsideStride": 100000,
+      "maxRadius": 0
+    },
+    "trees": [],
+    "forests": [],
+    "rivers": [],
+    "sourceBuildings": [
+      {
+        "sourceId": "authored:hall",
+        "name": "Terminal hall",
+        "heightStatus": "authored-gameplay-not-source-map",
+        "heightM": 8,
+        "floors": 1,
+        "footprint": [
+          [
+            -87.0,
+            49.0
+          ],
+          [
+            87.0,
+            49.0
+          ],
+          [
+            87.0,
+            71.0
+          ],
+          [
+            -87.0,
+            71.0
+          ]
+        ]
+      },
+      {
+        "sourceId": "authored:parcel",
+        "name": "Parcel & dispatch",
+        "heightStatus": "authored-gameplay-not-source-map",
+        "heightM": 5,
+        "floors": 1,
+        "footprint": [
+          [
+            -105.0,
+            -64.0
+          ],
+          [
+            -83.0,
+            -64.0
+          ],
+          [
+            -83.0,
+            -40.0
+          ],
+          [
+            -105.0,
+            -40.0
+          ]
+        ]
+      },
+      {
+        "sourceId": "authored:services",
+        "name": "Washrooms & staff",
+        "heightStatus": "authored-gameplay-not-source-map",
+        "heightM": 5,
+        "floors": 1,
+        "footprint": [
+          [
+            83.0,
+            -64.0
+          ],
+          [
+            105.0,
+            -64.0
+          ],
+          [
+            105.0,
+            -40.0
+          ],
+          [
+            83.0,
+            -40.0
+          ]
+        ]
+      },
+      {
+        "sourceId": "authored:coach-A01",
+        "name": "Parked coach",
+        "heightStatus": "authored-gameplay-not-source-map",
+        "heightM": 3.95,
+        "floors": 1,
+        "footprint": [
+          [
+            -71.55,
+            25.725
+          ],
+          [
+            -58.45,
+            25.725
+          ],
+          [
+            -58.45,
+            28.275
+          ],
+          [
+            -71.55,
+            28.275
+          ]
+        ]
+      },
+      {
+        "sourceId": "authored:coach-A02",
+        "name": "Parked coach",
+        "heightStatus": "authored-gameplay-not-source-map",
+        "heightM": 3.95,
+        "floors": 1,
+        "footprint": [
+          [
+            -45.55,
+            25.725
+          ],
+          [
+            -32.45,
+            25.725
+          ],
+          [
+            -32.45,
+            28.275
+          ],
+          [
+            -45.55,
+            28.275
+          ]
+        ]
+      },
+      {
+        "sourceId": "authored:coach-A03",
+        "name": "Parked coach",
+        "heightStatus": "authored-gameplay-not-source-map",
+        "heightM": 3.95,
+        "floors": 1,
+        "footprint": [
+          [
+            -19.55,
+            25.725
+          ],
+          [
+            -6.45,
+            25.725
+          ],
+          [
+            -6.45,
+            28.275
+          ],
+          [
+            -19.55,
+            28.275
+          ]
+        ]
+      },
+      {
+        "sourceId": "authored:coach-A04",
+        "name": "Parked coach",
+        "heightStatus": "authored-gameplay-not-source-map",
+        "heightM": 3.95,
+        "floors": 1,
+        "footprint": [
+          [
+            6.45,
+            25.725
+          ],
+          [
+            19.55,
+            25.725
+          ],
+          [
+            19.55,
+            28.275
+          ],
+          [
+            6.45,
+            28.275
+          ]
+        ]
+      },
+      {
+        "sourceId": "authored:coach-A05",
+        "name": "Parked coach",
+        "heightStatus": "authored-gameplay-not-source-map",
+        "heightM": 3.95,
+        "floors": 1,
+        "footprint": [
+          [
+            32.45,
+            25.725
+          ],
+          [
+            45.55,
+            25.725
+          ],
+          [
+            45.55,
+            28.275
+          ],
+          [
+            32.45,
+            28.275
+          ]
+        ]
+      },
+      {
+        "sourceId": "authored:coach-A06",
+        "name": "Parked coach",
+        "heightStatus": "authored-gameplay-not-source-map",
+        "heightM": 3.95,
+        "floors": 1,
+        "footprint": [
+          [
+            58.45,
+            25.725
+          ],
+          [
+            71.55,
+            25.725
+          ],
+          [
+            71.55,
+            28.275
+          ],
+          [
+            58.45,
+            28.275
+          ]
+        ]
+      },
+      {
+        "sourceId": "authored:coach-B02",
+        "name": "Parked coach",
+        "heightStatus": "authored-gameplay-not-source-map",
+        "heightM": 3.95,
+        "floors": 1,
+        "footprint": [
+          [
+            -45.55,
+            -28.275
+          ],
+          [
+            -32.45,
+            -28.275
+          ],
+          [
+            -32.45,
+            -25.725
+          ],
+          [
+            -45.55,
+            -25.725
+          ]
+        ]
+      },
+      {
+        "sourceId": "authored:coach-B03",
+        "name": "Parked coach",
+        "heightStatus": "authored-gameplay-not-source-map",
+        "heightM": 3.95,
+        "floors": 1,
+        "footprint": [
+          [
+            -19.55,
+            -28.275
+          ],
+          [
+            -6.45,
+            -28.275
+          ],
+          [
+            -6.45,
+            -25.725
+          ],
+          [
+            -19.55,
+            -25.725
+          ]
+        ]
+      },
+      {
+        "sourceId": "authored:coach-B04",
+        "name": "Parked coach",
+        "heightStatus": "authored-gameplay-not-source-map",
+        "heightM": 3.95,
+        "floors": 1,
+        "footprint": [
+          [
+            6.45,
+            -28.275
+          ],
+          [
+            19.55,
+            -28.275
+          ],
+          [
+            19.55,
+            -25.725
+          ],
+          [
+            6.45,
+            -25.725
+          ]
+        ]
+      },
+      {
+        "sourceId": "authored:coach-B05",
+        "name": "Parked coach",
+        "heightStatus": "authored-gameplay-not-source-map",
+        "heightM": 3.95,
+        "floors": 1,
+        "footprint": [
+          [
+            32.45,
+            -28.275
+          ],
+          [
+            45.55,
+            -28.275
+          ],
+          [
+            45.55,
+            -25.725
+          ],
+          [
+            32.45,
+            -25.725
+          ]
+        ]
+      },
+      {
+        "sourceId": "authored:coach-B06",
+        "name": "Parked coach",
+        "heightStatus": "authored-gameplay-not-source-map",
+        "heightM": 3.95,
+        "floors": 1,
+        "footprint": [
+          [
+            58.45,
+            -28.275
+          ],
+          [
+            71.55,
+            -28.275
+          ],
+          [
+            71.55,
+            -25.725
+          ],
+          [
+            58.45,
+            -25.725
+          ]
+        ]
+      },
+      {
+        "sourceId": "authored:wall-0",
+        "name": "Site boundary",
+        "heightStatus": "authored-gameplay-not-source-map",
+        "heightM": 1.4,
+        "floors": 1,
+        "footprint": [
+          [
+            -120.0,
+            -79.5
+          ],
+          [
+            120.0,
+            -79.5
+          ],
+          [
+            120.0,
+            -78.5
+          ],
+          [
+            -120.0,
+            -78.5
+          ]
+        ]
+      },
+      {
+        "sourceId": "authored:wall-1",
+        "name": "Site boundary",
+        "heightStatus": "authored-gameplay-not-source-map",
+        "heightM": 1.4,
+        "floors": 1,
+        "footprint": [
+          [
+            -120.0,
+            78.5
+          ],
+          [
+            120.0,
+            78.5
+          ],
+          [
+            120.0,
+            79.5
+          ],
+          [
+            -120.0,
+            79.5
+          ]
+        ]
+      },
+      {
+        "sourceId": "authored:wall-2",
+        "name": "Site boundary",
+        "heightStatus": "authored-gameplay-not-source-map",
+        "heightM": 1.4,
+        "floors": 1,
+        "footprint": [
+          [
+            -119.5,
+            -79.0
+          ],
+          [
+            -118.5,
+            -79.0
+          ],
+          [
+            -118.5,
+            79.0
+          ],
+          [
+            -119.5,
+            79.0
+          ]
+        ]
+      },
+      {
+        "sourceId": "authored:wall-3",
+        "name": "Site boundary",
+        "heightStatus": "authored-gameplay-not-source-map",
+        "heightM": 1.4,
+        "floors": 1,
+        "footprint": [
+          [
+            118.5,
+            -79.0
+          ],
+          [
+            119.5,
+            -79.0
+          ],
+          [
+            119.5,
+            79.0
+          ],
+          [
+            118.5,
+            79.0
+          ]
+        ]
+      }
+    ]
+  }
+}
