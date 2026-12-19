@@ -53,7 +53,9 @@ const TransitScene=require('../tools/transit_scene');
   s.dispose();
 }
 
-// MAN studio integration: passengers + boarding + gear/brake hooks.
+// MAN studio integration (user order: "remove the passengrs"): the studio
+// transit scene carries NO figures at all — seated/boarding/pedestrians stay
+// zero — while the door/dwell hooks and gear/brake controls stay live.
 {
   const P=require('../tools/vehicle_parts.js');
   const M=require('../tools/man_coach.js');
@@ -61,11 +63,13 @@ const TransitScene=require('../tools/transit_scene');
   const man=M.build(T,scene,P);
   assert.ok(man.transit,'studio exposes the transit scene');
   const st0=man.transit.getStats();
-  assert.ok(st0.seated>=10&&st0.pedestrians>=3,'studio populated: '+JSON.stringify(st0));
+  assert.equal(st0.seated,0,'no seated passenger figures: '+JSON.stringify(st0));
+  assert.equal(st0.walking,0,'no boarding figures');
+  assert.equal(st0.pedestrians,0,'no kerb pedestrian figures');
   man.setDoor(true);
   for(let i=0;i<120;i++)man.update(0.05);
   const st1=man.transit.getStats();
-  assert.ok(st1.dwellRemaining>0,'bus wait dwell running: '+st1.dwellRemaining.toFixed(1));
+  assert.equal(st1.seated+st1.walking+st1.pedestrians,0,'studio stays figure-free: '+JSON.stringify(st1));
   assert.equal(man.setGear(4),4,'gear hook');
   assert.equal(man.setBrake(2),1,'brake hook clamps');
   assert.equal(man.setBrake(-1),0,'brake hook clamps low');

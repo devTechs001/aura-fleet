@@ -233,25 +233,19 @@ render(mixTris, [FMx.cx + 12, FMx.cy + 4.5, FMx.cz + 9], [FMx.cx, FMx.cy + 1.2, 
 render(mixTris, [FMx.cx - 11.5, FMx.cy + 3.4, FMx.cz + 8.2], [FMx.cx - 1.2, FMx.cy + 1.6, FMx.cz], 30, W, H, path.join(outDir, 'isuzu_mixer_rear34.png'), 'isuzu mixer rear: hopper, chute, ladder');
 render(mixTris, [2.2, 3.6, 5.2], [-0.6, 2.2, 0], 34, 960, 720, path.join(outDir, 'isuzu_mixer_drum_close.png'), 'isuzu mixer drum: spiral bead + rings');
 
+console.log('building Isuzu Giga 6×4 site hauler…');
+const isohauler = Iso.buildHauler(T, P, {});
+const haulTris = collect(isohauler.group);
+const FH = frame(haulTris);
+render(haulTris, [FH.cx + 13, FH.cy + 5, FH.cz + 10], [FH.cx, FH.cy + 1.2, FH.cz], 30, W, H, path.join(outDir, 'isuzu_hauler_front34.png'), 'isuzu giga site hauler front 3/4');
+isohauler.setTrailerTip(42);
+const haulTipTris = collect(isohauler.group);
+render(haulTipTris, [FH.cx - 11, FH.cy + 5.5, FH.cz + 9], [FH.cx - 1.5, FH.cy + 1.6, FH.cz], 30, W, H, path.join(outDir, 'isuzu_hauler_tipping.png'), 'isuzu hauler trailer tipping');
+isohauler.setTrailerTip(0);
+
 console.log('done');
 
-// Passengers: seated travellers, a boarding walker and kerb pedestrians on
-// the researched dwell, seen through the cutaway saloon.
-{
-  const ManCoach = require('./man_coach.js');
-  const manScene = new T.Scene();
-  const man2 = ManCoach.build(T, manScene, P);
-  const hidden2 = [];
-  man2.group.traverse(o => {
-    const n = o.name || '';
-    if (/skin panel|side trim|side skirt|window frame|roof edge|exterior skins|wheel-arch|glaz|glass/.test(n)) { o.visible = false; hidden2.push(o); }
-  });
-  man2.setDoor(true);
-  for (let i = 0; i < 150; i++) man2.update(0.05);
-  const paxTris = collect(man2.group);
-  render(paxTris, [8.2, 2.7, 7.2], [0.2, 1.55, 0], 34, W, H, path.join(outDir, 'man_passengers.png'), 'passengers boarding + seated (researched dwell)');
-  for (const o of hidden2) o.visible = true;
-}
+
 console.log('passengers done');
 
 // Mercedes-Benz GLE (W167): researched dimensions, front 3/4 hero shot.
@@ -315,3 +309,14 @@ for (const stage of isobus.stages) for (const p of stage.parts) {
 const kitTris = collect(isobus.group);
 render(kitTris, [22, 17, 26], [0, 0.6, -0.6], 44, W, H, path.join(outDir, 'isuzu_bus_parts_kitted.png'), 'parts manufacturing: kit staged on the factory floor (8 stations)');
 console.log('bus done');
+
+console.log('building MAN TGS construction studies…');
+const ManCon = require('./man_construction');
+const manTip = ManCon.build(T, P, {});
+manTip.setTipper(38);
+const manTipTris = collect(manTip.group);
+render(manTipTris, [10.5, 4.6, 11.5], [-0.2, 1.6, 0], 36, W, H, path.join(outDir, 'man_tipper_front34.png'), 'man tgs 8x4 site tipper front 3/4 · body raised 38°');
+const manMix = ManCon.buildMixer(T, P, {});
+const manMixTris = collect(manMix.group);
+render(manMixTris, [11.5, 4.8, 11.0], [-1.2, 1.9, 0], 36, W, H, path.join(outDir, 'man_mixer_front34.png'), 'man tgs 8x4 transit mixer front 3/4 · EM10R drum at 11.5°');
+console.log('man construction done');

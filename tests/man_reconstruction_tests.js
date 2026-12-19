@@ -8,7 +8,9 @@ const Factory=require('../tools/man_manufacturing');
 const model=Coach.build(T,new T.Group(),Parts);
 const find=name=>{const o=model.group.getObjectByName(name);assert.ok(o,name);return o;};
 const bounds=name=>new T.Box3().setFromObject(find(name));
-assert.equal(model.getState().geometryRevision,'man-reconstruction-v8');
+// v9: whole-chassis + bodywork redo (user: "proper assembling / redo the whole
+// chassis / redo whole body works designs"); v8 snapshots are stale by design.
+assert.equal(model.getState().geometryRevision,'man-reconstruction-v9');
 const expected={
  'MAN continuous crowned roof skin':'roof',
  'HVAC faired housing — unmeasured option':'climate',
