@@ -235,23 +235,7 @@ render(mixTris, [2.2, 3.6, 5.2], [-0.6, 2.2, 0], 34, 960, 720, path.join(outDir,
 
 console.log('done');
 
-// Passengers: seated travellers, a boarding walker and kerb pedestrians on
-// the researched dwell, seen through the cutaway saloon.
-{
-  const ManCoach = require('./man_coach.js');
-  const manScene = new T.Scene();
-  const man2 = ManCoach.build(T, manScene, P);
-  const hidden2 = [];
-  man2.group.traverse(o => {
-    const n = o.name || '';
-    if (/skin panel|side trim|side skirt|window frame|roof edge|exterior skins|wheel-arch|glaz|glass/.test(n)) { o.visible = false; hidden2.push(o); }
-  });
-  man2.setDoor(true);
-  for (let i = 0; i < 150; i++) man2.update(0.05);
-  const paxTris = collect(man2.group);
-  render(paxTris, [8.2, 2.7, 7.2], [0.2, 1.55, 0], 34, W, H, path.join(outDir, 'man_passengers.png'), 'passengers boarding + seated (researched dwell)');
-  for (const o of hidden2) o.visible = true;
-}
+
 console.log('passengers done');
 
 // Mercedes-Benz GLE (W167): researched dimensions, front 3/4 hero shot.

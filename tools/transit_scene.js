@@ -15,7 +15,7 @@ function create(T,opts={}){
  const group=new T.Group();group.name='transit scene';group.userData.partId=opts.partId||'interior_trim';rootGroup.add(group);
  const floorY=Number.isFinite(opts.floorY)?opts.floorY:0,groundY=Number.isFinite(opts.groundY)?opts.groundY:0;
  const figures=[],walkers=[],pedestrians=[];
- let disposed=false,doorOpen=false,flow=null,dwellTotal=0,boardingCount=opts.boarding||8,events=[];
+ let disposed=false,doorOpen=false,flow=null,dwellTotal=0,boardingCount=opts.boarding!=null?opts.boarding:8,events=[];
  // Seated passengers fill a deterministic subset of the discovered seats.
  const filled=Math.min(seats.length,Math.max(0,opts.seated!=null?opts.seated:Math.min(12,seats.length)));
  for(let i=0;i<filled;i++){

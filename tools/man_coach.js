@@ -43,8 +43,33 @@ function build(T,parent,Parts){const p=Profile.selected,a=p.assumptions,g=new T.
  // Model axes: x forward, y up, z right. Published dimensions define the body envelope only.
  const half=p.lengthM/2,frontAxle=half-a.frontOverhangM,rearAxle=frontAxle-p.wheelbaseM;
  // Deck is split around the project right-side mid-entry well, leaving a continuous central aisle.
- for(const [lo,hi] of [[-5.875,-1.28],[-.32,4.245]])box(chassis,'floor slab',[hi-lo,.12,2.4],[(hi+lo)/2,1.43,0],m.floor);box(chassis,'mid-entry aisle bridge',[.96,.12,1.52],[-.8,1.43,-.44],m.floor);box(chassis,'front-entry upper landing',[.835,.12,.50],[4.6625,1.43,.07],m.floor);for(const z of [-.80,.80]){box(chassis,'heavyweight frame web',[11.55,.38,.06],[0,.70,z],m.dark);box(chassis,'heavyweight frame top flange',[11.55,.055,.17],[0,.915,z],m.dark);box(chassis,'heavyweight frame bottom flange',[11.55,.055,.17],[0,.485,z],m.dark);}box(chassis,'heavyweight rear axle carrier',[.40,.40,.42],[rearAxle,a.tyreRadiusM,0],m.dark);for(const side of [-1,1])box(chassis,'heavyweight rear axle tube',[.19,.19,.86],[rearAxle,a.tyreRadiusM,side*.72],m.dark);box(chassis,'heavyweight front axle beam',[.22,.22,1.62],[frontAxle,a.tyreRadiusM,0],m.dark);box(chassis,'steering tie rod',[.06,.06,1.30],[frontAxle+.22,.52,0],m.alloy);tube(chassis,'front anti-roll bar',[[frontAxle-.35,.60,-.85],[frontAxle-.45,.52,0],[frontAxle-.35,.60,.85]],.030,m.alloy);tube(chassis,'rear anti-roll bar',[[rearAxle+.35,.60,-.85],[rearAxle+.45,.52,0],[rearAxle+.35,.60,.85]],.030,m.alloy);box(chassis,'rear axle beam — packaging study',[.20,.20,1.95],[rearAxle,a.tyreRadiusM,0],m.dark);box(chassis,'front suspension cradle — unmeasured',[.55,.16,1.25],[frontAxle,.53,0],m.dark);
- for(const side of [-1,1]){for(const dx of [-.26,.26])link(chassis,'independent front lower-arm proxy',[frontAxle+dx,.47,side*.40],[frontAxle,.46,side*.96],.055,.07,m.alloy,'rolling_chassis');box(chassis,'front steering knuckle proxy',[.14,.31,.09],[frontAxle,.54,side*.97],m.dark);}
+ for(const [lo,hi] of [[-5.875,-1.28],[-.32,4.245]])box(chassis,'floor slab',[hi-lo,.12,2.4],[(hi+lo)/2,1.43,0],m.floor);box(chassis,'mid-entry aisle bridge',[.96,.12,1.52],[-.8,1.43,-.44],m.floor);box(chassis,'front-entry upper landing',[.835,.12,.50],[4.6625,1.43,.07],m.floor);
+ // Whole-chassis redo (research: MAN brochure — multi-arm all-independent
+ // front suspension, low-friction hypoid driven axle, ECAS air suspension with
+ // large-capacity bellows): deep C-section rails with inner lips and rivet
+ // rows, crossmembers, and a full driveline run to the hypoid drive axle.
+ for(const z of [-.80,.80]){const s=Math.sign(z);
+  box(chassis,'heavyweight frame web',[11.55,.38,.06],[0,.70,z],m.dark);
+  box(chassis,'heavyweight frame top flange',[11.55,.055,.17],[0,.915,z],m.dark);
+  box(chassis,'heavyweight frame bottom flange',[11.55,.055,.17],[0,.485,z],m.dark);
+  box(chassis,'frame rail inner lip',[11.55,.30,.028],[0,.70,z-s*.045],m.dark);
+  for(const x of [-5.4,-4.2,-3.0,-1.8,-.6,.6,1.8,3.0,4.2,5.4]){const rivet=new T.Mesh(new T.CylinderGeometry(.014,.014,.012,8),m.alloy);rivet.name='frame rivet — project row';rivet.rotation.x=Math.PI/2;rivet.position.set(x,.70,z+s*.038);rivet.castShadow=true;chassis.add(rivet);}
+ }
+ for(const x of [-4.6,-2.4,.4,2.6,4.6])box(chassis,'frame crossmember',[.12,.17,1.52],[x,.70,0],m.dark);
+ box(chassis,'heavyweight rear axle carrier',[.40,.40,.42],[rearAxle,a.tyreRadiusM,0],m.dark);
+ for(const side of [-1,1])box(chassis,'heavyweight rear axle tube',[.19,.19,.86],[rearAxle,a.tyreRadiusM,side*.72],m.dark);
+ box(chassis,'hypoid differential carrier',[.52,.44,.52],[rearAxle+.10,a.tyreRadiusM+.03,0],m.dark);
+ box(chassis,'propshaft to hypoid drive axle',[Math.abs(frontAxle-rearAxle)-1.35,.10,.10],[(frontAxle+rearAxle)/2-.45,a.tyreRadiusM+.10,0],m.alloy);
+ box(chassis,'heavyweight front axle beam',[.22,.22,1.62],[frontAxle,a.tyreRadiusM,0],m.dark);box(chassis,'steering tie rod',[.06,.06,1.30],[frontAxle+.22,.52,0],m.alloy);tube(chassis,'front anti-roll bar',[[frontAxle-.35,.60,-.85],[frontAxle-.45,.52,0],[frontAxle-.35,.60,.85]],.030,m.alloy);tube(chassis,'rear anti-roll bar',[[rearAxle+.35,.60,-.85],[rearAxle+.45,.52,0],[rearAxle+.35,.60,.85]],.030,m.alloy);box(chassis,'rear axle beam — packaging study',[.20,.20,1.95],[rearAxle,a.tyreRadiusM,0],m.dark);box(chassis,'front suspension cradle — unmeasured',[.55,.16,1.25],[frontAxle,.53,0],m.dark);
+ // Multi-arm all-independent front suspension: paired lower + upper links.
+ for(const side of [-1,1]){for(const dx of [-.26,.26])link(chassis,'independent front lower-arm proxy',[frontAxle+dx,.47,side*.40],[frontAxle,.46,side*.96],.055,.07,m.alloy,'rolling_chassis');for(const dx of [-.22,.22])link(chassis,'independent front upper-arm link',[frontAxle+dx,.72,side*.40],[frontAxle,.70,side*.93],.05,.06,m.alloy,'rolling_chassis');box(chassis,'front steering knuckle proxy',[.14,.31,.09],[frontAxle,.54,side*.97],m.dark);}
+ // ECAS large-capacity air bellows + new-generation shock absorbers at both
+ // axles (research: "new generation shock absorbers", ECAS ride-height).
+ for(const axle of [frontAxle,rearAxle])for(const side of [-1,1]){
+  const bell=new T.Mesh(new T.CylinderGeometry(.145,.145,.30,18),m.dark);bell.name='ECAS large-capacity air bellows';bell.position.set(axle,.72,side*.74);bell.castShadow=bell.receiveShadow=true;chassis.add(bell);
+  link(chassis,'new-generation shock absorber',[axle+.22,.52,side*.86],[axle+.06,1.06,side*.66],.055,.055,m.alloy,'rolling_chassis');
+ }
+ for(const side of [-1,1])link(chassis,'rear trailing arm',[rearAxle+.05,.42,side*.72],[rearAxle+.95,.50,side*.70],.075,.06,m.dark,'rolling_chassis');
  for(const side of [-1,1]){box(chassis,'integral perimeter sill — project section',[10.9,.13,.09],[-.10,.48,side*1.13],m.dark);for(const x of [-4.5,-3.0,-1.5,0,1.5,3.0])link(chassis,'floor support outrigger',[x,.73,side*.73],[x,1.35,side*1.16],.045,.045,m.alloy,'rolling_chassis');}
  const wm=Parts.makeMaterials(T),steerPivots=[],wheels=[];materials.push(...Object.values(wm).filter(v=>v&&v.isMaterial));
  function wheel(x,z,steer){const pivot=new T.Group();pivot.userData.partId='wheel';pivot.position.set(x,a.tyreRadiusM,z);chassis.add(pivot);const w=Parts.buildWheel(T,wm,{r:a.tyreRadiusM}).group;w.rotation.y=z>0?-Math.PI/2:Math.PI/2;pivot.add(w);
@@ -131,7 +156,10 @@ facePanel(shell,'MAN front dark mask band',[[-1.16,1.12],[-1.20,2.42],[1.20,2.42
   facePanel(shell,'MAN swept silver grille wing',wing,frontX,.025,m.alloy,'fascia');
   const lampOutline=[[.82,.82],[1.20,.85],[1.19,1.14],[.96,1.12]].map(([z,y])=>[side*z,y]);facePanel(shell,'front lamp mask',lampOutline,frontX,.027,m.dark,'fascia');
   const lens=facePanel(shell,'headlamp',[[.90,.88],[1.16,.90],[1.15,1.04],[.96,1.03]].map(([z,y])=>[side*z,y]),frontX,.033,m.white,'lighting');lens.userData.referenceLens=true;
-  tube(shell,'daylight signature',[[side*.90,.88],[side*1.17,.90],[side*1.17,1.04]].map(([z,y])=>[frontX(y,z)+.038,y,z]),.012,m.white).userData.partId='lighting';
+  // Strip-form brand signature (research: the strip DRL also functions as the
+  // turn indicator) — a slim continuous strip plus its amber indicator segment.
+  const drl=box(shell,'daylight signature',[.020,.050,.30],[frontX(.96,side*1.05)+.038,.965,side*1.05],m.white);drl.rotation.x=side*.10;drl.userData.partId='lighting';
+  const turn=box(shell,'daylight strip — turn indicator segment',[.020,.050,.14],[frontX(.97,side*1.19)+.038,.975,side*1.19],m.amber);turn.rotation.x=side*.10;turn.userData.partId='lighting';
   box(shell,'front low fog-lamp recess',[.032,.09,.14],[frontX(.53,side*1.10)+.018,.53,side*1.10],m.dark).userData.partId='fascia';
   const fog=new T.Mesh(new T.CircleGeometry(.026,20),m.white);fog.name='front round low fog lens';fog.rotation.y=Math.PI/2;fog.position.set(frontX(.53,side*1.10)+.040,.53,side*1.10);fog.userData.partId='lighting';shell.add(fog);
 
@@ -156,8 +184,12 @@ for(const side of [-1,1]){
  tube(shell,'rear engine hatch shut-line',[[-.83,.87],[-.83,1.94],[.83,1.94],[.83,.87],[-.83,.87]].map(([z,y])=>[rearX(y,z)-.024,y,z]),.005,m.alloy).userData.partId='rear_body';
  box(shell,'rear registration recess — no real plate',[.018,.13,.55],[rearX(.67,0)-.027,.67,0],m.navy).userData.partId='rear_body';
  for(const side of [-1,1]){
-  const lamp=tube(shell,'rear lamp vertical study',[[side*1.06,.66],[side*1.15,.82],[side*1.15,1.42],[side*1.06,1.61],[side*1.02,1.50]].map(([z,y])=>[rearX(y,z)-.032,y,z]),.023,m.red);lamp.userData.partId='lighting';
-  tube(shell,'rear inner lamp signature',[[side*1.055,.81],[side*1.095,.91],[side*1.095,1.37],[side*1.055,1.45]].map(([z,y])=>[rearX(y,z)-.037,y,z]),.011,m.red).userData.partId='lighting';
+  // Redone vertical stack (research: strip-form LED signature) — bolder lens
+  // arc, inner signature line and segmented LED strips across the stack.
+  const lamp=tube(shell,'rear lamp vertical study',[[side*1.03,.62],[side*1.17,.82],[side*1.17,1.46],[side*1.03,1.66],[side*.98,1.52]].map(([z,y])=>[rearX(y,z)-.032,y,z]),.028,m.red);lamp.userData.partId='lighting';
+  tube(shell,'rear inner lamp signature',[[side*1.05,.79],[side*1.10,.91],[side*1.10,1.39],[side*1.05,1.49]].map(([z,y])=>[rearX(y,z)-.039,y,z]),.012,m.red).userData.partId='lighting';
+  for(let i=0;i<3;i++){const seg=box(shell,'tail LED strip segment',[.026,.048,.145],[rearX(.86+i*.26,side*1.115)-.038,.86+i*.26,side*1.115],i===1?m.amber:m.red);seg.userData.partId='lighting';}
+  box(shell,'tail lamp gloss divider',[.022,.62,.020],[rearX(1.16,side*1.115)-.041,1.16,side*1.115],m.dark).userData.partId='lighting';
   box(shell,'rear reverse lens',[.023,.05,.075],[rearX(.88,side*1.08)-.036,.88,side*1.08],m.white).userData.partId='lighting';
   box(shell,'rear side cooling-bank recess',[1.25,.61,.018],[-5.13,.93,side*1.298],m.dark).userData.partId='rear_body';
   for(let y=.70;y<1.20;y+=.075)box(shell,'engine ventilation slot',[1.12,.025,.020],[-5.13,y,side*1.312],m.dark).userData.partId='rear_body';
@@ -256,7 +288,10 @@ link(powertrain,'exhaust mounting bracket',[-3.28,.78,-.80],[-3.34,.58,-.88],.05
    if(c.x>0)doorAnchor=[c.x,0,1.25];
   }
  });
- const transit=TransitScene.create(T,{root:g,seats:seatSlots,door:doorAnchor,floorY:1.0,boarding:8,seated:12,pedestrians:3,seed:11});
+ // Passenger figures removed (user order): the coach carries NO simulated
+ // passengers/boarding queue/kerb pedestrians — only the Touring driver stays
+ // at the wheel. Door sounds and dwell timing remain available to the studio.
+ const transit=TransitScene.create(T,{root:g,seats:[],door:doorAnchor,floorY:1.0,boarding:0,seated:0,pedestrians:0,seed:11});
  // Rain weather: researched flakes + windscreen water/wipers + cabin isolation.
  const rainFx=RainFx.buildVisual(T,{root:g,count:200,rate:0,seed:23,volume:{w:34,h:13,d:26}});
  const windscreen=WindscreenWater.build(T,{root:g,center:[0,0,0],tilt:-Math.atan(.115),planeW:2.16,planeH:1.74,sweepDeg:110,seed:31,partId:'mirrors_wipers'});
@@ -281,7 +316,7 @@ link(powertrain,'exhaust mounting bracket',[-3.28,.78,-.80],[-3.34,.58,-.88],.05
   setWindows(aperture){return acoustics.setAperture(aperture);},
   getAcoustics(o={}){const rainDb=rainFx.getRate()>0.02?CabinAcoustics.rainDbFor(RainFx.classOf(rainFx.getRate())):0;
    return acoustics.levels({rainDb,engineDb:Number.isFinite(o.engineDb)?o.engineDb:78,trafficDb:o.trafficDb||0,speedKmh:o.speedKmh||0,wet:rainFx.getRate()>0.5});},
-  rain:rainFx,windscreen,cabin:acoustics,setDoor(on){doorOpen=Boolean(on);transit.setDoorOpen(Boolean(on));},setSteering(v){steering=Number.isFinite(v)?Math.max(-1,Math.min(1,v)):0;const centre=steering*a.maxCentreSteerDeg*Math.PI/180;for(const pivot of steerPivots){const radius=Math.abs(centre)<1e-7?Infinity:p.wheelbaseM/Math.tan(centre);pivot.rotation.y=Math.atan(p.wheelbaseM/(radius-pivot.position.z));}handwheel.rotation.x=-steering*a.handwheelLockDeg*Math.PI/180;},update(dt){driver.update(dt);driver.pose();transit.update(dt);rainFx.update(dt);windscreen.update(dt);const step=(Number.isFinite(dt)?Math.max(0,Math.min(.1,dt)):0)*1.5,target=doorOpen?1.1:0;doorAngle+=Math.max(-step,Math.min(step,target-doorAngle));for(const d of doors){d.rotation.y=doorAngle;d.visible=!cutaway;}applyReconstructionView();},getState:()=>({profile:p.id,reconstructionView,geometryRevision:'man-reconstruction-v8',axles:2,tyres:6,passengerPlaces:place,cutaway,doorOpen,doorAngle,steering,roadDynamics:false,manufactured:false,cabin:saloon.getState()}),dispose(){if(disposed)return;disposed=true;g.traverse(o=>{if(o.geometry)geometries.add(o.geometry);if(o.material){for(const material of Array.isArray(o.material)?o.material:[o.material])if(!materials.includes(material))materials.push(material);}});for(const geo of geometries)geo.dispose();const textures=new Set();for(const material of materials)for(const value of Object.values(material))if(value&&value.isTexture)textures.add(value);for(const t of textures)t.dispose();for(const material of new Set(materials))material.dispose();g.removeFromParent();}};
+  rain:rainFx,windscreen,cabin:acoustics,setDoor(on){doorOpen=Boolean(on);transit.setDoorOpen(Boolean(on));},setSteering(v){steering=Number.isFinite(v)?Math.max(-1,Math.min(1,v)):0;const centre=steering*a.maxCentreSteerDeg*Math.PI/180;for(const pivot of steerPivots){const radius=Math.abs(centre)<1e-7?Infinity:p.wheelbaseM/Math.tan(centre);pivot.rotation.y=Math.atan(p.wheelbaseM/(radius-pivot.position.z));}handwheel.rotation.x=-steering*a.handwheelLockDeg*Math.PI/180;},update(dt){driver.update(dt);driver.pose();transit.update(dt);rainFx.update(dt);windscreen.update(dt);const step=(Number.isFinite(dt)?Math.max(0,Math.min(.1,dt)):0)*1.5,target=doorOpen?1.1:0;doorAngle+=Math.max(-step,Math.min(step,target-doorAngle));for(const d of doors){d.rotation.y=doorAngle;d.visible=!cutaway;}applyReconstructionView();},getState:()=>({profile:p.id,reconstructionView,geometryRevision:'man-reconstruction-v9',axles:2,tyres:6,passengerPlaces:place,cutaway,doorOpen,doorAngle,steering,roadDynamics:false,manufactured:false,cabin:saloon.getState()}),dispose(){if(disposed)return;disposed=true;g.traverse(o=>{if(o.geometry)geometries.add(o.geometry);if(o.material){for(const material of Array.isArray(o.material)?o.material:[o.material])if(!materials.includes(material))materials.push(material);}});for(const geo of geometries)geo.dispose();const textures=new Set();for(const material of materials)for(const value of Object.values(material))if(value&&value.isTexture)textures.add(value);for(const t of textures)t.dispose();for(const material of new Set(materials))material.dispose();g.removeFromParent();}};
 }
 const api={build};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.AuraManCoach=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
