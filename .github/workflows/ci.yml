@@ -74,6 +74,7 @@ jobs:
           node tests/preview_input_tests.js
           node tests/isuzu_construction_tests.js
           node tests/isuzu_bus_tests.js
+          node tests/man_construction_tests.js
 
       - name: Configure
         run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release

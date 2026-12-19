@@ -2109,6 +2109,15 @@ void handle(int fd, const std::string& req) {
     } else if (route == "/isuzu-bus-research") {
         payload = readFileOr("docs/research/isuzu_bus_study.md", "Research unavailable");
         type = "text/plain; charset=utf-8";
+    } else if (route == "/man-construction" || route == "/man-construction/") {
+        payload = readFileOr("tools/man_construction.html", "MAN construction study unavailable");
+        type = "text/html; charset=utf-8";
+    } else if (route == "/man-construction.js") {
+        payload = readFileOr("tools/man_construction.js", "");
+        type = "application/javascript";
+    } else if (route == "/man-construction-research") {
+        payload = readFileOr("docs/research/man_construction_study.md", "Research unavailable");
+        type = "text/plain; charset=utf-8";
     } else if (route == "/scania-profile.js") {
         payload = readFileOr("tools/scania_profile.js", "");
         type = "application/javascript";

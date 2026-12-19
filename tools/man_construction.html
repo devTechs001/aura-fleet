@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MAN TGS site works · construction studies · AuraFleet</title>
+<style>
+:root{--bg:#141b21;--panel:#1c262e;--ink:#e8eef2;--dim:#93a4b0;--accent:#c8102e}
+*{box-sizing:border-box}body{margin:0;font:14px/1.5 system-ui,sans-serif;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;height:100vh}
+header{padding:14px 22px;background:var(--panel);display:flex;gap:16px;align-items:baseline;flex-wrap:wrap}
+header small{color:var(--dim);letter-spacing:.14em;text-transform:uppercase}
+h1{font-size:20px;margin:0}header a{color:var(--accent);text-decoration:none}
+main{flex:1;display:flex;min-height:0}
+#stage{flex:1;display:flex;min-width:0}
+.bay{flex:1;position:relative;min-width:0;display:flex;flex-direction:column}
+.bay h3{margin:8px 12px 0;font-size:13px;color:var(--dim);letter-spacing:.12em;text-transform:uppercase}
+.bay canvas{flex:1;width:100%;display:block}
+aside{background:var(--panel);padding:18px 20px;overflow:auto;width:350px}
+table{width:100%;border-collapse:collapse;margin:10px 0}
+td{padding:5px 6px;border-bottom:1px solid #2c3a45;vertical-align:top}
+td:first-child{color:var(--dim);width:44%}
+label{display:block;margin:12px 0 4px;color:var(--dim)}
+input[type=range]{width:100%}
+button{background:var(--accent);border:0;color:#fff;font-weight:700;padding:9px 14px;border-radius:8px;cursor:pointer;margin-top:10px}
+.note{color:var(--dim);font-size:12.5px;margin-top:14px}
+h2{margin:18px 0 0;font-size:15px}
+</style>
+</head>
+<body>
+<header><small>AURAFLEET / SITE WORKS 02</small><h1>MAN TGS · construction machines 1–2</h1><a href="/man-coach">MAN research studio</a> · <a href="/man-manufacturing">MAN works</a> · <a href="/isuzu">Isuzu site works</a> · <a href="/isuzu-bus">Isuzu bus works</a> · <a href="/workshop">Mercedes workshop</a> · <a href="/man-construction-research">Research & specs</a></header>
+<main>
+<div id="stage">
+  <div class="bay"><h3>Machine 1 · TGS 8×4 site tipper</h3><canvas id="tipperView"></canvas></div>
+  <div class="bay"><h3>Machine 2 · TGS 8×4 transit mixer</h3><canvas id="mixerView"></canvas></div>
+</div>
+<aside>
+<h2>Site tipper — 41.510 class</h2>
+<table id="tipperSpec"></table>
+<label for="tipSlide">Tipper body — raise (0–55°)</label>
+<input id="tipSlide" type="range" min="0" max="55" step="1" value="0">
+<h2>Transit mixer — 41.400 class</h2>
+<table id="mixerSpec"></table>
+<label for="drumSlide">Drum speed (0–16 rpm)</label>
+<input id="drumSlide" type="range" min="0" max="16" step="1" value="4">
+<button id="drumReverse">Reverse drum (discharge)</button>
+<p class="note">Visual-only MAN TGS construction studies from published
+sheets: tipper = 41.510-class D2676 12.4 L 510 PS (440 PS D26 tune),
+12-speed TipMatic, NN 2,240 mm day cab, Hyva front-end tipping cylinder,
+≈18 m³ Hardox-class muckaway body, twin-steer 8×4 (385/65R22.5 front +
+315/80R22.5 duals). Mixer = 41.400-class D2066 10.5 L 400 PS (1,900 Nm),
+16-speed manual, EM10R 10 m³ drum (S355 5 mm · S420 MC spirals · 11.5°),
+ZF P5300 drum drive, 500 l water tank. RHD. Not MAN models and not OEM
+verified — shared real wheel/tyre study.</p>
+</aside>
+</main>
+<script src="/three.js"></script>
+<script src="/vehicle-parts.js"></script>
+<script src="/man-construction.js"></script>
+<script>
+function makeStage(canvasId, fov, camPos, target, dist0) {
+  const canvas = document.getElementById(canvasId);
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+  const scene = new THREE.Scene(); scene.background = new THREE.Color(0x232c33);
+  const camera = new THREE.PerspectiveCamera(fov, 1, 0.1, 220);
+  const sun = new THREE.DirectionalLight(0xfff2dc, 1.1); sun.position.set(8, 14, 9); scene.add(sun);
+  scene.add(new THREE.HemisphereLight(0x9fb4c4, 0x2c3740, 0.85));
+  const ground = new THREE.Mesh(new THREE.CircleGeometry(16, 48), new THREE.MeshStandardMaterial({ color: 0x39424a, roughness: .95 }));
+  ground.rotation.x = -Math.PI / 2; scene.add(ground);
+  let yaw = 0.72, pitch = 0.30, distance = dist0, tg = new THREE.Vector3(...target);
+  function frame() {
+    camera.position.set(tg.x + distance * Math.cos(pitch) * Math.sin(yaw), tg.y + distance * Math.sin(pitch), tg.z + distance * Math.cos(pitch) * Math.cos(yaw));
+    camera.lookAt(tg);
+  }
+  let drag = null;
+  canvas.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY }; canvas.setPointerCapture(e.pointerId); });
+  canvas.addEventListener('pointermove', e => {
+    if (!drag) return;
+    yaw -= (e.clientX - drag.x) * 0.0062; pitch = Math.max(0.06, Math.min(1.15, pitch + (e.clientY - drag.y) * 0.005));
+    drag = { x: e.clientX, y: e.clientY }; frame();
+  });
+  addEventListener('pointerup', () => { drag = null; });
+  canvas.addEventListener('wheel', e => { e.preventDefault(); distance = Math.max(8, Math.min(30, distance * Math.exp(e.deltaY * 0.0012))); frame(); }, { passive: false });
+  function resize() {
+    const r = canvas.getBoundingClientRect();
+    renderer.setSize(r.width, r.height, false);
+    camera.aspect = r.width / Math.max(1, r.height); camera.updateProjectionMatrix();
+  }
+  addEventListener('resize', resize); resize(); frame();
+  (function draw() { requestAnimationFrame(draw); renderer.render(scene, camera); })();
+  return { scene };
+}
+
+const tipperStage = makeStage('tipperView', 38, [8, 4, 10], [0, 1.6, 0], 13.5);
+const mixerStage = makeStage('mixerView', 38, [8, 4, 10], [-0.4, 1.8, 0], 14.5);
+
+const tipper = AuraManConstruction.build(THREE, AuraVehicleParts, {});
+tipperStage.scene.add(tipper.group);
+const mixer = AuraManConstruction.buildMixer(THREE, AuraVehicleParts, {});
+mixerStage.scene.add(mixer.group);
+
+function fillSpec(tableId, spec) {
+  const table = document.getElementById(tableId);
+  for (const [k, v] of Object.entries(spec)) {
+    if (typeof v === 'object') continue;
+    const row = document.createElement('tr');
+    row.innerHTML = '<td>' + k.replace(/([A-Z])/g, ' $1').replace(/^./, c => c.toUpperCase()) + '</td><td>' + v + '</td>';
+    table.appendChild(row);
+  }
+}
+fillSpec('tipperSpec', AuraManConstruction.specification);
+fillSpec('mixerSpec', AuraManConstruction.specificationMixer);
+
+const tipSlide = document.getElementById('tipSlide');
+function applyTip() { tipper.setTipper(Number(tipSlide.value)); }
+tipSlide.addEventListener('input', applyTip); applyTip();
+
+const drumSlide = document.getElementById('drumSlide');
+let drumDir = 1;
+function applyDrum() { mixer.setDrumSpin(drumDir * Number(drumSlide.value)); }
+drumSlide.addEventListener('input', applyDrum); applyDrum();
+document.getElementById('drumReverse').onclick = () => {
+  drumDir = -drumDir;
+  applyDrum();
+  document.getElementById('drumReverse').textContent = drumDir > 0 ? 'Reverse drum (discharge)' : 'Drum running in discharge';
+};
+// drum turns with time (PTO drive)
+(function spin() {
+  requestAnimationFrame(spin);
+  mixer.advanceDrum(1 / 60);
+})();
+</script>
+</body>
+</html>

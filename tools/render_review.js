@@ -315,3 +315,14 @@ for (const stage of isobus.stages) for (const p of stage.parts) {
 const kitTris = collect(isobus.group);
 render(kitTris, [22, 17, 26], [0, 0.6, -0.6], 44, W, H, path.join(outDir, 'isuzu_bus_parts_kitted.png'), 'parts manufacturing: kit staged on the factory floor (8 stations)');
 console.log('bus done');
+
+console.log('building MAN TGS construction studies…');
+const ManCon = require('./man_construction');
+const manTip = ManCon.build(T, P, {});
+manTip.setTipper(38);
+const manTipTris = collect(manTip.group);
+render(manTipTris, [10.5, 4.6, 11.5], [-0.2, 1.6, 0], 36, W, H, path.join(outDir, 'man_tipper_front34.png'), 'man tgs 8x4 site tipper front 3/4 · body raised 38°');
+const manMix = ManCon.buildMixer(T, P, {});
+const manMixTris = collect(manMix.group);
+render(manMixTris, [11.5, 4.8, 11.0], [-1.2, 1.9, 0], 36, W, H, path.join(outDir, 'man_mixer_front34.png'), 'man tgs 8x4 transit mixer front 3/4 · EM10R drum at 11.5°');
+console.log('man construction done');
