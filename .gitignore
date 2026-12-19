@@ -17,9 +17,9 @@ __pycache__/
 *.csv
 !docs/**/*.csv
 
-# Phase-5 spike: godot-cpp is cloned (pinned commit in
-# docs/research/presentation_gate_adr.md), never vendored
+# Phase-5 spike & native client: godot-cpp and Godot import cache are not vendored
 third_party/godot-cpp/
+.godot/
 
 # External GIS/DEM/imagery/audio inputs and locally compiled source worlds.
 # Keep only compact authored plans and explicitly synthetic test fixtures in Git.

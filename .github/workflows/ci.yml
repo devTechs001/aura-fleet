@@ -76,6 +76,8 @@ jobs:
           node tests/isuzu_bus_tests.js
           node tests/man_construction_tests.js
           node tests/fleet_test_suites_tests.js
+          node tests/cbd_terminal_camera_tests.cjs
+          node tests/cbd_terminal_roles_menu_tests.cjs
 
       - name: Configure
         run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release

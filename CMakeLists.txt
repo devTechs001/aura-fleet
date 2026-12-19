@@ -54,6 +54,7 @@ add_library(aura_world
     src/aura/world/vehicle_body.cpp
     src/aura/world/engine_bay.cpp
     src/aura/world/environment.cpp
+    src/aura/world/source_map_streamer.cpp
     src/aura/world/daylight.cpp
     src/aura/world/terrain.cpp
     src/aura/audio/dsp_graph.cpp
@@ -118,6 +119,33 @@ add_executable(aura_web_preview
 target_link_libraries(aura_web_preview PRIVATE aura_sim aura_rt aura_jolt)
 target_compile_options(aura_web_preview PRIVATE
     $<$<NOT:$<CXX_COMPILER_ID:MSVC>>:-Wall -Wextra>)
+
+# Optional Native On-Metal Godot 4.6 GDExtension target (`AuraSimLoop`).
+# Default OFF so headless/browser builds and CI do not require third_party/godot-cpp.
+option(AURA_BUILD_GODOT_EXTENSION "Build native Godot 4.6 GDExtension" OFF)
+if(AURA_BUILD_GODOT_EXTENSION)
+    if(NOT EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/third_party/godot-cpp/CMakeLists.txt")
+        message(FATAL_ERROR
+            "third_party/godot-cpp not found. Run ./tools/install_native.sh or ./build_godot_extension.sh first.")
+    endif()
+    set(GODOTCPP_API_VERSION "4.6" CACHE STRING "Godot API version" FORCE)
+    set(GODOTCPP_PRECISION "single" CACHE STRING "Godot float precision" FORCE)
+    add_subdirectory(third_party/godot-cpp ${CMAKE_BINARY_DIR}/godot-cpp EXCLUDE_FROM_ALL)
+
+    add_library(aura_extension SHARED
+        engine/godot/aura_extension.cpp
+    )
+    target_link_libraries(aura_extension PRIVATE
+        aura_rt aura_world aura_sim aura_core godot::cpp
+    )
+    set_target_properties(aura_extension PROPERTIES
+        OUTPUT_NAME "aura_extension"
+        LIBRARY_OUTPUT_DIRECTORY "${CMAKE_SOURCE_DIR}/build/godot"
+        RUNTIME_OUTPUT_DIRECTORY "${CMAKE_SOURCE_DIR}/build/godot"
+    )
+    target_compile_options(aura_extension PRIVATE
+        $<$<NOT:$<CXX_COMPILER_ID:MSVC>>:-Wall -Wextra -Wpedantic -fvisibility=hidden>)
+endif()
 
 # Nairobi core world continuity & load smoke harness.
 add_executable(nairobi_core_world_smoke

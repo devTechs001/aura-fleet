@@ -1,0 +1,27 @@
+; Engine configuration file.
+; AuraFleet Native On-Metal Application (Godot 4.6+ Forward+ Vulkan/Metal/D3D12)
+; Backed by the shared C++20 AuraSimLoop GDExtension (engine/godot/aura_sim.gdextension).
+
+config_version=5
+
+[application]
+
+config/name="AuraFleet · Nairobi Coach Simulator"
+config/description="Native C++20 coach physics and county-scale OSM map streaming (Nairobi Central Bus Station & regional corridors)."
+run/main_scene="res://godot/main.tscn"
+config/features=PackedStringArray("4.6", "Forward Plus")
+
+[display]
+
+window/size/viewport_width=1600
+window/size/viewport_height=900
+window/size/mode=2
+window/stretch/mode="canvas_items"
+window/vsync/vsync_mode=1
+
+[rendering]
+
+renderer/rendering_method="forward_plus"
+anti_aliasing/quality/msaa_3d=2
+lights_and_shadows/directional_shadow/size=4096
+lights_and_shadows/directional_shadow/soft_shadow_filter_quality=3
