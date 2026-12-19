@@ -12,7 +12,9 @@ const bounds=name=>new T.Box3().setFromObject(find(name));
 // chassis / redo whole body works designs"); v8 snapshots are stale by design.
 // v10: bodyworks redo part 2 — luggage lids, functional-area break lines, roof
 // crown; v9 snapshots are stale by design.
-assert.equal(model.getState().geometryRevision,'man-reconstruction-v10');
+// v11: bodyworks redo part 3 — rounded glazing silhouettes, heated driver
+// glass, flat-floor deck lighting; v10 snapshots are stale by design.
+assert.equal(model.getState().geometryRevision,'man-reconstruction-v11');
 const expected={
  'MAN continuous crowned roof skin':'roof',
  'HVAC faired housing — unmeasured option':'climate',

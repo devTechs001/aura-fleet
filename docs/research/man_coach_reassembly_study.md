@@ -79,3 +79,29 @@ clearance volumes, roof/HVAC envelope, dense-sheet counts, tint):
   unchanged envelope.
 - **Glazing/deck**: seal/reveal polish only — their geometry is clearance-pinned
   by the entry-well and aisle-headroom contracts.
+
+## Bodyworks redo · part 3 (2026-12-19) — deck / glazing (the last two kits)
+
+Sources (continued):
+7. MAN Lion's Coach interior page —
+   https://bus.man.eu/iq/en/coaches/man-lions-coach/interior/LionsCoach_Interior.html
+   - "**completely flat floor** ... designed to provide maximum moving space";
+     standing height **2,000 mm**; "indirect lighting ... continuous warm white
+     LED strips"; tinted glass roof hatches with integrated **UV filtering**.
+8. MAN press kit 2017 (cited above) — "an integrated LED strip light now
+   illuminates the **floor area in warm white**"; the optimised **heated driver's
+   window with virtually invisible heating wires** (0.02 mm diameter, laminated
+   option; UV filter film admits only 1% UV).
+9. Wikipedia (Lion's Coach) — high-deck floor type, two doors; 3rd-gen lengths
+   12.101/13.091/13.361/13.901 m confirmed again.
+
+Redo decisions (pins preserved — entry-well/door/aisle-headroom clearances,
+tint colors, name→kit owners):
+- **Deck**: flat floor language — warm-white floor LED strips along the aisle
+  edges (research 7/8), anti-slip tread inserts on the slabs and mid-entry
+  bridge, and edge nosings on the front landing and driver platform. All
+  additive, inside the existing slab footprints (well volume untouched).
+- **Glazing**: rounded-corner pane silhouettes (smooth-edge mandate) for the
+  saloon bands, entry panes and quarter glasses — the rounding only pulls
+  silhouette corners inward, so door-clearance boxes hold — plus the heated
+  driver's-window wire study (research 8) on the driver quarter glass.
