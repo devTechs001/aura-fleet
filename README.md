@@ -1157,20 +1157,30 @@ See [batch36 findings, seam evidence and construction gates](docs/research/city_
 
 ### Expanded all-city route research
 
-The separate [seven-city route catalogue](data/worlds/kenya_intercity_routes.json)
-adds Kakamega and alternative corridor studies without changing the legacy
-six-corridor `/city-links` construction view. Generate its offline research preview:
+The [seven-city route catalogue](data/worlds/kenya_intercity_routes.json) is now
+available in **3D and 2D** at **`/intercity`**. In the city 3D views, source maps,
+regional/atlas pages and driving view, use **Intercity routes · 3D / map** to open
+the regional overlay without leaving the local view. The source-edge audit also
+links to both modes. Existing source-pack files and driving topology are unchanged.
 
 ```sh
-python3 tools/acquire_major_roads.py --fetch  # only if pinned inputs are absent
-python3 tools/build_intercity_network.py
-python3 -m http.server 8080 --bind 0.0.0.0 --directory data/generated/intercity_review
+# Map-independent regional 3D / 2D start; verifies pinned inputs and rebuilds studies.
+AURA_WEB_PORT=8081 python3 tools/run_preview.py --intercity
+# Once inputs/toolchain are restored, add --offline to prohibit downloads.
 ```
 
-Open port **8080**: **21/21 city pairs**, 15 corridor studies and 201 finite-graph
-combinations, with blocked alternatives and source gaps exposed. These are **not
-201 independently verified roads, trip distances, or drivable connections**.
-See [scope, sources, findings and remaining acquisition gates](docs/research/intercity_all_city_routes.md).
+Open port **8081**, or use **`/intercity?view=2d`** for the map. Select any of
+**21 city pairs**, inspect **15 corridor studies** (including blocked alternatives),
+switch among **201 finite-graph combinations**, or fit one original source part.
+3D orbit, pan, zoom, city-map links and an honest 2D fallback are included.
+Only separate source lines and boundary markers are drawn—**not constructed road
+surfaces, terrain, gap connectors or drivable routes**. The combinations are not
+201 independently verified roads or trip distances.
+
+The earlier static evidence page can still be regenerated with
+`python3 tools/build_intercity_network.py` and served from
+`data/generated/intercity_review`. See [scope, sources, controls, validation and
+remaining acquisition gates](docs/research/intercity_all_city_routes.md).
 
 ### Mapped utility poles — batch 37
 

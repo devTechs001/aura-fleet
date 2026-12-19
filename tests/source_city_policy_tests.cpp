@@ -9,6 +9,9 @@ AURA_TEST(source_baseline_retires_old_city_pages_and_start_aliases) {
         EXPECT_TRUE(!retiredPage(page));
     for (auto start : {"", "nairobi-city", "south-corridor", "unknown"}) EXPECT_TRUE(retiredStart(start));
     EXPECT_TRUE(!retiredStart("workshop"));
+    EXPECT_TRUE(!retiredStart("intercity"));
+    EXPECT_TRUE(!retiredPage("/intercity"));
+    EXPECT_TRUE(!retiredGeometry("/intercity.json"));
     EXPECT_TRUE(!retiredStart("mombasa"));
     EXPECT_TRUE(!retiredStart("mombasa-map"));
     EXPECT_TRUE(!retiredStart("nakuru"));

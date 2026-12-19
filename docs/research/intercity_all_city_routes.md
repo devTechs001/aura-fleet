@@ -21,10 +21,14 @@ include long detours, or share most of their geometry. These are not 201
 independently researched itineraries, optimal routes, or distinct physical roads.
 “All possible” does not mean every local road or every path in Kenya.
 
-**No roads are constructed, gaps bridged, navigation enabled, or 3D world changed.**
-Every catalogue leg, chain and pair remains `drivable: false` and
-`navigationReady: false`. The legacy `/city-links` six-corridor view is untouched;
-the expanded static research preview is served separately on port 8080.
+**No roads are constructed, gaps bridged or navigation enabled.** Every catalogue
+leg, chain and pair remains `drivable: false` and `navigationReady: false`.
+The expanded studies now have a **regional 3D overlay and 2D map**, opened within
+the existing city/map interfaces or directly at `/intercity`. Local city source
+geometry and the simulation's driving topology are unchanged. The legacy
+`/city-links` six-corridor source-edge audit keeps its geometry and has links to
+both expanded modes. The earlier static evidence preview on port 8080 remains
+available; the integrated native preview is running on port 8081.
 
 ## Added corridor families and extraction findings
 
@@ -128,14 +132,88 @@ withheld/missing anchors, input immutability, source membership, catalogue
 validation, escaping and non-drivable flags. An optional real-source integration
 test verifies all 21 pairs and that SVGs contain exactly one polyline per part.
 
+## Integration into 3D views and maps
+
+`/intercity` uses the exact same generated `review.json`, not a new authored road
+network. `intercity_view_core.js` projects longitude/latitude into a regional
+kilometre frame around `[37.5, -1.8]`. This is an approximate display projection,
+not a new source-city frame, surveyed distance system or earth-curvature model.
+The regional frame is deliberately separate from each local city's source frame.
+
+- **3D orbit:** Three.js `LineSegments` for original consecutive vertex pairs,
+  orange point markers at unjoined boundaries, and city reference points. A
+  flat **50 km reference grid** is a camera aid, not terrain or road surface.
+- **2D map:** one independent SVG polyline per source part; no paths or lines
+  across gaps or city joins. The SVG visibility attribute is explicitly toggled
+  (SVG elements do not reflect the HTML `hidden` property).
+- **Controls:** all 21 city pairs, per-pair combinations, all 15 individual studies
+  including blocked ones, original-part zoom, fit selection, whole-network
+  overview, context/gap/city-label toggles, orbit/plan, pan, wheel/pinch zoom and
+  keyboard-accessible camera buttons. Selected blocked fragments use a separate
+  reference colour and retain their failed/withheld evidence.
+- **Evidence:** source links, fragment lengths, gaps, unmatched city joins and
+  blocked status remain beside the view. Reversed study combinations do not
+  become legal direction claims. City markers prefer pinned settlement anchors
+  and otherwise label approximate origins; they are not road-join proofs.
+- **Existing views:** a shared `intercity_panel.js` button opens an accessible
+  dialog with the regional viewer. Closing/Escape returns focus to the launcher
+  and unloads the iframe. Canonical city 3D, the 2D source template, `/cities`,
+  regional/atlas and terminal/driving templates expose it. Source-city HTML served
+  from older staged packs also receives the app-only script in the response;
+  on-disk source files, model/index bytes and receipts are never rewritten.
+- **Serving:** the native C++ host serves exact allowlisted `/intercity*` assets.
+  `serve_city_models.py` exposes the same paths under the same origin for local
+  source-pack previews. There are no browser-side localhost URLs or new external
+  libraries/CDN requests; the existing repository Three.js asset is reused.
+- **Fail closed:** missing/bad source pins prevent launch; missing report data
+  shows an error rather than substitute roads. If WebGL cannot start, a visible
+  warning switches to the working 2D source map. Neither rendering mode loads
+  route geometry into simulation, lane meshes or navigation.
+
+```sh
+# No local Nairobi model pack required for this explicit regional-only start.
+AURA_WEB_PORT=8081 python3 tools/run_preview.py --intercity --offline
+# Omit --offline on first acquisition/toolchain restoration.
+```
+
+The normal source-city launcher also prepares the verified route report; its
+existing canonical-Nairobi checks remain in force. `--terminal` retains its
+map-independent behaviour and does not acquire regional inputs. Other missing
+city packs remain acquisition requirements: the region viewer does not fabricate
+local city geometry. Restaging a local city updates application code only.
+
 ## Validation in this checkout
 
-- Full Python suite: **537 tests run, 15 skipped, no failures**.
-- Focused intercity suites: **20 tests passed**, including pinned-source integration.
-- HTTP smoke: the running port-8080 HTML and JSON report the expanded 21-pair,
-  15-study, 201-combination network, with zero added connectors.
-- `git diff --check` passed. Real browser rendering and interaction were not
-  exercised; the preview uses static HTML/SVG with native expandable sections.
+- Full Python suite: **546 tests run, 14 skipped, no failures**.
+- Focused Python intercity suites: **29 tests passed**, including pinned-source
+  geometry, same-origin asset serving/MIME/no-store, offline acquisition gates,
+  explicit launch mode and source-index immutability during asset restaging.
+- Pure JavaScript geometry: **8 tests passed**, covering projection, independent
+  parts, exact segment/endpoint counts, immutability and rejection of driving
+  claims, invented endpoints and withheld legs in combinations.
+- Native preview compiled successfully; C++ suite: **322 tests, 0 failures**,
+  including active regional-start policy and preserved retired-city guards.
+- Real headless Chromium/SwiftShader smoke: **WebGL 3D initialized**, all 21 pair
+  controls exercised, blocked alternatives excluded, original-part zoom, exactly
+  324 independent visible SVG polylines / 622 boundary endpoints, gap toggles,
+  city dialog open/close/unload/focus, mobile layout and visible 2D fallback passed.
+  Screenshots were inspected; they are ignored generated artifacts, not source.
+  This does not validate rendering the absent full local-city model packs here.
+- HTTP checks cover `/`, both view URLs, JS/CSS/JSON and research routes on port
+  8081, with expected MIME types and zero added connectors. The explicit regional
+  root opens the region viewer, not a missing local city.
+- `git diff --check` passed.
+
+Regression commands after source acquisition:
+
+```sh
+python3 -m unittest discover -s tests -p 'test_intercity*.py'
+node tests/intercity_view_tests.js
+BASE_URL=http://127.0.0.1:8081 node tests/intercity_view_browser_smoke.cjs
+```
+
+The browser test needs a separately installed Playwright/Chromium environment;
+no browser binaries, screenshots or testing package dependencies are committed.
 
 ## Remaining work before actual coach connections
 
