@@ -2624,7 +2624,7 @@ void handle(int fd, const std::string& req) {
     } else if (route == "/scania" || route == "/scania-manufacturing") {
         payload = readFileOr("tools/scania_manufacturing.html", "Scania works unavailable");
         type = "text/html; charset=utf-8";
-    } else if (route == "/man" || route == "/man/" || route == "/man-construction" || route == "/man-manufacturing") {
+    } else if (route == "/man" || route == "/man/" || route == "/man-manufacturing") {
         payload = readFileOr("tools/man_manufacturing.html", "MAN construction arena unavailable");
         type = "text/html; charset=utf-8";
     } else if (route == "/gle" || route == "/gle/" || route == "/gle-construction" || route == "/gle-manufacturing") {
