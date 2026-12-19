@@ -30,6 +30,7 @@
 #include "aura/world/vehicle_body.hpp"
 #include "aura/world/job_system.hpp"
 #include "aura/world/road_network.hpp"
+#include "aura/world/source_map_streamer.hpp"
 #include "aura/world/traffic_ai.hpp"
 #include "aura/world/weather.hpp"
 #include "aura/world/regional_climate.hpp"
@@ -62,6 +63,26 @@ public:
     // decoupling workshop/catalogue/inspection/telemetry from any city world.
     bool loadVehicleBench(const std::string& vehicleDefPath,
                           std::string& error);
+
+    // Real source-map pack authority (e.g. data/generated/nairobi_upload_models_v1):
+    // streams 2 km tiles, cross-tile OSM ways, 3D elevated bridges, source
+    // buildings, and the Central Bus Station (way/125299163) directly in C++.
+    bool loadSourceMap(const std::string& packDir,
+                       const std::string& vehicleDefPath,
+                       bool enableCentralStation,
+                       int agentCount,
+                       std::string& error);
+    bool isSourceMapActive() const { return sourceMapActive_; }
+    bool updateSourceMapWindow(std::string& error);
+    const world::SourceMapStreamer& sourceMapStreamer() const {
+        return sourceStreamer_;
+    }
+
+    // Shared coach departure & left-hand multi-segment autopilot (used
+    // identically by the native Godot app and the browser preview).
+    void departStation();
+    void setAutopilotEnabled(bool enabled);
+    bool autopilotEnabled() const { return autopilotEnabled_; }
 
     // Advance one presentation frame (fixed 1 kHz inside 60 Hz frames).
     void stepFrame(double frameDt);
@@ -615,6 +636,13 @@ private:
     double exhaustBackpressure_{0.0};
     double wheelBumpImpulse_{0.0};
     double playerFiringHz_{0.0};
+
+    world::SourceMapStreamer sourceStreamer_;
+    bool sourceMapActive_{false};
+    bool autopilotEnabled_{false};
+    int autopilotLane_{-1};
+    int autopilotNextLane_{-1};
+    void stepNativeAutopilot(double frameDt);
 
 public:
     SimLoopBridge() {

@@ -173,13 +173,6 @@ def main(argv=None):
     if not 1<=args.jobs<=32:parser.error('--jobs must be 1..32')
     try:
         env=dict(os.environ, AURA_START_VIEW="bus-station") if args.terminal else prepare_source_baseline()
-        cbd_world=ROOT/'data/generated/nairobi_cbd_drive_world.json'
-        cbd_scene=ROOT/'data/generated/nairobi_cbd_drive_scene.json'
-        if not (cbd_world.is_file() and cbd_scene.is_file()):
-            for cat in (ROOT/'.cache/nairobi-upload/nairobi_upload_source.sqlite', ROOT/'data/generated/nairobi_upload_source.sqlite'):
-                if cat.is_file():
-                    subprocess.run([sys.executable,str(ROOT/'tools/build_nairobi_cbd_drive.py'),'--catalog',str(cat)],cwd=ROOT,env=env,check=True)
-                    break
         env=prepare(offline=args.offline,jobs=args.jobs,env=env)
         if not args.prepare_only:
             os.chdir(ROOT)

@@ -6,6 +6,11 @@
 #include <godot_cpp/classes/project_settings.hpp>
 #include <godot_cpp/core/class_db.hpp>
 #include <godot_cpp/godot.hpp>
+#include <godot_cpp/variant/array.hpp>
+#include <godot_cpp/variant/dictionary.hpp>
+#include <godot_cpp/variant/packed_string_array.hpp>
+#include <godot_cpp/variant/packed_vector2_array.hpp>
+#include <godot_cpp/variant/packed_vector3_array.hpp>
 #include <godot_cpp/variant/utility_functions.hpp>
 #include <godot_cpp/variant/variant.hpp>
 
@@ -376,6 +381,37 @@ protected:
                              &AuraSimLoop::getAgentDistance);
         ClassDB::bind_method(D_METHOD("get_state_hash"),
                              &AuraSimLoop::getStateHash);
+        // real source-map tile streaming & shared C++ coach departure/autopilot
+        ClassDB::bind_method(
+            D_METHOD("load_source_map", "pack_dir", "vehicle_path",
+                     "enable_central_station", "agent_count"),
+            &AuraSimLoop::loadSourceMap);
+        ClassDB::bind_method(D_METHOD("is_source_map_active"),
+                             &AuraSimLoop::isSourceMapActive);
+        ClassDB::bind_method(D_METHOD("get_active_tile_ids"),
+                             &AuraSimLoop::getActiveTileIds);
+        ClassDB::bind_method(D_METHOD("get_current_cell_x"),
+                             &AuraSimLoop::getCurrentCellX);
+        ClassDB::bind_method(D_METHOD("get_current_cell_y"),
+                             &AuraSimLoop::getCurrentCellY);
+        ClassDB::bind_method(D_METHOD("get_tile_buildings", "tile_id"),
+                             &AuraSimLoop::getTileBuildings);
+        ClassDB::bind_method(D_METHOD("get_tile_roads", "tile_id"),
+                             &AuraSimLoop::getTileRoads);
+        ClassDB::bind_method(D_METHOD("get_elevated_bridges"),
+                             &AuraSimLoop::getElevatedBridges);
+        ClassDB::bind_method(D_METHOD("get_central_station_spec"),
+                             &AuraSimLoop::getCentralStationSpec);
+        ClassDB::bind_method(D_METHOD("depart_station"),
+                             &AuraSimLoop::departStation);
+        ClassDB::bind_method(D_METHOD("set_autopilot_enabled", "enabled"),
+                             &AuraSimLoop::setAutopilotEnabled);
+        ClassDB::bind_method(D_METHOD("is_autopilot_enabled"),
+                             &AuraSimLoop::isAutopilotEnabled);
+        ClassDB::bind_method(D_METHOD("get_player_attitude"),
+                             &AuraSimLoop::getPlayerAttitude);
+        ClassDB::bind_method(D_METHOD("get_player_wheel_motion"),
+                             &AuraSimLoop::getPlayerWheelMotion);
     }
 
 public:
@@ -819,6 +855,180 @@ public:
     }
     std::int64_t getStateHash() const {
         return static_cast<std::int64_t>(bridge_.stateHash());
+    }
+
+    // --- real source-map streaming & coach departure/autopilot ---------------
+    bool loadSourceMap(const String& packDir, const String& vehPath,
+                       bool enableCentralStation, int count) {
+        const String gPack = ProjectSettings::get_singleton()->globalize_path(packDir);
+        const String gVeh = ProjectSettings::get_singleton()->globalize_path(
+            vehPath.is_empty() ? vehicleDefPath : vehPath);
+        std::string err;
+        loaded = bridge_.loadSourceMap(
+            gPack.utf8().get_data(), gVeh.utf8().get_data(),
+            enableCentralStation, count, err);
+        if (!loaded) {
+            UtilityFunctions::push_error("AuraSimLoop load_source_map: ", err.c_str());
+        }
+        return loaded;
+    }
+
+    bool isSourceMapActive() const { return bridge_.isSourceMapActive(); }
+
+    PackedStringArray getActiveTileIds() const {
+        PackedStringArray out;
+        for (const auto& id : bridge_.sourceMapStreamer().activeTileIds()) {
+            out.push_back(String::utf8(id.c_str()));
+        }
+        return out;
+    }
+
+    int getCurrentCellX() const {
+        return bridge_.sourceMapStreamer().currentCellX();
+    }
+
+    int getCurrentCellY() const {
+        return bridge_.sourceMapStreamer().currentCellY();
+    }
+
+    Array getTileBuildings(const String& tileId) const {
+        Array list;
+        const auto* td = bridge_.sourceMapStreamer().getTile(tileId.utf8().get_data());
+        if (!td) return list;
+        for (const auto& b : td->buildings) {
+            Dictionary d;
+            d["id"] = String::utf8(b.sourceId.c_str());
+            d["name"] = String::utf8(b.name.c_str());
+            d["h"] = b.heightM;
+            d["floors"] = b.floors;
+            PackedVector2Array pts;
+            pts.resize(static_cast<std::int64_t>(b.footprint.size()));
+            for (std::size_t k = 0; k < b.footprint.size(); ++k) {
+                pts.set(static_cast<std::int64_t>(k),
+                        Vector2(static_cast<real_t>(b.footprint[k][0]),
+                                static_cast<real_t>(b.footprint[k][1])));
+            }
+            d["pts"] = pts;
+            list.push_back(d);
+        }
+        return list;
+    }
+
+    Array getTileRoads(const String& tileId) const {
+        Array list;
+        const auto* td = bridge_.sourceMapStreamer().getTile(tileId.utf8().get_data());
+        if (!td) return list;
+        for (const auto& r : td->roads) {
+            Dictionary d;
+            d["id"] = String::utf8(r.sourceId.c_str());
+            d["name"] = String::utf8(r.name.c_str());
+            d["hw"] = String::utf8(r.highway.c_str());
+            d["surf"] = String::utf8(r.surface.c_str());
+            d["w"] = r.widthM;
+            d["lanes"] = r.lanes;
+            d["oneway"] = r.oneway;
+            PackedVector2Array pts;
+            pts.resize(static_cast<std::int64_t>(r.points.size()));
+            for (std::size_t k = 0; k < r.points.size(); ++k) {
+                pts.set(static_cast<std::int64_t>(k),
+                        Vector2(static_cast<real_t>(r.points[k][0]),
+                                static_cast<real_t>(r.points[k][1])));
+            }
+            d["pts"] = pts;
+            list.push_back(d);
+        }
+        return list;
+    }
+
+    Array getElevatedBridges() const {
+        Array list;
+        for (const auto& br : bridge_.sourceMapStreamer().bridgesInWindow()) {
+            Dictionary d;
+            d["id"] = String::utf8(br.sourceId.c_str());
+            d["name"] = String::utf8(br.name.c_str());
+            d["w"] = br.widthM;
+            d["lanes"] = br.lanes;
+            d["deck_h"] = br.deckHeightM;
+            PackedVector3Array pts;
+            pts.resize(static_cast<std::int64_t>(br.points.size()));
+            for (std::size_t k = 0; k < br.points.size(); ++k) {
+                pts.set(static_cast<std::int64_t>(k),
+                        Vector3(static_cast<real_t>(br.points[k][0]),
+                                static_cast<real_t>(br.points[k][2]),
+                                static_cast<real_t>(-br.points[k][1])));
+            }
+            d["pts"] = pts;
+            list.push_back(d);
+        }
+        return list;
+    }
+
+    Dictionary getCentralStationSpec() const {
+        Dictionary out;
+        const auto& st = bridge_.sourceMapStreamer().stationSpec();
+        out["enabled"] = bridge_.sourceMapStreamer().hasCentralStation();
+        out["parcel_way_id"] = String::utf8(st.parcelWayId.c_str());
+        out["loop_way_id"] = String::utf8(st.loopWayId.c_str());
+        out["access_way_id"] = String::utf8(st.accessWayId.c_str());
+        out["center"] = Vector2(static_cast<real_t>(st.centerX),
+                                static_cast<real_t>(st.centerY));
+        out["u_yaw"] = st.uYaw;
+        out["spawn"] = Vector3(static_cast<real_t>(st.spawnX),
+                               static_cast<real_t>(st.spawnY),
+                               static_cast<real_t>(st.spawnYaw));
+
+        PackedVector2Array parcel;
+        for (const auto& p : st.parcel) {
+            parcel.push_back(
+                Vector2(static_cast<real_t>(p[0]), static_cast<real_t>(p[1])));
+        }
+        out["parcel"] = parcel;
+
+        Array bays;
+        for (const auto& b : st.bays) {
+            Dictionary bd;
+            bd["id"] = String::utf8(b.id.c_str());
+            bd["x"] = b.x;
+            bd["y"] = b.y;
+            bd["u"] = b.u;
+            bd["v"] = b.v;
+            bd["yaw"] = b.yaw;
+            bd["occupied"] = b.occupied;
+            bays.push_back(bd);
+        }
+        out["bays"] = bays;
+
+        Array solids;
+        for (const auto& s : st.solids) {
+            Dictionary sd;
+            sd["id"] = String::utf8(s.id.c_str());
+            sd["name"] = String::utf8(s.name.c_str());
+            sd["h"] = s.heightM;
+            PackedVector2Array fp;
+            for (const auto& p : s.footprint) {
+                fp.push_back(Vector2(static_cast<real_t>(p[0]),
+                                     static_cast<real_t>(p[1])));
+            }
+            sd["pts"] = fp;
+            solids.push_back(sd);
+        }
+        out["solids"] = solids;
+        return out;
+    }
+
+    void departStation() { bridge_.departStation(); }
+    void setAutopilotEnabled(bool enabled) { bridge_.setAutopilotEnabled(enabled); }
+    bool isAutopilotEnabled() const { return bridge_.autopilotEnabled(); }
+
+    Vector3 getPlayerAttitude() const {
+        return Vector3(static_cast<real_t>(bridge_.playerElevation()),
+                       static_cast<real_t>(bridge_.playerSlopeRad()),
+                       static_cast<real_t>(bridge_.playerTerrainRollRad()));
+    }
+
+    Vector2 getPlayerWheelMotion() const {
+        return Vector2(static_cast<real_t>(bridge_.playerSteerAngle()),
+                       static_cast<real_t>(bridge_.playerRollOmega()));
     }
 };
 

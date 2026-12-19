@@ -188,6 +188,10 @@ bool SimLoopBridge::loadWorld(const std::string& worldJsonPath,
     todCfg_ = nextDaylight;
     sky_ = world::computeSky(tod_, weather_.rain01, weather_.fog01, &todCfg_);
     weather_.darkness01 = sky_.darkness;
+    sourceMapActive_ = false;
+    autopilotEnabled_ = false;
+    autopilotLane_ = -1;
+    autopilotNextLane_ = -1;
     return true;
 }
 
@@ -308,10 +312,399 @@ bool SimLoopBridge::loadVehicleBench(const std::string& vehicleDefPath,
     todCfg_ = world::DaylightConfig{};
     sky_ = world::computeSky(tod_, weather_.rain01, weather_.fog01, &todCfg_);
     weather_.darkness01 = sky_.darkness;
+    sourceMapActive_ = false;
+    autopilotEnabled_ = false;
+    autopilotLane_ = -1;
+    autopilotNextLane_ = -1;
     return true;
 }
 
+bool SimLoopBridge::loadSourceMap(const std::string& packDir,
+                                  const std::string& vehicleDefPath,
+                                  bool enableCentralStation,
+                                  int agentCount,
+                                  std::string& error) {
+    if (agentCount < 0 || agentCount > 32) {
+        error = "agentCount out of range (0..32)";
+        return false;
+    }
+    rt::VehicleDef def;
+    if (!rt::loadVehicleDef(vehicleDefPath, def, error)) {
+        return false;
+    }
+    if (!sourceStreamer_.open(packDir, enableCentralStation, error)) {
+        return false;
+    }
+
+    const double initX = sourceStreamer_.hasCentralStation()
+        ? sourceStreamer_.stationSpec().spawnX
+        : 0.0;
+    const double initY = sourceStreamer_.hasCentralStation()
+        ? sourceStreamer_.stationSpec().spawnY
+        : 0.0;
+
+    world::RoadNetwork nextNet;
+    world::EnvironmentWorld nextEnv;
+    if (!sourceStreamer_.buildWindow(initX, initY, 1, nextNet, nextEnv, error)) {
+        return false;
+    }
+    net_ = std::move(nextNet);
+    env_ = std::move(nextEnv);
+    terrain_ = {};
+    terminals_.clear();
+    peds_.clear();
+    job_ = world::JobSystem{};
+    jobCfg_ = world::JobConfig{};
+    job_.fuel_start(jobCfg_);
+
+    aiParams_ = def.params;
+    playerParams_ = def.params;
+    vehicleName_ = def.name;
+    playerClass_ = def.vehicleClass;
+    rig_ = def.rig;
+    rigReset(rig_);
+    rigCmds_ = world::RigCommands{};
+    liveries_ = def.liveries;
+    if (liveries_.empty()) {
+        rt::Livery def0;
+        def0.name = def.style.paintName;
+        for (int i = 0; i < 3; ++i) def0.rgb[i] = def.style.paintRgb[i];
+        liveries_.push_back(def0);
+    }
+    livery_ = 0;
+    for (int i = 0; i < 3; ++i) {
+        body_.style.paintRgb[i] = liveries_[0].rgb[i];
+        accent_[i] = liveries_[0].accent[i];
+    }
+    body_.style.paintName = liveries_[0].name;
+    liveryPattern_ = liveries_[0].pattern;
+    activeCabinFlavour_ = liveries_[0].cabinFlavour;
+    plate_ = liveries_[0].plate;
+    company_ = liveries_[0].company;
+
+    agents_.clear();
+    agents_.resize(static_cast<std::size_t>(agentCount));
+    for (std::size_t i = 0; i < agents_.size(); ++i) {
+        BridgeAgent& a = agents_[i];
+        a.st = sim::makeVehicleState(aiParams_);
+        const int lane =
+            static_cast<int>((i * 37 + 11) % net_.laneCount());
+        const world::Lane& ln = net_.lane(lane);
+        const double s = std::min(15.0, std::max(0.0, 0.35 * ln.length));
+        const world::LaneSample sm = net_.sampleLane(lane, s);
+        const double latInit =
+            world::travelLaneOffset(ln, net_.trafficSide, false);
+        a.st.x = sm.x - std::sin(sm.heading) * latInit;
+        a.st.y = sm.y + std::cos(sm.heading) * latInit;
+        a.st.yaw = sm.heading;
+        a.agent.lane = lane;
+        a.agent.s = s;
+        a.agent.lateral = latInit;
+        a.agent.lateralTarget = latInit;
+        a.length = aiParams_.a + aiParams_.b;
+    }
+
+    withPlayer_ = true;
+    player_ = sim::makeVehicleState(playerParams_);
+    const world::LaneSample sm = net_.sampleLane(net_.spawnLane, net_.spawnS);
+    const double playerLat =
+        net_.trafficSide == world::TrafficSide::Left
+            ? world::travelLaneOffset(net_.lane(net_.spawnLane), net_.trafficSide)
+            : 0.0;
+    player_.x = sm.x - std::sin(sm.heading) * playerLat;
+    player_.y = sm.y + std::cos(sm.heading) * playerLat;
+    player_.yaw = sm.heading;
+    contactPrevInit_ = false;
+    cockpit_ = world::CockpitState{}; // parked in Bay B01: handbrake engaged
+    playerLane_ = net_.spawnLane;
+    surface_ = world::effectiveSurface(net_.lane(playerLane_),
+                                       weather_.surfaceWetness01);
+    body_ = world::BodyState{};
+    body_.style = def.style;
+    dash_ = world::computeDashboard(player_, cockpit_, cockpitView_);
+    job_.decorateDashboard(dash_, bay_, body_);
+    roadSuspension_ = {};
+    roadWheelHeight_ = {};
+    playerElevation_ = 0.0;
+    playerSlopeRad_ = 0.0;
+    playerTerrainRollRad_ = 0.0;
+    jointContact_ = false;
+
+    const double rw = std::max(0.28, playerParams_.wheelRadius);
+    const double swH = 0.44 * rw;
+    const double pRatio = std::clamp(tirePressureScale_, 0.40, 1.45);
+    const double staticDef =
+        std::clamp(0.085 * swH / std::pow(pRatio, 0.85), 0.004, 0.30 * swH);
+    for (int w = 0; w < 4; ++w) {
+        tireDeflectM_[w] = staticDef;
+        tireBulge_[w] = std::clamp(staticDef / swH, 0.0, 1.0);
+    }
+
+    engineLoad01_ = 0.12;
+    turboSpoolRpm_ = 16000.0;
+    exhaustBackpressure_ = 0.0;
+    wheelBumpImpulse_ = 0.0;
+    treeHits_ = 0;
+    buildingHits_ = 0;
+    vehicleHits_ = 0;
+    vehicleHitCooldown_ = 0.0;
+    waterContact_ = false;
+    prevJobMoney_ = 0.0;
+    prevJobComplete_ = false;
+    smTh_ = smBr_ = smSt_ = 0.0;
+    rawTh_ = rawBr_ = rawSt_ = 0.0;
+    gearMode_ = 0; // Neutral while parked at Bay B01
+    manualGear_ = 1;
+    playerInputs_ = sim::VehicleInputs{};
+    potholeHits_ = 0;
+    potholeContact_ = false;
+    potholeJolt_ = 0.0;
+    lastImpactVn_ = 0.0;
+    mudEntries_ = 0;
+    fordCrossings_ = 0;
+    mudContact_ = false;
+    prevMudEntries_ = 0;
+    prevFordCrossings_ = 0;
+    waterEntries_ = 0;
+    railEvents_ = 0;
+    railContact_ = false;
+    playerRiverFlow_ = 0.0;
+    playerRiverDepth_ = 0.0;
+    ambience_ = world::AmbienceState{};
+    t_ = 0.0;
+
+    // Equatorial Nairobi NOAA solar config (EAT UTC+3)
+    todCfg_ = world::DaylightConfig{};
+    todCfg_.solar.enabled = true;
+    todCfg_.solar.latitudeDeg = sourceStreamer_.originLatLon()[0];
+    todCfg_.solar.longitudeDeg = sourceStreamer_.originLatLon()[1];
+    todCfg_.solar.utcOffsetHours = 3.0;
+    tod_.hours = 9.5;
+    sky_ = world::computeSky(tod_, weather_.rain01, weather_.fog01, &todCfg_);
+    weather_.darkness01 = sky_.darkness;
+
+    sourceMapActive_ = true;
+    autopilotEnabled_ = false;
+    autopilotLane_ = playerLane_;
+    autopilotNextLane_ = -1;
+    return true;
+}
+
+bool SimLoopBridge::updateSourceMapWindow(std::string& error) {
+    if (!sourceMapActive_ || !sourceStreamer_.isOpen()) return true;
+    if (!sourceStreamer_.needsWindowUpdate(player_.x, player_.y)) return true;
+
+    world::RoadNetwork nextNet;
+    world::EnvironmentWorld nextEnv;
+    if (!sourceStreamer_.buildWindow(player_.x, player_.y, 1, nextNet, nextEnv,
+                                     error)) {
+        return false;
+    }
+    net_ = std::move(nextNet);
+    env_ = std::move(nextEnv);
+
+    // Re-bind playerLane_ seamlessly onto the newly streamed window
+    double bestScore = 1e30;
+    int bestLane = 0;
+    for (int l = 0; l < static_cast<int>(net_.laneCount()); ++l) {
+        const auto& ln = net_.lane(l);
+        if (!ln.px.empty() &&
+            (std::fabs(player_.x - ln.px[0]) - ln.length > bestScore ||
+             std::fabs(player_.y - ln.py[0]) - ln.length > bestScore)) {
+            continue;
+        }
+        const auto pr = net_.projectToLane(l, player_.x, player_.y);
+        const double alignPenalty =
+            (1.0 - std::cos(pr.heading - player_.yaw)) * 8.0;
+        const double score = pr.distance + alignPenalty;
+        if (score < bestScore) {
+            bestScore = score;
+            bestLane = l;
+        }
+    }
+    playerLane_ = bestLane;
+    autopilotLane_ = bestLane;
+    autopilotNextLane_ = -1;
+    return true;
+}
+
+void SimLoopBridge::departStation() {
+    cockpitCmds_.doorLeftTarget = 0.0;
+    cockpitCmds_.doorRightTarget = 0.0;
+    if (cockpit_.handbrake) cockpitCmds_.toggleHandbrake = true;
+    gearMode_ = 1; // Auto Drive (D)
+    rawBr_ = 0.0;
+}
+
+void SimLoopBridge::setAutopilotEnabled(bool enabled) {
+    autopilotEnabled_ = enabled;
+    if (enabled) {
+        departStation();
+        autopilotLane_ = playerLane_;
+        autopilotNextLane_ = -1;
+    } else {
+        rawTh_ = 0.0;
+        rawBr_ = 0.0;
+        rawSt_ = 0.0;
+    }
+}
+
+void SimLoopBridge::stepNativeAutopilot(double /*frameDt*/) {
+    if (!withPlayer_ || net_.laneCount() == 0) return;
+
+    // Keep coach ready to roll when autopilot is engaged
+    cockpitCmds_.doorLeftTarget = 0.0;
+    cockpitCmds_.doorRightTarget = 0.0;
+    if (cockpit_.handbrake) cockpitCmds_.toggleHandbrake = true;
+    if (gearMode_ <= 0) gearMode_ = 1;
+
+    auto wrapAngle = [](double a) {
+        while (a > 3.14159265358979323846) a -= 6.28318530717958647692;
+        while (a < -3.14159265358979323846) a += 6.28318530717958647692;
+        return a;
+    };
+
+    if (autopilotLane_ < 0 ||
+        autopilotLane_ >= static_cast<int>(net_.laneCount())) {
+        autopilotLane_ = playerLane_;
+    }
+    if (autopilotLane_ < 0 ||
+        autopilotLane_ >= static_cast<int>(net_.laneCount())) {
+        return;
+    }
+
+    world::LaneProjection proj =
+        net_.projectToLane(autopilotLane_, player_.x, player_.y);
+    if (proj.distance > 18.0) {
+        // Re-lock onto nearest forward-aligned lane
+        double bestScore = 1e30;
+        int bestL = autopilotLane_;
+        for (int l = 0; l < static_cast<int>(net_.laneCount()); ++l) {
+            const auto& cand = net_.lane(l);
+            if (!cand.px.empty() &&
+                (std::fabs(player_.x - cand.px[0]) - cand.length > 35.0 ||
+                 std::fabs(player_.y - cand.py[0]) - cand.length > 35.0)) {
+                continue;
+            }
+            const auto cpr = net_.projectToLane(l, player_.x, player_.y);
+            const double score =
+                cpr.distance + (1.0 - std::cos(cpr.heading - player_.yaw)) * 7.0;
+            if (score < bestScore) {
+                bestScore = score;
+                bestL = l;
+            }
+        }
+        autopilotLane_ = bestL;
+        autopilotNextLane_ = -1;
+        proj = net_.projectToLane(autopilotLane_, player_.x, player_.y);
+    }
+
+    auto chooseOutgoing = [&](int fromLane) -> int {
+        const auto& cur = net_.lane(fromLane);
+        if (cur.next.empty()) return -1;
+        const auto endSm = net_.sampleLane(fromLane, cur.length);
+        int bestCand = cur.next.front();
+        double bestUtility = -1e9;
+        for (std::size_t idx = 0; idx < cur.next.size(); ++idx) {
+            const int cid = cur.next[idx];
+            if (cid < 0 || cid >= static_cast<int>(net_.laneCount())) continue;
+            const auto& cand = net_.lane(cid);
+            const auto startSm = net_.sampleLane(cid, 0.0);
+            const double turnCos =
+                std::cos(wrapAngle(startSm.heading - endSm.heading));
+            // Strongly avoid dead-end stubs; prefer main wide roads & smooth turns
+            const double connectivityBonus = cand.next.empty() ? -3.0 : 1.0;
+            const double widthBonus = std::min(1.2, cand.width * 0.08);
+            const double variety =
+                (((fromLane * 13 + static_cast<int>(idx) * 7 +
+                   static_cast<int>(t_ / 18.0)) %
+                  5) == 0)
+                    ? 0.22
+                    : 0.0;
+            const double util =
+                turnCos * 1.4 + connectivityBonus + widthBonus + variety;
+            if (util > bestUtility) {
+                bestUtility = util;
+                bestCand = cid;
+            }
+        }
+        return bestCand;
+    };
+
+    const world::Lane* curLane = &net_.lane(autopilotLane_);
+    if (autopilotNextLane_ < 0 ||
+        autopilotNextLane_ >= static_cast<int>(net_.laneCount())) {
+        autopilotNextLane_ = chooseOutgoing(autopilotLane_);
+    }
+    if (!curLane->closed && curLane->length - proj.s < 6.5 &&
+        autopilotNextLane_ >= 0) {
+        autopilotLane_ = autopilotNextLane_;
+        curLane = &net_.lane(autopilotLane_);
+        autopilotNextLane_ = chooseOutgoing(autopilotLane_);
+        proj = net_.projectToLane(autopilotLane_, player_.x, player_.y);
+    }
+
+    const double u = std::max(0.0, player_.u);
+    const double lookAhead = std::clamp(8.5 + 0.85 * u, 8.5, 28.0);
+    double targetS = proj.s + lookAhead;
+    int sampleLaneId = autopilotLane_;
+    if (!curLane->closed && targetS > curLane->length &&
+        autopilotNextLane_ >= 0) {
+        targetS -= curLane->length;
+        sampleLaneId = autopilotNextLane_;
+    }
+
+    const world::Lane& tgtLane = net_.lane(sampleLaneId);
+    const world::LaneSample sm = net_.sampleLane(sampleLaneId, targetS);
+    const double latOff =
+        net_.trafficSide == world::TrafficSide::Left
+            ? world::travelLaneOffset(tgtLane, net_.trafficSide)
+            : 0.0;
+    const double aimX = sm.x - std::sin(sm.heading) * latOff;
+    const double aimY = sm.y + std::cos(sm.heading) * latOff;
+    const double aimHeading = std::atan2(aimY - player_.y, aimX - player_.x);
+    const double headingErr = wrapAngle(aimHeading - player_.yaw);
+
+    rawSt_ = std::clamp(1.45 * headingErr, -1.0, 1.0);
+
+    // Corner-aware urban coach speed target
+    double targetSpeed = std::min(curLane->speedLimit, 15.0);
+    const double absErr = std::fabs(headingErr);
+    if (absErr > 0.45) {
+        targetSpeed = std::min(targetSpeed, 5.2);
+    } else if (absErr > 0.22) {
+        targetSpeed = std::min(targetSpeed, 8.5);
+    }
+    if (autopilotNextLane_ >= 0 && curLane->length - proj.s < 22.0) {
+        const auto endSm = net_.sampleLane(autopilotLane_, curLane->length);
+        const auto nextSm = net_.sampleLane(autopilotNextLane_, 0.0);
+        if (std::fabs(wrapAngle(nextSm.heading - endSm.heading)) > 0.42) {
+            targetSpeed = std::min(targetSpeed, 6.2);
+        }
+    }
+
+    const double speedErr = targetSpeed - player_.u;
+    if (speedErr > 0.25) {
+        rawTh_ = std::clamp(0.28 + 0.16 * speedErr, 0.0, 0.82);
+        rawBr_ = 0.0;
+    } else if (speedErr < -0.8) {
+        rawTh_ = 0.0;
+        rawBr_ = std::clamp(-0.22 * speedErr, 0.0, 0.75);
+    } else {
+        rawTh_ = 0.10;
+        rawBr_ = 0.0;
+    }
+}
+
 void SimLoopBridge::stepFrame(double frameDt) {
+    if (sourceMapActive_ && withPlayer_ &&
+        sourceStreamer_.needsWindowUpdate(player_.x, player_.y)) {
+        std::string streamErr;
+        updateSourceMapWindow(streamErr);
+    }
+    if (autopilotEnabled_ && withPlayer_ && net_.laneCount() > 0) {
+        stepNativeAutopilot(frameDt);
+    }
     // Per-frame: advance the clock + compute the sky (drives darkness for
     // auto headlights, AI night speed, visibility; shell lighting rig).
     // The clock runs first so snow melt can use the daylight warmth.
@@ -338,19 +731,29 @@ void SimLoopBridge::stepFrame(double frameDt) {
         int bestLane = playerLane_;
         bool lockedOnElevated = false;
         if (playerLane_ >= 0 &&
-            playerLane_ < static_cast<int>(net_.laneCount()) &&
-            playerElevation_ > 0.6) {
+            playerLane_ < static_cast<int>(net_.laneCount())) {
             const world::LaneProjection curPr =
                 net_.projectToLane(playerLane_, player_.x, player_.y);
-            if (curPr.distance <=
-                0.5 * net_.lane(playerLane_).width + 2.2) {
+            if (playerElevation_ > 0.6 &&
+                curPr.distance <= 0.5 * net_.lane(playerLane_).width + 2.2) {
                 bestLane = playerLane_;
                 bestD = curPr.distance;
                 lockedOnElevated = true;
+            } else if (playerElevation_ > 0.6 ||
+                       world::flyoverElevationAt(env_, playerLane_, curPr.s) <=
+                           1.2) {
+                bestLane = playerLane_;
+                bestD = curPr.distance;
             }
         }
         if (!lockedOnElevated) {
             for (int l = 0; l < static_cast<int>(net_.laneCount()); ++l) {
+                const auto& cand = net_.lane(l);
+                if (!cand.px.empty() &&
+                    (std::fabs(player_.x - cand.px[0]) - cand.length > bestD ||
+                     std::fabs(player_.y - cand.py[0]) - cand.length > bestD)) {
+                    continue;
+                }
                 const world::LaneProjection pr =
                     net_.projectToLane(l, player_.x, player_.y);
                 double effD = pr.distance;

@@ -65,11 +65,13 @@ function sendChunkedPost(port, path, jsonObj) {
     await page.goto(base + '/drive?graphics=low');
     await page.waitForFunction(() => window.__cbdTerminal?.ready, null, { timeout: 60000 });
 
-    // 2. Verify integrated Nairobi CBD + Central Bus Station (way/125299163) world & spawn
+    // 2. Verify real Nairobi source-map streaming + Central Bus Station (way/125299163) world & spawn
     const init = await page.evaluate(() => {
       const a = window.__cbdTerminal;
       return {
         scene: a.site.group.userData,
+        sourceMapActive: a.state.sourceMapActive,
+        activeTileCount: a.state.activeTileCount,
         p: a.state.player,
         park: a.state.dash.handbrake,
         mode: a.state.drive.mode,
@@ -78,12 +80,16 @@ function sendChunkedPost(port, path, jsonObj) {
       };
     });
     assert.equal(init.scene.geolocated, true);
+    assert.equal(init.scene.sourceMapPack, true);
+    assert.equal(init.sourceMapActive, true);
+    assert.ok(init.activeTileCount >= 6, 'Expected C++ SourceMapStreamer 3x3 active tiles');
+    assert.ok(init.scene.streamedTiles >= 6, 'Expected browser /nairobi-map/ streamed tiles');
     assert.equal(init.scene.parcelWayId, 'way/125299163');
     assert.equal(init.scene.bays, 12);
     assert.equal(init.scene.people, 64);
-    assert.ok(init.scene.cbdRoads >= 2000, 'Expected full CBD road network');
-    assert.ok(init.scene.cbdJunctions >= 2000, 'Expected finished CBD junction hubs');
-    assert.ok(init.scene.cbdBuildings >= 5000, 'Expected real Nairobi CBD buildings');
+    assert.ok(init.scene.cbdRoads >= 2000, 'Expected full streamed road network');
+    assert.ok(init.scene.cbdJunctions >= 2000, 'Expected finished junction hubs');
+    assert.ok(init.scene.cbdBuildings >= 5000, 'Expected real streamed Nairobi buildings');
     assert.ok(Math.abs(init.p.x - 1287.438) < 0.5);
     assert.ok(Math.abs(init.p.y - (-11.697)) < 0.5);
     assert.equal(init.park, true);

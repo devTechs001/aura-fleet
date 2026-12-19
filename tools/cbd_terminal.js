@@ -531,13 +531,13 @@
     const scx = st.center[0], scy = st.center[1], uYaw = st.uYaw;
     const cosU = Math.cos(uYaw), sinU = Math.sin(uYaw);
 
-    // 1. Quiet neutral grey city ground (mostly grey, selective tiles only on paved pedestrian areas)
-    const groundGeo = new T.PlaneGeometry(4200, 4200);
+    // 1. Quiet neutral grey county ground (mostly grey, selective tiles only on paved pedestrian areas)
+    const groundGeo = new T.PlaneGeometry(36000, 36000);
     groundGeo.rotateX(-Math.PI / 2);
     const groundMesh = new T.Mesh(groundGeo, new T.MeshStandardMaterial({ color: 0x969c9f, roughness: 0.95 }));
     groundMesh.position.set(bundle.cropCenterXY ? bundle.cropCenterXY[0] : scx, -0.32, -(bundle.cropCenterXY ? bundle.cropCenterXY[1] : scy));
     groundMesh.receiveShadow = true;
-    groundMesh.name = 'Nairobi CBD quiet grey ground';
+    groundMesh.name = 'Nairobi quiet grey ground';
     group.add(groundMesh);
 
     // 2. Mapped Parks, Waterways & Selective Tiled Pedestrian Plazas
@@ -921,17 +921,516 @@
       return bestName;
     }
 
+    // 6. Live County-Scale Source-Map Streamer (/nairobi-map/index.json + tiles/*.json + sidecars)
+    const streamedTilesGroup = new T.Group();
+    streamedTilesGroup.name = 'Streamed Nairobi source map tiles';
+    group.add(streamedTilesGroup);
+
+    const streamedBridgesGroup = new T.Group();
+    streamedBridgesGroup.name = 'Streamed 3D elevated bridges';
+    group.add(streamedBridgesGroup);
+
+    const parkMatShared = new T.MeshStandardMaterial({ color: 0x67855f, roughness: 0.92, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 2 });
+    const waterMatShared = new T.MeshStandardMaterial({ color: 0x567c8e, roughness: 0.28, metalness: 0.1 });
+    const tiledMatShared = new T.MeshStandardMaterial({ color: 0xb5bdc0, map: tileTex, roughness: 0.88, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
+    const plainPedMatShared = new T.MeshStandardMaterial({ color: 0xaab1b4, roughness: 0.92 });
+    const treeTrunkGeo = new T.CylinderGeometry(0.16, 0.24, 2.8, 6);
+    const treeCrownGeo = new T.DodecahedronGeometry(2.35, 1);
+    const treeTrunkMat = new T.MeshStandardMaterial({ color: 0x5d4938, roughness: 0.95 });
+    const treeCrownMat = new T.MeshStandardMaterial({ color: 0x4c7046, roughness: 0.88 });
+
+    const DRIVABLE_HW = new Set([
+      'motorway', 'motorway_link', 'trunk', 'trunk_link',
+      'primary', 'primary_link', 'secondary', 'secondary_link',
+      'tertiary', 'tertiary_link', 'unclassified', 'residential',
+      'living_street', 'service', 'road',
+    ]);
+    const URBAN_KERB_HW = new Set([
+      'trunk', 'primary', 'primary_link', 'secondary', 'secondary_link',
+      'tertiary', 'residential', 'unclassified',
+    ]);
+    const LANDMARK_PROFILES = {
+      'way/28895981': 'kicc-tower',
+      'way/28895985': 'kicc-plenary',
+      'way/158711351': 'times-tower',
+      'way/192427978': 'afya-centre',
+    };
+
+    let mapPrefixUrl = bundle.mapPrefix || '/nairobi-map/';
+    let mapCellSizeM = bundle.cellSizeM || 2000;
+    const tileManifestByGrid = new Map();
+    const laneTagsMap = new Map();
+    let allBridgesList = [];
+    let polishRoundabouts = [];
+    let polishSurfaces = [];
+    const loadedTileEntries = new Map(); // id -> { gx, gy, group, streets, counts }
+    let streamCenterCell = null;
+    let streamingReady = false;
+    let streamingBusy = false;
+
+    function trimIntervals2D(pts, blocked, minLen = 3.5) {
+      const cum = [0];
+      for (let i = 1; i < pts.length; i++) {
+        cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+      }
+      const total = cum[cum.length - 1];
+      if (total < minLen) return [];
+      const sorted = blocked
+        .filter(([a, b]) => b > a)
+        .map(([a, b]) => [Math.max(0, a), Math.min(total, b)])
+        .sort((a, b) => a[0] - b[0]);
+      const merged = [];
+      for (const [a, b] of sorted) {
+        if (merged.length && a <= merged[merged.length - 1][1] + 0.4) {
+          merged[merged.length - 1][1] = Math.max(merged[merged.length - 1][1], b);
+        } else {
+          merged.push([a, b]);
+        }
+      }
+      const sampleAt = (s) => {
+        for (let i = 0; i < pts.length - 1; i++) {
+          if (cum[i + 1] >= s - 1e-6 || i === pts.length - 2) {
+            const seg = cum[i + 1] - cum[i];
+            const t = seg < 1e-6 ? 0 : clamp((s - cum[i]) / seg, 0, 1);
+            return [pts[i][0] + (pts[i + 1][0] - pts[i][0]) * t, pts[i][1] + (pts[i + 1][1] - pts[i][1]) * t];
+          }
+        }
+        return pts[pts.length - 1];
+      };
+      const out = [];
+      let cur = 0;
+      for (const [a, b] of merged) {
+        if (a - cur >= minLen) out.push([cur, a]);
+        cur = Math.max(cur, b);
+      }
+      if (total - cur >= minLen) out.push([cur, total]);
+      return out.map(([s0, s1]) => {
+        const sub = [sampleAt(s0)];
+        for (let i = 1; i < pts.length - 1; i++) {
+          if (cum[i] > s0 + 0.15 && cum[i] < s1 - 0.15) sub.push(pts[i]);
+        }
+        sub.push(sampleAt(s1));
+        return sub;
+      });
+    }
+
+    function buildStreamedTileEntry(tileJson) {
+      const [gx, gy] = tileJson.grid;
+      const ox = (gx + 0.5) * mapCellSizeM;
+      const oy = (gy + 0.5) * mapCellSizeM;
+      const chunk = new T.Group();
+      chunk.name = 'MapTile ' + tileJson.id;
+
+      const tPark = createBucket(false);
+      const tWater = createBucket(false);
+      const tTiledPed = createBucket(true);
+      const tPlainPed = createBucket(false);
+      const tAsphalt = createBucket(true);
+      const tConcrete = createBucket(false);
+      const tUnpaved = createBucket(false);
+      const tJunction = createBucket(true);
+      const tKerb = createBucket(false);
+      const tMarking = createBucket(false);
+      const tGateApron = createBucket(true);
+      const tWalls = facadeDefs.map(() => createBucket(true));
+      const tRoof = createBucket(false);
+
+      const tileStreets = [];
+      let roadCount = 0;
+      let junctionCount = 0;
+      let buildingCount = 0;
+
+      // A. Buildings in tile
+      for (const b of tileJson.buildings || []) {
+        if (!b.footprint || b.footprint.length < 3) continue;
+        if (b.sourceId === 'way/1577485374') continue;
+        const pts = b.footprint.map(([lx, ly]) => [lx + ox, ly + oy]);
+        let bcx = 0, bcy = 0;
+        for (const [px, py] of pts) { bcx += px; bcy += py; }
+        bcx /= pts.length; bcy /= pts.length;
+        const dx = bcx - scx, dy = bcy - scy;
+        const bu = dx * cosU + dy * sinU;
+        const bv = -dx * sinU + dy * cosU;
+        if (Math.abs(bu) < 51.5 && Math.abs(bv) < 27.5) continue;
+
+        const profile = LANDMARK_PROFILES[b.sourceId] || '';
+        const widNum = Number(String(b.sourceId || '').replace(/\D+/g, '')) || 1;
+        const idx = profile === 'kicc-tower' || profile === 'kicc-plenary' ? 2
+          : profile === 'times-tower' || profile === 'afya-centre' ? 3
+          : ((widNum * 2654435761) >>> 0) % facadeDefs.length;
+        const h = clamp(Number(b.heightM) || 9.6, 2.8, 250);
+        pushBuildingPrism(T, tWalls[idx], tRoof, pts, 0, h);
+        if (profile) buildLandmarkAccent(T, chunk, { pts, h, profile });
+        buildingCount++;
+      }
+
+      // B. Roads, shared-node junction hubs, trimmed kerbs & lane markings
+      const nodeHits = new Map();
+      const drivableRoads = [];
+      for (const r of tileJson.roads || []) {
+        if (!r.points || r.points.length < 2) continue;
+        const pts = r.points.map(([lx, ly]) => [lx + ox, ly + oy]);
+        const hw = r.highway || '';
+        if (hw === 'pedestrian') {
+          const tiled = /paving_stones|sett|tiles/.test(r.surface || '');
+          pushRibbon(tiled ? tTiledPed : tPlainPed, pts, null, r.widthM || 6, -0.045, 0.45);
+          continue;
+        }
+        if (!DRIVABLE_HW.has(hw)) continue;
+
+        const w = clamp(Number(r.widthM) || 7.0, 3.0, 28.0);
+        const surf = r.surface || 'asphalt';
+        const lt = laneTagsMap.get(r.sourceId);
+        const lanes = lt ? lt[0] : (w >= 12 ? 4 : w >= 6 ? 2 : 1);
+        drivableRoads.push({ r, pts, w, surf, hw, lanes });
+
+        const nids = r.nodeIds || [];
+        for (let k = 0; k < Math.min(nids.length, pts.length); k++) {
+          const nid = nids[k];
+          if (!nid) continue;
+          let entry = nodeHits.get(nid);
+          if (!entry) {
+            entry = { ways: new Set(), maxW: w, x: pts[k][0], y: pts[k][1], surf };
+            nodeHits.set(nid, entry);
+          }
+          entry.ways.add(r.sourceId);
+          if (w > entry.maxW) entry.maxW = w;
+        }
+      }
+
+      const junctionRadii = new Map();
+      for (const [nid, hit] of nodeHits) {
+        if (hit.ways.size < 2) continue;
+        const jr = Math.max(2.6, hit.maxW * 0.54 + 0.55);
+        junctionRadii.set(nid, jr);
+        pushDisc(tJunction, hit.x, hit.y, jr, 0.014, 14);
+        junctionCount++;
+      }
+
+      for (const item of drivableRoads) {
+        const { r, pts, w, surf, hw, lanes } = item;
+        const target = surf === 'concrete' ? tConcrete
+          : /gravel|dirt|earth|unpaved|ground|sand/.test(surf) ? tUnpaved
+          : tAsphalt;
+        const effW = r.sourceId === 'way/693744690' ? Math.max(8.2, w)
+          : r.sourceId === 'way/693744691' ? Math.max(8.5, w) : w;
+        pushRibbon(target, pts, null, effW, 0.016, 0.14);
+        if (r.sourceId === 'way/693744691') {
+          pushRibbon(tGateApron, pts, null, 13.5, 0.006, 0.14);
+        }
+        roadCount++;
+        if (r.name) {
+          const mid = pts[Math.floor(pts.length / 2)];
+          tileStreets.push({ name: r.name, x: mid[0], y: mid[1], pts });
+        }
+
+        if (target !== tUnpaved) {
+          const mid = pts[Math.floor(pts.length / 2)];
+          const mdx = mid[0] - scx, mdy = mid[1] - scy;
+          const mu = mdx * cosU + mdy * sinU, mv = -mdx * sinU + mdy * cosU;
+          const insideStation = Math.abs(mu) < 52 && Math.abs(mv) < 28;
+          if (!insideStation) {
+            const cum = [0];
+            for (let i = 1; i < pts.length; i++) {
+              cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+            }
+            const blocked = [];
+            const nids = r.nodeIds || [];
+            for (let k = 0; k < Math.min(nids.length, pts.length); k++) {
+              const jr = junctionRadii.get(nids[k]);
+              if (jr) blocked.push([cum[k] - (jr + 1.4), cum[k] + (jr + 1.4)]);
+              const pDx = pts[k][0] - scx, pDy = pts[k][1] - scy;
+              const su = pDx * cosU + pDy * sinU, sv = -pDx * sinU + pDy * cosU;
+              if (su >= 32 && su <= 64 && ((sv >= -40 && sv <= -14) || (sv >= 6 && sv <= 66))) {
+                blocked.push([cum[k] - 6.5, cum[k] + 6.5]);
+              }
+            }
+            if (URBAN_KERB_HW.has(hw)) {
+              for (const sub of trimIntervals2D(pts, blocked, 3.5)) {
+                pushKerbRun(tKerb, sub, null, effW);
+              }
+            }
+            if (lanes >= 2 && effW >= 5.8) {
+              for (const sub of trimIntervals2D(pts, blocked, 6.0)) {
+                pushDashedCenterline(tMarking, sub, null);
+              }
+            }
+          }
+        }
+      }
+
+      // C. Mapped parks, waterways & trees from tile details
+      const treePoints = [];
+      for (const d of tileJson.details || []) {
+        if (!d.points || !d.points.length) continue;
+        if (d.kind === 'tree') {
+          const [lx, ly] = d.points[0];
+          const wx = lx + ox, wy = ly + oy;
+          const tdx = wx - scx, tdy = wy - scy;
+          const tu = tdx * cosU + tdy * sinU, tv = -tdx * sinU + tdy * cosU;
+          if (Math.abs(tu) > 53 || Math.abs(tv) > 29) treePoints.push([wx, wy]);
+        } else if (d.kind === 'green' && d.points.length >= 3) {
+          pushFlatPolygon(T, tPark, d.points.map(([lx, ly]) => [lx + ox, ly + oy]), -0.14);
+        } else if (d.kind === 'water' && d.points.length >= 3) {
+          pushFlatPolygon(T, tWater, d.points.map(([lx, ly]) => [lx + ox, ly + oy]), -0.11);
+        } else if (d.kind === 'waterway' && d.points.length >= 2) {
+          pushRibbon(tWater, d.points.map(([lx, ly]) => [lx + ox, ly + oy]), null, 7.5, -0.10);
+        }
+      }
+
+      // Polish roundabouts & mapped surfaceAreas falling in this tile
+      const minX = gx * mapCellSizeM, maxX = (gx + 1) * mapCellSizeM;
+      const minY = gy * mapCellSizeM, maxY = (gy + 1) * mapCellSizeM;
+      for (const rb of polishRoundabouts) {
+        if (rb.x >= minX && rb.x < maxX && rb.y >= minY && rb.y < maxY && rb.pts.length >= 3) {
+          pushFlatPolygon(T, tPark, rb.pts, 0.16);
+        }
+      }
+      for (const sa of polishSurfaces) {
+        if (sa.sourceId === 'way/125299163') continue;
+        if (sa.x >= minX && sa.x < maxX && sa.y >= minY && sa.y < maxY && sa.pts.length >= 3) {
+          if (sa.category === 'plaza' || sa.category === 'pedestrian') {
+            pushFlatPolygon(T, sa.tiled ? tTiledPed : tPlainPed, sa.pts, -0.05, 0.45);
+          } else if (sa.sourceId === 'way/1547915706' || sa.sourceId === 'way/125299165') {
+            pushFlatPolygon(T, tGateApron, sa.pts, 0.002, 0.14);
+          }
+        }
+      }
+
+      if (treePoints.length > 0) {
+        const trunks = new T.InstancedMesh(treeTrunkGeo, treeTrunkMat, treePoints.length);
+        const crowns = new T.InstancedMesh(treeCrownGeo, treeCrownMat, treePoints.length);
+        const dummy = new T.Object3D();
+        treePoints.forEach(([tx, ty], i) => {
+          const scale = 0.85 + ((i * 7) % 5) * 0.1;
+          dummy.position.set(tx, 1.4 * scale, -ty);
+          dummy.scale.set(scale, scale, scale);
+          dummy.updateMatrix();
+          trunks.setMatrixAt(i, dummy.matrix);
+          dummy.position.set(tx, 3.8 * scale, -ty);
+          dummy.updateMatrix();
+          crowns.setMatrixAt(i, dummy.matrix);
+        });
+        trunks.instanceMatrix.needsUpdate = true;
+        crowns.instanceMatrix.needsUpdate = true;
+        chunk.add(trunks, crowns);
+      }
+
+      [
+        finishBucket(T, tPark, parkMatShared, { name: 'Tile parks ' + tileJson.id }),
+        finishBucket(T, tWater, waterMatShared, { name: 'Tile water ' + tileJson.id }),
+        finishBucket(T, tTiledPed, tiledMatShared, { name: 'Tile plazas ' + tileJson.id }),
+        finishBucket(T, tPlainPed, plainPedMatShared, { name: 'Tile walks ' + tileJson.id }),
+        finishBucket(T, tGateApron, apronMesh ? apronMesh.material : asphaltMat, { name: 'Tile aprons ' + tileJson.id }),
+        finishBucket(T, tJunction, junctionMat, { name: 'Tile junctions ' + tileJson.id }),
+        finishBucket(T, tAsphalt, asphaltMat, { name: 'Tile asphalt ' + tileJson.id }),
+        finishBucket(T, tConcrete, concreteRoadMat, { name: 'Tile concrete ' + tileJson.id }),
+        finishBucket(T, tUnpaved, unpavedMat, { name: 'Tile unpaved ' + tileJson.id }),
+        finishBucket(T, tKerb, kerbMat, { name: 'Tile kerbs ' + tileJson.id }),
+        finishBucket(T, tMarking, markingMat, { name: 'Tile markings ' + tileJson.id }),
+        finishBucket(T, tRoof, roofMat, { castShadow: true, name: 'Tile roofs ' + tileJson.id }),
+      ].forEach((m) => m && chunk.add(m));
+
+      tWalls.forEach((wb, idx) => {
+        const m = finishBucket(T, wb, facadeMats[idx], { castShadow: true, name: 'Tile facades ' + tileJson.id + '#' + idx });
+        if (m) chunk.add(m);
+      });
+
+      return {
+        id: tileJson.id,
+        gx,
+        gy,
+        group: chunk,
+        streets: tileStreets,
+        counts: { roads: roadCount, junctions: junctionCount, buildings: buildingCount },
+      };
+    }
+
+    function rebuildStreamedBridges(gx0, gy0, radius) {
+      while (streamedBridgesGroup.children.length) {
+        const c = streamedBridgesGroup.children.pop();
+        if (c.geometry) c.geometry.dispose();
+      }
+      const minX = (gx0 - radius) * mapCellSizeM - 80;
+      const maxX = (gx0 + radius + 1) * mapCellSizeM + 80;
+      const minY = (gy0 - radius) * mapCellSizeM - 80;
+      const maxY = (gy0 + radius + 1) * mapCellSizeM + 80;
+
+      const bDeck = createBucket(true);
+      const bStruct = createBucket(false);
+      let bridgeCount = 0;
+      for (const br of allBridgesList) {
+        if (br.x0 < minX || br.x0 > maxX || br.y0 < minY || br.y0 > maxY) continue;
+        pushRibbon(bDeck, br.pts, br.elevs, br.w, 0.03, 0.14);
+        pushBridgeStructure(bStruct, br.pts, br.elevs, br.w);
+        bridgeCount++;
+      }
+      const dm = finishBucket(T, bDeck, asphaltMat, { name: 'Streamed 3D bridge carriageways' });
+      const sm = finishBucket(T, bStruct, bridgeStructMat, { castShadow: true, name: 'Streamed 3D bridge decks & piers' });
+      if (dm) streamedBridgesGroup.add(dm);
+      if (sm) streamedBridgesGroup.add(sm);
+      return bridgeCount;
+    }
+
+    function refreshStreamedMetadata(bridgeCount) {
+      namedStreetSegs.length = 0;
+      let totalRoads = 0, totalJunctions = 0, totalBuildings = 0;
+      for (const entry of loadedTileEntries.values()) {
+        for (const s of entry.streets) namedStreetSegs.push(s);
+        totalRoads += entry.counts.roads;
+        totalJunctions += entry.counts.junctions;
+        totalBuildings += entry.counts.buildings;
+      }
+      group.userData.sourceMapPack = true;
+      group.userData.streamedTiles = loadedTileEntries.size;
+      group.userData.cbdRoads = totalRoads;
+      group.userData.cbdJunctions = totalJunctions;
+      group.userData.cbdBuildings = totalBuildings;
+      group.userData.cbdBridges = bridgeCount;
+    }
+
+    async function streamAround(worldX, worldY) {
+      if (!streamingReady || streamingBusy) return;
+      if (streamCenterCell) {
+        const curCx = (streamCenterCell[0] + 0.5) * mapCellSizeM;
+        const curCy = (streamCenterCell[1] + 0.5) * mapCellSizeM;
+        const trigger = mapCellSizeM * 0.5 + 250;
+        if (Math.abs(worldX - curCx) <= trigger && Math.abs(worldY - curCy) <= trigger) return;
+      }
+      streamingBusy = true;
+      try {
+        const gx0 = Math.floor(worldX / mapCellSizeM);
+        const gy0 = Math.floor(worldY / mapCellSizeM);
+        const radius = 1;
+        const wantedIds = new Set();
+        const toFetch = [];
+
+        for (let dy = -radius; dy <= radius; dy++) {
+          for (let dx = -radius; dx <= radius; dx++) {
+            const meta = tileManifestByGrid.get((gx0 + dx) + ':' + (gy0 + dy));
+            if (!meta) continue;
+            wantedIds.add(meta.id);
+            if (!loadedTileEntries.has(meta.id)) {
+              toFetch.push(meta);
+            }
+          }
+        }
+
+        if (toFetch.length > 0) {
+          const fetched = await Promise.all(
+            toFetch.map(async (meta) => {
+              const r = await fetch(mapPrefixUrl + (meta.file || ('tiles/' + meta.id + '.json')));
+              if (!r.ok) return null;
+              return r.json();
+            })
+          );
+          for (const tj of fetched) {
+            if (!tj || loadedTileEntries.has(tj.id)) continue;
+            const entry = buildStreamedTileEntry(tj);
+            streamedTilesGroup.add(entry.group);
+            loadedTileEntries.set(tj.id, entry);
+          }
+        }
+
+        for (const [tid, entry] of loadedTileEntries) {
+          if (Math.abs(entry.gx - gx0) > 2 || Math.abs(entry.gy - gy0) > 2) {
+            streamedTilesGroup.remove(entry.group);
+            entry.group.traverse((o) => {
+              if (o.geometry && o.geometry !== treeTrunkGeo && o.geometry !== treeCrownGeo) {
+                o.geometry.dispose();
+              }
+            });
+            loadedTileEntries.delete(tid);
+          }
+        }
+
+        groundMesh.position.set((gx0 + 0.5) * mapCellSizeM, -0.32, -((gy0 + 0.5) * mapCellSizeM));
+        streamCenterCell = [gx0, gy0];
+        const bridgeCount = rebuildStreamedBridges(gx0, gy0, radius);
+        refreshStreamedMetadata(bridgeCount);
+      } finally {
+        streamingBusy = false;
+      }
+    }
+
+    async function initSourceStreaming(prefix) {
+      if (prefix) mapPrefixUrl = prefix.endsWith('/') ? prefix : prefix + '/';
+      const [idxRes, worksRes, polishRes] = await Promise.all([
+        fetch(mapPrefixUrl + 'index.json'),
+        fetch(mapPrefixUrl + 'source_road_works.json').catch(() => null),
+        fetch(mapPrefixUrl + 'source_city_polish.json').catch(() => null),
+      ]);
+      if (!idxRes || !idxRes.ok) throw new Error('Failed to load ' + mapPrefixUrl + 'index.json');
+      const idxJson = await idxRes.json();
+      mapCellSizeM = idxJson.cellSizeM || 2000;
+      tileManifestByGrid.clear();
+      for (const t of idxJson.tiles || []) {
+        if (Array.isArray(t.grid) && t.grid.length >= 2) {
+          tileManifestByGrid.set(t.grid[0] + ':' + t.grid[1], t);
+        }
+      }
+
+      if (worksRes && worksRes.ok) {
+        const wj = await worksRes.json();
+        for (const [wid, val] of Object.entries(wj.laneTags || {})) {
+          if (Array.isArray(val)) laneTagsMap.set(wid, [val[0] || 2, Boolean(val[1])]);
+        }
+        allBridgesList = (wj.elevatedBridges || [])
+          .filter((b) => Array.isArray(b.anchorXY) && Array.isArray(b.localPoints) && b.localPoints.length >= 2)
+          .map((b) => {
+            const [ax, ay] = b.anchorXY;
+            const pts = b.localPoints.map(([dx, dy]) => [ax + dx, ay + dy]);
+            const elevs = b.localPoints.map((lp) => lp[2] || 0);
+            return {
+              id: b.sourceId,
+              w: clamp(Number(b.widthM) || 9.0, 3.2, 28),
+              pts,
+              elevs,
+              x0: pts[0][0],
+              y0: pts[0][1],
+            };
+          });
+      }
+
+      if (polishRes && polishRes.ok) {
+        const pj = await polishRes.json();
+        polishRoundabouts = (pj.roundabouts || [])
+          .filter((rb) => Array.isArray(rb.anchorXY) && Array.isArray(rb.localRing))
+          .map((rb) => ({
+            x: rb.anchorXY[0],
+            y: rb.anchorXY[1],
+            pts: rb.localRing.map(([dx, dy]) => [rb.anchorXY[0] + dx, rb.anchorXY[1] + dy]),
+          }));
+        polishSurfaces = (pj.surfaceAreas || [])
+          .filter((sa) => Array.isArray(sa.anchorXY) && Array.isArray(sa.localRing))
+          .map((sa) => ({
+            sourceId: sa.sourceId,
+            category: sa.category,
+            tiled: /paving_stones|sett|tiles/.test(sa.surface || ''),
+            x: sa.anchorXY[0],
+            y: sa.anchorXY[1],
+            pts: sa.localRing.map(([dx, dy]) => [sa.anchorXY[0] + dx, sa.anchorXY[1] + dy]),
+          }));
+      }
+
+      streamingReady = true;
+      await streamAround(st.spawn ? st.spawn.x : scx, st.spawn ? st.spawn.y : scy);
+    }
+
     group.userData = {
       authored: true,
       geolocated: true,
+      sourceMapPack: bundle.mode === 'source-map-stream',
       parcelWayId: st.parcelWayId,
       loopWayId: st.loopWayId,
       accessWayId: st.accessWayId,
       bays: st.bays.length,
       people: people.length,
+      streamedTiles: 0,
       cbdRoads: (bundle.roads || []).length,
       cbdJunctions: (bundle.junctionHubs || []).length,
       cbdBuildings: (bundle.buildings || []).length,
+      cbdBridges: 0,
     };
 
     return {
@@ -940,6 +1439,8 @@
       trolleys,
       update,
       streetAt,
+      initSourceStreaming,
+      streamAround,
       stationCameras: st.cameras || defaultStationCameras,
       get time() {
         return time;
@@ -1237,6 +1738,9 @@
     const bundle = rawLayout.geolocated ? rawLayout : rawLayout.scene || rawLayout;
     site = createSite(T, bundle);
     scene.add(site.group);
+    if (bundle.mode === 'source-map-stream' && site.initSourceStreaming) {
+      await site.initSourceStreaming(bundle.mapPrefix || '/nairobi-map/');
+    }
 
     coach = root.AuraCoachDrive.create(T, root.AuraVehicleParts, root.AuraCoachSystems);
     scene.add(coach.group);
@@ -1301,6 +1805,7 @@
       site.update(dt, active && !document.hidden);
       if (state && state.player) {
         const p = state.player;
+        if (site.streamAround) site.streamAround(p.x, p.y);
         const id = cameraViews[cameraMode].id;
         coach.group.position.set(p.x, p.elevation || 0, -p.y);
         coach.group.rotation.y = p.yaw;

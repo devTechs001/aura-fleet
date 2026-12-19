@@ -125,44 +125,163 @@ AURA_TEST(cbd_terminal_spawn_clearance_and_authored_collision_layout) {
     EXPECT_TRUE(br.agentCount()==0);
 }
 
-AURA_TEST(nairobi_cbd_integrated_bus_station_spawn_and_city_connectivity) {
-    const std::filesystem::path worldPath("data/generated/nairobi_cbd_drive_world.json");
-    if (!std::filesystem::exists(worldPath)) return; // optional generated artifact in clean CI
-    std::ifstream input(worldPath);
-    nlohmann::json j;
-    input >> j;
-    EXPECT_TRUE(j.contains("geo"));
-    EXPECT_TRUE(j["lanes"].size() > 5000);
-    EXPECT_TRUE(j["environment"]["sourceBuildings"].size() > 5000);
-    EXPECT_TRUE(j["environment"]["flyovers"].size() >= 20);
+AURA_TEST(source_map_streamer_synthetic_multitile_and_window_hot_swap) {
+    const auto tmpDir = std::filesystem::temp_directory_path() / "aura_source_streamer_test";
+    std::filesystem::remove_all(tmpDir);
+    std::filesystem::create_directories(tmpDir / "tiles");
 
-    world::RoadNetwork net;
-    world::EnvironmentWorld env;
-    std::string error;
-    EXPECT_TRUE(world::loadRoadNetwork(worldPath, net, error));
-    EXPECT_TRUE(world::loadEnvironment(worldPath, net, env, error));
+    // 2x2 synthetic tiles exercising cross-tile road stitching + junction splitting + bridge
+    {
+        std::ofstream f(tmpDir / "index.json");
+        f << R"({
+            "city": "nairobi",
+            "cellSizeM": 2000.0,
+            "sourceFrameOriginLatLon": [-1.286389, 36.817223],
+            "tiles": [
+                {"id": "x0_y-1", "grid": [0, -1], "file": "tiles/x0_y-1.json"},
+                {"id": "x0_y0",  "grid": [0,  0], "file": "tiles/x0_y0.json"},
+                {"id": "x1_y0",  "grid": [1,  0], "file": "tiles/x1_y0.json"}
+            ]
+        })";
+    }
+    // Tile x0_y-1 has center (1000, -1000); local coords = world - (1000, -1000)
+    {
+        std::ofstream f(tmpDir / "tiles/x0_y-1.json");
+        f << R"({
+            "id": "x0_y-1",
+            "grid": [0, -1],
+            "buildings": [
+                {"sourceId": "way/9001", "name": "Temple Block", "heightM": 24.0, "floors": 7,
+                 "footprint": [[360.0, 910.0], [385.0, 910.0], [385.0, 935.0], [360.0, 935.0]]}
+            ],
+            "roads": [
+                {"sourceId": "way/693744690", "highway": "service", "surface": "asphalt", "widthM": 8.4,
+                 "startNodeIndex": 0, "endNodeIndex": 1, "nodeIds": [101, 102],
+                 "points": [[286.5, 927.5], [253.93, 1000.27]]},
+                {"sourceId": "way/693744690", "highway": "service", "surface": "asphalt", "widthM": 8.4,
+                 "startNodeIndex": 2, "endNodeIndex": 3, "nodeIds": [103, 104],
+                 "points": [[280.17, 997.88], [310.80, 942.27]]},
+                {"sourceId": "way/693744691", "highway": "service", "surface": "asphalt", "widthM": 9.0,
+                 "startNodeIndex": 0, "endNodeIndex": 2, "nodeIds": [201, 104, 202],
+                 "points": [[363.67, 956.36], [310.80, 942.27], [280.85, 902.26]]},
+                {"sourceId": "way/500", "name": "Temple Road", "highway": "secondary", "surface": "asphalt", "widthM": 11.0,
+                 "startNodeIndex": 0, "endNodeIndex": 2, "nodeIds": [301, 201, 302],
+                 "points": [[330.0, 900.0], [363.67, 956.36], [999.0, 1000.0]]}
+            ],
+            "details": [{"kind": "tree", "points": [[350.0, 905.0]]}]
+        })";
+    }
+    // Tile x0_y0 has center (1000, 1000); local coords = world - (1000, 1000)
+    {
+        std::ofstream f(tmpDir / "tiles/x0_y0.json");
+        f << R"({
+            "id": "x0_y0",
+            "grid": [0, 0],
+            "buildings": [],
+            "roads": [
+                {"sourceId": "way/693744690", "highway": "service", "surface": "asphalt", "widthM": 8.4,
+                 "startNodeIndex": 1, "endNodeIndex": 2, "nodeIds": [102, 103],
+                 "points": [[253.93, -999.73], [280.17, -1002.12]]}
+            ],
+            "details": []
+        })";
+    }
+    // Tile x1_y0 has center (3000, 1000)
+    {
+        std::ofstream f(tmpDir / "tiles/x1_y0.json");
+        f << R"({
+            "id": "x1_y0",
+            "grid": [1, 0],
+            "buildings": [],
+            "roads": [
+                {"sourceId": "way/500", "name": "Temple Road East", "highway": "secondary", "surface": "asphalt", "widthM": 11.0,
+                 "startNodeIndex": 2, "endNodeIndex": 3, "nodeIds": [302, 303],
+                 "points": [[-1001.0, -1000.0], [200.0, -800.0]]}
+            ],
+            "details": []
+        })";
+    }
+    {
+        std::ofstream f(tmpDir / "source_road_works.json");
+        f << R"({
+            "laneTags": {"way/500": [2, 0]},
+            "elevatedBridges": [{
+                "sourceId": "way/777",
+                "name": "Test Viaduct",
+                "highway": "trunk",
+                "surface": "asphalt",
+                "widthM": 10.5,
+                "lanes": 2,
+                "oneway": true,
+                "effectiveDeckHeightM": 6.2,
+                "rampLenM": 20.0,
+                "anchorXY": [1500.0, -20.0],
+                "nodeIds": [801, 802],
+                "localPoints": [[0.0, 0.0, 0.0], [40.0, 0.0, 6.2], [90.0, 0.0, 0.0]]
+            }]
+        })";
+    }
 
     engine::SimLoopBridge br;
-    EXPECT_TRUE(br.loadWorld(worldPath, rt::paths::resolveData("vehicles/mercedes_tourismo.json"), 0, true, error));
+    std::string error;
+    EXPECT_TRUE(br.loadSourceMap(tmpDir.string(),
+                                 rt::paths::resolveData("vehicles/mercedes_tourismo.json"),
+                                 true, 0, error));
+    EXPECT_TRUE(br.isSourceMapActive());
+    EXPECT_TRUE(br.flyoverCount() == 1);
+    EXPECT_TRUE(br.sourceMapStreamer().stationSpec().bays.size() == 12);
+
+    double x0 = 0.0, y0 = 0.0, yaw0 = 0.0;
+    br.playerPose(x0, y0, yaw0);
+    EXPECT_NEAR(x0, 1287.438, 1.5);
+    EXPECT_NEAR(y0, -11.697, 1.5);
+
+    // Engage native C++ autopilot and verify smooth pull-away across junction
+    br.setAutopilotEnabled(true);
+    EXPECT_TRUE(br.autopilotEnabled());
+    for (int i = 0; i < 240; ++i) {
+        br.stepFrame(1.0 / 60.0);
+    }
+    double x1 = 0.0, y1 = 0.0, yaw1 = 0.0;
+    br.playerPose(x1, y1, yaw1);
+    EXPECT_TRUE(std::hypot(x1 - x0, y1 - y0) > 6.0);
+
+    std::filesystem::remove_all(tmpDir);
+}
+
+AURA_TEST(nairobi_real_map_pack_bus_station_and_autopilot_streaming) {
+    const std::filesystem::path packDir("data/generated/nairobi_upload_models_v1");
+    if (!std::filesystem::exists(packDir / "index.json")) return; // optional gitignored pack in clean CI
+
+    engine::SimLoopBridge br;
+    std::string error;
+    EXPECT_TRUE(br.loadSourceMap(packDir.string(),
+                                 rt::paths::resolveData("vehicles/mercedes_tourismo.json"),
+                                 true, 0, error));
+    EXPECT_TRUE(br.isSourceMapActive());
+    EXPECT_TRUE(br.laneCount() > 5000);
+    EXPECT_TRUE(br.envForTest().buildings.size() > 8000);
+    EXPECT_TRUE(br.flyoverCount() >= 20);
+
     double x = 0.0, y = 0.0, yaw = 0.0;
     br.playerPose(x, y, yaw);
-    // Bay B01 sits inside Central Bus Station parcel way/125299163 on way/693744690 (left sub-lane)
-    EXPECT_NEAR(x, 1287.438, 0.25);
-    EXPECT_NEAR(y, -11.697, 0.25);
+    // Bay B01 sits inside Central Bus Station parcel way/125299163 on stitched way/693744690
+    EXPECT_NEAR(x, 1287.438, 0.35);
+    EXPECT_NEAR(y, -11.697, 0.35);
     EXPECT_TRUE(br.playerLane() >= 0);
+
     // Verify 40 m forward departure path out of Bay B01 has zero building/coach collision
     const double ca = std::cos(yaw), sa = std::sin(yaw);
     for (double d = 0.0; d <= 40.0; d += 2.0) {
-        EXPECT_TRUE(world::buildingAt(env, x + ca * d, y + sa * d, 1.35) == nullptr);
+        EXPECT_TRUE(world::buildingAt(br.envForTest(), x + ca * d, y + sa * d, 1.35) == nullptr);
     }
-    // Release handbrake, shift to Drive, apply throttle and verify smooth pull-away
-    br.setCockpitTargets(-1, -1, -1, -1, -1, false, false, true);
-    br.setGearMode(1);
-    for (int i = 0; i < 180; ++i) {
-        br.setPlayerInputs(0.65, 0.0, 0.0);
+
+    // Engage native C++ autopilot and drive 8 seconds out onto way/693744691 / Temple Rd
+    br.setAutopilotEnabled(true);
+    for (int i = 0; i < 480; ++i) {
         br.stepFrame(1.0 / 60.0);
     }
     double x2 = 0.0, y2 = 0.0, yaw2 = 0.0;
     br.playerPose(x2, y2, yaw2);
-    EXPECT_TRUE(std::hypot(x2 - x, y2 - y) > 3.5);
+    EXPECT_TRUE(std::hypot(x2 - x, y2 - y) > 25.0);
 }

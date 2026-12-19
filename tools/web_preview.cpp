@@ -644,18 +644,37 @@ struct GameServer {
         }
         if (terminalSession) {
             const char* envWorld = std::getenv("AURA_TERMINAL_WORLD");
-            std::filesystem::path termWorldPath =
-                (envWorld && *envWorld)
-                    ? std::filesystem::path(envWorld)
-                    : std::filesystem::path("data/generated/nairobi_cbd_drive_world.json");
-            if (!std::filesystem::exists(termWorldPath))
-                termWorldPath = rt::paths::resolveData("scenes/cbd_terminal.json");
-            if (!bridge.loadWorld(termWorldPath,
-                    rt::paths::resolveData(defPath(name)), 0, true, err)) {
-                vehicleInitialized = false;
-                std::fprintf(stderr, "CBD terminal load failed (%s): %s\n",
-                             termWorldPath.string().c_str(), err.c_str());
-                return;
+            const char* envMapDir = std::getenv("AURA_NAIROBI_MAP_DIR");
+            const std::filesystem::path nairobiPackDir =
+                (envMapDir && *envMapDir)
+                    ? std::filesystem::path(envMapDir)
+                    : std::filesystem::path("data/generated/nairobi_upload_models_v1");
+
+            if (!(envWorld && *envWorld) &&
+                std::filesystem::exists(nairobiPackDir / "index.json")) {
+                if (!bridge.loadSourceMap(
+                        nairobiPackDir.string(),
+                        rt::paths::resolveData(defPath(name)).string(),
+                        true, 0, err)) {
+                    vehicleInitialized = false;
+                    std::fprintf(stderr, "Nairobi source map load failed (%s): %s\n",
+                                 nairobiPackDir.string().c_str(), err.c_str());
+                    return;
+                }
+            } else {
+                std::filesystem::path termWorldPath =
+                    (envWorld && *envWorld)
+                        ? std::filesystem::path(envWorld)
+                        : rt::paths::resolveData("scenes/cbd_terminal.json");
+                if (!std::filesystem::exists(termWorldPath))
+                    termWorldPath = rt::paths::resolveData("scenes/cbd_terminal.json");
+                if (!bridge.loadWorld(termWorldPath,
+                        rt::paths::resolveData(defPath(name)), 0, true, err)) {
+                    vehicleInitialized = false;
+                    std::fprintf(stderr, "CBD terminal load failed (%s): %s\n",
+                                 termWorldPath.string().c_str(), err.c_str());
+                    return;
+                }
             }
             sourceWorldJson.clear();
             sourceDraft = false;
@@ -941,6 +960,15 @@ struct GameServer {
             }
         } else if (bridge.laneCount() == 0) {
             autopilotEnabled = false;
+        } else if (bridge.isSourceMapActive()) {
+            if (engineState == 0) {
+                engineState = 1;
+                ignTimer = 1.05;
+                ignAudioEvent = "engine_crank";
+            }
+            if (!bridge.autopilotEnabled()) {
+                bridge.setAutopilotEnabled(true);
+            }
         } else {
             if (engineState == 0) {
                 engineState = 1;
@@ -956,11 +984,21 @@ struct GameServer {
         if (engineState != 2) {
             th = 0.0;
         }
-        lastTh = th;
-        lastBr = brk;
-        lastSt = steer;
-        bridge.setPlayerInputs(th, brk, steer);
-        bridge.stepFrame(dt);
+        if (bridge.isSourceMapActive() && autopilotEnabled && engineState == 2) {
+            bridge.stepFrame(dt);
+            lastTh = bridge.smoothedThrottle();
+            lastBr = bridge.smoothedBrake();
+            lastSt = bridge.smoothedSteer();
+        } else {
+            if (bridge.autopilotEnabled()) {
+                bridge.setAutopilotEnabled(false);
+            }
+            lastTh = th;
+            lastBr = brk;
+            lastSt = steer;
+            bridge.setPlayerInputs(th, brk, steer);
+            bridge.stepFrame(dt);
+        }
     }
 
     // ---- /world -----------------------------------------------------------
@@ -1429,6 +1467,10 @@ struct GameServer {
           << bridge.bayCondition(3) << "," << bridge.bayCondition(4) << ","
           << bridge.bayCondition(5) << "]"
           << "},\"autopilot\":" << (autopilotEnabled ? "true" : "false")
+          << ",\"sourceMapActive\":" << (bridge.isSourceMapActive() ? "true" : "false")
+          << ",\"mapCell\":[" << bridge.sourceMapStreamer().currentCellX()
+          << "," << bridge.sourceMapStreamer().currentCellY() << "]"
+          << ",\"activeTileCount\":" << bridge.sourceMapStreamer().activeTileIds().size()
           << ",\"demand\":{\"th\":" << lastTh << ",\"br\":" << lastBr << ",\"st\":" << lastSt
           << "},\"input\":{\"th\":" << bridge.smoothedThrottle() << ",\"br\":" << bridge.smoothedBrake()
           << ",\"st\":" << bridge.smoothedSteer() << "},\"doors\":{\"dl\":" << c.doorLeft
@@ -1962,13 +2004,99 @@ void handle(int fd, const std::string& req) {
         payload = readFileOr("tools/cbd_terminal.js", ""); type = "application/javascript";
     } else if (route == "/terminal/layout") {
         const char* envScene = std::getenv("AURA_TERMINAL_SCENE");
-        const std::string scenePath =
-            (envScene && *envScene)
-                ? std::string(envScene)
-                : (std::filesystem::exists("data/generated/nairobi_cbd_drive_scene.json")
-                       ? std::string("data/generated/nairobi_cbd_drive_scene.json")
-                       : std::string("data/scenes/cbd_terminal.json"));
-        payload = readFileOr(scenePath, "{}");
+        if (envScene && *envScene) {
+            payload = readFileOr(envScene, "{}");
+        } else {
+            const char* envMapDir = std::getenv("AURA_NAIROBI_MAP_DIR");
+            const std::filesystem::path nairobiPackDir =
+                (envMapDir && *envMapDir)
+                    ? std::filesystem::path(envMapDir)
+                    : std::filesystem::path("data/generated/nairobi_upload_models_v1");
+            if (std::filesystem::exists(nairobiPackDir / "index.json")) {
+                world::SourceMapStreamer tmpStreamer;
+                std::string tmpErr;
+                tmpStreamer.open(nairobiPackDir, true, tmpErr);
+                const auto& st = tmpStreamer.stationSpec();
+                const double ux = std::cos(st.uYaw), uy = std::sin(st.uYaw);
+                const double vx = -uy, vy = ux;
+                auto uvXy = [&](double u, double v) {
+                    return std::pair<double, double>{
+                        st.centerX + u * ux + v * vx,
+                        st.centerY + u * uy + v * vy};
+                };
+                const auto [ovEx, ovEy] = uvXy(-62.0, -48.0);
+                const auto [ovTx, ovTy] = uvXy(+4.0, +4.0);
+                const auto [plEx, plEy] = uvXy(-6.5, +1.6);
+                const auto [hlEx, hlEy] = uvXy(-4.0, +18.6);
+                const auto [hlTx, hlTy] = uvXy(+2.0, +6.0);
+
+                nlohmann::json j;
+                j["mode"] = "source-map-stream";
+                j["id"] = "nairobi-central-bus-station-live-map";
+                j["name"] = "Nairobi · Central Bus Station (Temple Rd · Real County Map)";
+                j["geolocated"] = true;
+                j["mapPrefix"] = "/nairobi-map/";
+                j["cellSizeM"] = tmpStreamer.cellSizeM();
+                j["originLatLon"] = {
+                    tmpStreamer.originLatLon()[0],
+                    tmpStreamer.originLatLon()[1],
+                };
+                nlohmann::json jStation;
+                jStation["parcelWayId"] = st.parcelWayId;
+                jStation["loopWayId"] = st.loopWayId;
+                jStation["accessWayId"] = st.accessWayId;
+                jStation["center"] = {st.centerX, st.centerY};
+                jStation["uYaw"] = st.uYaw;
+                jStation["spawnBay"] = "B01";
+                jStation["spawn"] = {
+                    {"x", st.spawnX},
+                    {"y", st.spawnY},
+                    {"yaw", st.spawnYaw},
+                    {"s", st.spawnS},
+                };
+                jStation["parcel"] = st.parcel;
+                nlohmann::json jBays = nlohmann::json::array();
+                for (const auto& b : st.bays) {
+                    jBays.push_back({
+                        {"id", b.id},
+                        {"x", b.x},
+                        {"y", b.y},
+                        {"u", b.u},
+                        {"v", b.v},
+                        {"yaw", b.yaw},
+                        {"occupied", b.occupied},
+                    });
+                }
+                jStation["bays"] = std::move(jBays);
+                nlohmann::json jSolids = nlohmann::json::array();
+                for (const auto& s : st.solids) {
+                    const bool isCoach = s.id.rfind("coach-", 0) == 0;
+                    jSolids.push_back({
+                        {"id", s.id},
+                        {"kind", isCoach ? "parked-coach"
+                                         : (s.id.rfind("wall-", 0) == 0
+                                                ? "wall"
+                                                : (s.id == "dispatch-kiosk"
+                                                       ? "kiosk"
+                                                       : "building"))},
+                        {"name", s.name},
+                        {"h", s.heightM},
+                        {"yaw", st.uYaw},
+                        {"footprint", s.footprint},
+                    });
+                }
+                jStation["solids"] = std::move(jSolids);
+                jStation["cameras"] = {
+                    {"station", {{"eye", {ovEx, 62.0, -ovEy}}, {"target", {ovTx, 2.0, -ovTy}}, {"fov", 56}}},
+                    {"platform", {{"eye", {plEx, 2.35, -plEy}}, {"target", {st.spawnX, 1.85, -st.spawnY}}, {"fov", 62}}},
+                    {"hall", {{"eye", {hlEx, 3.10, -hlEy}}, {"target", {hlTx, 1.80, -hlTy}}, {"fov", 58}}},
+                };
+                j["station"] = std::move(jStation);
+                payload = j.dump();
+            } else {
+                payload = readFileOr("data/scenes/cbd_terminal.json", "{}");
+            }
+        }
     } else if (route == "/terminal/start") {
         bool okInit = false;
         {
