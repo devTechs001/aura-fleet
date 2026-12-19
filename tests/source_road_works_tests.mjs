@@ -347,6 +347,21 @@ const paintGroup = buildElevatedBridgeGroup(MockTHREE, { ...curved, lanes: 2, on
 const paint = paintGroup.children.find(c => c.material === worksMaterials.laneWhite).geometry.position.array;
 assert.ok(Array.from({ length: paint.length / 3 }, (_, i) => vertex(paint, i)).some(v => Math.abs(v[1] - 2.015) < 1e-8), 'A dash crossing a profile station is split at the deck height, not shortcut through the ramp');
 disposeRoadWorksGroup(paintGroup);
+// Closed elevated source loops share their seam rings too; never bridge the
+// middle of the loop with a fan. Different endpoint heights remain open.
+const loopPoints = Array.from({ length: 16 }, (_, i) => [40 * Math.cos(i * Math.PI / 8), 40 * Math.sin(i * Math.PI / 8), 6]);
+loopPoints.push([...loopPoints[0]]);
+const loopGroup = buildElevatedBridgeGroup(MockTHREE, { ...curved, rampIn: false, rampOut: false, localPoints: loopPoints }, null, roadMaterialsByKey, worksMaterials);
+const loopDeck = loopGroup.children.find(c => c.userData.bulkLayer === 'bridgeDeck').geometry.position.array;
+assertUpwardNormals(loopDeck, 'Closed elevated loop');
+assert.deepEqual(vertex(loopDeck, 15 * 6 + 1), vertex(loopDeck, 0), 'Elevated loop negative seam ring closes');
+assert.deepEqual(vertex(loopDeck, 15 * 6 + 2), vertex(loopDeck, 5), 'Elevated loop positive seam ring closes');
+const loopConcrete = loopGroup.children.find(c => c.userData.bulkLayer === 'bridgeStructure').geometry.position.array;
+for (let part = 0; part < 3; part++) {
+  assert.deepEqual(vertex(loopConcrete, 15 * 72 + part * 24 + 1), vertex(loopConcrete, part * 24), 'Slab and parapet seam rings close');
+  assert.deepEqual(vertex(loopConcrete, 15 * 72 + part * 24 + 2), vertex(loopConcrete, part * 24 + 5));
+}
+disposeRoadWorksGroup(loopGroup);
 const first = { ...curved, sourceId: 'way/501', widthM: 8, anchorXY: [100, 200], nodeIds: [1, 2], rampIn: true, rampOut: false, localPoints: [[-40, 0, .03], [0, 0, 6]] };
 const second = { ...first, sourceId: 'way/502', anchorXY: [90, 195], nodeIds: [2, 3], rampIn: false, rampOut: true, localPoints: [[10, 5, 6], [50, 25, .03]] };
 const chainBefore = JSON.stringify([first, second]);

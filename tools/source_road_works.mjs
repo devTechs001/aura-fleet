@@ -129,7 +129,8 @@ function collectSharedNodes(roads) {
     const w = r.widthM;
     if (!Number.isFinite(w) || w < 0.5 || w > 60) continue;
     const half = w * 0.5;
-    for (const nid of r.nodeIds || []) {
+    // A closed way repeats its first node; it is not a junction with itself.
+    for (const nid of new Set(r.nodeIds || [])) {
       occurrences.set(nid, (occurrences.get(nid) || 0) + 1);
       if (half > (maxHalf.get(nid) || 0)) maxHalf.set(nid, half);
     }
@@ -190,7 +191,7 @@ export function buildJunctionFills(tile) {
   const nodeRefCount = new Map();
   for (const r of roads) {
     if (isPath(r) || !Number.isFinite(r.widthM) || r.widthM < 0.5 || r.widthM > 60) continue;
-    for (const nid of r.nodeIds || []) nodeRefCount.set(nid, (nodeRefCount.get(nid) || 0) + 1);
+    for (const nid of new Set(r.nodeIds || [])) nodeRefCount.set(nid, (nodeRefCount.get(nid) || 0) + 1);
   }
 
   for (const r of roads) {
@@ -358,6 +359,9 @@ export function buildShouldersAndKerbs(tile) {
     const shoulderW = hw === 'motorway' || hw === 'trunk' ? 0.55 : 0.38;
     const shoulderInner = wantKerb ? half + kerbW : half;
     const pts = r.points || [], ids = r.nodeIds || [];
+    // One cross-section per source vertex, including the closing ring of a
+    // roundabout. Independent segment normals leave wedge-shaped kerb gaps.
+    const frames = bridgeSurfaceFrames(pts, 2 * (shoulderInner + shoulderW));
 
     for (let i = 1; i < pts.length; i++) {
       const p0 = pts[i - 1], p1 = pts[i];
@@ -373,39 +377,47 @@ export function buildShouldersAndKerbs(tile) {
 
       const ax = p0[0] + ux * trim0, ay = p0[1] + uy * trim0;
       const bx = p1[0] - ux * trim1, by = p1[1] - uy * trim1;
+      // A trimmed junction mouth needs a perpendicular cut, not the bend's
+      // miter. Reversals remain explicitly split instead of twisting faces.
+      const f0 = trim0 || frames[i - 1].split ? { nx, ny } : frames[i - 1];
+      const f1 = trim1 || frames[i].split ? { nx, ny } : frames[i];
+      const at0 = w => [ax + f0.nx * w, ay + f0.ny * w];
+      const at1 = w => [bx + f1.nx * w, by + f1.ny * w];
+      const v0 = (w, h) => { const p = at0(w); return [p[0], h, -p[1]]; };
+      const v1 = (w, h) => { const p = at1(w); return [p[0], h, -p[1]]; };
 
       for (const side of [1, -1]) {
         if (wantKerb) {
           const inOff = side * half, outOff = side * (half + kerbW);
           const poly = [
-            [ax + nx * inOff, ay + ny * inOff],
-            [bx + nx * inOff, by + ny * inOff],
-            [bx + nx * outOff, by + ny * outOff],
-            [ax + nx * outOff, ay + ny * outOff],
+            at0(inOff),
+            at1(inOff),
+            at1(outOff),
+            at0(outOff),
           ];
           if (blocked(poly)) {
             stats.skippedObstacle++;
           } else {
             // Ensure w0 < w1 along left normal n so CCW in (x, y) => +Y normal in Three.js
             const wLo = Math.min(inOff, outOff), wHi = Math.max(inOff, outOff);
-            const aLo = [ax + nx * wLo, kerbTopY, -(ay + ny * wLo)];
-            const bLo = [bx + nx * wLo, kerbTopY, -(by + ny * wLo)];
-            const bHi = [bx + nx * wHi, kerbTopY, -(by + ny * wHi)];
-            const aHi = [ax + nx * wHi, kerbTopY, -(ay + ny * wHi)];
+            const aLo = v0(wLo, kerbTopY);
+            const bLo = v1(wLo, kerbTopY);
+            const bHi = v1(wHi, kerbTopY);
+            const aHi = v0(wHi, kerbTopY);
             // Top face (+Y)
             pushQuad3D(kerbPositions, kerbNormals, aLo, bLo, bHi, aHi);
             // Inner kerb riser facing carriageway
-            const aInBot = [ax + nx * inOff, kerbBaseY, -(ay + ny * inOff)];
-            const bInBot = [bx + nx * inOff, kerbBaseY, -(by + ny * inOff)];
-            const aInTop = [ax + nx * inOff, kerbTopY, -(ay + ny * inOff)];
-            const bInTop = [bx + nx * inOff, kerbTopY, -(by + ny * inOff)];
+            const aInBot = v0(inOff, kerbBaseY);
+            const bInBot = v1(inOff, kerbBaseY);
+            const aInTop = v0(inOff, kerbTopY);
+            const bInTop = v1(inOff, kerbTopY);
             if (side === 1) pushQuad3D(kerbPositions, kerbNormals, bInBot, aInBot, aInTop, bInTop);
             else pushQuad3D(kerbPositions, kerbNormals, aInBot, bInBot, bInTop, aInTop);
             // Outer kerb back down to ground
-            const aOutBot = [ax + nx * outOff, 0.0, -(ay + ny * outOff)];
-            const bOutBot = [bx + nx * outOff, 0.0, -(by + ny * outOff)];
-            const aOutTop = [ax + nx * outOff, kerbTopY, -(ay + ny * outOff)];
-            const bOutTop = [bx + nx * outOff, kerbTopY, -(by + ny * outOff)];
+            const aOutBot = v0(outOff, 0.0);
+            const bOutBot = v1(outOff, 0.0);
+            const aOutTop = v0(outOff, kerbTopY);
+            const bOutTop = v1(outOff, kerbTopY);
             if (side === 1) pushQuad3D(kerbPositions, kerbNormals, aOutBot, bOutBot, bOutTop, aOutTop);
             else pushQuad3D(kerbPositions, kerbNormals, bOutBot, aOutBot, aOutTop, bOutTop);
             stats.kerbSegments++;
@@ -414,21 +426,21 @@ export function buildShouldersAndKerbs(tile) {
         if (wantShoulder) {
           const sIn = side * shoulderInner, sOut = side * (shoulderInner + shoulderW);
           const poly = [
-            [ax + nx * sIn, ay + ny * sIn],
-            [bx + nx * sIn, by + ny * sIn],
-            [bx + nx * sOut, by + ny * sOut],
-            [ax + nx * sOut, ay + ny * sOut],
+            at0(sIn),
+            at1(sIn),
+            at1(sOut),
+            at0(sOut),
           ];
           if (blocked(poly)) {
             stats.skippedObstacle++;
           } else {
             const wLo = Math.min(sIn, sOut), wHi = Math.max(sIn, sOut);
             const eLo = side === 1 ? 0.6 : -1.0, eHi = side === 1 ? 1.0 : -0.6;
-            const v0 = [ax + nx * wLo, 0.026, -(ay + ny * wLo)];
-            const v1 = [bx + nx * wLo, 0.026, -(by + ny * wLo)];
-            const v2 = [bx + nx * wHi, 0.026, -(by + ny * wHi)];
-            const v3 = [ax + nx * wHi, 0.026, -(ay + ny * wHi)];
-            shoulderPositions.push(...v0, ...v1, ...v2, ...v0, ...v2, ...v3);
+            const aLo = v0(wLo, 0.026);
+            const bLo = v1(wLo, 0.026);
+            const bHi = v1(wHi, 0.026);
+            const aHi = v0(wHi, 0.026);
+            shoulderPositions.push(...aLo, ...bLo, ...bHi, ...aLo, ...bHi, ...aHi);
             shoulderEdges.push(eLo, eLo, eHi, eLo, eHi, eHi);
             stats.shoulderSegments++;
           }
@@ -870,6 +882,27 @@ export function makeTileRoadWorks(THREE, tile, options, roadMaterialsByKey, work
 // Shared cross-sections replace independent per-edge rectangles. The same rings
 // drive the surface, slab, parapets and skirts, preventing cracks at curved ramps.
 export function bridgeSurfaceFrames(points, widthM = 0) {
+  if (points.length >= 4 && Math.hypot(points[0][0] - points.at(-1)[0], points[0][1] - points.at(-1)[1]) < 1e-6 &&
+      Math.abs((points[0][2] || 0) - (points.at(-1)[2] || 0)) < 1e-6) {
+    // Skip duplicate seam samples when looking for the preceding/following ray.
+    const last = points.length - 1;
+    let before = last - 1, after = 1;
+    while (before > 0 && Math.hypot(points[before][0] - points[0][0], points[before][1] - points[0][1]) < 1e-6) before--;
+    while (after < last && Math.hypot(points[after][0] - points[0][0], points[after][1] - points[0][1]) < 1e-6) after++;
+    if (before > 0 && after < last) {
+      const padded = [points[before], ...points, points[after]];
+      // Evaluate as an open padded path; degenerate rings may have equal
+      // padding endpoints, so do not recurse through closed-loop detection.
+      const frames = openSurfaceFrames(padded, widthM).slice(1, -1);
+      for (let i = 0; i < after; i++) frames[i] = { ...frames[0] };
+      for (let i = before + 1; i <= last; i++) frames[i] = { ...frames[0] };
+      return frames;
+    }
+  }
+  return openSurfaceFrames(points, widthM);
+}
+
+function openSurfaceFrames(points, widthM) {
   const directions = [];
   for (let i = 1; i < points.length; i++) {
     const dx = points[i][0] - points[i - 1][0], dy = points[i][1] - points[i - 1][1];

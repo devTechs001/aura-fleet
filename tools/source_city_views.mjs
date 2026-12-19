@@ -1,4 +1,12 @@
 // Camera/display helpers only: source footprints/roads remain immutable.
+// OrbitControls' polar limit is relative to its target, not the city datum.
+// Keep eye and target above the flat display ground after pan/zoom/damping.
+// Translate both equally so heading, pitch, distance and full 360 yaw survive.
+export function keepOrbitAboveGround(camera, controls, groundY = 0, clearance = 1.5) {
+ const lift = Math.max(0, groundY - controls.target.y, groundY + clearance - camera.position.y);
+ if (lift > 0) { camera.position.y += lift; controls.target.y += lift; }
+ return lift;
+}
 export const PATH_CLASSES=new Set(['footway','path','steps','cycleway','pedestrian']);
 export function isPath(road){return PATH_CLASSES.has(road.highway);}
 export function streetPose(road,target=[0,0]){

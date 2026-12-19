@@ -902,6 +902,25 @@ let scenicIndex = 0;
 const scenicViews = [];
 let rmbDown = false;
 const orbit = { relYaw: Math.PI, pitch: 0.24, dist: 17 };
+// FREE_ORBIT_POSE_BEGIN
+function freeOrbitPose(T, busPos, yaw, orbitState, vehicleHeight) {
+  const finite = (v, fallback) => Number.isFinite(v) ? v : fallback;
+  const pitch = Math.max(0.03, Math.min(1.48, finite(orbitState.pitch, 0.24)));
+  const distance = Math.max(4.5, Math.min(60, finite(orbitState.dist, 17)));
+  const angle = finite(yaw, 0) + finite(orbitState.relYaw, Math.PI);
+  const groundY = Math.max(0, finite(busPos.y, 0));
+  const targetHeight = Math.max(1.5, Math.min(2.3, finite(vehicleHeight, 4) * 0.52));
+  const target = new T.Vector3(busPos.x, groundY + targetHeight, busPos.z);
+  // Orbit the coach centre, not its tyre contact plane. Protect the eye at
+  // render time too, including zoom and camera switches without a drag event.
+  const eye = new T.Vector3(
+    target.x + Math.cos(angle) * Math.cos(pitch) * distance,
+    groundY + targetHeight + Math.sin(pitch) * distance,
+    target.z - Math.sin(angle) * Math.cos(pitch) * distance
+  );
+  return { eye, target };
+}
+// FREE_ORBIT_POSE_END
 const keys = {};
 const SURF_COL = [0x38414b, 0x4c4a45, 0xa08a62, 0x6e5335, 0x4a3826, 0x4e6b33];
 const ZONE_COL = [0x59d17a, 0xc678dd, 0xe0c45e, 0x5ea7e0, 0xe08a4e];
@@ -2931,11 +2950,9 @@ function update(stateNow, pose, dt) {
     const view = scenicViews[scenicIndex];
     camera.position.set(...view.pos); camera.lookAt(...view.target); camera.fov = 54;
   } else if (camMode === 'orbit' || camMode === 'free360' || rmbDown) {
-    const a = ryaw + orbit.relYaw;
-    const cp = Math.cos(orbit.pitch), sp = Math.sin(orbit.pitch);
-    const offs = new THREE.Vector3(Math.cos(a) * cp, sp, -Math.sin(a) * cp).multiplyScalar(orbit.dist);
-    camera.position.copy(busPos).add(offs);
-    camera.lookAt(busPos.clone().add(new THREE.Vector3(0, Math.min(2.3, rig.hgt * 0.52), 0)));
+    const pose = freeOrbitPose(THREE, busPos, ryaw, orbit, rig.hgt);
+    camera.position.copy(pose.eye);
+    camera.lookAt(pose.target);
     camera.fov = 55;
   } else if (camMode === 'mech') {
     camera.position.copy(busPos)
