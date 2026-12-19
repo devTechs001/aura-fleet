@@ -2,6 +2,12 @@
   "schemaVersion": 1,
   "type": "source-city-construction-catalog",
   "coordinateStatus": "City origins are approximate local construction-frame anchors, not roads or surveyed boundaries",
+  "expandedIntercityResearch": {
+    "catalog": "data/worlds/kenya_intercity_routes.json",
+    "builder": "tools/build_intercity_network.py",
+    "note": "Separate seven-city all-pairs research catalogue, including Kakamega and alternative corridor studies. Does not replace this legacy six-corridor construction skeleton or enable driving.",
+    "drivable": false
+  },
   "corridorSource": {
     "manifest": "data/sources/kenya_major_roads_mirror.json",
     "geometry": "data/generated/corridor_geometry.json",

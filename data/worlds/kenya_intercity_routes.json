@@ -1,0 +1,463 @@
+{
+  "schemaVersion": 1,
+  "kind": "kenya-intercity-route-research",
+  "researchedDate": "2026-12-04",
+  "scope": "All city pairs and all no-repeat-city chains in this finite curated study graph, not every physical route in Kenya. Direction/access/current conditions unverified.",
+  "cities": [
+    {
+      "id": "mombasa",
+      "name": "Mombasa",
+      "originLatLon": [
+        -4.055,
+        39.668
+      ],
+      "manifest": "data/sources/mombasa_mirror.json"
+    },
+    {
+      "id": "nairobi",
+      "name": "Nairobi",
+      "originLatLon": [
+        -1.286389,
+        36.817223
+      ],
+      "manifest": "data/sources/nairobi_mirror.json"
+    },
+    {
+      "id": "nakuru",
+      "name": "Nakuru",
+      "originLatLon": [
+        -0.3031,
+        36.08
+      ],
+      "manifest": "data/sources/nakuru_mirror.json"
+    },
+    {
+      "id": "kisumu",
+      "name": "Kisumu",
+      "originLatLon": [
+        -0.0917,
+        34.768
+      ],
+      "manifest": "data/sources/kisumu_mirror.json"
+    },
+    {
+      "id": "eldoret",
+      "name": "Eldoret",
+      "originLatLon": [
+        0.5143,
+        35.2698
+      ],
+      "manifest": "data/sources/eldoret_mirror.json"
+    },
+    {
+      "id": "malindi",
+      "name": "Malindi",
+      "originLatLon": [
+        -3.2192,
+        40.1169
+      ],
+      "manifest": "data/sources/malindi_mirror.json"
+    },
+    {
+      "id": "kakamega",
+      "name": "Kakamega",
+      "originLatLon": [
+        0.2827,
+        34.7519
+      ],
+      "manifest": "data/sources/kakamega_source_view.json"
+    }
+  ],
+  "evidence": [
+    {
+      "id": "rift-disclosure",
+      "title": "KeNHA: A8 and A8 South project disclosure",
+      "url": "https://kenha.co.ke/document/3rd-disclosure-on-the-project-development-phase-for-nairobi-nakuru-mau-summit-a8-road-and-nairobi-maai-mahiu-a8-south-ppp-road-project/",
+      "type": "primary",
+      "scope": "Names two corridor families; project disclosure is not proof of completed widening.",
+      "reviewedDate": "2026-12-04"
+    },
+    {
+      "id": "rift-rap",
+      "title": "KeNHA 2018 RAP via AfDB",
+      "url": "https://www.afdb.org/sites/default/files/kenya_-_nairobi-nakuru-mau_summit_highway_-_p-ke-db0-030_-_rap.pdf",
+      "type": "primary-historical",
+      "scope": "Documents Rironi-Mai Mahiu-Naivasha and upper A8; historical plan, not current geometry.",
+      "reviewedDate": "2026-12-04"
+    },
+    {
+      "id": "western-a12",
+      "title": "KeNHA: Busia-Kisumu-Kericho-Mau Summit",
+      "url": "https://kenha.co.ke/ibd-busia-kisumu-kericho-a8-mau-summit-228-07-km-a12/",
+      "type": "primary",
+      "scope": "Corridor naming context only; listed as a project, not surveyed source alignment.",
+      "reviewedDate": "2026-12-04"
+    },
+    {
+      "id": "kws-western",
+      "title": "KWS Kakamega Forest access description",
+      "url": "https://kws.go.ke/park/kakamega-forest-national-reserve/",
+      "type": "primary",
+      "scope": "Describes Nairobi via Nakuru/Timboroa/Kapsabet and Eldoret via Kapsabet. Park access is not unrestricted coach access or exact Kakamega-town alignment.",
+      "reviewedDate": "2026-12-04"
+    },
+    {
+      "id": "western-coast-report",
+      "title": "Capital FM reporting KeNHA, 4 February 2016",
+      "url": "https://www.capitalfm.co.ke/news/2016/02/kenha-says-roads-rehabilitation-works-western-coast-ongoing/",
+      "type": "secondary-historical",
+      "scope": "Documents Kisumu-Kakamega-Webuye and Mariakani-Kaloleni-Mavueni corridor context. Historical, not a current-condition report.",
+      "reviewedDate": "2026-12-04"
+    },
+    {
+      "id": "webuye-project",
+      "title": "ECG Kakamega-Webuye A1 project description",
+      "url": "https://www.ecgsa.com/project/kakamega-webuye-road-a1/",
+      "type": "project-consultant",
+      "scope": "Supports Kakamega-Webuye corridor; does not verify every Webuye-Eldoret turn.",
+      "reviewedDate": "2026-12-04"
+    },
+    {
+      "id": "coast-kenha",
+      "title": "KeNHA Mombasa-Mtwapa-Kilifi",
+      "url": "https://kenha.co.ke/mombasa-mtwapa-kilifi/",
+      "type": "primary",
+      "scope": "Names Nyali/Mtwapa/Kilifi project sections; planned works are not treated as built.",
+      "reviewedDate": "2026-12-04"
+    },
+    {
+      "id": "garissa-context",
+      "title": "Mombasa-Garissa road context",
+      "url": "https://en.wikipedia.org/wiki/Mombasa%E2%80%93Garissa_Road",
+      "type": "secondary",
+      "scope": "Lists coastal and Garissa/Garsen/Hola context. Old road codes/condition claims are not accepted as current.",
+      "reviewedDate": "2026-12-04"
+    },
+    {
+      "id": "narok-history",
+      "title": "2023 reporting of KeNHA Narok/Bomet/Kericho alternatives",
+      "url": "https://www.kenyans.co.ke/news/88758-kenha-closes-busy-mai-mahiu-highway-after-developing-dangerous-cracks",
+      "type": "secondary-historical",
+      "scope": "Historical route-family evidence only; 2023 closure is not represented as active.",
+      "reviewedDate": "2026-12-04"
+    },
+    {
+      "id": "tsavo-access",
+      "title": "KWS Tsavo East access description (search excerpt; page returned HTTP 500)",
+      "url": "https://kws.go.ke/park/tsavo-east-national-park/",
+      "type": "primary-excerpt-only",
+      "scope": "Supports Malindi-Sala Gate access context, not public Voi-Sala through-driving. Restricted option remains blocked.",
+      "reviewedDate": "2026-12-04"
+    },
+    {
+      "id": "map-pin",
+      "title": "Pinned simplified OSM-derived major-road and settlement data",
+      "url": "https://github.com/gflexx/Angani-Labs-Geo-Data/tree/81414c26b31af76fad4c96c917c9355c3beb0af5",
+      "type": "geometry",
+      "scope": "Only source for drawn geometry; simplified, incomplete and not routing ready.",
+      "reviewedDate": "2026-12-04"
+    }
+  ],
+  "corridors": [
+    {
+      "id": "coast",
+      "name": "Nairobi–Mombasa · inland trunk",
+      "cities": [
+        "nairobi",
+        "mombasa"
+      ],
+      "reviewAreas": [
+        "Athi River",
+        "Emali",
+        "Makindu",
+        "Mtito Andei",
+        "Voi",
+        "Mariakani"
+      ],
+      "evidenceIds": [
+        "map-pin"
+      ],
+      "researchNote": "Major-source trunk selection. Mlolongo/Miritini/Changamwe lack settlement anchors here; city approaches need full OSM.",
+      "drivable": false
+    },
+    {
+      "id": "rift-upper",
+      "name": "Nairobi–Nakuru · Limuru / Kinungi",
+      "cities": [
+        "nairobi",
+        "nakuru"
+      ],
+      "reviewAreas": [
+        "Limuru",
+        "Kinungi",
+        "Naivasha",
+        "Gilgil"
+      ],
+      "evidenceIds": [
+        "rift-disclosure",
+        "rift-rap",
+        "map-pin"
+      ],
+      "researchNote": "",
+      "drivable": false
+    },
+    {
+      "id": "rift-escarpment",
+      "name": "Nairobi–Nakuru · Mai Mahiu",
+      "cities": [
+        "nairobi",
+        "nakuru"
+      ],
+      "reviewAreas": [
+        "Mai Mahiu",
+        "Naivasha",
+        "Gilgil"
+      ],
+      "evidenceIds": [
+        "rift-disclosure",
+        "rift-rap",
+        "map-pin"
+      ],
+      "researchNote": "",
+      "drivable": false
+    },
+    {
+      "id": "south-rift",
+      "name": "Nairobi–Kisumu · Narok / Bomet / Kericho",
+      "cities": [
+        "nairobi",
+        "kisumu"
+      ],
+      "reviewAreas": [
+        "Mai Mahiu",
+        "Narok",
+        "Bomet",
+        "Sotik",
+        "Litein",
+        "Kericho",
+        "Ahero"
+      ],
+      "evidenceIds": [
+        "narok-history",
+        "western-a12",
+        "map-pin"
+      ],
+      "researchNote": "Kaplong is NOT forced through the unrelated same-name village in this source; exact Kaplong junction requires full OSM. Sotik and Litein are pinned settlement review anchors on this candidate; exact Kaplong routing still unresolved.",
+      "drivable": false
+    },
+    {
+      "id": "western",
+      "name": "Nakuru–Kisumu · Mau Summit / Kericho",
+      "cities": [
+        "nakuru",
+        "kisumu"
+      ],
+      "reviewAreas": [
+        "Mau Summit",
+        "Kericho",
+        "Ahero"
+      ],
+      "evidenceIds": [
+        "western-a12",
+        "map-pin"
+      ],
+      "researchNote": "",
+      "drivable": false
+    },
+    {
+      "id": "north-rift",
+      "name": "Nakuru–Eldoret · Mau Summit / Timboroa",
+      "cities": [
+        "nakuru",
+        "eldoret"
+      ],
+      "reviewAreas": [
+        "Mau Summit",
+        "Timboroa"
+      ],
+      "evidenceIds": [
+        "rift-disclosure",
+        "kws-western",
+        "map-pin"
+      ],
+      "researchNote": "",
+      "drivable": false
+    },
+    {
+      "id": "nandi",
+      "name": "Kisumu–Eldoret · Chavakali / Kapsabet",
+      "cities": [
+        "kisumu",
+        "eldoret"
+      ],
+      "reviewAreas": [
+        "Chavakali",
+        "Kapsabet"
+      ],
+      "evidenceIds": [
+        "kws-western",
+        "map-pin"
+      ],
+      "researchNote": "Authored review sequence informed by KWS regional access context; exact through alignment remains map selection, not an official route designation.",
+      "drivable": false
+    },
+    {
+      "id": "kisumu-kakamega",
+      "name": "Kisumu–Kakamega · Vihiga / Chavakali",
+      "cities": [
+        "kisumu",
+        "kakamega"
+      ],
+      "reviewAreas": [
+        "Vihiga",
+        "Chavakali"
+      ],
+      "evidenceIds": [
+        "western-coast-report",
+        "webuye-project",
+        "map-pin"
+      ],
+      "researchNote": "",
+      "drivable": false
+    },
+    {
+      "id": "kakamega-webuye",
+      "name": "Kakamega–Eldoret · Webuye / Turbo",
+      "cities": [
+        "kakamega",
+        "eldoret"
+      ],
+      "reviewAreas": [
+        "Webuye",
+        "Turbo"
+      ],
+      "evidenceIds": [
+        "webuye-project",
+        "map-pin"
+      ],
+      "researchNote": "Webuye-Turbo-Eldoret continuation is a source-map candidate, not independently surveyed geometry.",
+      "drivable": false
+    },
+    {
+      "id": "kakamega-nandi",
+      "name": "Kakamega–Eldoret · Chavakali / Kapsabet",
+      "cities": [
+        "kakamega",
+        "eldoret"
+      ],
+      "reviewAreas": [
+        "Chavakali",
+        "Kapsabet"
+      ],
+      "evidenceIds": [
+        "kws-western",
+        "map-pin"
+      ],
+      "researchNote": "",
+      "drivable": false
+    },
+    {
+      "id": "nakuru-kakamega",
+      "name": "Nakuru–Kakamega · Timboroa / Kapsabet",
+      "cities": [
+        "nakuru",
+        "kakamega"
+      ],
+      "reviewAreas": [
+        "Timboroa",
+        "Kapsabet",
+        "Chavakali"
+      ],
+      "evidenceIds": [
+        "kws-western",
+        "map-pin"
+      ],
+      "researchNote": "",
+      "drivable": false
+    },
+    {
+      "id": "north-coast",
+      "name": "Mombasa–Malindi · Mtwapa / Kilifi",
+      "cities": [
+        "mombasa",
+        "malindi"
+      ],
+      "reviewAreas": [
+        "Mtwapa",
+        "Kilifi"
+      ],
+      "evidenceIds": [
+        "coast-kenha",
+        "garissa-context",
+        "map-pin"
+      ],
+      "researchNote": "",
+      "drivable": false
+    },
+    {
+      "id": "malindi-kaloleni",
+      "name": "Nairobi–Malindi · Mariakani / Kaloleni / Kilifi",
+      "cities": [
+        "nairobi",
+        "malindi"
+      ],
+      "reviewAreas": [
+        "Athi River",
+        "Emali",
+        "Makindu",
+        "Mtito Andei",
+        "Voi",
+        "Mariakani",
+        "Kaloleni",
+        "Kilifi"
+      ],
+      "evidenceIds": [
+        "western-coast-report",
+        "map-pin"
+      ],
+      "researchNote": "Class-C/local approaches may be missing from the major-road source; no bypass geometry is invented. Mavueni settlement anchor is absent: the Kaloleni–Kilifi selected fragments do not establish the exact Mavueni junction.",
+      "drivable": false
+    },
+    {
+      "id": "malindi-garissa",
+      "name": "Nairobi–Malindi · Thika / Garissa / Garsen",
+      "cities": [
+        "nairobi",
+        "malindi"
+      ],
+      "reviewAreas": [
+        "Thika",
+        "Mwingi",
+        "Garissa",
+        "Bura",
+        "Hola",
+        "Garsen"
+      ],
+      "evidenceIds": [
+        "garissa-context",
+        "map-pin"
+      ],
+      "researchNote": "Long-detour study; direction, access, surface and conditions are unverified.",
+      "drivable": false
+    },
+    {
+      "id": "malindi-tsavo",
+      "name": "Nairobi–Malindi · Voi / Sala park-access study",
+      "cities": [
+        "nairobi",
+        "malindi"
+      ],
+      "reviewAreas": [
+        "Voi",
+        "Sala Gate"
+      ],
+      "evidenceIds": [
+        "tsavo-access",
+        "map-pin"
+      ],
+      "researchNote": "Not an ordinary coach connection.",
+      "drivable": false,
+      "withheldReason": "Protected-area access, vehicle permissions and Sala Gate source anchor are unverified; no public through-route is admitted."
+    }
+  ]
+}

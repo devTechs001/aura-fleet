@@ -1155,6 +1155,23 @@ source-node topology. Nairobi–Mombasa still has 48 parts/47 boundaries.
 source acquisition; `python tools/audit_city_links.py --check-report` verifies it.
 See [batch36 findings, seam evidence and construction gates](docs/research/city_links_36.md).
 
+### Expanded all-city route research
+
+The separate [seven-city route catalogue](data/worlds/kenya_intercity_routes.json)
+adds Kakamega and alternative corridor studies without changing the legacy
+six-corridor `/city-links` construction view. Generate its offline research preview:
+
+```sh
+python3 tools/acquire_major_roads.py --fetch  # only if pinned inputs are absent
+python3 tools/build_intercity_network.py
+python3 -m http.server 8080 --bind 0.0.0.0 --directory data/generated/intercity_review
+```
+
+Open port **8080**: **21/21 city pairs**, 15 corridor studies and 201 finite-graph
+combinations, with blocked alternatives and source gaps exposed. These are **not
+201 independently verified roads, trip distances, or drivable connections**.
+See [scope, sources, findings and remaining acquisition gates](docs/research/intercity_all_city_routes.md).
+
 ### Mapped utility poles — batch 37
 
 Open **`/cities?city=mombasa&utilities=node%2F9967412187`** for exact mapped

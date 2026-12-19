@@ -98,9 +98,44 @@ def corridor_svg(corridor):
     return ''.join(elements)
 
 
+def render_corridor_research(corridor, report):
+    if 'evidenceIds' not in corridor:
+        return ''
+    esc = html.escape
+    evidence = {e['id']: e for e in report['network']['evidence']}
+    links = ' · '.join(f'<a href="{esc(evidence[i]["url"], quote=True)}">{esc(evidence[i]["title"])}</a>' for i in corridor['evidenceIds'])
+    anchors = ' → '.join(esc(a['name']) + (' [missing]' if a['status'] == 'missing' else '') for a in corridor['reviewAnchors'])
+    error = f'<p class="badge">Withheld: {esc(corridor["sourceError"])}</p>' if corridor.get('sourceError') else ''
+    failures = '<p>Failed segments: ' + esc('; '.join(corridor['segmentFailures'])) + '</p>' if corridor['segmentFailures'] else ''
+    return f'<p>{esc(corridor["researchNote"])}</p>{error}{failures}<p>Review anchors: {anchors}</p><p>{len(corridor["sourceWayIds"])} original source way IDs retained in JSON. Admitted to research graph: {corridor["admittedToStudyGraph"]} (not a continuity/access approval).</p><p>Evidence: {links}</p>'
+
+
+def render_network(report):
+    esc = html.escape
+    net = report['network']
+    names = {c['id']: c['name'] for c in net['cities']}
+    corridors = {c['id']: c for c in report['corridors']}
+    rows = []
+    for pair in net['pairs']:
+        title = ' ↔ '.join(names[i] for i in pair['cities'])
+        chains = []
+        for chain in pair['chains']:
+            itinerary = ' → '.join(names[i] for i in chain['cities'])
+            links = ' + '.join(f'<a href="#{esc(l["corridorId"], quote=True)}">{esc(corridors[l["corridorId"]]["name"])}{(" (reverse study view)" if l["reversed"] else "")}</a>' for l in chain['legs'])
+            chains.append(f'<li><strong>{esc(itinerary)}</strong><br>{links}<br>{chain["sourcePartBoundaryCount"]} source-part boundaries + {chain["unmatchedCityJoinCount"]} unmatched city joins; {chain["selectedSourceLengthKm"]:,.1f} km selected fragments, NOT trip distance. Not drivable.</li>')
+        rows.append(f'<details><summary>{esc(title)} · {pair["chainCount"]} study chains</summary><ol>{"".join(chains)}</ol></details>')
+    evidence = ''.join(f'<li><a href="{esc(e["url"], quote=True)}">{esc(e["title"])}</a> — {esc(e["type"])}. {esc(e["scope"])}</li>' for e in net['evidence'])
+    return f'''<section id="network"><h2>All city pairs · bounded route-study network</h2>
+<p><strong>{len(net['cities'])} cities · {net['coveredPairCount']}/{net['pairCount']} pairs with study chains · {len(report['corridors'])} corridor studies · {net['chainCount']} catalogue-graph combinations</strong></p>
+<p>{esc(net['scope'])}</p><p>{esc(net['orderingPolicy'])} {esc(net['directionPolicy'])}</p>
+<p>These combinations reuse shared corridor studies; they are not independently researched itineraries. City joins remain separate and are measured in the downloadable JSON. No connector is drawn, even at a shared city. Some chains are long detours.</p>
+{''.join(rows)}<details><summary>Sources and evidence limits</summary><ul>{evidence}</ul></details></section>'''
+
+
 def render_review(report):
     esc = html.escape
     nav, cards = [], []
+    network_html = render_network(report) if report.get("network") else ""
     for corridor in report['corridors']:
         ident = esc(corridor['id'], quote=True)
         nav.append(f'<a href="#{ident}">{esc(corridor["name"])}</a>')
@@ -108,10 +143,12 @@ def render_review(report):
         for gap in sorted(corridor['gaps'], key=lambda g: (-g['endpointSeparationM'], g['index'])):
             a, b = gap['fromLonLat'], gap['toLonLat']
             rows.append(f'<tr><td>{gap["index"]}</td><td>{gap["endpointSeparationM"]:,.2f} m</td><td>{a[1]:.6f}, {a[0]:.6f}</td><td>{b[1]:.6f}, {b[0]:.6f}</td></tr>')
+        research = render_corridor_research(corridor, report)
         cards.append(f'''<section id="{ident}"><h2>{esc(corridor['name'])}</h2>
 <p class="badge">RESEARCH ONLY · NOT DRIVABLE</p>
 <p>{corridor['partCount']} source parts · <strong>{corridor['gapCount']} unresolved part boundaries</strong> · {corridor['selectedSourceLengthKm']:,.1f} km selected geometry (not trip distance)</p>
 <p>Endpoint areas reached: {corridor['endpointAreasReached']} · Source-continuous: {corridor['sourceContinuous']} · Dropped review towns: {len(corridor['droppedWaypoints'])} · Failed review segments: {len(corridor['segmentFailures'])}</p>
+{research}
 {corridor_svg(corridor)}
 <details><summary>Inspect endpoint separations — largest first</summary><div class="table"><table><thead><tr><th>Gap</th><th>Separation</th><th>A latitude, longitude</th><th>B latitude, longitude</th></tr></thead><tbody>{''.join(rows)}</tbody></table></div></details></section>''')
     source = report['source']
@@ -120,9 +157,9 @@ def render_review(report):
 *{{box-sizing:border-box}}body{{margin:0;background:#0b141c;color:#e0edf2;font:16px/1.6 system-ui,sans-serif}}main{{max-width:1100px;margin:auto;padding:28px}}h1{{line-height:1.15}}a{{color:#75dcc0}}nav{{display:flex;flex-wrap:wrap;gap:10px}}nav a{{padding:8px 12px;background:#20313e;border-radius:8px}}section{{margin:28px 0;padding:24px;background:#14232f;border:1px solid #304957;border-radius:14px;scroll-margin-top:15px}}svg{{width:100%;height:auto}}.badge{{color:#ffca82;font-weight:bold}}.table{{overflow:auto}}table{{border-collapse:collapse;width:100%;white-space:nowrap}}td,th{{text-align:left;padding:8px;border-bottom:1px solid #304957}}summary{{cursor:pointer}}code{{overflow-wrap:anywhere}}@media(max-width:600px){{main{{padding:14px}}section{{padding:14px}}}}
 </style><main><p>AURAFLEET / CONNECTING THE FIRST CITIES</p><h1>Intercity roads: research before construction</h1>
 <p class="badge">Source fragments, not completed connections. No invented roads.</p>
-<p>First review priorities: Nairobi–Nakuru and Nairobi–Mombasa. Green lines are separate selected source parts. Orange circles mark unresolved endpoints; no line bridges them. Source simplification and approximate graph snapping do not establish physical joins or legal access.</p>
+<p>Every catalogue city pair is covered when the expanded network is built. Green lines are separate selected source parts. Orange circles mark unresolved endpoints; no line bridges them. Source simplification and approximate graph snapping do not establish physical joins or legal access.</p>
 <p>{esc(report['distancePolicy'])} Bridges, ferries, direction/access restrictions and terrain require richer source extracts. This preview is a connection-research tool, not the 3D driving client.</p>
-<nav>{''.join(nav)}</nav>{''.join(cards)}
+{network_html}<h2>Corridor source studies</h2><nav>{''.join(nav)}</nav>{''.join(cards)}
 <footer><p>{esc(source.get('attribution', ''))} · {esc(source.get('license', ''))}</p><p>Pinned source: <code>{esc(source['repository'])}@{esc(source['commit'])}</code>. Snapshot date unknown; not verified current road conditions.</p><p><a href="review.json">Download the gap review JSON</a></p></footer></main></html>'''
 
 
