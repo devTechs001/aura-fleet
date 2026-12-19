@@ -246,6 +246,14 @@ AURA_TEST(source_map_streamer_synthetic_multitile_and_window_hot_swap) {
     br.playerPose(x1, y1, yaw1);
     EXPECT_TRUE(std::hypot(x1 - x0, y1 - y0) > 6.0);
 
+    // Relocate across tile boundary into x1_y0 and verify window hot-swap + park safety
+    EXPECT_TRUE(br.relocateToWorldPoint(2350.0, 200.0, 0.0, true, error));
+    EXPECT_TRUE(!br.autopilotEnabled());
+    EXPECT_TRUE(br.cockpit().handbrake);
+    EXPECT_TRUE(br.gearMode() == 0);
+    EXPECT_TRUE(br.sourceMapStreamer().currentCellX() == 1);
+    EXPECT_TRUE(br.sourceMapStreamer().currentCellY() == 0);
+
     std::filesystem::remove_all(tmpDir);
 }
 
@@ -262,6 +270,7 @@ AURA_TEST(nairobi_real_map_pack_bus_station_and_autopilot_streaming) {
     EXPECT_TRUE(br.laneCount() > 5000);
     EXPECT_TRUE(br.envForTest().buildings.size() > 8000);
     EXPECT_TRUE(br.flyoverCount() >= 20);
+    EXPECT_TRUE(br.terminalCount() >= 4);
 
     double x = 0.0, y = 0.0, yaw = 0.0;
     br.playerPose(x, y, yaw);
@@ -284,4 +293,16 @@ AURA_TEST(nairobi_real_map_pack_bus_station_and_autopilot_streaming) {
     double x2 = 0.0, y2 = 0.0, yaw2 = 0.0;
     br.playerPose(x2, y2, yaw2);
     EXPECT_TRUE(std::hypot(x2 - x, y2 - y) > 25.0);
+
+    // Multi-cell county corridor dispatch: Westlands [-1, 0] -> Kiambu Rd [1, 1]
+    EXPECT_TRUE(br.relocateToWorldPoint(-1284.6, 1991.2, 2.2, true, error));
+    EXPECT_TRUE(br.sourceMapStreamer().currentCellX() == -1);
+    EXPECT_TRUE(br.sourceMapStreamer().currentCellY() == 0);
+    double wx = 0.0, wy = 0.0, wyaw = 0.0;
+    br.playerPose(wx, wy, wyaw);
+    EXPECT_TRUE(std::hypot(wx - (-1284.6), wy - 1991.2) < 35.0);
+
+    EXPECT_TRUE(br.relocateToWorldPoint(2741.3, 2919.4, 0.9, true, error));
+    EXPECT_TRUE(br.sourceMapStreamer().currentCellX() == 1);
+    EXPECT_TRUE(br.sourceMapStreamer().currentCellY() == 1);
 }

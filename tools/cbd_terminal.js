@@ -1448,7 +1448,90 @@
     };
   }
 
-  root.AuraCBDTerminal = { createSite, cameraViews, cameraPose, defaultOrbit, defaultStationCameras };
+  const roleDefinitions = [
+    { id: 'driver', label: 'Driver', summary: 'Powertrain, braking, visibility & OM 470 audio' },
+    { id: 'dispatch', label: 'Dispatch', summary: 'Corridor relocation, boarding doors & passenger stages' },
+    { id: 'engineer', label: 'Engineer', summary: '3D cutaway, exploded assembly, bays, tyres & livery' },
+    { id: 'world', label: 'World', summary: 'Equatorial time-of-day, weather, climate & cameras' },
+    { id: 'fleet', label: 'Fleet', summary: 'Capital ledger, crew roster, contracts & readiness' },
+  ];
+
+  const corridorTargets = [
+    { id: 'bay_b01', label: 'Bay B01 · Central', cell: [0, -1] },
+    { id: 'tom_mboya', label: 'Tom Mboya Street', cell: [0, -1] },
+    { id: 'kenyatta_ave', label: 'Kenyatta Avenue', cell: [0, 0] },
+    { id: 'uhuru_hwy', label: 'Uhuru Highway', cell: [0, 0] },
+    { id: 'university_way', label: 'University Way', cell: [0, 0] },
+    { id: 'haile_selassie', label: 'Haile Selassie Ave', cell: [0, -1] },
+    { id: 'westlands', label: 'Westlands · Chiromo', cell: [-1, 0] },
+    { id: 'lusaka_rd', label: 'Lusaka · Mombasa Rd', cell: [0, -1] },
+    { id: 'kiambu_rd', label: 'Kiambu · North', cell: [1, 1] },
+  ];
+
+  function formatRoleTelemetry(s) {
+    if (!s || !s.player) return null;
+    const p = s.player;
+    const d = s.dash || {};
+    const drv = s.drive || {};
+    const bdy = s.body || {};
+    const pax = s.pax || {};
+    const tod = s.tod || {};
+    const wth = s.weather || {};
+    const srf = s.surf || {};
+    const car = s.car || {};
+
+    const engSt = drv.engState === 0 ? 'OFF' : drv.engState === 1 ? 'CRANK' : drv.engState === 3 ? 'STOP' : 'RUN';
+    const shiftLetter = ['E', 'C', 'M'][(d.shiftMode ?? 1) % 3] || 'C';
+    const retPct = Math.round((drv.retarder || 0) * 100);
+    const fuelPct = Math.round((d.fuel ?? 0.65) * 100);
+
+    const bayArr = Array.isArray(bdy.bay) && bdy.bay.length ? bdy.bay : [1];
+    const minHealth = Math.round(Math.min(...bayArr) * 100);
+    const deratePct = Math.round((bdy.derate || 0) * 100);
+    const tp = Array.isArray(p.tirePressure) ? p.tirePressure : [850, 850];
+
+    const hh = Math.floor(tod.h ?? 9);
+    const mm = Math.floor(((tod.h ?? 9) - hh) * 60);
+    const pad2 = (n) => String(Math.max(0, n)).padStart(2, '0');
+    const rainPct = Math.round((wth.rain || 0) * 100);
+    const cell = Array.isArray(s.mapCell) ? s.mapCell : [0, -1];
+    const slopePct = ((p.slope || 0) * 100).toFixed(1);
+
+    const stageCount = Array.isArray(s.terminals)
+      ? s.terminals.length
+      : Array.isArray(pax.q)
+        ? pax.q.length
+        : (pax.total ?? 0);
+
+    return {
+      rpm: `${Math.round(d.rpm || 0)} · ${engSt}`,
+      shift: `${shiftLetter} · G${Math.max(1, d.gear || 1)}${d.epbcArmed ? ' · ePBC' : ''}`,
+      fuel: `${fuelPct}% · R${retPct}%`,
+      pax: `${pax.onboard ?? 0} / ${pax.cap ?? 55}`,
+      flow: `+${pax.boarded ?? 0} / −${pax.alight ?? 0}`,
+      stops: `${stageCount} stages`,
+      tyres: `${Math.round(tp[0] || 850)} / ${Math.round(tp[1] || 850)} kPa`,
+      health: `${minHealth}% · ${deratePct > 0 ? '−' + deratePct + '%' : 'OK'}`,
+      axle: `${Math.round((p.fzF || 59000) / 1000)} / ${Math.round((p.fzR || 112000) / 1000)} kN`,
+      tod: `${pad2(hh)}:${pad2(mm)} · ${tod.phase || 'DAY'}`,
+      grip: `μ ${(srf.mu ?? 0.85).toFixed(2)} · ${rainPct > 5 ? 'Rain ' + rainPct + '%' : 'Dry'}`,
+      stream: `[${cell[0]},${cell[1]}] · ${s.activeTileCount || 0} tiles`,
+      bal: `€${Math.round(car.bal ?? 90000).toLocaleString('en-US')}`,
+      cert: `${(s.vehicle || 'mercedes_tourismo').includes('tourismo') ? 'Tourismo · AFC-001' : s.vehicle}`,
+      elev: `${(p.elevation || 0).toFixed(1)} m · ${slopePct}%`,
+    };
+  }
+
+  root.AuraCBDTerminal = {
+    createSite,
+    cameraViews,
+    cameraPose,
+    defaultOrbit,
+    defaultStationCameras,
+    roleDefinitions,
+    corridorTargets,
+    formatRoleTelemetry,
+  };
   if (typeof module !== 'undefined') module.exports = root.AuraCBDTerminal;
   if (typeof document === 'undefined') return;
 
@@ -1471,9 +1554,22 @@
   let scene = null;
   let camera = null;
   let sun = null;
+  let hemiLight = null;
   let last = 0;
   let toastTimer = null;
   let swRenderMode = false;
+  let activeRole = 'driver';
+  let xrayOn = false;
+  let explodeOn = false;
+  const subVisible = { body: true, cockpit: true, engine: true, drivetrain: true, chassis: true, axles: true };
+
+  // Optional WebAudio procedural OM 470 engine & dual-tone air horn
+  let audioCtx = null;
+  let audioEnabled = false;
+  let workletNode = null;
+  let fallbackOsc = null;
+  let fallbackGain = null;
+  let fleetRosterKey = '';
 
   const orbit = { ...defaultOrbit };
   let orbitDrag = null;
@@ -1556,6 +1652,248 @@
         : kmh > 50
           ? 'Urban CBD limit 50 km/h'
           : 'Driving · ' + (mode === -1 ? 'Reverse' : 'Forward');
+
+    const tel = formatRoleTelemetry(s);
+    if (tel) {
+      const setTxt = (id, v) => { const el = $(id); if (el && el.textContent !== v) el.textContent = v; };
+      setTxt('statRpm', tel.rpm);
+      setTxt('statShift', tel.shift);
+      setTxt('statFuel', tel.fuel);
+      setTxt('statPax', tel.pax);
+      setTxt('statFlow', tel.flow);
+      setTxt('statStops', tel.stops);
+      setTxt('statTyres', tel.tyres);
+      setTxt('statHealth', tel.health);
+      setTxt('statAxle', tel.axle);
+      setTxt('statTod', tel.tod);
+      setTxt('statGrip', tel.grip);
+      setTxt('statStream', tel.stream);
+      setTxt('statBal', tel.bal);
+      setTxt('statCert', tel.cert);
+      setTxt('statElev', tel.elev);
+    }
+
+    const d = s.dash || {};
+    const drv = s.drive || {};
+    const doors = s.doors || {};
+    const body = s.body || {};
+    $('engineBtn')?.classList.toggle('active', (drv.engState ?? 2) === 2);
+    $('retarderBtn')?.classList.toggle('active', (drv.retarder || 0) > 0.05);
+    $('epbcBtn')?.classList.toggle('active', Boolean(d.epbcArmed));
+    $('diffBtn')?.classList.toggle('active', Boolean(drv.diffLock));
+    $('lightsBtn')?.classList.toggle('active', Boolean(d.lights));
+    $('wiperBtn')?.classList.toggle('active', (d.wiper || 0) > 0);
+    $('winLBtn')?.classList.toggle('active', (doors.wl || 0) > 0.2);
+    $('winRBtn')?.classList.toggle('active', (doors.wr || 0) > 0.2);
+    $('mirrorBtn')?.classList.toggle('active', (s.rig?.fold || 0) > 0.2);
+    $('doorBtn')?.classList.toggle('active', (doors.dr || 0) > 0.1);
+    $('driverDoorBtn')?.classList.toggle('active', (doors.dl || 0) > 0.1);
+    $('holdBtn')?.classList.toggle('active', (s.rig?.hold0 || 0) > 0.2);
+    $('bootBtn')?.classList.toggle('active', (body.boot || 0) > 0.2);
+    $('hoodBtn')?.classList.toggle('active', (body.hood || 0) > 0.2);
+    $('fuelFlapBtn')?.classList.toggle('active', (body.fuelFlap || 0) > 0.2);
+    $('batteryBtn')?.classList.toggle('active', (body.battery || 0) > 0.2);
+
+    const livIdx = s.liv ? s.liv.i : 0;
+    document.querySelectorAll('[data-livery]').forEach((b) => {
+      b.classList.toggle('active', Number(b.dataset.livery) === livIdx);
+    });
+
+    const rStream = $('readyStream');
+    if (rStream) {
+      rStream.textContent = s.sourceMapActive ? `ACTIVE · ${s.activeTileCount || 9} TILES` : 'FALLBACK SCENE';
+      rStream.className = s.sourceMapActive ? 'badge-ok' : 'badge-warn';
+    }
+
+    syncAudioFromState(s);
+    syncFleetRosterFromState(s);
+  }
+
+  function setRoleTab(roleId) {
+    if (!roleDefinitions.some((r) => r.id === roleId)) return false;
+    activeRole = roleId;
+    document.querySelectorAll('[data-role]').forEach((btn) => {
+      const sel = btn.dataset.role === roleId;
+      btn.setAttribute('aria-selected', String(sel));
+      btn.classList.toggle('active', sel);
+    });
+    for (const r of roleDefinitions) {
+      const panel = $('rolePanel-' + r.id);
+      if (panel) panel.hidden = r.id !== roleId;
+    }
+    return true;
+  }
+
+  function applyCoachInspection() {
+    if (coach && coach.inspect) {
+      coach.inspect(subVisible, xrayOn, explodeOn);
+    }
+    $('xrayBtn')?.classList.toggle('active', xrayOn);
+    $('xrayBtn')?.setAttribute('aria-pressed', String(xrayOn));
+    $('explodeBtn')?.classList.toggle('active', explodeOn);
+    $('explodeBtn')?.setAttribute('aria-pressed', String(explodeOn));
+    document.querySelectorAll('[data-sub]').forEach((b) => {
+      b.classList.toggle('active', subVisible[b.dataset.sub] !== false);
+    });
+  }
+
+  async function toggleEngineAudio() {
+    const AC = root.AudioContext || root.webkitAudioContext;
+    if (!AC) { showToast('WebAudio unavailable in this browser'); return; }
+    if (!audioCtx) {
+      audioCtx = new AC();
+      if (audioCtx.audioWorklet) {
+        try {
+          await audioCtx.audioWorklet.addModule('/dsp-worklet.js');
+          workletNode = new AudioWorkletNode(audioCtx, 'aura-engine');
+          const master = audioCtx.createGain();
+          master.gain.value = 0.26;
+          workletNode.connect(master).connect(audioCtx.destination);
+        } catch {}
+      }
+      if (!workletNode) {
+        fallbackOsc = audioCtx.createOscillator();
+        fallbackOsc.type = 'sawtooth';
+        const flt = audioCtx.createBiquadFilter();
+        flt.type = 'lowpass';
+        flt.frequency.value = 210;
+        fallbackGain = audioCtx.createGain();
+        fallbackGain.gain.value = 0.0;
+        fallbackOsc.connect(flt).connect(fallbackGain).connect(audioCtx.destination);
+        fallbackOsc.start();
+      }
+    }
+    audioEnabled = !audioEnabled;
+    if (audioEnabled && audioCtx.state === 'suspended') await audioCtx.resume();
+    if (!audioEnabled && fallbackGain) fallbackGain.gain.value = 0.0;
+    if (!audioEnabled && workletNode) workletNode.port.postMessage({ running: false });
+    $('audioBtn')?.classList.toggle('active', audioEnabled);
+    $('audioBtn')?.setAttribute('aria-pressed', String(audioEnabled));
+    showToast(audioEnabled ? 'OM 470 procedural audio enabled' : 'Engine audio muted', 1600);
+  }
+
+  function syncAudioFromState(s) {
+    if (!audioEnabled || !audioCtx || !s || !s.player) return;
+    const running = (s.drive?.engState ?? 2) === 2 || (s.drive?.engState ?? 2) === 1;
+    const fireHz = s.audio?.fire || s.player.firingHz || 29;
+    const load = s.audio?.load || s.player.engineLoad || 0.1;
+    const cabin = ['driver', 'dash', 'cabin'].includes(cameraViews[cameraMode]?.id) ? 0.65 : 0.12;
+    if (workletNode) {
+      workletNode.port.postMessage({
+        running,
+        voice: s.audio?.voice || 'om470_i6',
+        firingHz: fireHz,
+        load,
+        throttle: s.demand?.th || 0,
+        turbo: s.player.turboRpm || 16000,
+        backpressure: s.player.backpressure || 0,
+        cabin,
+        bump: s.player.bump || 0,
+      });
+    } else if (fallbackOsc && fallbackGain) {
+      fallbackOsc.frequency.setTargetAtTime(Math.max(24, fireHz * 1.5), audioCtx.currentTime, 0.05);
+      fallbackGain.gain.setTargetAtTime(running ? (0.04 + 0.09 * load) * (1 - 0.45 * cabin) : 0, audioCtx.currentTime, 0.06);
+    }
+  }
+
+  function soundAirHorn() {
+    const AC = root.AudioContext || root.webkitAudioContext;
+    if (!AC) return;
+    if (!audioCtx) audioCtx = new AC();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const t0 = audioCtx.currentTime;
+    for (const freq of [311.1, 392.0]) {
+      const osc = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(freq, t0);
+      const flt = audioCtx.createBiquadFilter();
+      flt.type = 'lowpass';
+      flt.frequency.value = 980;
+      g.gain.setValueAtTime(0.001, t0);
+      g.gain.exponentialRampToValueAtTime(0.11, t0 + 0.03);
+      g.gain.setValueAtTime(0.11, t0 + 0.34);
+      g.gain.exponentialRampToValueAtTime(0.0008, t0 + 0.48);
+      osc.connect(flt).connect(g).connect(audioCtx.destination);
+      osc.start(t0);
+      osc.stop(t0 + 0.5);
+    }
+  }
+
+  function syncFleetRosterFromState(s) {
+    const car = s && s.car;
+    if (!car) return;
+    const drvEl = $('fleetDrivers');
+    const offEl = $('fleetOffers');
+    if (!drvEl || !offEl) return;
+    const key = JSON.stringify([car.drv?.map((d) => d.h), car.offers?.map((o) => o.id), Math.round(car.bal || 0)]);
+    if (key === fleetRosterKey) return;
+    fleetRosterKey = key;
+
+    drvEl.textContent = '';
+    for (let i = 0; i < (car.drv || []).length; i++) {
+      const d = car.drv[i];
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = d.h ? 'active' : '';
+      b.textContent = d.h ? `${d.n} · Hired` : `Hire ${d.n} (€${d.w}/d)`;
+      b.disabled = Boolean(d.h);
+      b.addEventListener('click', async () => {
+        try {
+          await api('/career', { op: 'hire', i });
+          const next = await api('/state');
+          if (next && next.player) { state = next; updateHudFromState(state); }
+          showToast(`Hired driver ${d.n}`);
+        } catch (err) { showToast(err.message); }
+      });
+      drvEl.appendChild(b);
+    }
+
+    offEl.textContent = '';
+    for (const off of (car.offers || []).slice(0, 3)) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = `${off.c} · €${off.val}`;
+      b.addEventListener('click', async () => {
+        try {
+          await api('/career', { op: 'accept', id: off.id });
+          const next = await api('/state');
+          if (next && next.player) { state = next; updateHudFromState(state); }
+          showToast(`Accepted contract: ${off.c}`);
+        } catch (err) { showToast(err.message); }
+      });
+      offEl.appendChild(b);
+    }
+  }
+
+  async function dispatchCorridor(preset) {
+    try {
+      autopilotActive = false;
+      const next = await api('/terminal/dispatch', { preset, state: true });
+      if (next && next.player) {
+        state = next;
+        lastCameraMode = -1;
+        if (site && site.streamAround) site.streamAround(state.player.x, state.player.y);
+        updateHudFromState(state);
+        const tgt = corridorTargets.find((c) => c.id === preset);
+        showToast('Dispatched to ' + (tgt ? tgt.label : preset), 2000);
+      }
+    } catch (e) {
+      showToast('Dispatch failed: ' + e.message);
+    }
+  }
+
+  async function updateEnvironment(params, label) {
+    try {
+      const next = await api('/env', { ...params, state: true });
+      if (next && next.player) {
+        state = next;
+        updateHudFromState(state);
+      }
+      if (label) showToast(label, 1600);
+    } catch (e) {
+      showToast(e.message);
+    }
   }
 
   async function action(name) {
@@ -1725,7 +2063,8 @@
       } catch {}
     }
 
-    scene.add(new T.HemisphereLight(0xdfedf3, 0x62685e, 1.02));
+    hemiLight = new T.HemisphereLight(0xdfedf3, 0x62685e, 1.02);
+    scene.add(hemiLight);
     sun = new T.DirectionalLight(0xfff0d4, 1.12);
     sun.castShadow = !low;
     sun.shadow.mapSize.set(2048, 2048);
@@ -1791,8 +2130,13 @@
       get ready() {
         return ready;
       },
+      get activeRole() {
+        return activeRole;
+      },
       setCamera,
       setMenuOpen,
+      setRoleTab,
+      dispatchCorridor,
     };
 
     requestAnimationFrame(frame);
@@ -1811,20 +2155,47 @@
         coach.group.rotation.y = p.yaw;
         coach.update(state, dt, {
           camera: id === 'driver' ? 'cockpit' : id === 'dash' ? 'dash' : id === 'cabin' ? 'cabin' : 'chase',
-          cabinLights: id === 'cabin',
+          cabinLights: id === 'cabin' || Boolean(state.tod && state.tod.dark > 0.35),
         });
         if (coach.experience && coach.experience.driver) {
           coach.experience.driver.setVisible(!['driver', 'dash'].includes(id));
         }
 
+        // Dynamic sky, sun, fog & storm response driven by C++ SimLoopBridge state.tod & state.weather
+        if (state.tod && Array.isArray(state.tod.sky) && scene.background) {
+          const [sr, sg, sb] = state.tod.sky;
+          const rainDim = 1 - 0.32 * (state.weather?.rain || 0);
+          scene.background.setRGB(sr * rainDim, sg * rainDim, sb * rainDim);
+          if (scene.fog) {
+            scene.fog.color.copy(scene.background);
+            const fogFactor = Math.max(state.weather?.fog || 0, (state.weather?.rain || 0) * 0.45);
+            scene.fog.near = 850 * (1 - 0.72 * fogFactor);
+            scene.fog.far = 2350 * (1 - 0.65 * fogFactor);
+          }
+          if (hemiLight) {
+            hemiLight.intensity = Math.max(0.22, (state.tod.ambE ?? 0.85) * 1.15);
+          }
+          if (sun && Array.isArray(state.tod.sun)) {
+            sun.color.setRGB(state.tod.sun[0], state.tod.sun[1], state.tod.sun[2]);
+            sun.intensity = Math.max(0.06, (1 - (state.tod.dark || 0)) * 1.18 * (1 - 0.45 * (state.weather?.rain || 0)));
+          }
+        }
+
         // Keep directional shadow frustum centered around the coach across Nairobi CBD
         const sx = Math.round(p.x / 8) * 8;
         const sz = Math.round(-p.y / 8) * 8;
+        const elev = Math.max(0.18, state.tod?.elev ?? 0.85);
         sun.target.position.set(sx, 0, sz);
-        sun.position.set(sx - 65, 110, sz + 45);
+        sun.position.set(sx - 65, Math.max(28, 125 * Math.sin(elev)), sz + 45);
 
         const pose = cameraPose(root.THREE, id, p, coach, orbit, site.stationCameras);
-        if (cameraMode !== lastCameraMode || pose.interior || id === 'mirror' || id === 'orbit') {
+        if (
+          cameraMode !== lastCameraMode ||
+          pose.interior ||
+          id === 'mirror' ||
+          id === 'orbit' ||
+          camera.position.distanceToSquared(pose.eye) > 1600
+        ) {
           camera.position.copy(pose.eye);
         } else {
           camera.position.lerp(pose.eye, 1 - Math.exp(-dt * 5.5));
@@ -1862,10 +2233,20 @@
     }
     if (e.repeat) return;
     if (e.code === 'KeyP') action('handbrake');
+    if (e.code === 'KeyL') action('lights');
+    if (e.code === 'KeyB') soundAirHorn();
+    if (e.code === 'KeyX') { xrayOn = !xrayOn; applyCoachInspection(); }
     if (e.code === 'KeyC') cycleCamera(e.shiftKey ? -1 : 1);
     if (e.code === 'KeyM') setMenuOpen($('menuDrawer').hidden);
     if (e.code === 'KeyH') $('hudToggle').click();
     if (e.code === 'Escape' && !$('menuDrawer').hidden) setMenuOpen(false);
+    if (e.altKey && /^Digit[1-5]$/.test(e.code)) {
+      e.preventDefault();
+      const idx = Number(e.code.slice(5)) - 1;
+      setMenuOpen(true);
+      setRoleTab(roleDefinitions[idx].id);
+      return;
+    }
     if (!e.ctrlKey && !e.metaKey && !e.altKey && /^Digit[0-9]$/.test(e.code)) {
       const n = Number(e.code.slice(5));
       setCamera(n === 0 ? 'orbit' : n - 1);
@@ -1921,6 +2302,7 @@
   $('camera').addEventListener('click', () => cycleCamera(1));
 
   $('menuToggle').addEventListener('click', () => setMenuOpen($('menuDrawer').hidden));
+  $('menuClose')?.addEventListener('click', () => setMenuOpen(false));
   $('hudToggle').addEventListener('click', () => {
     const minimal = document.body.classList.toggle('hud-minimal');
     $('hudToggle').setAttribute('aria-pressed', String(minimal));
@@ -1933,8 +2315,79 @@
     $('motion').textContent = active ? 'Pause activity' : 'Resume activity';
     $('motion').setAttribute('aria-pressed', String(active));
   });
-  $('lightsBtn')?.addEventListener('click', () => action('lights'));
-  $('doorBtn')?.addEventListener('click', () => action('door_r'));
+
+  // Role tab switching + left/right arrow navigation inside tablist
+  for (const tabBtn of document.querySelectorAll('[data-role]')) {
+    tabBtn.addEventListener('click', () => setRoleTab(tabBtn.dataset.role));
+    tabBtn.addEventListener('keydown', (e) => {
+      if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+      e.preventDefault();
+      const idx = roleDefinitions.findIndex((r) => r.id === activeRole);
+      const next = roleDefinitions[(idx + (e.key === 'ArrowRight' ? 1 : -1) + roleDefinitions.length) % roleDefinitions.length];
+      setRoleTab(next.id);
+      $('tab-' + next.id)?.focus();
+    });
+  }
+
+  // Generic [data-action] buttons across Driver, Dispatch & Engineer tabs
+  for (const ab of document.querySelectorAll('[data-action]')) {
+    ab.addEventListener('click', () => action(ab.dataset.action));
+  }
+
+  // Corridor dispatch buttons
+  for (const db of document.querySelectorAll('[data-dispatch]')) {
+    db.addEventListener('click', () => dispatchCorridor(db.dataset.dispatch));
+  }
+
+  // Engineer 3D inspection & livery controls
+  $('xrayBtn')?.addEventListener('click', () => { xrayOn = !xrayOn; applyCoachInspection(); });
+  $('explodeBtn')?.addEventListener('click', () => { explodeOn = !explodeOn; applyCoachInspection(); });
+  for (const sb of document.querySelectorAll('[data-sub]')) {
+    sb.addEventListener('click', () => {
+      const k = sb.dataset.sub;
+      subVisible[k] = subVisible[k] === false;
+      applyCoachInspection();
+    });
+  }
+  for (const lb of document.querySelectorAll('[data-livery]')) {
+    lb.addEventListener('click', async () => {
+      try {
+        const i = Number(lb.dataset.livery);
+        const next = await api('/livery', { i, preview: true, state: true });
+        if (next && next.player) { state = next; updateHudFromState(state); }
+        showToast('Applied livery: ' + lb.textContent);
+      } catch (err) { showToast(err.message); }
+    });
+  }
+
+  // Audio & Air Horn
+  $('audioBtn')?.addEventListener('click', toggleEngineAudio);
+  $('hornBtn')?.addEventListener('click', soundAirHorn);
+
+  // World Time-of-Day, Weather & Regional Climate controls
+  for (const tb of document.querySelectorAll('[data-env-tod]')) {
+    tb.addEventListener('click', () => {
+      document.querySelectorAll('[data-env-tod]').forEach((x) => x.classList.toggle('active', x === tb));
+      updateEnvironment({ preset: tb.dataset.envTod }, 'Time of day: ' + tb.textContent);
+    });
+  }
+  for (const wb of document.querySelectorAll('[data-env-weather]')) {
+    wb.addEventListener('click', () => {
+      document.querySelectorAll('[data-env-weather]').forEach((x) => x.classList.toggle('active', x === wb));
+      const m = wb.dataset.envWeather;
+      const p = m === 'light' ? { climate: 'off', rain: 0.42, fog: 0.1 }
+              : m === 'storm' ? { climate: 'off', rain: 0.92, fog: 0.28 }
+              : m === 'fog' ? { climate: 'off', rain: 0.05, fog: 0.68 }
+              : { climate: 'off', rain: 0.0, fog: 0.0 };
+      updateEnvironment(p, 'Weather: ' + wb.textContent);
+    });
+  }
+  for (const cb of document.querySelectorAll('[data-env-climate]')) {
+    cb.addEventListener('click', () => {
+      document.querySelectorAll('[data-env-climate]').forEach((x) => x.classList.toggle('active', x === cb));
+      updateEnvironment({ climate: cb.dataset.envClimate }, 'Regional climate: ' + cb.textContent);
+    });
+  }
 
   for (const jb of document.querySelectorAll('[data-jump-cam]')) {
     jb.addEventListener('click', () => {

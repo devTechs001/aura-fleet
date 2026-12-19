@@ -408,6 +408,25 @@ protected:
                              &AuraSimLoop::setAutopilotEnabled);
         ClassDB::bind_method(D_METHOD("is_autopilot_enabled"),
                              &AuraSimLoop::isAutopilotEnabled);
+        ClassDB::bind_method(D_METHOD("get_gear_mode"),
+                             &AuraSimLoop::getGearMode);
+        ClassDB::bind_method(
+            D_METHOD("relocate_to_world_point", "x", "y", "yaw", "snap_to_road"),
+            &AuraSimLoop::relocateToWorldPoint);
+        ClassDB::bind_method(D_METHOD("cycle_shift_program"),
+                             &AuraSimLoop::cycleShiftProgram);
+        ClassDB::bind_method(D_METHOD("get_shift_mode"),
+                             &AuraSimLoop::getShiftMode);
+        ClassDB::bind_method(D_METHOD("toggle_epbc"),
+                             &AuraSimLoop::toggleEpbc);
+        ClassDB::bind_method(D_METHOD("set_time_of_day", "hour", "day_len"),
+                             &AuraSimLoop::setTimeOfDay);
+        ClassDB::bind_method(D_METHOD("set_weather_rain", "rain"),
+                             &AuraSimLoop::setWeatherRain);
+        ClassDB::bind_method(D_METHOD("set_weather_fog", "fog"),
+                             &AuraSimLoop::setWeatherFog);
+        ClassDB::bind_method(D_METHOD("set_livery_index", "index"),
+                             &AuraSimLoop::setLiveryIndex);
         ClassDB::bind_method(D_METHOD("get_player_attitude"),
                              &AuraSimLoop::getPlayerAttitude);
         ClassDB::bind_method(D_METHOD("get_player_wheel_motion"),
@@ -1019,6 +1038,28 @@ public:
     void departStation() { bridge_.departStation(); }
     void setAutopilotEnabled(bool enabled) { bridge_.setAutopilotEnabled(enabled); }
     bool isAutopilotEnabled() const { return bridge_.autopilotEnabled(); }
+    int getGearMode() const { return bridge_.gearMode(); }
+
+    bool relocateToWorldPoint(double x, double y, double yaw, bool snapToRoad) {
+        std::string err;
+        const bool ok = bridge_.relocateToWorldPoint(x, y, yaw, snapToRoad, err);
+        if (!ok) {
+            UtilityFunctions::push_error("AuraSimLoop relocate: ", err.c_str());
+        }
+        return ok;
+    }
+
+    void cycleShiftProgram() {
+        bridge_.setShiftMode((bridge_.shiftMode() + 1) % 3);
+    }
+    int getShiftMode() const { return bridge_.shiftMode(); }
+    void toggleEpbc() { bridge_.toggleEpbc(); }
+    void setTimeOfDay(double hour, double dayLen) {
+        bridge_.setTimeOfDay(hour, dayLen);
+    }
+    void setWeatherRain(double rain) { bridge_.setWeatherRain(rain); }
+    void setWeatherFog(double fog) { bridge_.setWeatherFog(fog); }
+    void setLiveryIndex(int index) { bridge_.setLivery(index); }
 
     Vector3 getPlayerAttitude() const {
         return Vector3(static_cast<real_t>(bridge_.playerElevation()),

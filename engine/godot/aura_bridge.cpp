@@ -351,8 +351,8 @@ bool SimLoopBridge::loadSourceMap(const std::string& packDir,
     net_ = std::move(nextNet);
     env_ = std::move(nextEnv);
     terrain_ = {};
-    terminals_.clear();
-    peds_.clear();
+    sourceStreamer_.buildWindowTerminals(net_, terminals_);
+    world::generatePedestrians(net_, terminals_, world::PedConfig{}, peds_);
     job_ = world::JobSystem{};
     jobCfg_ = world::JobConfig{};
     job_.fuel_start(jobCfg_);
@@ -525,6 +525,112 @@ bool SimLoopBridge::updateSourceMapWindow(std::string& error) {
     playerLane_ = bestLane;
     autopilotLane_ = bestLane;
     autopilotNextLane_ = -1;
+    sourceStreamer_.buildWindowTerminals(net_, terminals_);
+    world::generatePedestrians(net_, terminals_, world::PedConfig{}, peds_);
+    return true;
+}
+
+bool SimLoopBridge::relocateToWorldPoint(double targetX, double targetY,
+                                         double fallbackYaw, bool snapToRoad,
+                                         std::string& error) {
+    if (!withPlayer_) {
+        error = "relocateToWorldPoint requires an initialized player vehicle";
+        return false;
+    }
+    if (!std::isfinite(targetX) || !std::isfinite(targetY) ||
+        !std::isfinite(fallbackYaw)) {
+        error = "relocateToWorldPoint received non-finite coordinates";
+        return false;
+    }
+
+    if (sourceMapActive_ && sourceStreamer_.isOpen()) {
+        const int gx = static_cast<int>(
+            std::floor(targetX / sourceStreamer_.cellSizeM()));
+        const int gy = static_cast<int>(
+            std::floor(targetY / sourceStreamer_.cellSizeM()));
+        if (!sourceStreamer_.hasActiveWindow() ||
+            gx != sourceStreamer_.currentCellX() ||
+            gy != sourceStreamer_.currentCellY() ||
+            sourceStreamer_.needsWindowUpdate(targetX, targetY)) {
+            world::RoadNetwork nextNet;
+            world::EnvironmentWorld nextEnv;
+            if (!sourceStreamer_.buildWindow(targetX, targetY, 1, nextNet,
+                                             nextEnv, error)) {
+                return false;
+            }
+            net_ = std::move(nextNet);
+            env_ = std::move(nextEnv);
+            sourceStreamer_.buildWindowTerminals(net_, terminals_);
+            world::generatePedestrians(net_, terminals_, world::PedConfig{},
+                                       peds_);
+        }
+    }
+
+    int bestLane = -1;
+    double bestS = 0.0;
+    if (net_.laneCount() > 0) {
+        double bestDist = 1e30;
+        for (int l = 0; l < static_cast<int>(net_.laneCount()); ++l) {
+            const auto& ln = net_.lane(l);
+            if (ln.px.empty()) continue;
+            if (snapToRoad && ln.length < 10.0) continue;
+            if (std::fabs(targetX - ln.px[0]) - ln.length > bestDist ||
+                std::fabs(targetY - ln.py[0]) - ln.length > bestDist) {
+                continue;
+            }
+            const auto pr = net_.projectToLane(l, targetX, targetY);
+            if (pr.distance < bestDist) {
+                bestDist = pr.distance;
+                bestLane = l;
+                bestS = pr.s;
+            }
+        }
+        if (bestLane < 0) bestLane = 0;
+    }
+
+    player_ = sim::makeVehicleState(playerParams_);
+    if (snapToRoad && bestLane >= 0) {
+        const auto& ln = net_.lane(bestLane);
+        const double s = std::clamp(bestS, 4.0, std::max(4.0, ln.length - 8.0));
+        const auto sm = net_.sampleLane(bestLane, s);
+        const double lat =
+            net_.trafficSide == world::TrafficSide::Left
+                ? world::travelLaneOffset(ln, net_.trafficSide)
+                : 0.0;
+        player_.x = sm.x - std::sin(sm.heading) * lat;
+        player_.y = sm.y + std::cos(sm.heading) * lat;
+        player_.yaw = sm.heading;
+        playerLane_ = bestLane;
+        playerElevation_ =
+            world::roadElevationAt(env_, net_, bestLane, s, &playerSlopeRad_);
+    } else {
+        player_.x = targetX;
+        player_.y = targetY;
+        player_.yaw = fallbackYaw;
+        playerLane_ = std::max(0, bestLane);
+        playerElevation_ = 0.0;
+        playerSlopeRad_ = 0.0;
+    }
+
+    playerTerrainRollRad_ = 0.0;
+    contactPrevInit_ = false;
+    cockpit_.handbrake = true;
+    cockpit_.doorLeft = 0.0;
+    cockpit_.doorRight = 0.0;
+    cockpitCmds_ = {};
+    gearMode_ = 0; // Neutral + Park at new corridor stop
+    smTh_ = smBr_ = smSt_ = 0.0;
+    rawTh_ = rawBr_ = rawSt_ = 0.0;
+    playerInputs_ = sim::VehicleInputs{};
+    autopilotEnabled_ = false;
+    autopilotLane_ = playerLane_;
+    autopilotNextLane_ = -1;
+    if (playerLane_ >= 0 && playerLane_ < static_cast<int>(net_.laneCount())) {
+        surface_ = world::effectiveSurface(net_.lane(playerLane_),
+                                           weather_.surfaceWetness01);
+    }
+    dash_ = world::computeDashboard(player_, cockpit_, cockpitView_);
+    job_.decorateDashboard(dash_, bay_, body_);
     return true;
 }
 

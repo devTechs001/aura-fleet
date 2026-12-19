@@ -35,6 +35,7 @@ var orbit_pitch := 0.34
 var orbit_dist := 24.0
 var rmb_dragging := false
 var hud_visible := true
+var role_drawer: PanelContainer
 
 # Compact non-blocking native HUD references
 var hud_panel: PanelContainer
@@ -499,6 +500,131 @@ func _init_hud() -> void:
 	cam_select.item_selected.connect(func(idx: int): cam_index = idx)
 	row2.add_child(cam_select)
 
+	var roles_btn := Button.new()
+	roles_btn.text = "Roles & Controls [M]"
+	roles_btn.pressed.connect(func():
+		if role_drawer: role_drawer.visible = not role_drawer.visible
+	)
+	row2.add_child(roles_btn)
+
+	_init_role_drawer(layer)
+
+
+func _init_role_drawer(layer: CanvasLayer) -> void:
+	role_drawer = PanelContainer.new()
+	role_drawer.visible = false
+	role_drawer.position = Vector2(16.0, 178.0)
+	role_drawer.custom_minimum_size = Vector2(360.0, 260.0)
+	layer.add_child(role_drawer)
+
+	var tabs := TabContainer.new()
+	role_drawer.add_child(tabs)
+
+	# 1. Driver role tab
+	var drv := VBoxContainer.new()
+	drv.name = "Driver"
+	tabs.add_child(drv)
+	var drv_row1 := HBoxContainer.new()
+	drv.add_child(drv_row1)
+	var prog_btn := Button.new()
+	prog_btn.text = "PowerShift E/C/M"
+	prog_btn.pressed.connect(func(): if sim: sim.cycle_shift_program())
+	drv_row1.add_child(prog_btn)
+	var epbc_btn := Button.new()
+	epbc_btn.text = "ePBC Auto-Park"
+	epbc_btn.pressed.connect(func(): if sim: sim.toggle_epbc())
+	drv_row1.add_child(epbc_btn)
+	var drv_row2 := HBoxContainer.new()
+	drv.add_child(drv_row2)
+	var lgt_btn := Button.new()
+	lgt_btn.text = "Headlights [L]"
+	lgt_btn.pressed.connect(func(): if sim: sim.cockpit_toggle_lights())
+	drv_row2.add_child(lgt_btn)
+	var wip_btn := Button.new()
+	wip_btn.text = "Wiper Auto"
+	wip_btn.pressed.connect(func(): if sim: sim.cockpit_wiper_auto())
+	drv_row2.add_child(wip_btn)
+
+	# 2. Dispatch role tab
+	var dsp := VBoxContainer.new()
+	dsp.name = "Dispatch"
+	tabs.add_child(dsp)
+	var corridors := [
+		["Central Bus Station · Bay B01", 1287.44, -11.70, -1.067, false],
+		["Tom Mboya Street · CBD", 1114.2, -61.7, 2.0, true],
+		["Kenyatta Avenue · Spine", 60.8, 12.5, 0.5, true],
+		["Uhuru Highway · Trunk", 12.5, 17.3, 2.1, true],
+		["Chiromo / Westlands", -1284.6, 1991.2, 2.2, true],
+		["Kiambu / North Corridor", 2741.3, 2919.4, 0.9, true],
+	]
+	for c in corridors:
+		var cb := Button.new()
+		cb.text = "Dispatch: " + str(c[0])
+		var cx: float = c[1]
+		var cy: float = c[2]
+		var cyaw: float = c[3]
+		var csnap: bool = c[4]
+		cb.pressed.connect(func():
+			if sim:
+				sim.relocate_to_world_point(cx, cy, cyaw, csnap)
+				_sync_streamed_tiles()
+		)
+		dsp.add_child(cb)
+
+	# 3. Engineer role tab
+	var eng := VBoxContainer.new()
+	eng.name = "Engineer"
+	tabs.add_child(eng)
+	var eng_row := HBoxContainer.new()
+	eng.add_child(eng_row)
+	for part_pair in [["Entry Door", "door_r"], ["Engine Bay", "boot"], ["Front Hood", "hood"]]:
+		var pb := Button.new()
+		pb.text = part_pair[0]
+		var pkey: String = part_pair[1]
+		pb.pressed.connect(func():
+			if not sim: return
+			if pkey == "door_r":
+				var cur: float = sim.get_cockpit_door(1)
+				sim.cockpit_door(1, 0.0 if cur > 0.5 else 1.0)
+			else:
+				sim.body_toggle(pkey)
+		)
+		eng_row.add_child(pb)
+	var liv_row := HBoxContainer.new()
+	eng.add_child(liv_row)
+	for liv_pair in [["Obsidian", 0], ["Polar White", 1], ["Silver Arrow", 2]]:
+		var lb := Button.new()
+		lb.text = liv_pair[0]
+		var lidx: int = liv_pair[1]
+		lb.pressed.connect(func(): if sim: sim.set_livery_index(lidx))
+		liv_row.add_child(lb)
+
+	# 4. World & Weather role tab
+	var wrld := VBoxContainer.new()
+	wrld.name = "World"
+	tabs.add_child(wrld)
+	var tod_row := HBoxContainer.new()
+	wrld.add_child(tod_row)
+	for tod_pair in [["Morning", 6.75], ["Midday", 12.0], ["Dusk", 18.15], ["Night", 22.5]]:
+		var tb := Button.new()
+		tb.text = tod_pair[0]
+		var hr: float = tod_pair[1]
+		tb.pressed.connect(func(): if sim: sim.set_time_of_day(hr, 1.0e9))
+		tod_row.add_child(tb)
+	var wth_row := HBoxContainer.new()
+	wrld.add_child(wth_row)
+	for w_pair in [["Clear", 0.0, 0.0], ["Light Rain", 0.45, 0.12], ["Storm", 0.92, 0.32]]:
+		var wb := Button.new()
+		wb.text = w_pair[0]
+		var r_val: float = w_pair[1]
+		var f_val: float = w_pair[2]
+		wb.pressed.connect(func():
+			if sim:
+				sim.set_weather_rain(r_val)
+				sim.set_weather_fog(f_val)
+		)
+		wth_row.add_child(wb)
+
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton:
@@ -516,6 +642,11 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_H:
 				hud_visible = not hud_visible
 				hud_panel.visible = hud_visible
+				if not hud_visible and role_drawer:
+					role_drawer.visible = false
+			KEY_M:
+				if role_drawer:
+					role_drawer.visible = not role_drawer.visible
 			KEY_C:
 				cam_index = (cam_index + 1) % CAMERA_MODES.size()
 				cam_select.select(cam_index)

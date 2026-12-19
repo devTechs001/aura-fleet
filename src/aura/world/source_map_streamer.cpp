@@ -1002,4 +1002,66 @@ bool SourceMapStreamer::buildWindow(double worldX, double worldY,
     return true;
 }
 
+void SourceMapStreamer::buildWindowTerminals(
+    const RoadNetwork& net, std::vector<Terminal>& outTerminals) const {
+    outTerminals.clear();
+    if (net.laneCount() == 0) return;
+
+    struct StageAnchor {
+        const char* name;
+        double x;
+        double y;
+    };
+    // Georeferenced Nairobi corridor passenger stages (all >160 m outside Bay B01
+    // so initial departure is unobstructed while route stops support boarding).
+    static constexpr std::array<StageAnchor, 8> kCorridorStages = {{
+        {"Tom Mboya Stage", 1114.2, -61.7},
+        {"Kenyatta Ave Stage", 60.8, 12.5},
+        {"Uhuru Hwy Stage", 12.5, 17.3},
+        {"University Way Stage", 77.3, 686.8},
+        {"Haile Selassie Stage", 315.4, -710.3},
+        {"Chiromo Westlands Stage", -1284.6, 1991.2},
+        {"Lusaka Mombasa Rd Stage", 1743.8, -1697.3},
+        {"Kiambu North Stage", 2741.3, 2919.4},
+    }};
+
+    std::unordered_set<int> usedLanes;
+    for (const auto& anchor : kCorridorStages) {
+        if (enableStation_ &&
+            std::hypot(anchor.x - station_.spawnX,
+                       anchor.y - station_.spawnY) < 120.0) {
+            continue;
+        }
+        int bestLane = -1;
+        double bestDist = 45.0; // must match an actual loaded road in this window
+        double bestS = 0.0;
+        for (int l = 0; l < static_cast<int>(net.laneCount()); ++l) {
+            if (usedLanes.count(l)) continue;
+            const auto& ln = net.lane(l);
+            if (ln.length < 18.0 || ln.px.empty()) continue;
+            if (std::fabs(anchor.x - ln.px[0]) - ln.length > bestDist ||
+                std::fabs(anchor.y - ln.py[0]) - ln.length > bestDist) {
+                continue;
+            }
+            const auto pr = net.projectToLane(l, anchor.x, anchor.y);
+            if (pr.distance < bestDist) {
+                bestDist = pr.distance;
+                bestLane = l;
+                bestS = pr.s;
+            }
+        }
+        if (bestLane >= 0) {
+            usedLanes.insert(bestLane);
+            const double len = net.lane(bestLane).length;
+            const double midS = std::clamp(bestS, 7.0, std::max(7.0, len - 7.0));
+            Terminal t{};
+            t.lane = bestLane;
+            t.s0 = std::max(0.0, midS - 6.0);
+            t.s1 = std::min(len, midS + 6.0);
+            t.name = anchor.name;
+            outTerminals.push_back(std::move(t));
+        }
+    }
+}
+
 } // namespace aura::world

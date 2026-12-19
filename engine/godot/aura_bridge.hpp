@@ -78,11 +78,14 @@ public:
         return sourceStreamer_;
     }
 
-    // Shared coach departure & left-hand multi-segment autopilot (used
-    // identically by the native Godot app and the browser preview).
+    // Shared coach departure, corridor relocation & left-hand multi-segment
+    // autopilot (used identically by the native Godot app and browser preview).
     void departStation();
     void setAutopilotEnabled(bool enabled);
     bool autopilotEnabled() const { return autopilotEnabled_; }
+    bool relocateToWorldPoint(double targetX, double targetY,
+                              double fallbackYaw, bool snapToRoad,
+                              std::string& error);
 
     // Advance one presentation frame (fixed 1 kHz inside 60 Hz frames).
     void stepFrame(double frameDt);

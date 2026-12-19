@@ -20,6 +20,7 @@
 #include <vector>
 
 #include "aura/world/environment.hpp"
+#include "aura/world/pedestrians.hpp"
 #include "aura/world/polygon.hpp"
 #include "aura/world/road_network.hpp"
 
@@ -130,6 +131,11 @@ public:
     }
     bool hasCentralStation() const { return enableStation_; }
     const CentralStationSpec& stationSpec() const { return station_; }
+
+    // Bind georeferenced Nairobi corridor passenger stages onto drivable lanes
+    // inside the active RoadNetwork window (outside the Bay B01 departure apron).
+    void buildWindowTerminals(const RoadNetwork& net,
+                              std::vector<Terminal>& outTerminals) const;
 
 private:
     struct TileManifestEntry {

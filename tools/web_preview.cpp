@@ -2108,6 +2108,71 @@ void handle(int fd, const std::string& req) {
         }
         payload = okInit ? (jBool("state") ? g.stateJson() : "{\"ok\":true}")
                          : "{\"ok\":false,\"err\":\"Terminal physics failed to load\"}";
+    } else if (route == "/terminal/dispatch") {
+        const std::string preset = jStr("preset");
+        const bool wantState = jBool("state");
+        bool okDisp = false;
+        std::string dispErr;
+        {
+            std::lock_guard<std::mutex> lock(g.mtx);
+            g.terminalInputAge = 0.0;
+            g.autopilotEnabled = false;
+            g.departPulseTimer = 0.0;
+            g.manualTh = g.manualBr = g.manualSt = 0.0;
+            g.coachDriverOpening = g.coachPassengerOpening = false;
+            if (!g.vehicleInitialized) {
+                g.terminalSession = true;
+                g.loadVehicle("mercedes_tourismo");
+            }
+            struct CorridorTarget {
+                const char* id;
+                double x;
+                double y;
+                double yaw;
+                bool snap;
+            };
+            static constexpr std::array<CorridorTarget, 9> kTargets = {{
+                {"bay_b01", 1287.70, -11.55, -1.0672, false},
+                {"tom_mboya", 1114.2, -61.7, 2.0, true},
+                {"kenyatta_ave", 60.8, 12.5, 0.5, true},
+                {"uhuru_hwy", 12.5, 17.3, 2.1, true},
+                {"university_way", 77.3, 686.8, 1.5, true},
+                {"haile_selassie", 315.4, -710.3, 0.4, true},
+                {"westlands", -1284.6, 1991.2, 2.2, true},
+                {"lusaka_rd", 1743.8, -1697.3, -1.4, true},
+                {"kiambu_rd", 2741.3, 2919.4, 0.9, true},
+            }};
+            if (preset == "bay_b01") {
+                g.terminalSession = true;
+                g.loadVehicle(g.vehicleName);
+                okDisp = g.vehicleInitialized;
+                if (!okDisp) dispErr = "Bay B01 reload failed";
+            } else if (!preset.empty()) {
+                bool found = false;
+                for (const auto& t : kTargets) {
+                    if (preset == t.id) {
+                        found = true;
+                        okDisp = g.bridge.relocateToWorldPoint(
+                            t.x, t.y, t.yaw, t.snap, dispErr);
+                        break;
+                    }
+                }
+                if (!found) dispErr = "Unknown corridor preset";
+            } else {
+                double tx = 0.0, ty = 0.0, tyaw = 0.0;
+                if (jNum("x", tx) && jNum("y", ty)) {
+                    (void)jNum("yaw", tyaw);
+                    const bool snap = !jBool("exact");
+                    okDisp = g.bridge.relocateToWorldPoint(
+                        tx, ty, tyaw, snap, dispErr);
+                } else {
+                    dispErr = "Provide preset or x/y coordinates";
+                }
+            }
+        }
+        payload = okDisp
+            ? (wantState ? g.stateJson() : "{\"ok\":true}")
+            : ("{\"ok\":false,\"err\":\"" + jsonEscape(dispErr) + "\"}");
     } else if (route == "/regions" || route == "/regions/") {
         payload = readFileOr("tools/regional_explorer.html", "Regional viewer missing");
         type = "text/html; charset=utf-8";
@@ -2805,6 +2870,9 @@ void handle(int fd, const std::string& req) {
     } else if (route == "/traffic-fleet.js") {
         payload = readFileOr("tools/traffic_fleet.js", "");
         type = "application/javascript";
+    } else if (route == "/dsp-worklet.js") {
+        payload = readFileOr("tools/dsp_worklet.js", "");
+        type = "application/javascript";
     } else if (route.rfind("/cockpit", 0) == 0) {
         std::lock_guard<std::mutex> lock(g.mtx);
         double pressure = 1.0;
@@ -2952,6 +3020,7 @@ void handle(int fd, const std::string& req) {
         if (payload.empty()) payload = "{\"ok\":true}";
     } else if (route.rfind("/livery", 0) == 0) {
         const bool preview = jBool("preview");
+        const bool wantState = jBool("state");
         double idxD = -1.0;
         if (jNum("i", idxD)) {
             const int i = static_cast<int>(idxD);
@@ -2964,10 +3033,9 @@ void handle(int fd, const std::string& req) {
                 payload = "{\"ok\":false,\"err\":\"buy first\"}";
             } else {
                 g.bridge.setLivery(i);
-                payload = "{\"ok\":true}";
             }
         }
-        if (payload.empty()) payload = "{\"ok\":true}";
+        if (payload.empty()) payload = wantState ? g.stateJson() : "{\"ok\":true}";
     } else if (route.rfind("/catalogue", 0) == 0) {
         payload = g.catalogueJson();
     } else if (route.rfind("/career", 0) == 0) {
@@ -3216,36 +3284,40 @@ void handle(int fd, const std::string& req) {
         if (payload.empty())
             payload = wantState ? g.stateJson() : "{\"ok\":true}";
     } else if (route.rfind("/env", 0) == 0) {
-        std::lock_guard<std::mutex> lock(g.mtx);
-        const std::string climate = jStr("climate");
-        if (climate == "off") g.bridge.disableRegionalClimate();
-        else if (climate == "highlands" || climate == "coast" ||
-                 climate == "drylands" || climate == "lake") {
-            world::RegionalClimateConfig cfg;
-            if (climate == "coast") { cfg.region = world::ClimateRegion::Coast; cfg.elevationM = 20; }
-            if (climate == "drylands") { cfg.region = world::ClimateRegion::Drylands; cfg.elevationM = 600; }
-            if (climate == "lake") { cfg.region = world::ClimateRegion::LakeBasin; cfg.elevationM = 1130; }
-            g.bridge.setRegionalClimate(cfg);
+        const bool wantState = jBool("state");
+        {
+            std::lock_guard<std::mutex> lock(g.mtx);
+            g.terminalInputAge = 0.0;
+            const std::string climate = jStr("climate");
+            if (climate == "off") g.bridge.disableRegionalClimate();
+            else if (climate == "highlands" || climate == "coast" ||
+                     climate == "drylands" || climate == "lake") {
+                world::RegionalClimateConfig cfg;
+                if (climate == "coast") { cfg.region = world::ClimateRegion::Coast; cfg.elevationM = 20; }
+                if (climate == "drylands") { cfg.region = world::ClimateRegion::Drylands; cfg.elevationM = 600; }
+                if (climate == "lake") { cfg.region = world::ClimateRegion::LakeBasin; cfg.elevationM = 1130; }
+                g.bridge.setRegionalClimate(cfg);
+            }
+            std::string preset = jStr("preset");
+            if (preset.empty()) preset = jStr("tod");
+            double hr = -1.0, rainV = -1.0, dayLen = -1.0;
+            if (preset == "morning" || preset == "dawn") { hr = 6.75; dayLen = 1e9; }
+            else if (preset == "midday" || preset == "noon") { hr = 12.0; dayLen = 1e9; }
+            else if (preset == "afternoon") { hr = 15.6; dayLen = 1e9; }
+            else if (preset == "evening" || preset == "dusk") { hr = 18.15; dayLen = 1e9; }
+            else if (preset == "night") { hr = 22.5; dayLen = 1e9; }
+            else if (preset == "dynamic") { dayLen = 360.0; }
+            if (!jNum("hour", hr)) (void)jNum("h", hr);
+            (void)jNum("dayLen", dayLen);
+            if (hr >= 0.0) g.bridge.setTimeOfDay(hr, dayLen);
+            else if (dayLen > 0.0)
+                g.bridge.setTimeOfDay(g.bridge.timeOfDayHours(), dayLen);
+            if (jStr("rainMode") == "scenario") g.bridge.setScenarioRain();
+            if (jNum("rain", rainV)) g.bridge.setWeatherRain(rainV);
+            double fogV = 0.0;
+            if (jNum("fog", fogV)) g.bridge.setWeatherFog(fogV);
         }
-        std::string preset = jStr("preset");
-        if (preset.empty()) preset = jStr("tod");
-        double hr = -1.0, rainV = -1.0, dayLen = -1.0;
-        if (preset == "morning") { hr = 6.75; dayLen = 1e9; }
-        else if (preset == "midday") { hr = 12.0; dayLen = 1e9; }
-        else if (preset == "afternoon") { hr = 15.6; dayLen = 1e9; }
-        else if (preset == "evening") { hr = 18.15; dayLen = 1e9; }
-        else if (preset == "night") { hr = 22.5; dayLen = 1e9; }
-        else if (preset == "dynamic") { dayLen = 360.0; }
-        (void)jNum("hour", hr);
-        (void)jNum("dayLen", dayLen);
-        if (hr >= 0.0) g.bridge.setTimeOfDay(hr, dayLen);
-        else if (dayLen > 0.0)
-            g.bridge.setTimeOfDay(g.bridge.timeOfDayHours(), dayLen);
-        if (jStr("rainMode") == "scenario") g.bridge.setScenarioRain();
-        if (jNum("rain", rainV)) g.bridge.setWeatherRain(rainV);
-        double fogV = 0.0;
-        if (jNum("fog", fogV)) g.bridge.setWeatherFog(fogV);
-        payload = "{\"ok\":true}";
+        payload = wantState ? g.stateJson() : "{\"ok\":true}";
     } else if (route == "/world") {
         payload = g.worldJson();
     } else if (route.rfind("/state", 0) == 0) {
