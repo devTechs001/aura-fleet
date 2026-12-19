@@ -118,6 +118,18 @@ def prepare_cities(root=ROOT, *, offline=False, env=None, run=subprocess.run,
     command([sys.executable,'tools/build_mombasa_utilities.py'])
 
 
+def prepare_intercity(root=ROOT, *, offline=False, env=None, run=subprocess.run):
+    """Rebuild source-only regional overlays without touching any city pack."""
+    root=Path(root);env=dict(os.environ if env is None else env)
+    missing=any(not (root/'data/raw/major_roads'/name).is_file() for name in ('roads_major.geojson','settlements.geojson'))
+    if missing and offline:
+        raise ValueError('Pinned intercity source missing in offline mode; acquire_major_roads.py --fetch first.')
+    if missing:
+        run([sys.executable,'tools/acquire_major_roads.py','--fetch'],cwd=root,env=env,check=True)
+    # Builder verifies hashes even when all source files already exist.
+    run([sys.executable,'tools/build_intercity_network.py'],cwd=root,env=env,check=True)
+
+
 def prepare_source_baseline(root=ROOT, env=None):
     """Fail closed if the canonical full-upload view is absent or mismatched.
 
@@ -165,14 +177,19 @@ def prepare_source_baseline(root=ROOT, env=None):
 
 def main(argv=None):
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--terminal',action='store_true',help='start the authored CBD bus-station driving sandbox; no source-map inputs required')
+    starts=parser.add_mutually_exclusive_group()
+    starts.add_argument('--intercity',action='store_true',help='start source-only regional 3D/map routes; no local city model pack required')
+    starts.add_argument('--terminal',action='store_true',help='start the authored CBD bus-station driving sandbox; no source-map inputs required')
     parser.add_argument('--offline',action='store_true',help='never download map inputs or build tools')
     parser.add_argument('--prepare-only',action='store_true',help='verify inputs and build, without launching a server')
     parser.add_argument('--jobs',type=int,default=4)
     args=parser.parse_args(argv)
     if not 1<=args.jobs<=32:parser.error('--jobs must be 1..32')
     try:
-        env=dict(os.environ, AURA_START_VIEW="bus-station") if args.terminal else prepare_source_baseline()
+        env=(dict(os.environ, AURA_START_VIEW="bus-station") if args.terminal else
+             dict(os.environ, AURA_START_VIEW="intercity") if args.intercity else prepare_source_baseline())
+        if not args.terminal:
+            prepare_intercity(offline=args.offline,env=env)
         env=prepare(offline=args.offline,jobs=args.jobs,env=env)
         if not args.prepare_only:
             os.chdir(ROOT)

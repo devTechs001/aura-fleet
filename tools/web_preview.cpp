@@ -1987,6 +1987,7 @@ void handle(int fd, const std::string& req) {
         route = "/nairobi-map/";
     std::string payload;
     const char* type = "application/json";
+    if (route == "/" && selectedStart && std::string(selectedStart) == "intercity") route = "/intercity";
     if (aura::source_policy::retiredGeometry(route)) {
         payload = "{\"error\":\"Retired city geometry: full pinned upload is the only active Nairobi baseline\",\"canonicalView\":\"/nairobi-map/\",\"navigationReady\":false}";
     } else if (route == "/") {
@@ -2267,6 +2268,13 @@ void handle(int fd, const std::string& req) {
             extension == ".html" ? "<h1>Source-city map is not staged</h1><p>Build the pinned upload models. No substitute city loaded.</p><a href='/workshop'>Vehicle tools</a>" :
             "{\"error\":\"Source-city map asset unavailable\"}") : "{\"error\":\"Invalid map asset path\"}";
         if (safe && name == "index.html") {
+            // Old staged packs receive the app-only route control too. Never
+            // rewrite their source geometry, receipts or on-disk HTML.
+            if (payload.find("/intercity-panel.js") == std::string::npos) {
+                const auto endBody = payload.find("</body>");
+                if (endBody != std::string::npos) payload.insert(endBody,
+                    "<script src=\"/intercity-panel.js\" defer></script>");
+            }
             if (retiredPage) {
                 const auto body = payload.find("<header>");
                 if (body != std::string::npos) payload.insert(body + 8,
@@ -2339,6 +2347,16 @@ void handle(int fd, const std::string& req) {
     } else if (route == "/cities.js" || route == "/city-core.js") {
         payload = readFileOr(route == "/cities.js" ? "tools/city_network.js" : "tools/city_network_core.js", "");
         type = "application/javascript";
+    } else if (route == "/intercity" || route == "/intercity/") {
+        payload = readFileOr("tools/intercity_view.html", "Intercity viewer missing"); type = "text/html; charset=utf-8";
+    } else if (route == "/intercity.json") {
+        payload = readFileOr("data/generated/intercity_review/review.json", "{\"error\":\"Run tools/build_intercity_network.py using verified source inputs\"}"); type = "application/json";
+    } else if (route == "/intercity.js" || route == "/intercity-core.js" || route == "/intercity-panel.js") {
+        payload = readFileOr(route == "/intercity.js" ? "tools/intercity_view.js" : route == "/intercity-core.js" ? "tools/intercity_view_core.js" : "tools/intercity_panel.js", ""); type = "application/javascript";
+    } else if (route == "/intercity.css") {
+        payload = readFileOr("tools/intercity_view.css", ""); type = "text/css; charset=utf-8";
+    } else if (route == "/intercity-research") {
+        payload = readFileOr("docs/research/intercity_all_city_routes.md", "Intercity research unavailable"); type = "text/plain; charset=utf-8";
     } else if (route == "/city-links" || route == "/city-links/") {
         payload = readFileOr("data/generated/city_links/review.html", "City-link audit missing: run tools/audit_city_links.py after preview preparation"); type = "text/html; charset=utf-8";
     } else if (route == "/city-links.json") {
