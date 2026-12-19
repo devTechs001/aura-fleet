@@ -99,6 +99,27 @@ def _create_synthetic_catalog_and_models(tmp: Path, city: str = 'nairobi'):
     ]
     for wid, refs, tags in ways:
         conn.execute('INSERT INTO ways VALUES (?, ?, ?)', (wid, json.dumps(refs), json.dumps(tags)))
+    relations = [
+        (
+            900,
+            [
+                {'type': 'way', 'ref': '500', 'role': 'from'},
+                {'type': 'node', 'ref': '1', 'role': 'via'},
+                {'type': 'way', 'ref': '100', 'role': 'to'},
+            ],
+            {'type': 'restriction', 'restriction': 'no_right_turn'},
+        ),
+        (
+            901,
+            [
+                {'type': 'way', 'ref': '500', 'role': 'from'},
+                {'type': 'node', 'ref': '1', 'role': 'via'},
+            ],
+            {'type': 'restriction', 'restriction': 'no_left_turn'},
+        ),
+    ]
+    for rid, members, tags in relations:
+        conn.execute('INSERT INTO relations VALUES (?, ?, ?)', (rid, json.dumps(members), json.dumps(tags)))
     receipt_id = 'nairobi-upload-xml' if city == 'nairobi' else 'mombasa-mirror-xml' if city == 'mombasa' else f'{city}-bbbike-xml'
     catalog_meta = {
         'schemaVersion': 1,
@@ -114,7 +135,7 @@ def _create_synthetic_catalog_and_models(tmp: Path, city: str = 'nairobi'):
             'inputSha256': 'a' * 64,
             'inputBytes': 1024,
             'sha256': 'b' * 64,
-            'counts': {'node': 11, 'way': 7, 'relation': 0},
+            'counts': {'node': 11, 'way': 7, 'relation': 2},
         },
     }
     conn.execute("INSERT INTO metadata VALUES ('catalog', ?)", (json.dumps(catalog_meta),))
@@ -130,7 +151,7 @@ def _create_synthetic_catalog_and_models(tmp: Path, city: str = 'nairobi'):
         'inputBytes': 1024,
         'xmlSha256': 'b' * 64,
         'originLatLon': origin,
-        'expectedCounts': {'node': 11, 'way': 7, 'relation': 0},
+        'expectedCounts': {'node': 11, 'way': 7, 'relation': 2},
         'validation': {'diskCatalog': {'catalogFile': cat_digest}},
     }
 
@@ -215,6 +236,8 @@ class SourceRoadWorksTest(unittest.TestCase):
             self.assertEqual(summary['constructionDeferredWays'], 1)
             self.assertEqual(summary['tunnelDeferredWays'], 1)
             self.assertEqual(summary['layerOnlyDeferredWays'], 1)
+            self.assertEqual(summary['turnRestrictions'], 1)
+            self.assertEqual(summary['turnRestrictionDeferred'], 1)
 
             assets = stage_viewer_assets(model_dir)
             self.assertIn('source_road_works', assets)
@@ -231,6 +254,18 @@ class SourceRoadWorksTest(unittest.TestCase):
 
             data = json.loads((model_dir / 'source_road_works.json').read_text(encoding='utf-8'))
             self.assertEqual(data['laneTags'], {'way/100': [4, 1]})
+            self.assertEqual(
+                data['turnRestrictions'],
+                [
+                    {
+                        'sourceId': 'relation/900',
+                        'fromWayId': 'way/500',
+                        'viaNodeId': 1,
+                        'toWayId': 'way/100',
+                        'restriction': 'no_right_turn',
+                    }
+                ],
+            )
             by_id = {b['sourceId']: b for b in data['elevatedBridges']}
             self.assertEqual(set(by_id), {'way/200', 'way/201'})
             self.assertNotIn('way/881142923', by_id)
@@ -245,6 +280,7 @@ class SourceRoadWorksTest(unittest.TestCase):
             self.assertGreaterEqual(b0['deckHeightM'], 5.5)
             self.assertEqual(b0['heightStatus'], 'estimate')
             self.assertFalse(b0['collision'])
+            self.assertAlmostEqual(b0['hEndM'], b1['hStartM'], places=3)
 
             # Span 0 ramps up from z=0 at outer node 10 to elevated join z>0 at shared node 11;
             # Span 1 starts at the EXACT same elevated join z>0 at shared node 11 and ramps down to z=0 at node 12!

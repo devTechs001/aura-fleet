@@ -40,7 +40,7 @@ check_presence() {
     if [ -f "data/generated/nairobi_upload_models_v1/index.json" ]; then
         echo "  [OK] Real map pack ready: data/generated/nairobi_upload_models_v1"
     else
-        echo "  [INFO] Map pack not yet generated on this machine (will build automatically on first map prep or run tools/run_preview.py --prepare-only)"
+        echo "  [INFO] Map pack not yet generated on this machine (run ./tools/install_native.sh --bootstrap-map to build verified 698-tile Nairobi map)"
     fi
     if GBIN="$(find_godot_bin)"; then
         echo "  [OK] Godot 4 runtime detected: $GBIN"
@@ -97,6 +97,10 @@ case "$MODE" in
         check_presence
         build_native
         ;;
+    --bootstrap-map)
+        python3 "${ROOT_DIR}/tools/bootstrap_nairobi_map.py"
+        check_presence
+        ;;
     --install)
         check_presence
         install_launcher
@@ -113,7 +117,7 @@ case "$MODE" in
         exec "$GBIN" --path "$ROOT_DIR"
         ;;
     *)
-        echo "Usage: $0 [--check|--build|--install|--run]" >&2
+        echo "Usage: $0 [--check|--bootstrap-map|--build|--install|--run]" >&2
         exit 2
         ;;
 esac

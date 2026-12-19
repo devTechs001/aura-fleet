@@ -164,6 +164,20 @@ for (const city of ['nairobi', 'nakuru', 'eldoret', 'kisumu', 'kakamega', 'momba
         localPoints: [[0, 0, 0], [40, 0, 4.2], [80, 0, 6.2], [120, 0, 4.2], [160, 0, 0]],
       },
     ],
+    turnRestrictions: [
+      {
+        sourceId: 'relation/900',
+        fromWayId: 'way/100',
+        viaNodeId: 10,
+        toWayId: 'way/200',
+        restriction: 'no_right_turn',
+      },
+    ],
+    counts: {
+      laneTaggedWays: 1,
+      elevatedBridgeWays: 1,
+      turnRestrictions: 1,
+    },
   };
   assert.equal(validateRoadWorksIndex(valid, manifest, 'manifest-sha'), valid);
 
@@ -175,6 +189,8 @@ for (const city of ['nairobi', 'nakuru', 'eldoret', 'kisumu', 'kakamega', 'momba
     d => { d.elevatedBridges[0].heightStatus = 'surveyed'; },
     d => { d.elevatedBridges[0].collision = true; },
     d => { d.elevatedBridges[0].deckHeightM = 99; },
+    d => { d.turnRestrictions[0].restriction = 'invented_turn'; },
+    d => { d.counts.turnRestrictions = 99; },
   ]) {
     const broken = structuredClone(valid);
     mutate(broken);

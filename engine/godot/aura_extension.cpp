@@ -398,8 +398,16 @@ protected:
                              &AuraSimLoop::getTileBuildings);
         ClassDB::bind_method(D_METHOD("get_tile_roads", "tile_id"),
                              &AuraSimLoop::getTileRoads);
+        ClassDB::bind_method(D_METHOD("get_tile_roadside_features", "tile_id"),
+                             &AuraSimLoop::getTileRoadsideFeatures);
         ClassDB::bind_method(D_METHOD("get_elevated_bridges"),
                              &AuraSimLoop::getElevatedBridges);
+        ClassDB::bind_method(D_METHOD("get_signal_poles"),
+                             &AuraSimLoop::getSignalPoles);
+        ClassDB::bind_method(D_METHOD("get_road_signs"),
+                             &AuraSimLoop::getRoadSigns);
+        ClassDB::bind_method(D_METHOD("get_road_works_stats"),
+                             &AuraSimLoop::getRoadWorksStats);
         ClassDB::bind_method(D_METHOD("get_central_station_spec"),
                              &AuraSimLoop::getCentralStationSpec);
         ClassDB::bind_method(D_METHOD("depart_station"),
@@ -413,6 +421,9 @@ protected:
         ClassDB::bind_method(
             D_METHOD("relocate_to_world_point", "x", "y", "yaw", "snap_to_road"),
             &AuraSimLoop::relocateToWorldPoint);
+        ClassDB::bind_method(
+            D_METHOD("relocate_to_elevated_point", "x", "y", "yaw"),
+            &AuraSimLoop::relocateToElevatedPoint);
         ClassDB::bind_method(D_METHOD("cycle_shift_program"),
                              &AuraSimLoop::cycleShiftProgram);
         ClassDB::bind_method(D_METHOD("get_shift_mode"),
@@ -954,9 +965,48 @@ public:
                                 static_cast<real_t>(r.points[k][1])));
             }
             d["pts"] = pts;
+            PackedInt64Array nids;
+            nids.resize(static_cast<std::int64_t>(r.nodeIds.size()));
+            for (std::size_t k = 0; k < r.nodeIds.size(); ++k) {
+                nids.set(static_cast<std::int64_t>(k), r.nodeIds[k]);
+            }
+            d["node_ids"] = nids;
             list.push_back(d);
         }
         return list;
+    }
+
+    Dictionary getTileRoadsideFeatures(const String& tileId) const {
+        Dictionary out;
+        Array drains;
+        Array guardrails;
+        const auto* td =
+            bridge_.sourceMapStreamer().getTile(tileId.utf8().get_data());
+        if (td) {
+            for (const auto& line : td->drains) {
+                PackedVector2Array pts;
+                pts.resize(static_cast<std::int64_t>(line.size()));
+                for (std::size_t k = 0; k < line.size(); ++k) {
+                    pts.set(static_cast<std::int64_t>(k),
+                            Vector2(static_cast<real_t>(line[k][0]),
+                                    static_cast<real_t>(line[k][1])));
+                }
+                drains.push_back(pts);
+            }
+            for (const auto& line : td->guardrails) {
+                PackedVector2Array pts;
+                pts.resize(static_cast<std::int64_t>(line.size()));
+                for (std::size_t k = 0; k < line.size(); ++k) {
+                    pts.set(static_cast<std::int64_t>(k),
+                            Vector2(static_cast<real_t>(line[k][0]),
+                                    static_cast<real_t>(line[k][1])));
+                }
+                guardrails.push_back(pts);
+            }
+        }
+        out["drains"] = drains;
+        out["guardrails"] = guardrails;
+        return out;
     }
 
     Array getElevatedBridges() const {
@@ -967,7 +1017,16 @@ public:
             d["name"] = String::utf8(br.name.c_str());
             d["w"] = br.widthM;
             d["lanes"] = br.lanes;
+            d["oneway"] = br.oneway;
+            d["ramp_in"] = br.rampIn;
+            d["ramp_out"] = br.rampOut;
             d["deck_h"] = br.deckHeightM;
+            PackedInt64Array nids;
+            nids.resize(static_cast<std::int64_t>(br.nodeIds.size()));
+            for (std::size_t k = 0; k < br.nodeIds.size(); ++k) {
+                nids.set(static_cast<std::int64_t>(k), br.nodeIds[k]);
+            }
+            d["node_ids"] = nids;
             PackedVector3Array pts;
             pts.resize(static_cast<std::int64_t>(br.points.size()));
             for (std::size_t k = 0; k < br.points.size(); ++k) {
@@ -980,6 +1039,47 @@ public:
             list.push_back(d);
         }
         return list;
+    }
+
+    Array getSignalPoles() const {
+        Array list;
+        for (const auto& sp : bridge_.sourceMapStreamer().activeSignalPoles()) {
+            Dictionary d;
+            d["id"] = String::utf8(sp.sourceId.c_str());
+            d["x"] = sp.x;
+            d["y"] = sp.y;
+            d["yaw"] = sp.yaw;
+            d["group"] = sp.group;
+            d["phase"] = bridge_.tlPhase(sp.group);
+            list.push_back(d);
+        }
+        return list;
+    }
+
+    Array getRoadSigns() const {
+        Array list;
+        for (const auto& rs : bridge_.sourceMapStreamer().activeRoadSigns()) {
+            Dictionary d;
+            d["id"] = String::utf8(rs.sourceId.c_str());
+            d["kind"] = String::utf8(rs.kind.c_str());
+            d["label"] = String::utf8(rs.label.c_str());
+            d["x"] = rs.x;
+            d["y"] = rs.y;
+            d["yaw"] = rs.yaw;
+            list.push_back(d);
+        }
+        return list;
+    }
+
+    Dictionary getRoadWorksStats() const {
+        Dictionary out;
+        const auto& st = bridge_.sourceMapStreamer();
+        out["turn_restrictions_enforced"] = st.enforcedTurnRestrictionCount();
+        out["turn_restrictions_total"] = st.totalTurnRestrictionCount();
+        out["elevated_bridges"] =
+            static_cast<int>(st.bridgesInWindow().size());
+        out["signals"] = static_cast<int>(st.activeSignalPoles().size());
+        return out;
     }
 
     Dictionary getCentralStationSpec() const {
@@ -1042,9 +1142,21 @@ public:
 
     bool relocateToWorldPoint(double x, double y, double yaw, bool snapToRoad) {
         std::string err;
-        const bool ok = bridge_.relocateToWorldPoint(x, y, yaw, snapToRoad, err);
+        const bool ok =
+            bridge_.relocateToWorldPoint(x, y, yaw, snapToRoad, err, false);
         if (!ok) {
             UtilityFunctions::push_error("AuraSimLoop relocate: ", err.c_str());
+        }
+        return ok;
+    }
+
+    bool relocateToElevatedPoint(double x, double y, double yaw) {
+        std::string err;
+        const bool ok =
+            bridge_.relocateToWorldPoint(x, y, yaw, true, err, true);
+        if (!ok) {
+            UtilityFunctions::push_error("AuraSimLoop relocate elevated: ",
+                                         err.c_str());
         }
         return ok;
     }

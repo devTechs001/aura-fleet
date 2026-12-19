@@ -234,9 +234,14 @@ bool SourceMapStreamer::open(const std::filesystem::path& packDir,
     manifestByGrid_.clear();
     laneTagsByWay_.clear();
     allBridges_.clear();
+    turnRestrictions_.clear();
+    controlNodes_.clear();
     tileCache_.clear();
     activeTileIds_.clear();
     activeBridges_.clear();
+    activeSignalPoles_.clear();
+    activeRoadSigns_.clear();
+    enforcedTurnRestrictions_ = 0;
 
     const auto indexPath = packDir / "index.json";
     if (!std::filesystem::exists(indexPath)) {
@@ -319,6 +324,10 @@ bool SourceMapStreamer::open(const std::filesystem::path& packDir,
                         std::clamp(jsonNumber(bj, "widthM", 9.0), 3.2, 28.0);
                     br.deckHeightM =
                         std::max(2.5, jsonNumber(bj, "effectiveDeckHeightM", 5.8));
+                    br.hStartM =
+                        std::max(2.0, jsonNumber(bj, "hStartM", br.deckHeightM));
+                    br.hEndM =
+                        std::max(2.0, jsonNumber(bj, "hEndM", br.deckHeightM));
                     br.rampLenM = std::max(8.0, jsonNumber(bj, "rampLenM", 25.0));
                     br.lanes = std::clamp(jsonInt(bj, "lanes", 2), 1, 8);
                     br.oneway = jsonBool(bj, "oneway", true);
@@ -336,14 +345,88 @@ bool SourceMapStreamer::open(const std::filesystem::path& packDir,
                         });
                     }
                     if (br.points.size() >= 2) {
-                        br.rampIn = br.points.front()[2] < 0.35;
-                        br.rampOut = br.points.back()[2] < 0.35;
+                        br.rampIn = jsonBool(bj, "rampIn",
+                                             br.points.front()[2] < 0.35);
+                        br.rampOut = jsonBool(bj, "rampOut",
+                                              br.points.back()[2] < 0.35);
+                        if (!br.rampIn && br.points.front()[2] > 1.5) {
+                            br.hStartM = br.points.front()[2];
+                        }
+                        if (!br.rampOut && br.points.back()[2] > 1.5) {
+                            br.hEndM = br.points.back()[2];
+                        }
                         allBridges_.push_back(std::move(br));
+                    }
+                }
+            }
+            if (wj.contains("turnRestrictions") &&
+                wj["turnRestrictions"].is_array()) {
+                for (const auto& rj : wj["turnRestrictions"]) {
+                    TurnRestrictionRecord tr;
+                    tr.sourceId = jsonString(rj, "sourceId");
+                    tr.fromWayId = jsonString(rj, "fromWayId");
+                    tr.toWayId = jsonString(rj, "toWayId");
+                    tr.restriction = jsonString(rj, "restriction");
+                    if (rj.contains("viaNodeId") &&
+                        rj["viaNodeId"].is_number_integer()) {
+                        tr.viaNodeId = rj["viaNodeId"].get<std::int64_t>();
+                    }
+                    if (!tr.fromWayId.empty() && !tr.toWayId.empty() &&
+                        tr.viaNodeId > 0 && !tr.restriction.empty()) {
+                        turnRestrictions_.push_back(std::move(tr));
                     }
                 }
             }
         } catch (...) {
             // Sidecar is optional enhancement; keep base tile pack usable.
+        }
+    }
+
+    // Optional source_road_furniture.json sidecar (traffic_signals, stop, give_way, signs)
+    const auto furnPath = packDir / "source_road_furniture.json";
+    if (std::filesystem::exists(furnPath)) {
+        try {
+            std::ifstream ff(furnPath);
+            json fj;
+            ff >> fj;
+            constexpr double kEarthRadiusM = 6371008.8;
+            constexpr double kDegToRad = 3.14159265358979323846 / 180.0;
+            const double lat0 = originLatLon_[0];
+            const double lon0 = originLatLon_[1];
+            const double cosLat0 = std::cos(lat0 * kDegToRad);
+            if (fj.contains("records") && fj["records"].is_array()) {
+                for (const auto& rec : fj["records"]) {
+                    if (!rec.contains("latLon") || !rec["latLon"].is_array() ||
+                        rec["latLon"].size() < 2) {
+                        continue;
+                    }
+                    RoadControlNodeRecord cn;
+                    cn.sourceId = jsonString(rec, "sourceId");
+                    cn.kind = jsonString(rec, "kind");
+                    if (cn.kind != "traffic_signals" && cn.kind != "stop" &&
+                        cn.kind != "give_way" && cn.kind != "traffic_sign") {
+                        continue;
+                    }
+                    if (rec.contains("anchorNodeId") &&
+                        rec["anchorNodeId"].is_number_integer()) {
+                        cn.anchorNodeId =
+                            rec["anchorNodeId"].get<std::int64_t>();
+                    }
+                    cn.label = jsonString(rec, "name");
+                    if (cn.label.empty() && rec.contains("tags") &&
+                        rec["tags"].is_object()) {
+                        cn.label = jsonString(rec["tags"], "traffic_sign",
+                                              cn.kind);
+                    }
+                    const double lat = rec["latLon"][0].get<double>();
+                    const double lon = rec["latLon"][1].get<double>();
+                    cn.x = (lon - lon0) * kDegToRad * kEarthRadiusM * cosLat0;
+                    cn.y = (lat - lat0) * kDegToRad * kEarthRadiusM;
+                    controlNodes_.push_back(std::move(cn));
+                }
+            }
+        } catch (...) {
+            // Optional road furniture sidecar.
         }
     }
 
@@ -525,15 +608,52 @@ const SourceTileData* SourceMapStreamer::ensureTileLoaded(int gx, int gy) {
                     tile.lamps.push_back(sl);
                 }
             } else if (kind == "waterway" && dj["points"].size() >= 2) {
-                RiverPath rv{};
-                rv.width = 7.5;
-                rv.depth = 0.6;
-                for (const auto& pt : dj["points"]) {
-                    if (!pt.is_array() || pt.size() < 2) continue;
-                    rv.px.push_back(pt[0].get<double>() + ox);
-                    rv.py.push_back(pt[1].get<double>() + oy);
+                std::string wTag;
+                if (dj.contains("tags") && dj["tags"].is_object()) {
+                    wTag = jsonString(dj["tags"], "waterway");
                 }
-                if (rv.px.size() >= 2) tile.waterways.push_back(std::move(rv));
+                if (wTag == "drain" || wTag == "ditch") {
+                    std::vector<Point2> line;
+                    for (const auto& pt : dj["points"]) {
+                        if (!pt.is_array() || pt.size() < 2) continue;
+                        line.push_back({
+                            pt[0].get<double>() + ox,
+                            pt[1].get<double>() + oy,
+                        });
+                    }
+                    if (line.size() >= 2) tile.drains.push_back(std::move(line));
+                } else {
+                    RiverPath rv{};
+                    rv.width = 7.5;
+                    rv.depth = 0.6;
+                    for (const auto& pt : dj["points"]) {
+                        if (!pt.is_array() || pt.size() < 2) continue;
+                        rv.px.push_back(pt[0].get<double>() + ox);
+                        rv.py.push_back(pt[1].get<double>() + oy);
+                    }
+                    if (rv.px.size() >= 2) {
+                        tile.waterways.push_back(std::move(rv));
+                    }
+                }
+            } else if (kind == "barrier" && dj["points"].size() >= 2) {
+                std::string bTag;
+                if (dj.contains("tags") && dj["tags"].is_object()) {
+                    bTag = jsonString(dj["tags"], "barrier");
+                }
+                if (bTag == "guard_rail" || bTag == "kerb" ||
+                    bTag == "jersey_barrier") {
+                    std::vector<Point2> line;
+                    for (const auto& pt : dj["points"]) {
+                        if (!pt.is_array() || pt.size() < 2) continue;
+                        line.push_back({
+                            pt[0].get<double>() + ox,
+                            pt[1].get<double>() + oy,
+                        });
+                    }
+                    if (line.size() >= 2) {
+                        tile.guardrails.push_back(std::move(line));
+                    }
+                }
             }
         }
     }
@@ -666,8 +786,17 @@ bool SourceMapStreamer::buildWindow(double worldX, double worldY,
 
     activeBridges_.clear();
     for (const auto& br : allBridges_) {
-        const auto& p0 = br.points.front();
-        if (p0[0] >= minX && p0[0] <= maxX && p0[1] >= minY && p0[1] <= maxY) {
+        if (br.points.empty()) continue;
+        double brMinX = br.points.front()[0], brMaxX = brMinX;
+        double brMinY = br.points.front()[1], brMaxY = brMinY;
+        for (const auto& pt : br.points) {
+            brMinX = std::min(brMinX, pt[0]);
+            brMaxX = std::max(brMaxX, pt[0]);
+            brMinY = std::min(brMinY, pt[1]);
+            brMaxY = std::max(brMaxY, pt[1]);
+        }
+        if (brMaxX >= minX && brMinX <= maxX && brMaxY >= minY &&
+            brMinY <= maxY) {
             activeBridges_.push_back(br);
         }
     }
@@ -833,12 +962,15 @@ bool SourceMapStreamer::buildWindow(double worldX, double worldY,
 
             Flyover fo{};
             fo.lane = lid;
-            fo.s0 = 0.0;
-            fo.s1 = len;
-            fo.h = br.deckHeightM;
-            fo.rampLen = std::min(br.rampLenM, 0.45 * len);
             fo.rampIn = reverse ? br.rampOut : br.rampIn;
             fo.rampOut = reverse ? br.rampIn : br.rampOut;
+            const double ramp = std::min(br.rampLenM, 0.38 * len);
+            fo.rampLen = ramp;
+            fo.s0 = fo.rampIn ? ramp : 0.0;
+            fo.s1 = fo.rampOut ? std::max(fo.s0 + 0.5, len - ramp) : len;
+            fo.h = br.deckHeightM;
+            fo.h0 = reverse ? br.hEndM : br.hStartM;
+            fo.h1 = reverse ? br.hStartM : br.hEndM;
             fo.name = br.name;
             fo.status = "estimate";
             fo.method = "source_road_works";
@@ -869,7 +1001,8 @@ bool SourceMapStreamer::buildWindow(double worldX, double worldY,
         return false;
     }
 
-    // 5. Wire exact node-ID Lane::next graph edges across all split lanes
+    // 5. Wire exact node-ID Lane::next graph edges across all split lanes,
+    // enforcing verified OSM type=restriction turn-restriction relations.
     std::unordered_map<std::int64_t, std::vector<int>> outgoingByNode;
     outgoingByNode.reserve(edgeMeta.size());
     for (const auto& em : edgeMeta) {
@@ -877,20 +1010,196 @@ bool SourceMapStreamer::buildWindow(double worldX, double worldY,
             outgoingByNode[em.startNode].push_back(em.laneId);
         }
     }
+
+    std::unordered_map<std::int64_t, std::vector<const TurnRestrictionRecord*>>
+        restrictionsByVia;
+    for (const auto& tr : turnRestrictions_) {
+        if (outgoingByNode.find(tr.viaNodeId) != outgoingByNode.end()) {
+            restrictionsByVia[tr.viaNodeId].push_back(&tr);
+        }
+    }
+
+    enforcedTurnRestrictions_ = 0;
     for (const auto& em : edgeMeta) {
         if (em.endNode == 0) continue;
         const auto it = outgoingByNode.find(em.endNode);
         if (it == outgoingByNode.end()) continue;
-        auto& nextVec = net.lanes[static_cast<std::size_t>(em.laneId)].next;
+
+        std::unordered_set<std::string> bannedToWays;
+        std::unordered_set<std::string> onlyToWays;
+        if (const auto rIt = restrictionsByVia.find(em.endNode);
+            rIt != restrictionsByVia.end()) {
+            for (const TurnRestrictionRecord* tr : rIt->second) {
+                if (tr->fromWayId != em.sourceId) continue;
+                if (tr->restriction.rfind("only_", 0) == 0) {
+                    onlyToWays.insert(tr->toWayId);
+                } else if (tr->restriction.rfind("no_", 0) == 0) {
+                    bannedToWays.insert(tr->toWayId);
+                }
+            }
+        }
+
+        std::vector<int> unfiltered;
+        std::vector<int> filtered;
         for (int candId : it->second) {
             if (candId == em.laneId) continue;
             if (candId == em.reverseTwin && it->second.size() > 1) continue;
-            nextVec.push_back(candId);
+            unfiltered.push_back(candId);
+            const std::string& candWay =
+                edgeMeta[static_cast<std::size_t>(candId)].sourceId;
+            if (!onlyToWays.empty() &&
+                onlyToWays.find(candWay) == onlyToWays.end()) {
+                ++enforcedTurnRestrictions_;
+                continue;
+            }
+            if (bannedToWays.find(candWay) != bannedToWays.end()) {
+                ++enforcedTurnRestrictions_;
+                continue;
+            }
+            filtered.push_back(candId);
         }
+
+        auto& nextVec = net.lanes[static_cast<std::size_t>(em.laneId)].next;
+        nextVec = filtered.empty() ? std::move(unfiltered) : std::move(filtered);
     }
 
     if (!net.build(error)) {
         return false;
+    }
+
+    // 5b. Bind real OSM signalized junctions, stop/give-way signs & crossings
+    activeSignalPoles_.clear();
+    activeRoadSigns_.clear();
+    std::unordered_set<int> elevatedLanes;
+    for (const auto& fo : env.flyovers) {
+        elevatedLanes.insert(fo.lane);
+    }
+
+    struct SignalCluster {
+        double cx{0.0}, cy{0.0};
+        int count{0};
+        std::vector<const RoadControlNodeRecord*> nodes;
+    };
+    std::vector<SignalCluster> clusters;
+    for (const auto& cn : controlNodes_) {
+        if (cn.x < minX || cn.x > maxX || cn.y < minY || cn.y > maxY) continue;
+        if (cn.kind == "traffic_signals") {
+            int matchIdx = -1;
+            for (std::size_t ci = 0; ci < clusters.size(); ++ci) {
+                if (std::hypot(cn.x - clusters[ci].cx,
+                               cn.y - clusters[ci].cy) <= 36.0) {
+                    matchIdx = static_cast<int>(ci);
+                    break;
+                }
+            }
+            if (matchIdx < 0) {
+                clusters.push_back({cn.x, cn.y, 1, {&cn}});
+            } else {
+                auto& cl = clusters[static_cast<std::size_t>(matchIdx)];
+                cl.cx = (cl.cx * cl.count + cn.x) / (cl.count + 1);
+                cl.cy = (cl.cy * cl.count + cn.y) / (cl.count + 1);
+                ++cl.count;
+                cl.nodes.push_back(&cn);
+            }
+        } else {
+            double bestD = 1e9;
+            double yaw = 0.0;
+            double px = cn.x, py = cn.y;
+            for (std::size_t l = 0; l < net.lanes.size(); ++l) {
+                if (elevatedLanes.count(static_cast<int>(l))) continue;
+                const auto& ln = net.lanes[l];
+                if (ln.px.empty() ||
+                    std::fabs(cn.x - ln.px[0]) - ln.length > 18.0) {
+                    continue;
+                }
+                const auto pr =
+                    net.projectToLane(static_cast<int>(l), cn.x, cn.y);
+                if (pr.distance < bestD && pr.distance <= 0.5 * ln.width + 6.0) {
+                    bestD = pr.distance;
+                    const auto sm = net.sampleLane(static_cast<int>(l), pr.s);
+                    yaw = sm.heading;
+                    const double kerbOff = 0.5 * ln.width + 1.1;
+                    px = sm.x - std::sin(sm.heading) * kerbOff;
+                    py = sm.y + std::cos(sm.heading) * kerbOff;
+                }
+            }
+            activeRoadSigns_.push_back(
+                {cn.sourceId, cn.kind, cn.label, px, py, yaw});
+        }
+    }
+
+    for (std::size_t ci = 0; ci < clusters.size(); ++ci) {
+        const int groupEW = static_cast<int>(net.lights.size());
+        const int groupNS = groupEW + 1;
+        // Coordinated 56 s cycle: 24 s Green + 3 s Amber + 29 s Red (1 s all-red)
+        const double jitter = static_cast<double>((ci * 7) % 19);
+        net.lights.push_back({56.0, 24.0, 3.0, jitter});
+        net.lights.push_back({56.0, 24.0, 3.0, std::fmod(jitter + 28.0, 56.0)});
+
+        for (const RoadControlNodeRecord* sn : clusters[ci].nodes) {
+            int poleGroup = groupEW;
+            double poleYaw = 0.0;
+            double poleX = sn->x;
+            double poleY = sn->y;
+            double bestPoleD = 1e9;
+
+            for (std::size_t l = 0; l < net.lanes.size(); ++l) {
+                const int lid = static_cast<int>(l);
+                if (elevatedLanes.count(lid)) continue;
+                auto& ln = net.lanes[l];
+                if (ln.length < 10.0 || ln.px.empty()) continue;
+                if (std::fabs(sn->x - ln.px[0]) - ln.length > 16.0 ||
+                    std::fabs(sn->y - ln.py[0]) - ln.length > 16.0) {
+                    continue;
+                }
+                const bool exactEndNode =
+                    (sn->anchorNodeId != 0 &&
+                     l < edgeMeta.size() &&
+                     edgeMeta[l].endNode == sn->anchorNodeId);
+                const auto pr = net.projectToLane(lid, sn->x, sn->y);
+                if (!exactEndNode && pr.distance > 0.5 * ln.width + 4.2) {
+                    continue;
+                }
+                if (pr.s < 5.0) continue;
+
+                const double stopS =
+                    std::clamp(pr.s - 6.0, 2.0, std::max(2.0, ln.length - 5.2));
+                const auto sm = net.sampleLane(lid, stopS);
+                const int grp = (std::fabs(std::cos(sm.heading)) >=
+                                 std::fabs(std::sin(sm.heading)))
+                                    ? groupEW
+                                    : groupNS;
+
+                bool dup = false;
+                for (const auto& existing : ln.stops) {
+                    if (std::fabs(existing.s - stopS) < 9.0) {
+                        dup = true;
+                        break;
+                    }
+                }
+                if (!dup) {
+                    ln.stops.push_back({stopS, grp});
+                    const double crossS0 = std::min(ln.length - 1.2, stopS + 0.8);
+                    const double crossS1 = std::min(ln.length - 0.3, stopS + 4.4);
+                    if (crossS1 - crossS0 >= 1.5) {
+                        env.crossings.push_back(
+                            {lid, crossS0, crossS1, 0.5, 0.45});
+                    }
+                }
+
+                if (pr.distance < bestPoleD) {
+                    bestPoleD = pr.distance;
+                    poleGroup = grp;
+                    poleYaw = sm.heading;
+                    const double kerbOff = 0.5 * ln.width + 1.25;
+                    // Left-hand traffic: mount primary signal pole on left kerb
+                    poleX = sm.x - std::sin(sm.heading) * kerbOff;
+                    poleY = sm.y + std::cos(sm.heading) * kerbOff;
+                }
+            }
+            activeSignalPoles_.push_back(
+                {sn->sourceId, poleX, poleY, poleYaw, poleGroup});
+        }
     }
 
     // 6. Locate Central Bus Station Bay B01 spawn lane when station is inside window
