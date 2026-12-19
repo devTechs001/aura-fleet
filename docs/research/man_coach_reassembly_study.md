@@ -46,3 +46,36 @@ Sources:
   pin moves with it. Bounds/identity pins unchanged: wheelbase 6.06, envelope
   x ±6.05 / y ≤ 3.87 / z ±1.275, 6 wheels, 2 steer pivots, dense sheets >1000
   verts, dark tint, exhaust out the LEFT flank behind the rear axle.
+
+## Bodyworks redo · part 2 (2026-12-19) — shell / roof / luggage / glazing / deck
+
+Sources (continued):
+4. MAN press kit 2017 (Automotive World) —
+   https://www.automotiveworld.com/news-releases/man-lions-coach-not-just-economically-appealing/
+   - "new, distinctive MAN design language at the front, rear and sides. The
+     designers focused on **clearly separating the functional areas** of the
+     driver's cockpit and passenger compartment, the **luggage compartment**
+     and the drive unit."
+   - "New materials ... increase ... ease of use, for example, when opening and
+     closing the **luggage compartment lid**"; luggage volume 11.7–14.3 m³.
+5. Bus & Coach Buyer (pre-Busworld 2017) —
+   https://www.busandcoachbuyer.com/man-developments-unveiled-pre-busworld-event/
+   - "smart edge" design; 20% more aerodynamic; same four functional zones.
+6. transbus.org Lion's Coach (nouveau) —
+   https://www.transbus.org/construc/man_lionscoach2018.html
+   - LED headlight projectors; the rear face is **painted black** ("face arrière
+     peinte en noire"); R07 specs: 12.101 m, WB 6.06 m, H 3.87 m, W 2.55 m —
+     matching the model pins exactly.
+
+Redo decisions (pins preserved: name→kit owners, well/pass/door/headroom
+clearance volumes, roof/HVAC envelope, dense-sheet counts, tint):
+- **Luggage**: real compartment LIDS — proud rounded panels per bay with
+  continuous seal gaps and flush handles (research 4/5), replacing bare seam
+  marks. Pinned names 'luggage seam'/'luggage handle' stay as lid hardware.
+- **Shell**: functional-area break lines — the character crease becomes the
+  segmenting belt edge between the passenger zone and the luggage zone, with a
+  second break line under the glazing band (research 4).
+- **Roof**: flatter crown centre with tighter edge roll (side-view photos 6),
+  unchanged envelope.
+- **Glazing/deck**: seal/reveal polish only — their geometry is clearance-pinned
+  by the entry-well and aisle-headroom contracts.

@@ -10,7 +10,9 @@ const find=name=>{const o=model.group.getObjectByName(name);assert.ok(o,name);re
 const bounds=name=>new T.Box3().setFromObject(find(name));
 // v9: whole-chassis + bodywork redo (user: "proper assembling / redo the whole
 // chassis / redo whole body works designs"); v8 snapshots are stale by design.
-assert.equal(model.getState().geometryRevision,'man-reconstruction-v9');
+// v10: bodyworks redo part 2 — luggage lids, functional-area break lines, roof
+// crown; v9 snapshots are stale by design.
+assert.equal(model.getState().geometryRevision,'man-reconstruction-v10');
 const expected={
  'MAN continuous crowned roof skin':'roof',
  'HVAC faired housing — unmeasured option':'climate',
