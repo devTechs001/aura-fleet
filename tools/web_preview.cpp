@@ -2870,9 +2870,6 @@ void handle(int fd, const std::string& req) {
     } else if (route == "/traffic-fleet.js") {
         payload = readFileOr("tools/traffic_fleet.js", "");
         type = "application/javascript";
-    } else if (route == "/dsp-worklet.js") {
-        payload = readFileOr("tools/dsp_worklet.js", "");
-        type = "application/javascript";
     } else if (route.rfind("/cockpit", 0) == 0) {
         std::lock_guard<std::mutex> lock(g.mtx);
         double pressure = 1.0;

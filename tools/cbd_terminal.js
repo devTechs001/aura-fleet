@@ -1563,12 +1563,10 @@
   let explodeOn = false;
   const subVisible = { body: true, cockpit: true, engine: true, drivetrain: true, chassis: true, axles: true };
 
-  // Optional WebAudio procedural OM 470 engine & dual-tone air horn
-  let audioCtx = null;
+  // Authoritative Tourismo OM 470 sound engine (AuraCoachSystems) & HELLA CA34 dual air horn
+  let coachAudio = null;
   let audioEnabled = false;
-  let workletNode = null;
-  let fallbackOsc = null;
-  let fallbackGain = null;
+  let hornUntil = 0;
   let fleetRosterKey = '';
 
   const orbit = { ...defaultOrbit };
@@ -1738,86 +1736,47 @@
   }
 
   async function toggleEngineAudio() {
-    const AC = root.AudioContext || root.webkitAudioContext;
-    if (!AC) { showToast('WebAudio unavailable in this browser'); return; }
-    if (!audioCtx) {
-      audioCtx = new AC();
-      if (audioCtx.audioWorklet) {
-        try {
-          await audioCtx.audioWorklet.addModule('/dsp-worklet.js');
-          workletNode = new AudioWorkletNode(audioCtx, 'aura-engine');
-          const master = audioCtx.createGain();
-          master.gain.value = 0.26;
-          workletNode.connect(master).connect(audioCtx.destination);
-        } catch {}
-      }
-      if (!workletNode) {
-        fallbackOsc = audioCtx.createOscillator();
-        fallbackOsc.type = 'sawtooth';
-        const flt = audioCtx.createBiquadFilter();
-        flt.type = 'lowpass';
-        flt.frequency.value = 210;
-        fallbackGain = audioCtx.createGain();
-        fallbackGain.gain.value = 0.0;
-        fallbackOsc.connect(flt).connect(fallbackGain).connect(audioCtx.destination);
-        fallbackOsc.start();
+    const S = root.AuraCoachSystems;
+    if (!S || typeof S.create !== 'function') {
+      showToast('Coach audio engine unavailable');
+      return;
+    }
+    if (!coachAudio) coachAudio = S.create();
+    const wantOn = !audioEnabled;
+    if (wantOn) {
+      const ok = await coachAudio.unlock();
+      if (!ok) {
+        showToast('WebAudio blocked by browser policy');
+        return;
       }
     }
-    audioEnabled = !audioEnabled;
-    if (audioEnabled && audioCtx.state === 'suspended') await audioCtx.resume();
-    if (!audioEnabled && fallbackGain) fallbackGain.gain.value = 0.0;
-    if (!audioEnabled && workletNode) workletNode.port.postMessage({ running: false });
+    audioEnabled = wantOn;
+    if (state) syncAudioFromState(state);
     $('audioBtn')?.classList.toggle('active', audioEnabled);
     $('audioBtn')?.setAttribute('aria-pressed', String(audioEnabled));
-    showToast(audioEnabled ? 'OM 470 procedural audio enabled' : 'Engine audio muted', 1600);
+    showToast(audioEnabled ? 'OM 470 synthesis & pneumatics enabled' : 'Coach audio muted', 1600);
   }
 
   function syncAudioFromState(s) {
-    if (!audioEnabled || !audioCtx || !s || !s.player) return;
-    const running = (s.drive?.engState ?? 2) === 2 || (s.drive?.engState ?? 2) === 1;
-    const fireHz = s.audio?.fire || s.player.firingHz || 29;
-    const load = s.audio?.load || s.player.engineLoad || 0.1;
-    const cabin = ['driver', 'dash', 'cabin'].includes(cameraViews[cameraMode]?.id) ? 0.65 : 0.12;
-    if (workletNode) {
-      workletNode.port.postMessage({
-        running,
-        voice: s.audio?.voice || 'om470_i6',
-        firingHz: fireHz,
-        load,
-        throttle: s.demand?.th || 0,
-        turbo: s.player.turboRpm || 16000,
-        backpressure: s.player.backpressure || 0,
-        cabin,
-        bump: s.player.bump || 0,
-      });
-    } else if (fallbackOsc && fallbackGain) {
-      fallbackOsc.frequency.setTargetAtTime(Math.max(24, fireHz * 1.5), audioCtx.currentTime, 0.05);
-      fallbackGain.gain.setTargetAtTime(running ? (0.04 + 0.09 * load) * (1 - 0.45 * cabin) : 0, audioCtx.currentTime, 0.06);
-    }
+    const S = root.AuraCoachSystems;
+    if (!coachAudio || !S || !s || !s.player) return;
+    const inside = ['driver', 'dash', 'cabin'].includes(cameraViews[cameraMode]?.id);
+    const snap = S.fromDrivingSnapshot(s, { inside });
+    snap.horn = performance.now() < hornUntil;
+    snap.mute = !audioEnabled && !snap.horn;
+    coachAudio.update(snap, { active: active && !document.hidden, effects: true });
   }
 
-  function soundAirHorn() {
-    const AC = root.AudioContext || root.webkitAudioContext;
-    if (!AC) return;
-    if (!audioCtx) audioCtx = new AC();
-    if (audioCtx.state === 'suspended') audioCtx.resume();
-    const t0 = audioCtx.currentTime;
-    for (const freq of [311.1, 392.0]) {
-      const osc = audioCtx.createOscillator();
-      const g = audioCtx.createGain();
-      osc.type = 'sawtooth';
-      osc.frequency.setValueAtTime(freq, t0);
-      const flt = audioCtx.createBiquadFilter();
-      flt.type = 'lowpass';
-      flt.frequency.value = 980;
-      g.gain.setValueAtTime(0.001, t0);
-      g.gain.exponentialRampToValueAtTime(0.11, t0 + 0.03);
-      g.gain.setValueAtTime(0.11, t0 + 0.34);
-      g.gain.exponentialRampToValueAtTime(0.0008, t0 + 0.48);
-      osc.connect(flt).connect(g).connect(audioCtx.destination);
-      osc.start(t0);
-      osc.stop(t0 + 0.5);
-    }
+  async function soundAirHorn() {
+    const S = root.AuraCoachSystems;
+    if (!S || typeof S.create !== 'function') return;
+    if (!coachAudio) coachAudio = S.create();
+    await coachAudio.unlock();
+    hornUntil = performance.now() + 460;
+    if (state) syncAudioFromState(state);
+    setTimeout(() => {
+      if (state) syncAudioFromState(state);
+    }, 480);
   }
 
   function syncFleetRosterFromState(s) {
